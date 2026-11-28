@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livre des personnages, v1 : les règles et le vocabulaire</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .lb-bg { position: absolute; inset: 0; background: url(../common/menu_bg.jpg) center / cover; }
+  .lb-book { position: absolute; inset: 0; background: url(img/book_empty.webp) 0 0 / 1600px 900px no-repeat; }
+  .lb-book.lb-rules { filter: saturate(.75) brightness(.93); }
+  .lb-hint { position: absolute; top: 28px; left: 0; right: 0; text-align: center; color: #c99a4a; font: italic 17px "Fell", serif; pointer-events: none; }
+  .lb-close { position: absolute; left: 1388px; top: 64px; width: 44px; height: 44px; border: 2px solid #c99a4a; border-radius: 50%;
+    color: #c99a4a; font: 22px/40px sans-serif; text-align: center; }
+  .lb-pg { position: absolute; top: 128px; height: 566px; width: 512px; color: rgb(46, 29, 16); font: 17px/1.38 "Fell", serif; overflow: hidden; }
+  .lb-pg.l { left: 250px; } .lb-pg.r { left: 845px; }
+  .lb-folio { position: absolute; top: 700px; width: 40px; margin-left: -20px; text-align: center; color: rgb(104, 74, 46); font: 13px "FellSC", serif; }
+  .lb-corner { position: absolute; top: 697px; width: 48px; height: 48px; background: url(img/PageCorner.webp) 0 0 / 100% 100%; cursor: pointer; }
+  .lb-corner.r { left: 1349px; } .lb-corner.l { left: 204px; transform: scaleX(-1); }
+  .lb-corner.off { display: none; }
+  .lb-rib { position: absolute; top: 763px; width: 86px; height: 108px; cursor: pointer; text-align: center; color: #f4e6c8;
+    font: 14px/1.1 "FellSC", serif; padding-top: 34px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, .35); transition: height .15s; }
+  .lb-rib img { position: absolute; left: 31px; top: 8px; width: 24px; }
+  .lb-rib.on { height: 126px; padding-top: 50px; } .lb-rib.on img { top: 20px; }
+  .lb-rib.dim { opacity: .45; cursor: default; }
+  .lb-rib.noicon { padding-top: 26px; } .lb-rib.noicon.on { padding-top: 42px; }
+
+  /* page typography */
+  .lb-chap { font: 40px/1 "FellSC", serif; color: rgb(104, 74, 46); text-align: center; margin: 120px 0 10px; }
+  .lb-chap + .lb-orn { margin: 8px auto 26px; }
+  .lb-orn { display: block; width: 300px; height: 12px; margin: 10px auto 14px; background: url(img/Divider.webp) center / 100% 100%; opacity: .75; }
+  .lb-t { font: 21px "FellSC", serif; color: rgb(104, 74, 46); margin: 0 0 6px; }
+  .lb-t.c { text-align: center; }
+  .lb-p { margin: 0 0 11px; }
+  .lb-p i, .lb-it { font-style: italic; }
+  .lb-num { display: grid; grid-template-columns: 34px 1fr; gap: 2px 6px; margin-bottom: 9px; }
+  .lb-num b { font: 19px "FellSC", serif; color: rgb(104, 74, 46); font-weight: 400; }
+  .lb-camp { display: grid; grid-template-columns: 54px 1fr; gap: 6px 12px; align-items: center; margin-bottom: 14px; }
+  .lb-camp > img { width: 52px; }
+  .lb-camp b { font: 19px "FellSC", serif; font-weight: 400; display: block; }
+  .lb-ico { height: 1.15em; vertical-align: -0.22em; margin-left: 2px; }
+  .lb-q { font: 18px "FellSC", serif; color: rgb(104, 74, 46); margin: 0 0 2px; }
+  .lb-small { font-size: 15.5px; }
+  .lb-order { display: grid; grid-template-columns: 26px 1fr; gap: 1px 8px; font-size: 16px; }
+  .lb-order b { font: 15px "FellSC", serif; color: rgb(104, 74, 46); font-weight: 400; text-align: right; }
+  .lb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* dictionary */
+  .lb-entry { margin: 0 0 10px; }
+  .lb-entry b { font: 18px "FellSC", serif; font-weight: 400; color: rgb(104, 74, 46); }
+  .lb-entry.big b { font-size: 30px; }
+  .lb-illu { display: flex; justify-content: center; align-items: center; gap: 26px; margin: 18px 0 12px; }
+  .lb-illu img { width: 118px; }
+  .lb-illu .lb-arrow { font: 34px "Fell", serif; color: rgb(104, 74, 46); }
+  .lb-tbl { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  .lb-tbl td, .lb-tbl th { border-bottom: 1px solid rgba(70, 44, 22, .35); padding: 4px 6px; text-align: left; vertical-align: top; }
+  .lb-tbl th { font: 15px "FellSC", serif; font-weight: 400; color: rgb(104, 74, 46); }
+
+  /* role pages */
+  .lb-card { position: absolute; width: 236px; height: 330px; border: 3px solid var(--fc); border-radius: 9px; background: #120c08; overflow: hidden;
+    box-shadow: 0 10px 22px rgba(40, 20, 5, .45); transform: rotate(-3deg); }
+  .lb-card img { position: absolute; left: 0; top: 0; width: 100%; height: 86%; object-fit: cover; }
+  .lb-card span { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: #0c0805; color: #e9cf96; font: 15px/46px "FellSC", serif; text-align: center; white-space: nowrap; overflow: hidden; }
+  .lb-seal { position: absolute; width: 74px; height: 74px; background: url(../common/waxseal.webp) center / 100% 100%; }
+  .lb-seal img { position: absolute; left: 21px; top: 21px; width: 32px; }
+  .lb-name { position: absolute; left: 0; right: 0; text-align: center; font: 34px/1.05 "FellSC", serif; }
+  .lb-fac { position: absolute; left: 0; right: 0; text-align: center; font: 17px "FellSC", serif; color: rgb(104, 74, 46); }
+  .lb-stars { position: absolute; left: 0; right: 0; text-align: center; font-size: 22px; letter-spacing: 4px; }
+  .lb-vic { text-align: center; margin-bottom: 4px; }
+  .lb-vic .lb-q { font-size: 15px; }
+  .lb-vic p { font-style: italic; margin: 0; font-size: 17px; }
+  .lb-sec { font: 19px "FellSC", serif; margin: 10px 0 4px; }
+  .lb-pass { margin: 0 0 4px 16px; text-indent: -14px; }
+  .lb-pow { display: grid; grid-template-columns: 32px 1fr; gap: 0 4px; margin-bottom: 8px; }
+  .lb-pow b { font: 18px "FellSC", serif; font-weight: 400; }
+  .lb-pow p { margin: 0; white-space: pre-line; }
+  .lb-know { border-top: 1px solid rgba(70, 44, 22, .35); margin-top: 10px; padding-top: 6px; font-size: 15.5px; }
+  .lb-know .lb-q { font-size: 15px; }
+  .lb-hdr { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .lb-hdr img { width: 44px; }
+  .lb-hdr .n { font: 30px/1 "FellSC", serif; }
+  .lb-hdr .f { font: 15px "FellSC", serif; color: rgb(104, 74, 46); }
+
+  /* keywords */
+  .lb-k { font-style: italic; }
+  .m1 .lb-k, .m2 .lb-k, .m3 .lb-k { font-style: normal; border-bottom: 1.5px dotted rgb(104, 74, 46); cursor: pointer; }
+  .m1 .lb-k.on, .m2 .lb-k.on { background: rgba(200, 150, 70, .25); }
+  .lb-tip { position: absolute; width: 330px; padding: 14px 18px; background: url(../common/parchment.webp) center / cover; color: rgb(46, 29, 16);
+    font: 16px/1.35 "Fell", serif; box-shadow: 0 10px 26px rgba(0, 0, 0, .55); border-radius: 3px; z-index: 20; pointer-events: none; }
+  .lb-tip b { font: 18px "FellSC", serif; font-weight: 400; display: block; color: rgb(104, 74, 46); }
+  .lb-fn { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid rgba(70, 44, 22, .35); padding-top: 5px; font-size: 13.5px; line-height: 1.3; }
+  .lb-fn div { margin-bottom: 3px; }
+  .lb-back { position: absolute; top: 763px; left: 300px; width: 150px; height: 96px; background: #6e4526; color: #f4e6c8; text-align: center;
+    font: 14px/1.15 "FellSC", serif; padding-top: 30px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); cursor: pointer; }
+
+  /* sommaire */
+  .lb-toc { font-size: 17px; }
+  .lb-toc div { display: flex; gap: 6px; cursor: pointer; margin-bottom: 2px; }
+  .lb-toc div:hover { color: rgb(104, 74, 46); }
+  .lb-toc div span:nth-child(2) { flex: 1; border-bottom: 1.5px dotted rgba(70, 44, 22, .45); transform: translateY(-5px); }
+  .lb-toc .h { font: 19px "FellSC", serif; color: rgb(104, 74, 46); margin: 10px 0 3px; cursor: default; }
+  .lb-toc .s { padding-left: 18px; }
+
+  .lb-cap { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
+  .lb-txt { background: var(--card); border: 1px solid var(--line); padding: 10px 14px; color: var(--fg); font: 16px/1.5 "Fell", serif; }
+  .lb-txt i { color: var(--soft); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Livre des personnages, v1 : règles, vocabulaire, pages des rôles</h1>
+  <p><strong>Ce qui change :</strong> le livre du menu ne montre aujourd'hui que les 13 rôles. On y ajoute les règles et un
+    vocabulaire (demande de Wouh, fil Discord « Changement du terme de Corruption » du 22/11 : « une définition précise et
+    consultable » de la corruption, dans une catégorie « Vocabulaire »), et on en profite pour améliorer les pages des rôles.
+    Les textes des règles sont un <strong>brouillon tiré du code</strong> : Wouh les relit avant qu'ils partent en jeu.</p>
+  <p><strong>Références :</strong> Blood on the Clocktower sépare le livret des personnages d'un
+    <a href="https://wiki.bloodontheclocktower.com/Glossary">glossaire</a> où chaque état (ivre, empoisonné) a une définition courte
+    qu'on cite dans les textes des personnages, et une page <a href="https://wiki.bloodontheclocktower.com/States">« États »</a> qui
+    règle les cas limites. Dans Inscryption, le livre de règles est un objet qu'on feuillette en jeu, une entrée par symbole
+    avec son dessin et une phrase (<a href="https://inscryption.fandom.com/wiki/Sigils">liste des symboles</a>). Town of Salem
+    garde une liste des rôles consultable pendant la partie. Rien de tout ça n'est à copier : le livre garde son grimoire.</p>
+  <p><strong>Aujourd'hui :</strong> <code>RoleBookController</code> + <code>RoleSheet</code> : couverture qui s'ouvre, une double
+    page par rôle (carte, sceau de cire, nom, camp, étoiles à gauche ; victoire, passifs, pouvoirs à droite), signets
+    Anomalie / Élu / Marginal, coins cornés. Ouvert seulement depuis le menu principal. Aucune règle, aucun mot défini
+    (« enchaîner », « pirater », « rôles factices » sont juste en italique). Les captures « Actuel » viennent du vrai livre,
+    rendu par mon Unity.</p>
+  <p><strong>La scène :</strong> Léa joue sa première partie ce soir. Au menu, elle ouvre le livre pour comprendre ce qu'est
+    un joueur « corrompu » et ce que fait le Technomancien qu'elle a eu la dernière fois sans rien y comprendre. Toutes les
+    images montrent ce moment.</p>
+  <p><strong>Sans question :</strong> le lotus corrompu du jeu à côté du mot « corrompu » partout dans le livre (liste en vrac de
+    Wouh, point 11) ; les ajouts de Wouh dans les textes du Technomancien, de Dr Gloubi et de la Dryade ; les textes des rôles
+    et des victoires restent ceux du jeu ; règles et vocabulaire en français et en anglais ; la couverture, l'ouverture et le
+    tournage des pages ne changent pas. <strong>Dans chaque image, les coins cornés tournent les pages et les signets
+    marchent : feuillette.</strong></p>
+</header>
+
+<section data-forme="F1 F2 F3">
+  <h2>1. Où vont les règles</h2>
+  <p>La forme du livre. Les sections suivantes sont dessinées dans celle que tu choisis.</p>
+  <div class="stack">
+    <div class="variant" data-id="F1">
+      <div class="vhead"><span class="vid">F1</span><span class="vname">Un seul livre, deux signets de plus (par défaut)</span></div>
+      <p class="vdesc">Les règles et le vocabulaire ouvrent le livre, avant les rôles. Cinq signets : Règles, Vocabulaire, puis les
+        trois camps. Le bouton du menu reste « Personnages ».</p>
+      <div class="screen"><div class="stage" data-book="F1"></div></div>
+    </div>
+    <div class="variant" data-id="F2">
+      <div class="vhead"><span class="vid">F2</span><span class="vname">Deux livres</span></div>
+      <p class="vdesc">Un livre des règles à part, avec son vocabulaire (signets Le jeu, Vocabulaire), à côté du livre des
+        personnages qui ne change pas de forme. Le menu a un bouton « Règles » en plus.</p>
+      <div class="screen"><div class="stage" data-book="F2"></div></div>
+    </div>
+    <div class="variant" data-id="F3">
+      <div class="vhead"><span class="vid">F3</span><span class="vname">Un sommaire</span></div>
+      <p class="vdesc">Un seul livre qui s'ouvre sur un sommaire : chaque ligne mène à sa page (règles, vocabulaire, chaque rôle).
+        Signets : Sommaire et les trois camps.</p>
+      <div class="screen"><div class="stage" data-book="F3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>2. Comment les règles se lisent</h2>
+  <p>Le même contenu (but, tour, nuit, vote, chaînes, corruption, portail, ordre de la nuit), trois façons de le poser.
+    Tourne les pages.</p>
+  <div class="stack">
+    <div class="variant" data-id="R1">
+      <div class="vhead"><span class="vid">R1</span><span class="vname">Des chapitres de texte (par défaut)</span></div>
+      <p class="vdesc">Comme un livret de jeu de société : un titre par thème, quatre doubles pages. Les rôles cités renvoient à
+        leur page.</p>
+      <div class="screen"><div class="stage" data-rules="R1"></div></div>
+    </div>
+    <div class="variant" data-id="R2">
+      <div class="vhead"><span class="vid">R2</span><span class="vname">Le tour en un dessin d'abord</span></div>
+      <p class="vdesc">La première double page tient tout le jeu : les camps, et le tour dessiné en cercle (nuit, réveil, vote,
+        chaînes). Les détails viennent après, en plus court.</p>
+      <div class="screen"><div class="stage" data-rules="R2"></div></div>
+    </div>
+    <div class="variant" data-id="R3">
+      <div class="vhead"><span class="vid">R3</span><span class="vname">Questions et réponses</span></div>
+      <p class="vdesc">Les questions qu'un nouveau joueur pose vraiment, une réponse courte sous chacune.</p>
+      <div class="screen"><div class="stage" data-rules="R3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>3. Le vocabulaire</h2>
+  <p>Les mots du jeu définis une fois : anomalie, balise, béni, corrompu, élu, en chaîne, enchaîné, marginal, non-élu, piraté,
+    rôle factice, soigné.</p>
+  <div class="stack">
+    <div class="variant" data-id="V1">
+      <div class="vhead"><span class="vid">V1</span><span class="vname">Un dictionnaire (par défaut)</span></div>
+      <p class="vdesc">Les mots par ordre alphabétique, plusieurs par page, l'icône du jeu à côté quand il y en a une.</p>
+      <div class="screen"><div class="stage" data-vocab="V1"></div></div>
+    </div>
+    <div class="variant" data-id="V2">
+      <div class="vhead"><span class="vid">V2</span><span class="vname">Une page par mot important</span></div>
+      <p class="vdesc">Les mots qui perdent les joueurs (corrompu, enchaîné, soigné, piraté) ont chacun leur page avec un grand
+        dessin, et pour « corrompu » un tableau de qui peut l'être. Les autres tiennent en dictionnaire à la fin.</p>
+      <div class="screen"><div class="stage" data-vocab="V2"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4. La définition de « corrompu »</h2>
+  <p>Wouh a écrit la définition (22/11). Elle décrit un jeu un peu différent d'aujourd'hui : en jeu, Va'ahl et Abyss
+    <em>commencent corrompus</em> (« Il commence corrompu. » sur leur page), et les mots sont encore Élu et Marginal, pas
+    Innocent et Solitaire (sa proposition du 14/11). Le livre doit dire ce que fait le jeu.</p>
+  <div class="stack">
+    <div class="variant" data-id="D1">
+      <div class="vhead"><span class="vid">D1</span><span class="vname">Son texte tel quel, et on change le jeu pour qu'il dise vrai</span></div>
+      <div class="lb-txt">Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec
+        leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.<br>Les élus peuvent
+        être soignés de la corruption une fois par joueur.<br>Les anomalies n'ont pas à être corrompues et n'apparaissent pas
+        « corrompues ». Elles ne peuvent pas être soignées et ne sont pas détectées par les balises du Technomancien.<br>
+        <i>(Seule l'orthographe est corrigée. Demande une autre tâche : anomalies plus jamais corrompues, renommage Innocent /
+        Solitaire dans tout le jeu.)</i></div>
+    </div>
+    <div class="variant" data-id="D2">
+      <div class="vhead"><span class="vid">D2</span><span class="vname">Son texte, ajusté au jeu d'aujourd'hui (par défaut)</span></div>
+      <div class="lb-txt">Les Élus et les Marginaux commencent sains. Les Anomalies les corrompent peu à peu. Quand tous les joueurs
+        sont corrompus, les Anomalies ont gagné.<br>Un Élu peut être soigné de la corruption une seule fois par partie.<br>Les
+        Anomalies, elles, commencent corrompues : on ne peut pas les soigner et les balises du Technomancien ne les détectent
+        pas.<br>Un joueur enchaîné devient corrompu lui aussi.<br><i>(C'est ce texte qui est dans les pages de cette maquette. À
+        réécrire le jour où le jeu change.)</i></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>5. Les mots définis, dans les pages des rôles</h2>
+  <p>Page du Technomancien, avec l'ajout de Wouh. Clique ou survole un mot souligné.</p>
+  <div class="stack">
+    <div class="variant" data-id="M0">
+      <div class="vhead"><span class="vid">M0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Les mots du jeu sont en italique, rien de plus. Il faut aller les chercher dans le vocabulaire.</p>
+      <div class="screen"><div class="stage" data-kw="M0"></div></div>
+    </div>
+    <div class="variant" data-id="M1">
+      <div class="vhead"><span class="vid">M1</span><span class="vname">La fiche du jeu au survol (par défaut)</span></div>
+      <p class="vdesc">La même fiche de parchemin que les infobulles en partie (maquette infobulles, A1) apparaît sur le mot avec sa
+        définition. On reste sur la page.</p>
+      <div class="screen"><div class="stage" data-kw="M1"></div></div>
+    </div>
+    <div class="variant" data-id="M2">
+      <div class="vhead"><span class="vid">M2</span><span class="vname">Un clic mène au vocabulaire</span></div>
+      <p class="vdesc">Le livre tourne jusqu'au mot dans le vocabulaire ; un signet « Retour » ramène à la page quittée. Un nom de
+        rôle mène à sa page.</p>
+      <div class="screen"><div class="stage" data-kw="M2"></div></div>
+    </div>
+    <div class="variant" data-id="M3">
+      <div class="vhead"><span class="vid">M3</span><span class="vname">Notes en bas de page</span></div>
+      <p class="vdesc">Chaque mot défini a son renvoi, et sa définition courte est écrite en bas de la page. Rien à cliquer.</p>
+      <div class="screen"><div class="stage" data-kw="M3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>6. La page d'un rôle</h2>
+  <p>Le sceau de cire a été refusé deux fois ailleurs (T21, tableau des rôles) : il est encore ici. Tourne les pages pour voir
+    Va'ahl, le Technomancien, Ugës (texte long) et le Robot.</p>
+  <div class="stack">
+    <div class="variant" data-id="P0">
+      <div class="vhead"><span class="vid">P0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Captures du vrai livre (ses signets d'aujourd'hui).</p>
+      <div class="screen"><div class="stage" data-role="P0"></div></div>
+    </div>
+    <div class="variant" data-id="P1">
+      <div class="vhead"><span class="vid">P1</span><span class="vname">Sans le sceau (par défaut)</span></div>
+      <p class="vdesc">La même page, le logo du camp à la place du sceau, au-dessus du nom. Rien d'autre ne bouge.</p>
+      <div class="screen"><div class="stage" data-role="P1"></div></div>
+    </div>
+    <div class="variant" data-id="P2">
+      <div class="vhead"><span class="vid">P2</span><span class="vname">La carte en grand</span></div>
+      <p class="vdesc">La page de gauche est l'illustration, en grand. Le nom, le camp et les étoiles passent en tête de la page de
+        droite.</p>
+      <div class="screen"><div class="stage" data-role="P2"></div></div>
+    </div>
+    <div class="variant" data-id="P3">
+      <div class="vhead"><span class="vid">P3</span><span class="vname">Sans le sceau, avec « La nuit »</span></div>
+      <p class="vdesc">P1, plus une ligne fixe en bas de la page de droite : quand le rôle se réveille, entre qui et qui. C'est ce
+        qui décide qui agit avant qui.</p>
+      <div class="screen"><div class="stage" data-role="P3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>7. Où on ouvre le livre</h2>
+  <p>Wouh veut une définition « consultable » ; c'est en partie qu'on se pose la question.</p>
+  <div class="stack">
+    <div class="variant" data-id="A0">
+      <div class="vhead"><span class="vid">A0</span><span class="vname">Au menu principal seulement, comme aujourd'hui</span></div>
+    </div>
+    <div class="variant" data-id="A1">
+      <div class="vhead"><span class="vid">A1</span><span class="vname">Aussi depuis le menu pause en partie (par défaut)</span></div>
+      <p class="vdesc">Échap, puis « Livre » : le même livre par-dessus la partie, qui continue derrière.</p>
+    </div>
+    <div class="variant" data-id="A2">
+      <div class="vhead"><span class="vid">A2</span><span class="vname">A1, et un clic sur un mot d'une infobulle en partie l'ouvre à ce mot</span></div>
+      <p class="vdesc">Les infobulles des pouvoirs gardent leur texte ; leurs mots définis mènent au vocabulaire.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque générale ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const INK = "rgb(46, 29, 16)", SOFT = "rgb(104, 74, 46)";
+  const FAC = {
+    anomaly: { name: "Anomalie", logo: "img/LogoAnomalie.webp", col: "#a32020", ink: "#9e2423", frame: "#c8282a" },
+    chosen: { name: "Élu", logo: "img/LogoElu.webp", col: "#4a8a2e", ink: "#4d6b2e", frame: "#5f9e3e" },
+    marginal: { name: "Marginal", logo: "img/LogoMarginaux.webp", col: "#9c7a3a", ink: "#8a5f1c", frame: "#c99a4a" }
+  };
+  const LOTUS = '<img class="lb-ico" src="img/Icon_Corrompu.webp" alt="">';
+
+  // ---------------------------------------------------------------- vocabulary (draft, to be checked by Wouh)
+  const VOC = {
+    anomalie: ["Anomalie", "Le camp de Va'ahl et d'Abyss. Les Anomalies se connaissent et se parlent la nuit. Elles gagnent quand tous les joueurs sont corrompus.", "img/LogoAnomalie.webp"],
+    balise: ["Balise", "Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Élu est corrompu. Elle ne détecte ni les Anomalies, ni les Marginaux.", null],
+    beni: ["Béni", "Un Élu soigné par la Dryade. La Corruption ciblée de Va'ahl ne peut plus l'atteindre de la partie.", "img/Benediction_Liseret.webp"],
+    corrompu: ["Corrompu", "Les Élus et les Marginaux commencent sains. Les Anomalies les corrompent peu à peu. Quand tous les joueurs sont corrompus, les Anomalies ont gagné. Un Élu peut être soigné une seule fois par partie. Les Anomalies commencent corrompues : on ne peut pas les soigner et les balises ne les détectent pas.", "img/Icon_Corrompu.webp"],
+    elu: ["Élu", "Le grand camp. Les Élus ne savent pas qui est qui. Ils gagnent quand toutes les Anomalies sont enchaînées.", "img/LogoElu.webp"],
+    enchaine: ["Enchaîné", "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu et perd ses pouvoirs. Il parle et vote toujours.", "img/ChainedOverlay.webp"],
+    enchaine2: ["En chaîne", "Quand ce pouvoir réussit, il peut être réutilisé, jusqu'à 2 fois.", null],
+    marginal: ["Marginal", "Joue pour lui seul, avec sa propre victoire. Aujourd'hui : le Robot.", "img/LogoMarginaux.webp"],
+    nonelu: ["Non-élu", "Une Anomalie ou un Marginal.", null],
+    pirate: ["Piraté", "Un Élu ciblé par le Robot cette nuit. Si un joueur piraté est enchaîné, le Robot gagne.", "img/Icon_Robot_Solitaire.webp"],
+    factice: ["Rôle factice", "Un rôle du tableau que personne n'a. Les Anomalies en connaissent autant qu'elles sont nombreuses.", null],
+    soigne: ["Soigné", "Un Élu guéri de la corruption par Dr Gloubi ou la Dryade. On ne peut l'être qu'une fois par partie.", "img/Icon_Soigne_Feuille.webp"]
+  };
+  const k = (id, word, lotus) => '<span class="lb-k" data-k="' + id + '">' + word + '</span>' + (lotus ? LOTUS : "");
+
+  // ---------------------------------------------------------------- roles (real texts read from the game, 2026-11-28)
+  const ROLES = {
+    vahal: { name: "Va'ahl, Le Mage Occulte", card: "Va'ahl, Le Mage Occulte", f: "anomaly", d: 3, img: "img/p_Vahal.webp", cap: "img/actuel_0.jpg",
+      vic: ["Les " + k("anomalie", "Anomalies") + " gagnent quand tous les joueurs sont " + k("corrompu", "corrompus", 1) + ".", "Lorsque le joueur se fait " + k("enchaine", "enchaîner") + ", le joueur pourra abattre le portail pour gagner."],
+      pass: ["Il commence " + k("corrompu", "corrompu", 1) + ".", "Il voit quels joueurs sont " + k("corrompu", "corrompus", 1) + ".", "Les " + k("anomalie", "Anomalies") + " se connaissent et communiquent entre elles.", "Les " + k("anomalie", "Anomalies") + " connaissent autant de " + k("factice", "rôles factices") + " que leur nombre dans la partie."],
+      pow: [["Étreintes des ombres", "Chaque nuit, il peut essayer de deviner le rôle d'un joueur pour le corrompre. S'il réussit, il peut recommencer une deuxième fois."], ["Corruption Ciblée", "Il corrompt un joueur.\nS'il n'a pas utilisé « Étreintes des ombres » ce tour-ci, il apprend également le rôle du joueur, puis finit son tour."]],
+      night: "6ᵉ, après Abyss, avant le Geôlier." },
+    techno: { name: "Le Technomancien", card: "Le Technomancien", f: "chosen", d: 1, img: "img/p_Technomancien.webp", cap: "img/actuel_2.jpg",
+      vic: ["Les " + k("elu", "Élus") + " gagnent quand toutes les " + k("anomalie", "Anomalies") + " sont " + k("enchaine", "enchaînées") + "."],
+      pass: ["Il commence avec une " + k("balise", "balise") + " sur lui-même.", "Il sait quand le " + k("robot", "Robot") + " est " + k("corrompu", "corrompu", 1) + "."],
+      pow: [["Balises Personnelles", "Chaque soir, il pose une " + k("balise", "balise") + " sur un joueur.\nBalise : les balises détectent les " + k("elu", "élus") + " " + k("corrompu", "corrompus", 1) + " (seulement), permettant de les innocenter.\n(Attention : ses balises ne détectent ni les " + k("anomalie", "Anomalies") + ", ni les " + k("marginal", "Marginaux") + ".)"]],
+      night: "3ᵉ, après l'Incomplet et le Messager, avant le Repenti." },
+    uges: { name: "Ugës, l'Imposteur", card: "Ugës, l'Imposteur", f: "chosen", d: 2, img: "img/p_Uges.webp", cap: "img/actuel_10.jpg",
+      vic: ["Les " + k("elu", "Élus") + " gagnent quand toutes les " + k("anomalie", "Anomalies") + " sont " + k("enchaine", "enchaînées") + "."],
+      pass: ["Au premier tour, Ugës acquiert aléatoirement jusqu'à trois pouvoirs d'élus à usage unique.<br><br>À partir du second tour, il peut utiliser une fois par nuit l'un de ces pouvoirs stockés. Chaque pouvoir ne peut être utilisé qu'une fois.<br><br>NB : les pouvoirs ne peuvent être que ceux d'élus présents dans la partie, et même ceux n'ayant pas été attribués à un joueur."],
+      pow: [], night: "1ᵉʳ, avant tout le monde." },
+    robot: { name: "Le Robot", card: "Le Robot", f: "marginal", d: 3, img: "img/p_Robot.webp", cap: "img/actuel_3.jpg", capNote: true,
+      vic: ["Il gagne si l'" + k("elu", "élu") + " qu'il a " + k("pirate", "piraté") + " se fait " + k("enchaine", "enchaîner") + ".", "Il gagne s'il se fait " + k("enchaine", "enchaîner") + "."],
+      pass: ["Le robot est constamment " + k("pirate", "piraté") + ".", "Il peut envoyer un message anonyme par nuit."],
+      pow: [["Piratage", "Il cible un joueur, apprend son rôle et le " + k("pirate", "pirate") + " pour la journée (si c'est un élu).\nPirater : lorsqu'un joueur piraté se fait " + k("enchaine", "enchaîner") + ", le Robot gagne la partie."]],
+      night: "10ᵉ, après la Chasseuse de Primes, avant Luma." }
+  };
+  const ROLE_ORDER = ["vahal", "techno", "uges", "robot"];
+
+  // ---------------------------------------------------------------- page builders
+  const stars = (n, ink) => '<span style="color:' + ink + '">' + "☆☆☆".split("").map((s, i) => '<span style="opacity:' + (i < n ? 1 : .35) + '">☆</span>').join("") + "</span>";
+
+  function roleLeft(r, P) {
+    const F = FAC[r.f];
+    if (P === "P2") {
+      return '<div class="lb-card" style="--fc:' + F.frame + ';left:58px;top:2px;width:396px;height:556px;transform:rotate(-1.5deg)"><img src="' + r.img + '" style="height:100%"></div>';
+    }
+    let h = '<div class="lb-card" style="--fc:' + F.frame + ';left:120px;top:52px"><img src="' + r.img + '"><span>' + r.card + '</span></div>';
+    h += '<img src="' + F.logo + '" style="position:absolute;left:226px;top:398px;width:60px">';
+    h += '<div class="lb-name" style="top:462px;color:' + F.ink + '">' + r.name + '</div>';
+    h += '<div class="lb-fac" style="top:506px">' + F.name + '</div>';
+    h += '<div class="lb-stars" style="top:530px">' + stars(r.d, F.ink) + '</div>';
+    return h;
+  }
+  function roleRight(r, P) {
+    const F = FAC[r.f];
+    let h = "";
+    if (P === "P2") h += '<div class="lb-hdr"><img src="' + F.logo + '"><div><div class="n" style="color:' + F.ink + '">' + r.name + '</div><div class="f">' + F.name + ' &nbsp; ' + stars(r.d, F.ink) + '</div></div></div><span class="lb-orn" style="margin:6px auto 8px"></span>';
+    h += '<div class="lb-vic"><div class="lb-q">Condition de victoire</div><p style="color:' + F.ink + '">' + r.vic.join("<br>") + '</p></div>';
+    if (P !== "P2") h += '<span class="lb-orn"></span>';
+    if (r.pass.length) h += '<div class="lb-sec" style="color:' + F.ink + '">Passif</div>' + r.pass.map(p => '<p class="lb-pass">• ' + p + '</p>').join("");
+    if (r.pow.length) h += '<div class="lb-sec" style="color:' + F.ink + '">' + (r.pow.length > 1 ? "Pouvoirs" : "Pouvoir") + '</div>' +
+      r.pow.map((p, i) => '<div class="lb-pow"><b style="color:' + F.ink + '">' + ["I.", "II."][i] + '</b><div><b style="color:' + F.ink + '">' + p[0] + '</b><p>' + p[1] + '</p></div></div>').join("");
+    if (P === "P3") h += '<div class="lb-know" style="position:absolute;left:0;right:0;bottom:0"><span class="lb-q">La nuit</span> &nbsp;Se réveille ' + r.night + '</div>';
+    return h;
+  }
+  const roleSpread = (id, P) => ({ key: ROLES[id].f, id, l: roleLeft(ROLES[id], P), r: roleRight(ROLES[id], P) });
+
+  // Rules (draft read from the game's code; Wouh proofreads).
+  const T_BUT = '<div class="lb-t">Le but du jeu</div><p class="lb-p">Chaque joueur reçoit en secret un rôle. Personne ne sait qui est qui, sauf les ' + k("anomalie", "Anomalies") + ', qui se connaissent.</p><p class="lb-p">Les Anomalies veulent ' + k("corrompu", "corrompre", 1) + ' tout le monde. Les ' + k("elu", "Élus") + ' veulent les ' + k("enchaine", "enchaîner") + '. Les ' + k("marginal", "Marginaux") + ' jouent pour eux seuls.</p>';
+  const T_CAMPS = '<div class="lb-t">Les trois camps</div>' +
+    '<div class="lb-camp"><img src="img/LogoAnomalie.webp"><div><b style="color:#9e2423">Anomalies</b>Va\'ahl le Mage Occulte, Abyss. Elles gagnent quand tous les joueurs sont corrompus' + LOTUS + '.</div></div>' +
+    '<div class="lb-camp"><img src="img/LogoElu.webp"><div><b style="color:#4d6b2e">Élus</b>Tous les autres rôles, sauf le Robot. Ils gagnent quand toutes les Anomalies sont enchaînées.</div></div>' +
+    '<div class="lb-camp"><img src="img/LogoMarginaux.webp"><div><b style="color:#8a5f1c">Marginaux</b>Le Robot. Il gagne seul, à sa façon : voir sa page.</div></div>' +
+    '<p class="lb-p lb-small">Le tableau montre plus de rôles qu\'il n\'y a de joueurs : ceux en trop sont des ' + k("factice", "rôles factices") + ', que personne n\'a.</p>';
+  const T_TOUR = '<div class="lb-t">Un tour de jeu</div>' +
+    '<div class="lb-num"><b>I.</b><div><b>La nuit.</b> Chaque rôle se réveille à son tour et utilise son pouvoir en secret.</div></div>' +
+    '<div class="lb-num"><b>II.</b><div><b>Le réveil.</b> Les annonces du matin disent ce que la nuit a montré : soins, joueurs enchaînés.</div></div>' +
+    '<div class="lb-num"><b>III.</b><div><b>Le jour.</b> On discute, puis chacun vote pour le joueur à enchaîner, ou pour personne.</div></div>' +
+    '<div class="lb-num"><b>IV.</b><div><b>Les chaînes.</b> Le joueur qui a le plus de voix est enchaîné. Puis la nuit revient.</div></div>';
+  const T_NUIT = '<div class="lb-t">La nuit</div><p class="lb-p">Les rôles se réveillent toujours dans le même ordre. Chacun a un temps pour agir ; s\'il ne fait rien, la nuit continue. Les joueurs ' + k("enchaine", "enchaînés") + ' ne se réveillent plus.</p>';
+  const ORDER = [["1", "Ugës"], ["2", "L'Incomplet, le Messager"], ["3", "Le Technomancien"], ["4", "Le Repenti"], ["5", "Abyss"], ["6", "Va'ahl, le Mage Occulte"], ["7", "Le Geôlier"], ["8", "La Dryade, Dr Gloubi, l'Orpheline"], ["9", "La Chasseuse de Primes"], ["10", "Le Robot"], ["11", "Luma, la croupière"]];
+  const T_ORDRE = '<div class="lb-t">L\'ordre de la nuit</div><div class="lb-order">' + ORDER.map(o => "<b>" + o[0] + ".</b><span>" + o[1] + "</span>").join("") + '</div><p class="lb-p lb-small" style="margin-top:8px">Avec la nuit en trois appels (option du salon) : d\'abord Ugës, l\'Incomplet, le Messager, le Repenti, le Technomancien ; puis le Robot, Abyss, Va\'ahl, le Geôlier ; puis tous les autres.</p>';
+  const T_VOTE = '<div class="lb-t">Le jour et le vote</div><p class="lb-p">Chaque joueur a une voix, qu\'il ne peut pas reprendre. Voter pour le guéridon, au centre, c\'est ne désigner personne.</p><p class="lb-p">Un seul joueur en tête : il est enchaîné. En cas d\'égalité, ou si le guéridon l\'emporte, personne ne l\'est ce jour-là.</p>';
+  const T_CHAINES = '<div class="lb-t">Les chaînes</div><p class="lb-p">Un joueur ' + k("enchaine", "enchaîné") + ' montre son rôle à tous et devient ' + k("corrompu", "corrompu", 1) + '. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.</p><p class="lb-p">Certains pouvoirs enchaînent aussi, la nuit (le Geôlier, Abyss).</p>';
+  const T_CORR = '<div class="lb-t">La corruption ' + LOTUS + '</div><p class="lb-p">' + VOC.corrompu[1] + '</p>';
+  const T_PORTAIL = '<div class="lb-t">Le portail</div><p class="lb-p">Quand toutes les Anomalies sont enchaînées, Va\'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle.</p><p class="lb-p">S\'il les devine tous, les Anomalies gagnent. À la première erreur, c\'est fini : les Élus gagnent.</p>';
+
+  function cycleSVG() {
+    const steps = [["La nuit", "les rôles agissent"], ["Le réveil", "les annonces"], ["Le jour", "discussion et vote"], ["Les chaînes", "le plus voté"]];
+    let s = '<svg width="512" height="470" viewBox="0 0 512 470" style="display:block;margin:6px auto 0">';
+    s += '<circle cx="256" cy="215" r="150" fill="none" stroke="' + SOFT + '" stroke-width="2" stroke-dasharray="3 6"/>';
+    const pos = [[256, 65], [406, 215], [256, 365], [106, 215]];
+    pos.forEach((p, i) => {
+      const a = (i * 90 + 45 - 90) * Math.PI / 180, ax = 256 + 150 * Math.cos(a), ay = 215 + 150 * Math.sin(a);
+      s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="46" fill="rgba(232,210,170,.9)" stroke="' + SOFT + '" stroke-width="2"/>';
+      s += '<text x="' + p[0] + '" y="' + (p[1] + 8) + '" text-anchor="middle" font-family="FellSC" font-size="26" fill="' + SOFT + '">' + ["I", "II", "III", "IV"][i] + '</text>';
+      const tx = p[0], anchor = "middle", ty = p[1] + 68;
+      s += '<text x="' + tx + '" y="' + ty + '" text-anchor="' + anchor + '" font-family="FellSC" font-size="20" fill="' + INK + '">' + steps[i][0] + '</text>';
+      s += '<text x="' + tx + '" y="' + (ty + 20) + '" text-anchor="' + anchor + '" font-family="Fell" font-style="italic" font-size="16" fill="' + INK + '">' + steps[i][1] + '</text>';
+    });
+    s += '<text x="256" y="211" text-anchor="middle" font-family="Fell" font-style="italic" font-size="16" fill="' + SOFT + '">jusqu\'à ce</text><text x="256" y="231" text-anchor="middle" font-family="Fell" font-style="italic" font-size="16" fill="' + SOFT + '">qu\'un camp gagne</text>';
+    return s + "</svg>";
+  }
+
+  function rulesSpreads(R) {
+    const chap = '<div class="lb-chap">Règles</div><span class="lb-orn"></span>';
+    if (R === "R2") return [
+      { key: "regles", l: '<div class="lb-chap" style="margin-top:40px">Règles</div><span class="lb-orn"></span>' + T_BUT + T_CAMPS.replace('<div class="lb-t">Les trois camps</div>', ""), r: '<div class="lb-t c">Un tour de jeu</div>' + cycleSVG() + '<p class="lb-p lb-small" style="text-align:center">Les pages suivantes détaillent chaque étape.</p>' },
+      { key: "regles", l: T_NUIT + T_ORDRE, r: T_VOTE + T_CHAINES },
+      { key: "regles", l: T_CORR, r: T_PORTAIL }
+    ];
+    if (R === "R3") {
+      const qa = (q, a) => '<p class="lb-q">' + q + '</p><p class="lb-p">' + a + '</p>';
+      return [
+        { key: "regles", l: '<div class="lb-chap" style="margin-top:20px;font-size:34px">Questions</div><span class="lb-orn"></span>' +
+          qa("Comment gagner ?", "Ça dépend de ton camp. Les " + k("anomalie", "Anomalies") + " gagnent quand tous les joueurs sont " + k("corrompu", "corrompus", 1) + ". Les " + k("elu", "Élus") + " gagnent quand toutes les Anomalies sont " + k("enchaine", "enchaînées") + ". Le Robot gagne seul, voir sa page.") +
+          qa("Qui sait quoi au début ?", "Chacun ne connaît que son rôle. Les Anomalies se connaissent entre elles et connaissent des " + k("factice", "rôles factices") + "."),
+          r: qa("Que fait-on la nuit ?", "Si ton rôle a un pouvoir, tu te réveilles à ton tour et tu l'utilises en secret. L'ordre est toujours le même (page suivante).") +
+          qa("Comment se passe le vote ?", "Une voix chacun, qu'on ne reprend pas. Le guéridon au centre, c'est ne désigner personne. Le plus voté est enchaîné ; en cas d'égalité, personne.") +
+          qa("Je suis enchaîné. Et après ?", "Ton rôle est montré à tous, tu deviens corrompu et tu perds tes pouvoirs. Tu parles et tu votes toujours.") },
+        { key: "regles", l: qa("C'est quoi, être corrompu ?", VOC.corrompu[1]) + qa("Et le portail ?", "Quand toutes les Anomalies sont enchaînées, Va'ahl peut abattre le portail : il devine le rôle de chaque joueur encore caché. Tout juste, les Anomalies gagnent ; une erreur, les Élus gagnent."), r: T_ORDRE }
+      ];
+    }
+    return [
+      { key: "regles", l: chap + T_BUT, r: T_CAMPS },
+      { key: "regles", l: T_TOUR + '<span class="lb-orn"></span>' + T_VOTE, r: T_NUIT + T_ORDRE },
+      { key: "regles", l: T_CHAINES + T_CORR, r: T_PORTAIL }
+    ];
+  }
+
+  function vocabSpreads(V) {
+    const e = (id, big) => '<div class="lb-entry' + (big ? " big" : "") + '"><b>' + VOC[id][0] + '</b>' + (VOC[id][2] && !big ? ' <img class="lb-ico" src="' + VOC[id][2] + '">' : "") + ' &nbsp;' + VOC[id][1] + '</div>';
+    const chap = '<div class="lb-chap" style="margin-top:10px;font-size:34px">Vocabulaire</div><span class="lb-orn" style="margin-bottom:14px"></span>';
+    if (V === "V2") {
+      const pageOf = (id, extra) => '<div class="lb-entry big" style="text-align:center"><b>' + VOC[id][0] + '</b></div>' + (VOC[id][2] ? '<div class="lb-illu"><img src="' + VOC[id][2] + '"></div>' : "") + '<p class="lb-p">' + VOC[id][1] + '</p>' + (extra || "");
+      const table = '<table class="lb-tbl"><tr><th></th><th>Commence</th><th>Soignable</th><th>Vu par les balises</th></tr>' +
+        '<tr><td>Élus</td><td>sain</td><td>une fois</td><td>oui</td></tr><tr><td>Marginaux</td><td>sain</td><td>non</td><td>non</td></tr><tr><td>Anomalies</td><td>corrompues</td><td>non</td><td>non</td></tr><tr><td>Le Repenti</td><td>corrompu</td><td>une fois</td><td>oui</td></tr></table>';
+      return [
+        { key: "vocab", l: chap + '<div class="lb-illu"><img src="img/LogoElu.webp" style="width:96px"><span class="lb-arrow">→</span><img src="img/Icon_Corrompu.webp"></div><div class="lb-entry big" style="text-align:center"><b>Corrompu</b></div><p class="lb-p">' + VOC.corrompu[1] + '</p>', r: '<div class="lb-t">Qui peut l\'être</div>' + table + '<p class="lb-p lb-small" style="margin-top:10px">Dr Gloubi et la Dryade voient la corruption des Élus seulement. Va\'ahl et Abyss la voient chez tout le monde.</p>' },
+        { key: "vocab", l: pageOf("enchaine"), r: pageOf("soigne") },
+        { key: "vocab", l: pageOf("pirate"), r: '<div class="lb-t">Les autres mots</div>' + ["anomalie", "balise", "beni", "elu", "enchaine2", "marginal", "nonelu", "factice"].map(id => e(id)).join("") }
+      ];
+    }
+    return [
+      { key: "vocab", l: chap + ["anomalie", "balise", "beni", "corrompu"].map(id => e(id)).join(""), r: ["elu", "enchaine2", "enchaine", "marginal", "nonelu", "pirate", "factice", "soigne"].map(id => e(id)).join("") }
+    ];
+  }
+
+  function sommaire(doc) {
+    const line = (t, i, cls) => '<div class="' + (cls || "") + '" data-go="' + i + '"><span>' + t + '</span><span></span><span>' + (i * 2 + 1) + '</span></div>';
+    const fi = key => doc.findIndex(s => s.key === key);
+    const ri = id => doc.findIndex(s => s.id === id);
+    let h = '<div class="lb-chap" style="margin-top:6px;font-size:34px">Sommaire</div><span class="lb-orn" style="margin-bottom:10px"></span><div class="lb-toc">';
+    h += '<div class="h">Règles</div>' + line("Le but du jeu, les camps", fi("regles"), "s") + line("Un tour, la nuit, le vote", fi("regles") + 1, "s") + line("Les chaînes, la corruption, le portail", fi("regles") + 2, "s");
+    h += line("Vocabulaire", fi("vocab"), "h");
+    h += '<div class="h">Personnages</div>' + line("Va'ahl, le Mage Occulte", ri("vahal"), "s") + line("Abyss", ri("vahal"), "s") + line("Le Technomancien", ri("techno"), "s") + line("… les autres Élus", ri("techno"), "s") + line("Ugës, l'Imposteur", ri("uges"), "s") + line("Le Robot", ri("robot"), "s");
+    return h + "</div>";
+  }
+
+  // ---------------------------------------------------------------- the book
+  const RIBBONS = {
+    F1: [["regles", "Règles", null, "#6e4526"], ["vocab", "Vocabulaire", null, "#4a2f1b"], ["anomaly"], ["chosen"], ["marginal"]],
+    F2r: [["regles", "Le jeu", null, "#6e4526"], ["vocab", "Vocabulaire", null, "#4a2f1b"]],
+    F2c: [["anomaly"], ["chosen"], ["marginal"]],
+    F3: [["sommaire", "Sommaire", null, "#6e4526"], ["anomaly"], ["chosen"], ["marginal"]]
+  };
+
+  function mkDoc(forme, o) {
+    const rules = rulesSpreads(o.R || "R1"), vocab = vocabSpreads(o.V || "V1");
+    const roles = ROLE_ORDER.map(id => roleSpread(id, o.P || "P1"));
+    if (forme === "F2") return o.part === "roles" ? { spreads: roles, rib: RIBBONS.F2c } : { spreads: rules.concat(vocab), rib: RIBBONS.F2r, rulesBook: true };
+    if (forme === "F3") {
+      const doc = [{ key: "sommaire", l: "", r: "" }].concat(rules, vocab, roles);
+      doc[0].l = sommaire(doc);
+      doc[0].r = rules[0].l.replace(/<div class="lb-chap"[^]*?<\/div><span class="lb-orn"[^>]*><\/span>/, "");
+      return { spreads: doc, rib: RIBBONS.F3 };
+    }
+    return { spreads: rules.concat(vocab, roles), rib: RIBBONS.F1 };
+  }
+
+  function mkBook(stage, doc, start, opt) {
+    opt = opt || {};
+    stage.innerHTML = "";
+    const add = (cls, html, css) => { const d = document.createElement("div"); d.className = cls; if (html) d.innerHTML = html; if (css) d.style.cssText = css; stage.appendChild(d); return d; };
+    add("lb-bg");
+    add("lb-book" + (doc.rulesBook ? " lb-rules" : ""));
+    add("lb-hint", "Flèches ou Q / D : tourner les pages &nbsp;&nbsp;&nbsp; Échap : fermer");
+    add("lb-close", "✕");
+    const L = add("lb-pg l " + (opt.m || "")), Rp = add("lb-pg r " + (opt.m || ""));
+    const fl = add("lb-folio", "", "left:503px"), fr = add("lb-folio", "", "left:1094px");
+    const cl = add("lb-corner l"), cr = add("lb-corner r");
+    const ribs = doc.rib.map((rb, i) => {
+      const f = FAC[rb[0]];
+      const el = add("lb-rib" + (f ? "" : " noicon"), (f ? '<img src="' + f.logo + '">' : "") + (f ? f.name : rb[1]));
+      el.style.background = f ? f.col : rb[3];
+      el.style.left = (1364 - (doc.rib.length - i) * 102 + 16) + "px";
+      el.dataset.key = rb[0];
+      return el;
+    });
+    let back = null;
+    const st = { i: start || 0 };
+    function show(i) {
+      st.i = Math.max(0, Math.min(doc.spreads.length - 1, i));
+      const s = doc.spreads[st.i];
+      L.innerHTML = s.l; Rp.innerHTML = s.r;
+      fl.textContent = st.i * 2 + 1; fr.textContent = st.i * 2 + 2;
+      cl.classList.toggle("off", st.i === 0); cr.classList.toggle("off", st.i === doc.spreads.length - 1);
+      ribs.forEach(rb => {
+        rb.classList.toggle("on", rb.dataset.key === s.key || (s.key === "regles" && rb.dataset.key === "sommaire" && doc.rib[0][0] === "sommaire" && false));
+        rb.classList.toggle("dim", doc.spreads.findIndex(x => x.key === rb.dataset.key) < 0);
+      });
+      stage.querySelectorAll("[data-go]").forEach(el => el.onclick = () => show(+el.dataset.go));
+      if (opt.onShow) opt.onShow(st.i, s, L, Rp);
+    }
+    cl.onclick = () => show(st.i - 1); cr.onclick = () => show(st.i + 1);
+    ribs.forEach(rb => rb.onclick = () => { const j = doc.spreads.findIndex(x => x.key === rb.dataset.key); if (j >= 0) show(j); });
+    st.show = show; st.stage = stage; st.doc = doc;
+    st.setBack = (label, j) => {
+      if (back) back.remove();
+      back = null;
+      if (label == null) return;
+      back = add("lb-back", "Retour<br>" + label); back.onclick = () => { st.setBack(null); show(j); };
+    };
+    show(st.i);
+    return st;
+  }
+
+  // ---------------------------------------------------------------- frames
+  const forme = () => {
+    const sec = document.querySelector("section[data-forme]");
+    return (sec && sec.dataset.current) || "F1";
+  };
+  let current = "F1";
+
+  function drawAll() {
+    document.querySelectorAll("[data-book]").forEach(st => {
+      const f = st.dataset.book;
+      mkBook(st, mkDoc(f, {}), 0);
+    });
+    document.querySelectorAll("[data-rules]").forEach(st => mkBook(st, mkDoc(current, { R: st.dataset.rules }), current === "F3" ? 1 : 0));
+    document.querySelectorAll("[data-vocab]").forEach(st => {
+      const doc = mkDoc(current, { V: st.dataset.vocab });
+      mkBook(st, doc, Math.max(0, doc.spreads.findIndex(s => s.key === "vocab")));
+    });
+    document.querySelectorAll("[data-kw]").forEach(st => drawKw(st, st.dataset.kw));
+    document.querySelectorAll("[data-role]").forEach(st => drawRole(st, st.dataset.role));
+  }
+
+  function drawRole(st, P) {
+    if (P === "P0") {
+      st.innerHTML = "";
+      const caps = ROLE_ORDER.map(id => ROLES[id].cap);
+      let i = 0;
+      const c = document.createElement("div"); c.className = "lb-cap"; st.appendChild(c);
+      const cl = document.createElement("div"); cl.className = "lb-corner l"; st.appendChild(cl);
+      const cr = document.createElement("div"); cr.className = "lb-corner r"; st.appendChild(cr);
+      const show = j => { i = Math.max(0, Math.min(caps.length - 1, j)); c.style.backgroundImage = "url(" + caps[i] + ")"; };
+      cl.onclick = () => show(i - 1); cr.onclick = () => show(i + 1);
+      show(0);
+      return;
+    }
+    const doc = mkDoc(current, { P, part: "roles" });
+    mkBook(st, doc, doc.spreads.findIndex(s => s.id === "vahal"));
+  }
+
+  function drawKw(st, M) {
+    const m = { M0: "m0", M1: "m1", M2: "m2", M3: "m3" }[M];
+    const doc = mkDoc(current, { part: "roles" });
+    const ti = doc.spreads.findIndex(s => s.id === "techno");
+    let tip = null;
+    const book = mkBook(st, doc, ti, { m, onShow: (i, s, L, R) => {
+      if (tip) { tip.remove(); tip = null; }
+      if (M === "M3" && s.id) {
+        // footnotes: number each defined word once, list them at the foot of its page
+        [L, R].forEach(pg => {
+          const seen = [];
+          pg.querySelectorAll(".lb-k").forEach(el => {
+            const id = el.dataset.k; if (!VOC[id]) return;
+            let n = seen.indexOf(id); if (n < 0) { seen.push(id); n = seen.length - 1; }
+            el.insertAdjacentHTML("afterend", "<sup>" + (n + 1) + "</sup>");
+          });
+          if (seen.length) pg.insertAdjacentHTML("beforeend", '<div class="lb-fn">' + seen.map((id, n) => "<div><sup>" + (n + 1) + "</sup> <b>" + VOC[id][0] + ".</b> " + VOC[id][1].split(". ")[0] + ".</div>").join("") + "</div>");
+        });
+      }
+    } });
+    // the vocabulary as the target of M2 jumps: append it to the document
+    if (M === "M2") {
+      const voc = vocabSpreads("V1");
+      const base = doc.spreads.length;
+      doc.spreads.push(...voc);
+      if (!doc.rib.find(r => r[0] === "vocab")) doc.rib = doc.rib; // F2: the rules book holds it; the jump stays inside this mock
+      book.show(ti);
+    }
+    st.addEventListener("click", ev => {
+      const el = ev.target.closest(".lb-k");
+      if (!el || M === "M0" || M === "M3") return;
+      const id = el.dataset.k;
+      if (M === "M2") {
+        const from = book.i;
+        if (id === "robot") { book.show(doc.spreads.findIndex(s => s.id === "robot")); }
+        else { const j = doc.spreads.findIndex(s => s.key === "vocab"); book.show(j); const t = [...st.querySelectorAll(".lb-entry b")].find(b => b.textContent === (VOC[id] || [""])[0]); if (t) t.parentElement.style.background = "rgba(200,150,70,.28)"; }
+        book.setBack(ROLES[doc.spreads[from].id] ? ROLES[doc.spreads[from].id].name.replace(/^Le /, "") : "", from);
+      }
+    });
+    if (M === "M1") {
+      const open = el => {
+        if (tip) tip.remove();
+        st.querySelectorAll(".lb-k.on").forEach(x => x.classList.remove("on"));
+        const id = el.dataset.k;
+        const v = id === "robot" ? ["Le Robot", "Marginal. Il gagne seul : si l'Élu qu'il a piraté est enchaîné, ou s'il est enchaîné lui-même."] : VOC[id];
+        if (!v) return;
+        el.classList.add("on");
+        const sr = st.getBoundingClientRect(), er = el.getBoundingClientRect(), kk = sr.width / 1600;
+        const x = (er.left - sr.left) / kk, y = (er.top - sr.top) / kk;
+        tip = document.createElement("div"); tip.className = "lb-tip";
+        tip.innerHTML = "<b>" + v[0] + "</b>" + v[1];
+        tip.style.left = Math.min(1240, Math.max(20, x - 40)) + "px";
+        st.appendChild(tip);
+        const h = tip.offsetHeight;
+        tip.style.top = (y - h - 10 > 10 ? y - h - 10 : y + 30) + "px";
+      };
+      st.addEventListener("pointerover", ev => { const el = ev.target.closest(".lb-k"); if (el) open(el); });
+      st.addEventListener("click", ev => { const el = ev.target.closest(".lb-k"); if (el) open(el); });
+      // the frame opens on its key moment: « balise » shown
+      setTimeout(() => { const el = st.querySelector('.lb-pg.r .lb-k[data-k="balise"]'); if (el && !tip) open(el); }, 400);
+    }
+  }
+
+  // layout section: redraw the dependent frames in the chosen form
+  addEventListener("mockforme", ev => { if (ev.detail && ev.detail.forme && ev.detail.forme !== current) { current = ev.detail.forme; drawAll(); } });
+  const p = new URLSearchParams(location.search);
+  if (p.get("forme")) current = p.get("forme");
+  drawAll();
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

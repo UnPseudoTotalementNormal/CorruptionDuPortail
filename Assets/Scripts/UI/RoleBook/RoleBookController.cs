@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using Characters;
 using CorruptionDuPortail.Domain;
+using Diagnostics.Logs;
 using GameLogic.GameStates;
 using UI.LobbyRoles;
 using UI.RoleCard;
@@ -19,27 +20,34 @@ using UnityEngine.UIElements.Experimental;
 namespace UI.RoleBook
 {
     /// <summary>
-    /// The main menu's role book (RoleBook.uxml): a leather-bound grimoire, one spread per playable role, browsable
-    /// outside any game. Left page = the role's card, seal, name, faction and difficulty; right page = how it wins,
-    /// its passives and powers. Both come from <see cref="RoleSheet"/>, so the book says exactly what the in-game
-    /// role overlay says.
+    /// The role book (RoleBook.uxml): a leather-bound grimoire, browsable outside any game (main menu) and during one
+    /// (pause menu). It opens on the rules (the turn drawn as a circle) and the vocabulary, then one spread per playable
+    /// role: left page = the role's card, faction mark, name, faction and difficulty; right page = how it wins, its
+    /// passives and powers. Role pages come from <see cref="RoleSheet"/>, so the book says exactly what the in-game role
+    /// overlay says (maquettes livre-personnages v1: F1 one book, R2, V1, M1 + M2, P1, A1 + A2).
+    ///
+    /// The vocabulary words of every page are underlined: hovering one shows its card, clicking one turns to it in the
+    /// vocabulary, and a « Retour » ribbon brings back the page left. A role name in the night order opens its page.
     ///
     /// The book opens by swinging its cover around the spine; pages turn with a flipping leaf (dog-eared corners,
-    /// arrows / Q D keys); the faction ribbons open their chapter's first role; Échap, the close tab or a click outside
-    /// closes it. A new turn asked during an animation finishes the running one at once, so fast browsing stays fluid.
+    /// arrows / Q D keys); the ribbons open their chapter (Règles, Vocabulaire, then the factions); Échap, the close tab
+    /// or a click outside closes it. A new turn asked during an animation finishes the running one at once.
     ///
     /// The roles are the authored attribution pool (RoleAttributionState asset), the same list the lobby tablet
-    /// offers; no network, no game state.
+    /// offers; the night order is the AwakeningState asset; no network, no game state.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public class RoleBookController : MonoBehaviour
+    public class RoleBookController : MonoBehaviour, IRoleBookKeywordHost
     {
         private const string HiddenClass = "cdp-is-hidden";
         private const string CollapsedClass = "cdp-is-collapsed";
         private const string RibbonClass = "role-book__ribbon";
         private const string RibbonActiveClass = "role-book__ribbon--active";
+        private const string RibbonBackClass = "role-book__ribbon--back";
         private const string RibbonIconClass = "role-book__ribbon-icon";
         private const string RibbonLabelClass = "role-book__ribbon-label";
+        private const string RulesTab = "rules";
+        private const string VocabularyTab = "vocabulary";
         private const float CardWidth = 300f;
         private const int OpenDurationMs = 760;
         private const int TurnDurationMs = 780;
@@ -50,13 +58,20 @@ namespace UI.RoleBook
         private const float PageOverlap = 6f; // .role-book__page--left/right margins: each page dives 6px under the spine
         private const float CastShadowWidth = 170f;
         private const float Lift = 0.05f;     // perspective: a strip standing up looks this much taller (it comes at the eye)
+        private const float KeywordCardWidth = 380f;
+        private const float KeywordCardGap = 10f;
+
+        // Rules leather for the two chapters before the roles (no faction colour).
+        private static readonly Color RulesRibbon = new Color(0.43f, 0.27f, 0.15f);
+        private static readonly Color VocabularyRibbon = new Color(0.29f, 0.18f, 0.11f);
+        private static readonly Color BackRibbon = new Color(0.36f, 0.22f, 0.12f);
 
         [SerializeField] private UIDocument document;
 
         [Tooltip("The authored role pool: the book shows its roles, like the lobby tablet.")]
         [SerializeField] private RoleAttributionState rolePool;
 
-        [Tooltip("Faction names, icons and colours (pages, seals, ribbons).")]
+        [Tooltip("Faction names, icons and colours (pages, logos, ribbons).")]
         [SerializeField] private FactionDatabase factionDatabase;
 
         [Tooltip("Role portraits for the card on the left page.")]
@@ -65,8 +80,22 @@ namespace UI.RoleBook
         [Tooltip("The designer's passive lines, as on the in-game role overlay.")]
         [SerializeField] private RoleCardTexts roleCardTexts;
 
-        private readonly List<Role> _pages = new();
-        private readonly Dictionary<FactionType, VisualElement> _ribbons = new();
+        [Tooltip("The night order the rules show (the game's AwakeningState asset).")]
+        [SerializeField] private AwakeningState awakeningState;
+
+        /// <summary>One double page: its chapter (ribbon), the role it shows if any, and its two pages.</summary>
+        private sealed class Spread
+        {
+            public string Tab;
+            public string Name;
+            public Role Role;
+            public Func<VisualElement> Left;
+            public Func<VisualElement> Right;
+        }
+
+        private readonly List<Spread> _spreads = new();
+        private readonly List<Role> _roles = new();
+        private readonly Dictionary<string, VisualElement> _ribbons = new();
         private VisualElement _root;
         private VisualElement _stage;
         private VisualElement _cover;
@@ -83,6 +112,12 @@ namespace UI.RoleBook
         private VisualElement _flip;
         private VisualElement _shadowRight;
         private VisualElement _shadowLeft;
+        private VisualElement _ribbonHost;
+        private VisualElement _backRibbon;
+        private VisualElement _keywordCard;
+        private string _keywordShown;
+        private int _backTarget = -1;
+        private string _highlight;
         private int _current;
         private bool _initialized;
         private bool _open;
@@ -113,11 +148,13 @@ namespace UI.RoleBook
         {
             if (!_initialized) return;
             LocalizedUitk.Localize(_root);
-            BuildRibbons(_root.Q<VisualElement>("book-ribbons"));
-            if (_pages.Count == 0) return;
-            int page = Mathf.Clamp(_current, 0, _pages.Count - 1);
+            HideKeywordCard();
+            BuildRibbons();
+            if (_spreads.Count == 0) return;
+            int page = Mathf.Clamp(_current, 0, _spreads.Count - 1);
             SetLeft(page);
             SetRight(page);
+            RefreshChrome();
         }
 
         // UIDocument builds its tree in its own OnEnable (order not guaranteed): Start is the fallback.
@@ -145,6 +182,8 @@ namespace UI.RoleBook
             _flip = _root.Q<VisualElement>("book-flip");
             _shadowRight = _root.Q<VisualElement>("book-shadow-right");
             _shadowLeft = _root.Q<VisualElement>("book-shadow-left");
+            _ribbonHost = _root.Q<VisualElement>("book-ribbons");
+            _keywordCard = _root.Q<VisualElement>("book-keyword-card");
 
             _cornerLeft.RegisterCallback<ClickEvent>(_ => TurnPage(-1));
             _cornerLeft.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
@@ -154,16 +193,17 @@ namespace UI.RoleBook
             // A click on the dark backdrop (not on the book) closes it.
             _root.RegisterCallback<PointerDownEvent>(evt => { if (evt.target == _root) Close(); });
 
-            BuildPages();
-            BuildRibbons(_root.Q<VisualElement>("book-ribbons"));
+            BuildSpreads();
+            BuildRibbons();
             LocalizedUitk.Localize(_root); // the cover and the hint written in RoleBook.uxml
             _root.pickingMode = PickingMode.Ignore;
             _initialized = true;
         }
 
-        private void BuildPages()
+        private void BuildSpreads()
         {
-            _pages.Clear();
+            _roles.Clear();
+            _spreads.Clear();
             var roles = new List<Role>();
             if (rolePool != null)
                 foreach (RoleDataObject rdo in rolePool.roleAttributionDictionary.Keys)
@@ -172,75 +212,154 @@ namespace UI.RoleBook
                     if (role != null) roles.Add(role);
                 }
             else
-                Debug.LogWarning("[RoleBook] No role pool wired: the book is empty.");
-            _pages.AddRange(RoleBookPages.Order(roles, r => r.factionType));
+                GameLog.Warn("ui", "ui.rolebook.no-pool");
+            _roles.AddRange(RoleBookPages.Order(roles, r => r.factionType));
+
+            // Built on demand (language, assets of the moment): a spread is only its builders.
+            RoleBookRules Rules() => new RoleBookRules(_roles, awakeningState, Assets, this, OpenRole);
+            Add(RulesTab, "rules-1", () => Rules().GoalAndCamps(), () => Rules().TurnCircle());
+            Add(RulesTab, "rules-2", () => Rules().Night(), () => Rules().FastNightAndVote());
+            Add(RulesTab, "rules-3", () => Rules().ChainsAndCorruption(), () => Rules().Portal());
+            Add(VocabularyTab, "vocabulary", () => Rules().Vocabulary().left, () => Rules().Vocabulary().right);
+            foreach (Role role in _roles)
+            {
+                Role page = role;
+                _spreads.Add(new Spread
+                {
+                    Tab = page.factionType.ToString(),
+                    Name = page.roleName.ToString(),
+                    Role = page,
+                    Left = () => RoleSheet.BuildIdentity(page, Assets, CardWidth),
+                    Right = () => RoleSheet.BuildKit(page, Assets, Flow)
+                });
+            }
+
+            void Add(string tab, string name, Func<VisualElement> left, Func<VisualElement> right) =>
+                _spreads.Add(new Spread { Tab = tab, Name = name, Left = left, Right = right });
         }
 
-        private void BuildRibbons(VisualElement host)
+        private VisualElement Flow(string text, float size, bool centered, bool italic) =>
+            RoleBookTextFlow.Build(text, size, this, centered, italic);
+
+        private void BuildRibbons()
         {
-            host.Clear();
+            _ribbonHost.Clear();
             _ribbons.Clear();
             RoleSheetAssets assets = Assets;
+
+            _backRibbon = Ribbon(Loc.Tr("Retour"), null, BackRibbon, GoBack);
+            _backRibbon.AddToClassList(RibbonBackClass);
+            _backRibbon.style.display = _backTarget >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            _ribbonHost.Add(_backRibbon);
+
+            AddTab(RulesTab, Loc.Tr("Règles"), null, RulesRibbon);
+            AddTab(VocabularyTab, Loc.Tr("Vocabulaire"), null, VocabularyRibbon);
             foreach (FactionType faction in RoleBookPages.ChapterOrder)
             {
-                int first = RoleBookPages.FirstPageOf(_pages, r => r.factionType, faction);
-                if (first < 0) continue;
-
                 FactionData data = assets.Faction(faction);
-                var ribbon = new VisualElement();
-                ribbon.AddToClassList(RibbonClass);
-                ribbon.style.unityBackgroundImageTintColor = Color.Lerp(RoleSheet.FactionColor(assets, faction), Color.black, 0.35f);
-                ribbon.RegisterCallback<ClickEvent>(_ => GoTo(first));
-                ribbon.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
-
-                if (data != null && data.icon != null)
-                {
-                    var icon = new VisualElement();
-                    icon.AddToClassList(RibbonIconClass);
-                    icon.style.backgroundImage = new StyleBackground(data.icon);
-                    icon.pickingMode = PickingMode.Ignore;
-                    ribbon.Add(icon);
-                }
-                var label = new Label(data != null ? Loc.Tr(data.displayName) : faction.ToString());
-                label.AddToClassList(RibbonLabelClass);
-                label.pickingMode = PickingMode.Ignore;
-                ribbon.Add(label);
-
-                host.Add(ribbon);
-                _ribbons[faction] = ribbon;
+                AddTab(faction.ToString(), data != null ? Loc.Tr(data.displayName) : faction.ToString(), data != null ? data.icon : null,
+                    Color.Lerp(RoleSheet.FactionColor(assets, faction), Color.black, 0.35f));
             }
+
+            void AddTab(string tab, string label, Sprite icon, Color colour)
+            {
+                int first = _spreads.FindIndex(s => s.Tab == tab);
+                if (first < 0) return;
+                VisualElement ribbon = Ribbon(label, icon, colour, () =>
+                {
+                    GameLog.Info("ui", "ui.rolebook.tab", "tab", tab);
+                    ForgetBack();
+                    GoTo(first);
+                });
+                _ribbonHost.Add(ribbon);
+                _ribbons[tab] = ribbon;
+            }
+        }
+
+        private static VisualElement Ribbon(string text, Sprite icon, Color colour, Action click)
+        {
+            var ribbon = new VisualElement();
+            ribbon.AddToClassList(RibbonClass);
+            ribbon.style.unityBackgroundImageTintColor = colour;
+            ribbon.RegisterCallback<ClickEvent>(_ => click());
+            ribbon.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
+            if (icon != null)
+            {
+                var image = new VisualElement();
+                image.AddToClassList(RibbonIconClass);
+                image.style.backgroundImage = new StyleBackground(icon);
+                image.pickingMode = PickingMode.Ignore;
+                ribbon.Add(image);
+            }
+            var label = new Label(text);
+            label.AddToClassList(RibbonLabelClass);
+            label.pickingMode = PickingMode.Ignore;
+            ribbon.Add(label);
+            return ribbon;
         }
 
         // ------------------------------------------------------------------------------------------ open / close
 
-        /// <summary>Open the book where it was last left (first role the first time): the cover swings open.</summary>
+        /// <summary>Open the book where it was last left (the rules the first time): the cover swings open.</summary>
         public void Open()
         {
             TryInitialize();
-            if (_root == null || _pages.Count == 0 || _open)
+            if (_root == null || _spreads.Count == 0 || _open)
             {
                 if (!_open)
                 {
-                    Diagnostics.Logs.GameLog.Warn("ui", "ui.rolebook.refused", "reason", _root == null ? "no-root" : "no-pages");
+                    GameLog.Warn("ui", "ui.rolebook.refused", "reason", _root == null ? "no-root" : "no-pages");
                 }
                 return;
             }
 
-            Diagnostics.Logs.GameLog.Info("ui", "ui.rolebook.open", "pages", _pages.Count, "page", _current);
+            GameLog.Info("ui", "ui.rolebook.open", "pages", _spreads.Count, "page", _spreads[Mathf.Clamp(_current, 0, _spreads.Count - 1)].Name);
             _open = true;
             _root.RemoveFromClassList(CollapsedClass);
             _root.pickingMode = PickingMode.Position;
             _root.schedule.Execute(() => _root.RemoveFromClassList(HiddenClass));
-            ShowSpread(Mathf.Clamp(_current, 0, _pages.Count - 1));
+            ShowSpread(Mathf.Clamp(_current, 0, _spreads.Count - 1));
             PlayOpening();
             Opened?.Invoke();
+        }
+
+        /// <summary>
+        /// Open the book on one vocabulary word, lit (maquettes v1, A2: a click on a word of an in-game tooltip). Already
+        /// open: turns there. False when the book does not define the word.
+        /// </summary>
+        public bool OpenAtWord(string entryId)
+        {
+            TryInitialize();
+            int vocabulary = _spreads.FindIndex(s => s.Tab == VocabularyTab);
+            if (_root == null || vocabulary < 0 || RoleBookGlossary.Find(entryId) == null)
+            {
+                GameLog.Warn("ui", "ui.rolebook.word.refused", "word", entryId, "reason", _root == null ? "no-root" : "unknown-word");
+                return false;
+            }
+            GameLog.Info("ui", "ui.rolebook.word.open", "word", entryId, "wasOpen", _open);
+            ForgetBack();
+            _highlight = entryId;
+            if (_open)
+            {
+                GoTo(vocabulary);
+                Highlight();
+            }
+            else
+            {
+                _current = vocabulary;
+                Open();
+                Highlight();
+            }
+            return true;
         }
 
         public void Close()
         {
             if (!_open) return;
-            Diagnostics.Logs.GameLog.Info("ui", "ui.rolebook.close", "page", _current);
+            GameLog.Info("ui", "ui.rolebook.close", "page", _spreads[_current].Name);
             FinishAnimation();
+            HideKeywordCard();
+            ForgetBack();
             _open = false;
             _root.AddToClassList(HiddenClass);
             _root.pickingMode = PickingMode.Ignore;
@@ -290,14 +409,15 @@ namespace UI.RoleBook
         private void TurnPage(int delta)
         {
             FinishAnimation();
-            GoTo(RoleBookPages.Turn(_current, delta, _pages.Count));
+            GoTo(RoleBookPages.Turn(_current, delta, _spreads.Count));
         }
 
         private void GoTo(int page)
         {
             if (!_open) return;
             FinishAnimation();
-            if (page < 0 || page >= _pages.Count || page == _current) return;
+            HideKeywordCard();
+            if (page < 0 || page >= _spreads.Count || page == _current) return;
             Turn(page);
         }
 
@@ -316,8 +436,125 @@ namespace UI.RoleBook
             RefreshChrome();
         }
 
+        // ------------------------------------------------------------------------------------------ vocabulary words (M1 + M2)
+
+        void IRoleBookKeywordHost.KeywordEntered(string entryId, VisualElement word)
+        {
+            if (!_open || _animation != null) return;
+            GlossaryEntry entry = RoleBookGlossary.Find(entryId);
+            if (entry == null) return;
+            if (_keywordShown != entryId)
+            {
+                _keywordCard.Clear();
+                var head = new VisualElement();
+                head.AddToClassList("role-book__title-row");
+                var term = new Label(Loc.Tr(entry.Term));
+                term.AddToClassList("role-book__keyword-card-term");
+                term.AddToClassList("role-sheet__sc");
+                head.Add(term);
+                var icon = new VisualElement();
+                icon.AddToClassList("role-book__entry-icon");
+                icon.AddToClassList("role-book__entry-icon--" + entry.Id);
+                head.Add(icon);
+                _keywordCard.Add(head);
+                _keywordCard.Add(RoleBookTextFlow.Build(Loc.Tr(entry.Definition), 18f, null));
+                _keywordShown = entryId;
+                GameLog.Info("ui", "ui.rolebook.word.hover", "word", entryId, "page", _spreads[_current].Name);
+            }
+            _keywordCard.style.display = DisplayStyle.Flex;
+            _keywordCard.style.visibility = Visibility.Hidden; // placed once laid out, to know its height
+            Rect bound = word.worldBound;
+            _keywordCard.schedule.Execute(() => PlaceKeywordCard(bound));
+        }
+
+        private void PlaceKeywordCard(Rect wordBound)
+        {
+            if (_keywordShown == null) return;
+            Vector2 topLeft = _root.WorldToLocal(wordBound.position);
+            float width = _root.resolvedStyle.width, height = _root.resolvedStyle.height;
+            float cardHeight = _keywordCard.resolvedStyle.height;
+            if (float.IsNaN(cardHeight)) cardHeight = 200f;
+            float x = Mathf.Clamp(topLeft.x - 40f, 20f, Mathf.Max(20f, width - KeywordCardWidth - 20f));
+            float y = topLeft.y - cardHeight - KeywordCardGap;
+            if (y < 10f) y = topLeft.y + wordBound.height + KeywordCardGap;
+            y = Mathf.Clamp(y, 10f, Mathf.Max(10f, height - cardHeight - 10f));
+            _keywordCard.style.left = x;
+            _keywordCard.style.top = y;
+            _keywordCard.style.visibility = Visibility.Visible;
+        }
+
+        void IRoleBookKeywordHost.KeywordLeft(string entryId)
+        {
+            if (_keywordShown == entryId) HideKeywordCard();
+        }
+
+        void IRoleBookKeywordHost.KeywordClicked(string entryId)
+        {
+            int vocabulary = _spreads.FindIndex(s => s.Tab == VocabularyTab);
+            GameLog.Info("ui", "ui.rolebook.word.click", "word", entryId, "from", _spreads[_current].Name);
+            if (vocabulary < 0) return;
+            _highlight = entryId;
+            if (_current == vocabulary)
+            {
+                Highlight();
+                return;
+            }
+            RememberBack();
+            GoTo(vocabulary);
+            Highlight();
+        }
+
+        private void OpenRole(Role role)
+        {
+            int page = _spreads.FindIndex(s => s.Role != null && s.Role.roleID == role.roleID);
+            GameLog.Info("ui", "ui.rolebook.role.click", "role", role.roleName.ToString(), "found", page >= 0);
+            if (page < 0) return;
+            RememberBack();
+            GoTo(page);
+        }
+
+        private void HideKeywordCard()
+        {
+            _keywordShown = null;
+            if (_keywordCard != null) _keywordCard.style.display = DisplayStyle.None;
+        }
+
+        // The lit entry: on the vocabulary spread now shown (or about to land), its block is tinted.
+        private void Highlight()
+        {
+            if (_highlight == null) return;
+            string name = RoleBookRules.VocabularyEntryPrefix + _highlight;
+            VisualElement target = _leftContent.Q<VisualElement>(name) ?? _rightContent.Q<VisualElement>(name);
+            _root.Query<VisualElement>(className: RoleBookRules.EntryTargetClass).ForEach(e => e.RemoveFromClassList(RoleBookRules.EntryTargetClass));
+            if (target == null) return;
+            target.AddToClassList(RoleBookRules.EntryTargetClass);
+            (target.GetFirstAncestorOfType<ScrollView>())?.ScrollTo(target);
+        }
+
+        private void RememberBack()
+        {
+            if (_backTarget < 0) _backTarget = _current;
+            if (_backRibbon != null) _backRibbon.style.display = DisplayStyle.Flex;
+        }
+
+        private void ForgetBack()
+        {
+            _backTarget = -1;
+            if (_backRibbon != null) _backRibbon.style.display = DisplayStyle.None;
+        }
+
+        private void GoBack()
+        {
+            int target = _backTarget;
+            GameLog.Info("ui", "ui.rolebook.back", "to", target >= 0 && target < _spreads.Count ? _spreads[target].Name : "none");
+            ForgetBack();
+            if (target >= 0) GoTo(target);
+        }
+
+        // ------------------------------------------------------------------------------------------ page turn
+
         // Forward: the right sheet lifts and turns over the spine, its free edge first so it curls, and lands as the next
-        // role's left page; the next role's right page was already under it. Backward: the mirror image.
+        // spread's left page; the next spread's right page was already under it. Backward: the mirror image.
         //
         // The sheet is drawn as vertical strips, each a window on a full copy of the face it shows (recto = the page it
         // leaves, verso = the page it lands as). Each strip rotates around the spine by its own angle (later for strips
@@ -328,7 +565,6 @@ namespace UI.RoleBook
             int from = _current;
             bool forward = target > from;
             _current = target;
-            RoleSheetAssets assets = Assets;
 
             float spine = _pagesArea.resolvedStyle.width * 0.5f;
             float pageWidth = spine;           // arc length of the sheet, from the spine to its free edge
@@ -341,11 +577,11 @@ namespace UI.RoleBook
 
             // Recto / verso copies: the page left, and the page landed on.
             VisualElement Recto() => forward
-                ? Face(RoleSheet.BuildKit(_pages[from], assets), 2 * from + 2, false, pageWidth)
-                : Face(Identity(_pages[from], assets), 2 * from + 1, true, pageWidth);
+                ? Face(_spreads[from].Right(), 2 * from + 2, false, pageWidth)
+                : Face(_spreads[from].Left(), 2 * from + 1, true, pageWidth);
             VisualElement Verso() => forward
-                ? Face(Identity(_pages[target], assets), 2 * target + 1, true, pageWidth)
-                : Face(RoleSheet.BuildKit(_pages[target], assets), 2 * target + 2, false, pageWidth);
+                ? Face(_spreads[target].Left(), 2 * target + 1, true, pageWidth)
+                : Face(_spreads[target].Right(), 2 * target + 2, false, pageWidth);
 
             ClearFlip();
             float stripWidth = pageWidth / Strips;
@@ -423,6 +659,7 @@ namespace UI.RoleBook
                 if (forward) SetLeft(target);
                 else SetRight(target);
                 ClearFlip();
+                Highlight();
             }
 
             Apply(0f);
@@ -446,6 +683,7 @@ namespace UI.RoleBook
         // real page: half the spread plus the part that dives under the spine.
         private static VisualElement Face(VisualElement content, int folio, bool leftPage, float pageWidth)
         {
+            content.pickingMode = PickingMode.Ignore;
             var face = new VisualElement { pickingMode = PickingMode.Ignore };
             face.AddToClassList("role-book__face");
             face.AddToClassList("role-sheet");
@@ -474,25 +712,23 @@ namespace UI.RoleBook
         private void SetLeft(int page)
         {
             _leftContent.Clear();
-            _leftContent.Add(Identity(_pages[page], Assets));
+            _leftContent.Add(_spreads[page].Left());
             _leftFolio.text = (2 * page + 1).ToString();
         }
 
         private void SetRight(int page)
         {
             _rightContent.Clear();
-            _rightContent.Add(RoleSheet.BuildKit(_pages[page], Assets));
+            _rightContent.Add(_spreads[page].Right());
             _rightFolio.text = (2 * page + 2).ToString();
         }
-
-        private static VisualElement Identity(Role role, RoleSheetAssets assets) => RoleSheet.BuildIdentity(role, assets, CardWidth);
 
         private void RefreshChrome()
         {
             _cornerLeft.style.visibility = _current > 0 ? Visibility.Visible : Visibility.Hidden;
-            _cornerRight.style.visibility = _current < _pages.Count - 1 ? Visibility.Visible : Visibility.Hidden;
-            FactionType chapter = _pages[_current].factionType;
-            foreach (KeyValuePair<FactionType, VisualElement> ribbon in _ribbons)
+            _cornerRight.style.visibility = _current < _spreads.Count - 1 ? Visibility.Visible : Visibility.Hidden;
+            string chapter = _spreads[_current].Tab;
+            foreach (KeyValuePair<string, VisualElement> ribbon in _ribbons)
                 ribbon.Value.EnableInClassList(RibbonActiveClass, ribbon.Key == chapter);
         }
 

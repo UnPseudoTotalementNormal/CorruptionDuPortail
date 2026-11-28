@@ -34,8 +34,12 @@ namespace Characters.Powers.PowerObjects
                 return;
             }
             
-            if (_targetCharacter.role.factionType == FactionType.chosen || 
-                _targetCharacter.role.roleID == RoleID.Robot)
+            // The beacons detect the Innocents only, neither the Anomalies nor the Loners (Wouh's line on the
+            // Technomancer, D1). The Robot's corruption stays known through his passive (PersonalBeaconsDecision).
+            bool _detected = _targetCharacter.role.factionType == FactionType.chosen;
+            Diagnostics.Logs.GameLog.Info("power", "power.beacon.placed", "owner", ownerClientId, "target", targetClientId,
+                "detects", _detected);
+            if (_detected)
             {
                 isCorruptedValue = _targetCharacter.isCorrupted.Value;
                 OnTargetCorruptedChanged(isCorruptedValue, isCorruptedValue);

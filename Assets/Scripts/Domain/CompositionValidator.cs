@@ -218,8 +218,8 @@ namespace CorruptionDuPortail.Domain
             switch (faction)
             {
                 case FactionType.anomaly: return Loc.Tr("Anomalie");
-                case FactionType.chosen: return Loc.Tr("Élu");
-                case FactionType.marginal: return Loc.Tr("Marginal");
+                case FactionType.chosen: return Loc.Tr("Innocent");
+                case FactionType.marginal: return Loc.Tr("Solitaire");
                 default: return faction.ToString();
             }
         }

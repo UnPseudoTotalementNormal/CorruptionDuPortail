@@ -78,9 +78,13 @@ namespace Tests.Editor
         }
 
         [Test]
-        public void CorruptionKnowledge_RevealsForceCorruptPerCharacter()
+        public void CorruptionKnowledge_RevealsForceCorruptPerInnocent()
         {
-            var roster = new FakeRoster { Slots = new[] { 2, 7 } };
+            var roster = new FakeRoster { Slots = new[] { 2, 4, 5, 7 } };
+            roster.Factions[2] = Characters.FactionType.chosen;
+            roster.Factions[4] = Characters.FactionType.marginal;
+            roster.Factions[5] = Characters.FactionType.anomaly;
+            roster.Factions[7] = Characters.FactionType.chosen;
             var outcome = new CorruptionKnowledgeDecision().Decide(new PowerContext(ownerSlot: 2, roster: roster));
 
             CollectionAssert.AreEqual(new EffectDescriptor[]
@@ -408,7 +412,7 @@ namespace Tests.Editor
                 new CorruptPlayer(1),
                 new RevealInfo(1, RevealField.CorruptRevealed, RevealVisibility.Personal, 0, false),
                 new AddCardEffect(2, 1, true),
-                new ChatLocal(Loc.Token("{0} n'est pas un élu.", "Bob"), -1),
+                new ChatLocal(Loc.Token("{0} n'est pas un innocent.", "Bob"), -1),
             }, outcome.Effects);
         }
 
@@ -420,7 +424,7 @@ namespace Tests.Editor
             var outcome = new CursedVisionDecision { CardEffectId = 2 }.Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, roster: roster));
 
             Assert.AreEqual(new AddCardEffect(2, 1, false), outcome.Effects[3]);
-            Assert.AreEqual(new ChatLocal(Loc.Token("{0} est un élu.", "Alice"), -1), outcome.Effects[4]);
+            Assert.AreEqual(new ChatLocal(Loc.Token("{0} est un innocent.", "Alice"), -1), outcome.Effects[4]);
         }
 
         [Test]
@@ -622,7 +626,7 @@ namespace Tests.Editor
 
             CollectionAssert.AreEqual(new EffectDescriptor[]
             {
-                new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des élus.", 2), -1, PowerEffectAudience.Specific(0)),
+                new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des innocents.", 2), -1, PowerEffectAudience.Specific(0)),
             }, outcome.Effects);
         }
 
@@ -637,7 +641,7 @@ namespace Tests.Editor
 
             CollectionAssert.AreEqual(new EffectDescriptor[]
             {
-                new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des élus.", 0), -1, PowerEffectAudience.Specific(0)),
+                new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des innocents.", 0), -1, PowerEffectAudience.Specific(0)),
             }, outcome.Effects);
         }
 

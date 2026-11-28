@@ -13,7 +13,7 @@ namespace Characters.WinningConditions
     [Serializable]
     public class WAnomalyCorruption : WinningCondition
     {
-        public override string Description => Loc.Tr("Les Anomalies gagnent quand tous les joueurs sont corrompus.");
+        public override string Description => Loc.Tr("Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus.");
 
         public override WinningTeam GetWinningTeam()
         {
@@ -24,6 +24,11 @@ namespace Characters.WinningConditions
         {
             foreach (var _character in CharacterManager.instance.GetCharacters(false).Where(_c => !_c.isFake))
             {
+                // Anomalies are never corrupted and do not count (CorruptionRules, Wouh's definition).
+                if (_character.role != null && !CorruptionRules.CanBeCorrupted(_character.role.factionType))
+                {
+                    continue;
+                }
                 if (!_character.isCorrupted.Value)
                 {
                     return false;
@@ -32,13 +37,13 @@ namespace Characters.WinningConditions
             return true;
         }
 
-        // Story 2.4 — snapshot-based equivalent of the pull above. Reads exactly: IsFake (filter), IsCorrupted.
-        // First non-fake non-corrupted character → false; vacuously true over an empty non-fake population.
+        // Story 2.4 — snapshot-based equivalent of the pull above. Reads exactly: IsFake and FactionType (filters),
+        // IsCorrupted. First non-fake corruptible non-corrupted character → false; vacuously true when there is none.
         public override bool CheckCondition(GameSnapshot snapshot)
         {
             foreach (var _character in snapshot.Characters)
             {
-                if (_character.IsFake)
+                if (_character.IsFake || !CorruptionRules.CanBeCorrupted(_character.FactionType))
                 {
                     continue;
                 }

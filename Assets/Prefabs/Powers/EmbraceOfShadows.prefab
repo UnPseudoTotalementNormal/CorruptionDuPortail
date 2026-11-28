@@ -694,7 +694,7 @@ MonoBehaviour:
   isPassive: 0
   hideFromRoleCard: 0
   hasToBeAwakened: 1
-  targetIncludeFlags: 238
+  targetIncludeFlags: 236
   powerUseLeft:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0

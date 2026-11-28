@@ -23,8 +23,8 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             bool targetIsChosen = ctx.Roster.FactionOf(ctx.TargetSlot) == FactionType.chosen;
             bool cardHidden = !targetIsChosen;
             string verdict = targetIsChosen
-                ? Loc.Token("{0} est un élu.", ctx.Roster.PseudoOf(ctx.TargetSlot))
-                : Loc.Token("{0} n'est pas un élu.", ctx.Roster.PseudoOf(ctx.TargetSlot));
+                ? Loc.Token("{0} est un innocent.", ctx.Roster.PseudoOf(ctx.TargetSlot))
+                : Loc.Token("{0} n'est pas un innocent.", ctx.Roster.PseudoOf(ctx.TargetSlot));
 
             return PowerOutcome.Accept(
                 new NewTargeting(ctx.OwnerSlot, ctx.TargetSlot),

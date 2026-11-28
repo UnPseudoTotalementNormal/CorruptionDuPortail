@@ -752,7 +752,7 @@ namespace UI.LobbyRoles
         private Sprite FactionIcon(FactionType faction)
             => _factionDatabase != null && _factionDatabase.TryGet(faction, out FactionData data) ? data.icon : null;
 
-        // The tablet speaks of a faction in the plural ("Anomalies", "Élus", "Marginaux"); the database holds the
+        // The tablet speaks of a faction in the plural ("Anomalies", "Innocents", "Solitaires"); the database holds the
         // singular display name, which the reasons use.
         private string FactionLabel(FactionType faction, bool plural)
         {
@@ -761,8 +761,8 @@ namespace UI.LobbyRoles
                 switch (faction)
                 {
                     case FactionType.anomaly: return Loc.Tr("Anomalies");
-                    case FactionType.chosen: return Loc.Tr("Élus");
-                    case FactionType.marginal: return Loc.Tr("Marginaux");
+                    case FactionType.chosen: return Loc.Tr("Innocents");
+                    case FactionType.marginal: return Loc.Tr("Solitaires");
                 }
             }
             if (_factionDatabase != null && _factionDatabase.TryGet(faction, out FactionData data) && !string.IsNullOrEmpty(data.displayName))

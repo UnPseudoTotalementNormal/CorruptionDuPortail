@@ -80,8 +80,8 @@ namespace UI.RoleCard
             return faction switch
             {
                 FactionType.anomaly => Loc.Tr("Anomalie"),
-                FactionType.chosen => Loc.Tr("Élu"),
-                FactionType.marginal => Loc.Tr("Marginal"),
+                FactionType.chosen => Loc.Tr("Innocent"),
+                FactionType.marginal => Loc.Tr("Solitaire"),
                 _ => Loc.Tr("Inconnu")
             };
         }

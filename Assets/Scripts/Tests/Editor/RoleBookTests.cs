@@ -64,7 +64,7 @@ namespace Tests.Editor
 
             Role chosen = pages.First(r => r.factionType == FactionType.chosen);
             Assert.That(RoleSheet.VictoryLines(chosen),
-                Is.EqualTo(new[] { "Les Élus gagnent quand toutes les Anomalies sont enchaînées." }));
+                Is.EqualTo(new[] { "Les Innocents gagnent quand toutes les Anomalies sont enchaînées." }));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace Tests.Editor
 
             Role mage = pages.Single(r => r.roleID == RoleID.MageOcculte);
             List<string> mageLines = RoleSheet.VictoryLines(mage);
-            Assert.AreEqual("Les Anomalies gagnent quand tous les joueurs sont corrompus.", mageLines[0]);
+            Assert.AreEqual("Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus.", mageLines[0]);
             Assert.That(mageLines.Any(l => l.Contains("portail")), "the hidden portal objective is the Mage's second way to win");
         }
 

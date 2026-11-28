@@ -158,7 +158,9 @@ namespace Tests.PlayMode
         {
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             yield return NetworkTestHelper.WaitUntilSpawnedOrTimeout(owner);
-            
+            // The Penitent, an Innocent, is the role that still starts corrupted (an Anomaly never is).
+            owner.role = new Role { factionType = FactionType.chosen, roleName = "Repenti-Test" };
+
             Assert.IsFalse(owner.isCorrupted.Value);
 
             GameObject powerGo = new GameObject("AutoCorruption");
@@ -207,6 +209,7 @@ namespace Tests.PlayMode
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             Character target = _characterManager.AddNewCharacter(999);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(owner, target);
+            target.role = new Role { factionType = FactionType.chosen, roleName = "Chosen-Test" };
 
             GameObject powerGo = new GameObject("CorruptingMark");
             var power = powerGo.AddComponent<PCorruptingMark>();
@@ -219,6 +222,32 @@ namespace Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(target.isCorrupted.Value, "PCorruptingMark should corrupt the target");
+        }
+
+        // Wouh's definition (D1, 2026-11-28): an Anomaly is never corrupted, not by a power nor by its chains.
+        [UnityTest]
+        public IEnumerator Anomaly_IsNeverCorrupted_ByAPowerOrByItsChains()
+        {
+            Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
+            Character target = _characterManager.AddNewCharacter(998);
+            yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(owner, target);
+            target.role = new Role { factionType = FactionType.anomaly, roleName = "Anomaly-Test" };
+
+            GameObject powerGo = new GameObject("CorruptingMark");
+            var power = powerGo.AddComponent<PCorruptingMark>();
+            power.ownerClientId.Value = _networkManager.LocalClientId;
+            powerGo.AddComponent<NetworkObject>().Spawn();
+
+            yield return NetworkTestHelper.WaitUntilSpawnedOrTimeout(power);
+
+            ReflectionHelper.InvokePrivateMethod(power, "OnCardClickedRpc", target.ownerClientId.Value);
+            yield return null;
+            Assert.IsFalse(target.isCorrupted.Value, "a corruption aimed at an Anomaly has no effect");
+
+            target.ChainCharacterServer();
+            yield return null;
+            Assert.IsTrue(target.isChained.Value);
+            Assert.IsFalse(target.isCorrupted.Value, "a chained Anomaly does not become corrupted");
         }
 
         // Powers-POCO v2 wiring golden: PChainedByTheShadows delegates its char+role RPC to

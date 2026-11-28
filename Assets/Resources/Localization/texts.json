@@ -45,12 +45,12 @@
       "en": "Anomaly"
     },
     {
-      "fr": "Élu",
-      "en": "Chosen"
+      "fr": "Innocent",
+      "en": "Innocent"
     },
     {
-      "fr": "Marginal",
-      "en": "Outsider"
+      "fr": "Solitaire",
+      "en": "Loner"
     },
     {
       "fr": "Connexion échouée : la partie a mis trop de temps à charger.",
@@ -185,20 +185,20 @@
       "en": "{0} has a new corruption state: {1}"
     },
     {
-      "fr": "Les Anomalies gagnent quand tous les joueurs sont corrompus.",
-      "en": "The Anomalies win when every player is corrupted."
+      "fr": "Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus.",
+      "en": "The Anomalies win when every Innocent and Loner is corrupted."
     },
     {
-      "fr": "Les Élus gagnent quand toutes les Anomalies sont enchaînées.",
-      "en": "The Chosen win when every Anomaly is chained."
+      "fr": "Les Innocents gagnent quand toutes les Anomalies sont enchaînées.",
+      "en": "The Innocents win when every Anomaly is chained."
     },
     {
       "fr": "Il gagne s'il se fait enchaîner.",
       "en": "He wins if he gets chained."
     },
     {
-      "fr": "Il gagne si l'élu qu'il a piraté se fait enchaîner.",
-      "en": "He wins if the Chosen he hacked gets chained."
+      "fr": "Il gagne si l'innocent qu'il a piraté se fait enchaîner.",
+      "en": "He wins if the Innocent he hacked gets chained."
     },
     {
       "fr": "Qu'est-ce qui s'est passé ?",
@@ -497,12 +497,12 @@
       "en": "Anomalies"
     },
     {
-      "fr": "Élus",
-      "en": "Chosen"
+      "fr": "Innocents",
+      "en": "Innocents"
     },
     {
-      "fr": "Marginaux",
-      "en": "Outsiders"
+      "fr": "Solitaires",
+      "en": "Loners"
     },
     {
       "fr": "Oui",
@@ -657,16 +657,16 @@
       "en": "The role {0} targeted these roles:"
     },
     {
-      "fr": "Parmi les joueurs observés, {0} sont des élus.",
-      "en": "Among the observed players, {0} are Chosen."
+      "fr": "Parmi les joueurs observés, {0} sont des innocents.",
+      "en": "Among the observed players, {0} are Innocents."
     },
     {
-      "fr": "{0} est un élu.",
-      "en": "{0} is a Chosen."
+      "fr": "{0} est un innocent.",
+      "en": "{0} is an Innocent."
     },
     {
-      "fr": "{0} n'est pas un élu.",
-      "en": "{0} is not a Chosen."
+      "fr": "{0} n'est pas un innocent.",
+      "en": "{0} is not an Innocent."
     },
     {
       "fr": "{0} était le robot et a été éliminé par {1}.",
@@ -705,12 +705,12 @@
       "en": "ANOMALY"
     },
     {
-      "fr": "CHOSEN",
-      "en": "CHOSEN"
+      "fr": "INNOCENT",
+      "en": "INNOCENT"
     },
     {
-      "fr": "MARGINAL",
-      "en": "MARGINAL"
+      "fr": "SOLITAIRE",
+      "en": "LONER"
     },
     {
       "fr": "UNKNOWN",
@@ -833,16 +833,16 @@
       "en": "He knows when the <i>Robot</i> is corrupted."
     },
     {
-      "fr": "Elle apprend quels rôles élus l'ont ciblée cette nuit.",
-      "en": "She learns which Chosen roles targeted her this night."
+      "fr": "Elle apprend quels rôles innocents l'ont ciblée cette nuit.",
+      "en": "She learns which Innocent roles targeted her this night."
     },
     {
-      "fr": "Il connaît l'état de corruption et de soin des différents élus.",
-      "en": "He knows the corruption and healing state of the various Chosen."
+      "fr": "Il connaît l'état de corruption et de soin des différents innocents.",
+      "en": "He knows the corruption and healing state of the various Innocents."
     },
     {
-      "fr": "Elle connaît l'état de corruption et de soin des différents élus.",
-      "en": "She knows the corruption and healing state of the various Chosen."
+      "fr": "Elle connaît l'état de corruption et de soin des différents innocents.",
+      "en": "She knows the corruption and healing state of the various Innocents."
     },
     {
       "fr": "Il commence la partie corrompu et connaît son propre état de corruption.",
@@ -1013,8 +1013,8 @@
       "en": "Blessing"
     },
     {
-      "fr": "Elle peut tenter de deviner le rôle d'un autre élu pour le soigner de la corruption et qu'il soit immunisé contre le pouvoir \"Corruption Ciblée\" du Mage Occulte pour la partie.\n\nAttention : elle ne peut pas cibler des élus ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)",
-      "en": "She can try to guess another Chosen's role to heal them of corruption and make them immune to the Occult Mage's \"Targeted Corruption\" power for the rest of the game.\n\nWarning: she cannot target Chosen who have already been healed this game or who have been chained.\n\n(You do not see when Loners are corrupted, and you cannot heal them.)"
+      "fr": "Elle peut tenter de deviner le rôle d'un autre innocent pour le soigner de la corruption et qu'il soit immunisé contre le pouvoir \"Corruption Ciblée\" du Mage Occulte pour la partie.\n\nAttention : elle ne peut pas cibler des innocents ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)",
+      "en": "She can try to guess another Innocent's role to heal them of corruption and make them immune to the Occult Mage's \"Targeted Corruption\" power for the rest of the game.\n\nWarning: she cannot target Innocents who have already been healed this game or who have been chained.\n\n(You do not see when Loners are corrupted, and you cannot heal them.)"
     },
     {
       "fr": "Choisissez un joueur à bénir.",
@@ -1037,8 +1037,8 @@
       "en": "Card Shuffling"
     },
     {
-      "fr": "Elle choisit un rôle élu :\n\nSi le rôle est présent dans la partie : Luma doit deviner à quel joueur il appartient.\n\nSi le rôle est absent de la partie : Luma obtient une copie de ses pouvoirs à utilisation unique.",
-      "en": "She picks a Chosen role:\n\nIf the role is in the game: Luma must guess which player it belongs to.\n\nIf the role is not in the game: Luma gets a single-use copy of its powers."
+      "fr": "Elle choisit un rôle innocent :\n\nSi le rôle est présent dans la partie : Luma doit deviner à quel joueur il appartient.\n\nSi le rôle est absent de la partie : Luma obtient une copie de ses pouvoirs à utilisation unique.",
+      "en": "She picks an Innocent role:\n\nIf the role is in the game: Luma must guess which player it belongs to.\n\nIf the role is not in the game: Luma gets a single-use copy of its powers."
     },
     {
       "fr": "Choisissez un rôle à deviner.",
@@ -1053,8 +1053,8 @@
       "en": "Chained by the Shadows"
     },
     {
-      "fr": "Chaque nuit, il peut essayer de deviner le rôle d'un joueur qui n'est pas corrompu. S'il réussit, il le corrompt et l'<i>enchaîne</i> (si c'est un élu).\n\nSi Abyss est la seule Anomalie en jeu, ce pouvoir peut être réutilisé une deuxième fois par tour en cas de réussite.",
-      "en": "Each night, he can try to guess the role of a player who is not corrupted. If he succeeds, he corrupts them and <i>chains</i> them (if they are a Chosen).\n\nIf Abyss is the only Anomaly in play, this power can be used a second time in the same turn after a success."
+      "fr": "Chaque nuit, il peut essayer de deviner le rôle d'un joueur qui n'est pas corrompu. S'il réussit, il le corrompt et l'<i>enchaîne</i> (si c'est un innocent).\n\nSi Abyss est la seule Anomalie en jeu, ce pouvoir peut être réutilisé une deuxième fois par tour en cas de réussite.",
+      "en": "Each night, he can try to guess the role of a player who is not corrupted. If he succeeds, he corrupts them and <i>chains</i> them (if they are an Innocent).\n\nIf Abyss is the only Anomaly in play, this power can be used a second time in the same turn after a success."
     },
     {
       "fr": "Choisissez un joueur à enchaîner.",
@@ -1065,8 +1065,8 @@
       "en": "Clandestine Observation"
     },
     {
-      "fr": "Ciblez autant de joueurs qu'il y a de <i>non-élus</i> dans la partie, et apprenez combien il y a d'élus parmi ces joueurs.\n\n<i>Non-élu</i> : Anomalie + Marginal.",
-      "en": "Target as many players as there are <i>non-Chosen</i> in the game, and learn how many Chosen are among them.\n\n<i>Non-Chosen</i>: Anomaly + Outsider."
+      "fr": "Ciblez autant de joueurs qu'il y a de <i>non-innocents</i> dans la partie, et apprenez combien il y a d'innocents parmi ces joueurs.\n\n<i>Non-innocent</i> : Anomalie + Solitaire.",
+      "en": "Target as many players as there are <i>non-Innocents</i> in the game, and learn how many Innocents are among them.\n\n<i>Non-Innocents</i>: Anomaly + Loner."
     },
     {
       "fr": "Marque corruptrice",
@@ -1093,8 +1093,8 @@
       "en": "Corruption Knowledge"
     },
     {
-      "fr": "Connaît l'état de corruption et de soin des différents élus.",
-      "en": "Knows the corruption and healing state of the various Chosen."
+      "fr": "Connaît l'état de corruption et de soin des différents innocents.",
+      "en": "Knows the corruption and healing state of the various Innocents."
     },
     {
       "fr": "Paranoïa de la corruption",
@@ -1109,8 +1109,8 @@
       "en": "Cursed Vision"
     },
     {
-      "fr": "Chaque soir, il cible un joueur et apprend si c'est un élu ou non, puis le <u>corrompt</u> !\n\n(Attention : mieux vaut ne pas l'utiliser à chaque nuit.)",
-      "en": "Each evening, he targets a player and learns whether they are a Chosen or not, then <u>corrupts</u> them!\n\n(Warning: better not use it every night.)"
+      "fr": "Chaque soir, il cible un joueur et apprend si c'est un innocent ou non, puis le <u>corrompt</u> !\n\n(Attention : mieux vaut ne pas l'utiliser à chaque nuit.)",
+      "en": "Each evening, he targets a player and learns whether they are an Innocent or not, then <u>corrupts</u> them!\n\n(Warning: better not use it every night.)"
     },
     {
       "fr": "Choisissez un joueur sur lequel utiliser votre vision.",
@@ -1121,8 +1121,8 @@
       "en": "Drooly Healing"
     },
     {
-      "fr": "Gloubi peut tenter de deviner le rôle d'un autre élu pour le soigner de la corruption et qu'il soit innocenté publiquement au réveil.\n\nAttention : il ne peut pas cibler des élus ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)",
-      "en": "Gloubi can try to guess another Chosen's role to heal them of corruption and have them publicly cleared at wake-up.\n\nWarning: he cannot target Chosen who have already been healed this game or who have been chained.\n\n(You do not see when Loners are corrupted, and you cannot heal them.)"
+      "fr": "Gloubi peut tenter de deviner le rôle d'un autre innocent pour le soigner de la corruption et qu'il soit innocenté publiquement au réveil.\n\nAttention : il ne peut pas cibler des innocents ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)",
+      "en": "Gloubi can try to guess another Innocent's role to heal them of corruption and have them publicly cleared at wake-up.\n\nWarning: he cannot target Innocents who have already been healed this game or who have been chained.\n\n(You do not see when Loners are corrupted, and you cannot heal them.)"
     },
     {
       "fr": "Choisissez un joueur à soigner.",
@@ -1169,8 +1169,8 @@
       "en": "Lack of Affection"
     },
     {
-      "fr": "Chaque soir, elle visite un joueur et peut lui envoyer sa propre identité (ainsi que son état de corruption).\n\nSi ce joueur n'est pas un élu, il ne recevra que la visite et non l'identité.",
-      "en": "Each evening, she visits a player and may send them her own identity (along with her corruption state).\n\nIf this player is not a Chosen, they only receive the visit, not the identity."
+      "fr": "Chaque soir, elle visite un joueur et peut lui envoyer sa propre identité (ainsi que son état de corruption).\n\nSi ce joueur n'est pas un innocent, il ne recevra que la visite et non l'identité.",
+      "en": "Each evening, she visits a player and may send them her own identity (along with her corruption state).\n\nIf this player is not an Innocent, they only receive the visit, not the identity."
     },
     {
       "fr": "Choisissez un joueur à aller voir.",
@@ -1185,16 +1185,16 @@
       "en": "Mark of Hurluberluges"
     },
     {
-      "fr": "Au premier tour, Ugës acquiert aléatoirement jusqu'à trois pouvoirs d'élus à usage unique.\n\nÀ partir du second tour, il peut utiliser une fois par nuit l'un de ces pouvoirs stockés. Chaque pouvoir ne peut être utilisé qu'une fois.\n\nNB : les pouvoirs ne peuvent être que ceux d'élus présents dans la partie, et même ceux n'ayant pas été attribués à un joueur.",
-      "en": "On the first turn, Ugës randomly acquires up to three single-use Chosen powers.\n\nFrom the second turn on, he can use one of these stored powers once per night. Each power can only be used once.\n\nNote: the powers can only be those of Chosen roles present in the game, including those not assigned to any player."
+      "fr": "Au premier tour, Ugës acquiert aléatoirement jusqu'à trois pouvoirs d'innocents à usage unique.\n\nÀ partir du second tour, il peut utiliser une fois par nuit l'un de ces pouvoirs stockés. Chaque pouvoir ne peut être utilisé qu'une fois.\n\nNB : les pouvoirs ne peuvent être que ceux d'innocents présents dans la partie, et même ceux n'ayant pas été attribués à un joueur.",
+      "en": "On the first turn, Ugës randomly acquires up to three single-use Innocent powers.\n\nFrom the second turn on, he can use one of these stored powers once per night. Each power can only be used once.\n\nNote: the powers can only be those of Innocent roles present in the game, including those not assigned to any player."
     },
     {
       "fr": "Piratage",
       "en": "Hacking"
     },
     {
-      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un élu).\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
-      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are a Chosen).\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
+      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent).\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
+      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are an Innocent).\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
     },
     {
       "fr": "Choisissez un joueur à hacker.",
@@ -1205,8 +1205,8 @@
       "en": "Personal Beacons"
     },
     {
-      "fr": "Chaque soir, il pose une <i>balise</i> sur un joueur.\n\n<b>Balise :</b> les balises détectent les <i>élus</i> corrompus (seulement), permettant de les innocenter.\n\n(Attention : ses balises ne détectent ni les Anomalies, ni les Solitaires.)",
-      "en": "Each evening, he places a <i>beacon</i> on a player.\n\n<b>Beacon:</b> beacons detect corrupted <i>Chosen</i> (only), which lets him clear them.\n\n(Warning: his beacons detect neither Anomalies nor Loners.)"
+      "fr": "Chaque soir, il pose une <i>balise</i> sur un joueur.\n\n<b>Balise :</b> les balises détectent les <i>innocents</i> corrompus (seulement), permettant de les innocenter.\n\n(Attention : ses balises ne détectent ni les Anomalies, ni les Solitaires.)",
+      "en": "Each evening, he places a <i>beacon</i> on a player.\n\n<b>Beacon:</b> beacons detect corrupted <i>Innocents</i> (only), which lets him clear them.\n\n(Warning: his beacons detect neither Anomalies nor Loners.)"
     },
     {
       "fr": "Choisissez un joueur sur lequel placer une balise.",
@@ -1217,8 +1217,8 @@
       "en": "Reincarnation"
     },
     {
-      "fr": "Il peut copier tous les pouvoirs d’un autre élu disponible pour le reste de la partie.\n\nIl continuera la partie sous l’identité de l’Incomplet.",
-      "en": "He can copy all the powers of another available Chosen for the rest of the game.\n\nHe carries on the game under the identity of the Incomplete."
+      "fr": "Il peut copier tous les pouvoirs d’un autre innocent disponible pour le reste de la partie.\n\nIl continuera la partie sous l’identité de l’Incomplet.",
+      "en": "He can copy all the powers of another available Innocent for the rest of the game.\n\nHe carries on the game under the identity of the Incomplete."
     },
     {
       "fr": "Choisissez le rôle dans lequel vous réincarner.",
@@ -1273,8 +1273,8 @@
       "en": "Vision of the Impossible"
     },
     {
-      "fr": "À son éveil, elle choisit deux joueurs et propose deux rôles Élus qu'ils pourraient potentiellement avoir.\n\nElle obtient, sans précision, une confirmation sur la véracité de ses prédictions.",
-      "en": "On her awakening, she picks two players and proposes two Chosen roles they might have.\n\nShe gets a confirmation, without details, of whether her predictions are true."
+      "fr": "À son éveil, elle choisit deux joueurs et propose deux rôles Innocents qu'ils pourraient potentiellement avoir.\n\nElle obtient, sans précision, une confirmation sur la véracité de ses prédictions.",
+      "en": "On her awakening, she picks two players and proposes two Innocent roles they might have.\n\nShe gets a confirmation, without details, of whether her predictions are true."
     },
     {
       "fr": "Choisissez vos cibles.",
@@ -1317,8 +1317,8 @@
       "en": "Corruption"
     },
     {
-      "fr": "Chaque joueur peut être corrompu, lorsque tous les joueurs non-anomalie sont corrompus, les anomalies gagnent",
-      "en": "Each player can be corrupted; when all non-anomaly players are corrupted, the Anomalies win"
+      "fr": "Les innocents et les solitaires peuvent être corrompus, les anomalies jamais. Quand tous les innocents et les solitaires sont corrompus, les anomalies gagnent",
+      "en": "Innocents and Loners can be corrupted, Anomalies never. When every Innocent and Loner is corrupted, the Anomalies win"
     },
     {
       "fr": "Nombre total de corrompus",
@@ -1553,12 +1553,12 @@
       "en": "Cursed Vision"
     },
     {
-      "fr": "Le Repenti a vu que ce joueur n'est pas un élu.",
-      "en": "The Penitent saw that this player is not a Chosen."
+      "fr": "Le Repenti a vu que ce joueur n'est pas un innocent.",
+      "en": "The Penitent saw that this player is not an Innocent."
     },
     {
-      "fr": "Le Repenti a vu un élu.",
-      "en": "The Penitent saw a Chosen."
+      "fr": "Le Repenti a vu un innocent.",
+      "en": "The Penitent saw an Innocent."
     },
     {
       "fr": "Visite de l'Orpheline",
@@ -1637,16 +1637,16 @@
       "en": "{0} and {1} win"
     },
     {
-      "fr": "Les Élus",
-      "en": "The Chosen"
+      "fr": "Les Innocents",
+      "en": "The Innocents"
     },
     {
       "fr": "Les Anomalies",
       "en": "The Anomalies"
     },
     {
-      "fr": "Les Marginaux",
-      "en": "The Outsiders"
+      "fr": "Les Solitaires",
+      "en": "The Loners"
     },
     {
       "fr": "Les solitaires",
@@ -1669,8 +1669,8 @@
       "en": "Effects"
     },
     {
-      "fr": "Dr Gloubi l'a soigné : c'est un élu.",
-      "en": "Dr Gloubi healed them: they are a Chosen."
+      "fr": "Dr Gloubi l'a soigné : c'est un innocent.",
+      "en": "Dr Gloubi healed them: they are an Innocent."
     },
     {
       "fr": "Ce joueur a été enchaîné.",
@@ -1737,36 +1737,36 @@
       "en": "Hacked"
     },
     {
-      "fr": "Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Élu est corrompu. Elle ne détecte ni les Anomalies, ni les Marginaux.",
-      "en": "Placed each evening by the Technomancer on a player. It shows whether a Chosen is corrupted. It detects neither Anomalies nor Outsiders."
+      "fr": "Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Innocent est corrompu. Elle ne détecte ni les Anomalies, ni les Solitaires.",
+      "en": "Placed each evening by the Technomancer on a player. It shows whether an Innocent is corrupted. It detects neither Anomalies nor Loners."
     },
     {
-      "fr": "Un Élu soigné par la Dryade. La Corruption Ciblée de Va'ahl ne peut plus l'atteindre de la partie.",
-      "en": "A Chosen healed by the Dryad. Va'ahl's Targeted Corruption can no longer reach them for the rest of the game."
+      "fr": "Un Innocent soigné par la Dryade. La Corruption Ciblée de Va'ahl ne peut plus l'atteindre de la partie.",
+      "en": "An Innocent healed by the Dryad. Va'ahl's Targeted Corruption can no longer reach them for the rest of the game."
     },
     {
-      "fr": "Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.\n\nLes élus peuvent être soignés de la corruption une fois par joueur.\n\nLes anomalies n'ont pas à être corrompues, et n'apparaissent pas « corrompues ». Elles ne peuvent pas être soignées et ne sont pas détectées par les balises du Technomancien.",
-      "en": "Innocents and Loners start out healthy. The Anomalies make them sick, little by little, with their corruptions. When every Innocent and Loner is corrupted, the Anomalies have won.\n\nThe Chosen can be healed of corruption once per player.\n\nAnomalies do not need to be corrupted, and do not appear \"corrupted\". They cannot be healed and are not detected by the Technomancer's beacons."
+      "fr": "Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.\n\nLes innocents peuvent être soignés de la corruption une fois par joueur.\n\nLes anomalies n'ont pas à être corrompues, et n'apparaissent pas « corrompues ». Elles ne peuvent pas être soignées et ne sont pas détectées par les balises du Technomancien.",
+      "en": "Innocents and Loners start out healthy. The Anomalies make them sick, little by little, with their corruptions. When every Innocent and Loner is corrupted, the Anomalies have won.\n\nThe Innocents can be healed of corruption once per player.\n\nAnomalies do not need to be corrupted, and do not appear \"corrupted\". They cannot be healed and are not detected by the Technomancer's beacons."
     },
     {
       "fr": "Quand ce pouvoir réussit, il peut être réutilisé, autant de fois que le pouvoir l'indique.",
       "en": "When this power succeeds, it can be used again, as many times as the power says."
     },
     {
-      "fr": "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu et perd ses pouvoirs. Il parle et vote toujours.",
-      "en": "Named by the vote, or by a power. Their role is shown to everyone, they become corrupted and lose their powers. They still talk and vote."
+      "fr": "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu (sauf une Anomalie) et perd ses pouvoirs. Il parle et vote toujours.",
+      "en": "Named by the vote, or by a power. Their role is shown to everyone, they become corrupted (unless they are an Anomaly) and lose their powers. They still talk and vote."
     },
     {
-      "fr": "Un Élu ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.",
-      "en": "A Chosen targeted by the Robot for the day. If a hacked player is chained, the Robot wins."
+      "fr": "Un Innocent ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.",
+      "en": "An Innocent targeted by the Robot for the day. If a hacked player is chained, the Robot wins."
     },
     {
       "fr": "Un rôle du tableau que personne ne joue dans la partie. Les Anomalies en connaissent autant qu'elles sont nombreuses.",
       "en": "A role on the board that nobody plays in this game. The Anomalies know as many of them as there are Anomalies."
     },
     {
-      "fr": "Un Élu guéri de la corruption par Dr Gloubi ou la Dryade. On ne peut l'être qu'une fois par partie.",
-      "en": "A Chosen cured of corruption by Dr Gloubi or the Dryad. It can only happen once per game."
+      "fr": "Un Innocent guéri de la corruption par Dr Gloubi ou la Dryade. On ne peut l'être qu'une fois par partie.",
+      "en": "An Innocent cured of corruption by Dr Gloubi or the Dryad. It can only happen once per game."
     },
     {
       "fr": "Retour",
@@ -1793,16 +1793,16 @@
       "en": "Each player secretly receives a role. Nobody knows who is who, except the Anomalies, who know each other."
     },
     {
-      "fr": "Les Anomalies veulent corrompre tout le monde. Les Élus veulent les enchaîner. Les Marginaux jouent pour eux seuls.",
-      "en": "The Anomalies want to corrupt everyone. The Chosen want to chain them. The Outsiders play for themselves."
+      "fr": "Les Anomalies veulent corrompre les Innocents et les Solitaires. Les Innocents veulent les enchaîner. Les Solitaires jouent pour eux seuls.",
+      "en": "The Anomalies want to corrupt the Innocents and the Loners. The Innocents want to chain them. The Loners play for themselves."
     },
     {
       "fr": "Les trois camps",
       "en": "The three camps"
     },
     {
-      "fr": "{0}. Elles gagnent quand tous les joueurs sont corrompus.",
-      "en": "{0}. They win when every player is corrupted."
+      "fr": "{0}. Elles gagnent quand tous les Innocents et les Solitaires sont corrompus.",
+      "en": "{0}. They win when every Innocent and Loner is corrupted."
     },
     {
       "fr": "Le plus grand camp. Ils gagnent quand toutes les Anomalies sont enchaînées.",
@@ -1889,8 +1889,8 @@
       "en": "A single player in the lead is chained. On a tie, or if the small table wins, nobody is chained that day."
     },
     {
-      "fr": "Un joueur enchaîné montre son rôle à tous et devient corrompu. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.",
-      "en": "A chained player shows their role to everyone and becomes corrupted. They lose their powers, but still talk and vote: they can still help their camp."
+      "fr": "Un joueur enchaîné montre son rôle à tous et devient corrompu, sauf une Anomalie. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.",
+      "en": "A chained player shows their role to everyone and becomes corrupted, unless they are an Anomaly. They lose their powers, but still talk and vote: they can still help their camp."
     },
     {
       "fr": "Certains pouvoirs enchaînent aussi, la nuit.",
@@ -1909,8 +1909,8 @@
       "en": "When every Anomaly is chained, Va'ahl has one last chance: to take down the portal. One by one, he points at the players whose role is still hidden and guesses their role."
     },
     {
-      "fr": "S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Élus gagnent.",
-      "en": "If he guesses them all, the Anomalies win. At the first mistake, it is over: the Chosen win."
+      "fr": "S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Innocents gagnent.",
+      "en": "If he guesses them all, the Anomalies win. At the first mistake, it is over: the Innocents win."
     }
   ]
 }

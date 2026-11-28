@@ -1,8 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <!-- Role book of the main menu: a leather-bound grimoire, one spread per playable role. Left page = the role's
-         card, seal, name, faction, difficulty; right page = how it wins, its passives and powers (RoleSheet, the same
-         content and look as the in-game role overlay). Faction ribbons hang from the bottom edge (a ribbon opens its
-         chapter's first role), the dog-eared corners turn the pages, the keyboard too (arrows / Q D, Échap closes).
+    <!-- Role book (main menu and pause menu): a leather-bound grimoire. The rules and the vocabulary first, then one
+         spread per playable role. Left page = the role's card, faction mark, name, faction, difficulty; right page = how
+         it wins, its passives and powers (RoleSheet, the same content and look as the in-game role overlay). Ribbons hang
+         from the bottom edge (Règles, Vocabulaire, the factions, and « Retour » after a jump), the dog-eared corners turn
+         the pages, the keyboard too (arrows / Q D, Échap closes).
 
          Layout = RoleBook.uss, page look = RoleSheet.uss. Pages, ribbons and the turning leaf are filled by
          RoleBookController; nothing here is bound by name elsewhere. -->
@@ -51,5 +52,8 @@
 
             <ui:Button name="book-close" text="✕" class="role-book__close" />
         </ui:VisualElement>
+
+        <!-- The card of a vocabulary word, over the word the pointer rests on (filled and placed by RoleBookController). -->
+        <ui:VisualElement name="book-keyword-card" class="role-book__keyword-card role-sheet role-sheet__page" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

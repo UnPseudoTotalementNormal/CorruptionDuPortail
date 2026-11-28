@@ -145,7 +145,7 @@ MonoBehaviour:
       byte0060: 0
       byte0061: 0
   powerDescription:
-    utf8LengthInBytes: 253
+    utf8LengthInBytes: 346
     bytes:
       offset0000:
         byte0000: 71
@@ -416,105 +416,105 @@ MonoBehaviour:
         byte0010: 169
         byte0011: 115
         byte0012: 46
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0013: 10
+        byte0014: 10
+        byte0015: 40
       offset0256:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
-        byte0010: 0
-        byte0011: 0
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0000: 86
+        byte0001: 111
+        byte0002: 117
+        byte0003: 115
+        byte0004: 32
+        byte0005: 110
+        byte0006: 101
+        byte0007: 32
+        byte0008: 118
+        byte0009: 111
+        byte0010: 121
+        byte0011: 101
+        byte0012: 122
+        byte0013: 32
+        byte0014: 112
+        byte0015: 97
       offset0272:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
-        byte0010: 0
-        byte0011: 0
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0000: 115
+        byte0001: 32
+        byte0002: 113
+        byte0003: 117
+        byte0004: 97
+        byte0005: 110
+        byte0006: 100
+        byte0007: 32
+        byte0008: 108
+        byte0009: 101
+        byte0010: 115
+        byte0011: 32
+        byte0012: 83
+        byte0013: 111
+        byte0014: 108
+        byte0015: 105
       offset0288:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
-        byte0010: 0
-        byte0011: 0
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0000: 116
+        byte0001: 97
+        byte0002: 105
+        byte0003: 114
+        byte0004: 101
+        byte0005: 115
+        byte0006: 32
+        byte0007: 115
+        byte0008: 111
+        byte0009: 110
+        byte0010: 116
+        byte0011: 32
+        byte0012: 99
+        byte0013: 111
+        byte0014: 114
+        byte0015: 114
       offset0304:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
-        byte0010: 0
-        byte0011: 0
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0000: 111
+        byte0001: 109
+        byte0002: 112
+        byte0003: 117
+        byte0004: 115
+        byte0005: 44
+        byte0006: 32
+        byte0007: 101
+        byte0008: 116
+        byte0009: 32
+        byte0010: 118
+        byte0011: 111
+        byte0012: 117
+        byte0013: 115
+        byte0014: 32
+        byte0015: 110
       offset0320:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
-        byte0010: 0
-        byte0011: 0
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0000: 101
+        byte0001: 32
+        byte0002: 112
+        byte0003: 111
+        byte0004: 117
+        byte0005: 118
+        byte0006: 101
+        byte0007: 122
+        byte0008: 32
+        byte0009: 112
+        byte0010: 97
+        byte0011: 115
+        byte0012: 32
+        byte0013: 108
+        byte0014: 101
+        byte0015: 115
       offset0336:
-        byte0000: 0
-        byte0001: 0
-        byte0002: 0
-        byte0003: 0
-        byte0004: 0
-        byte0005: 0
-        byte0006: 0
-        byte0007: 0
-        byte0008: 0
-        byte0009: 0
+        byte0000: 32
+        byte0001: 115
+        byte0002: 111
+        byte0003: 105
+        byte0004: 103
+        byte0005: 110
+        byte0006: 101
+        byte0007: 114
+        byte0008: 46
+        byte0009: 41
         byte0010: 0
         byte0011: 0
         byte0012: 0

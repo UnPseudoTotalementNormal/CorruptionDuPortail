@@ -50,7 +50,7 @@ namespace TooltipSystem
             TooltipReference _authored = textTooltipReferences.GetValueOrDefault(_linkKey);
             return _authored == null
                 ? null
-                : new TooltipReference { title = Loc.Tr(_authored.title), description = Loc.Tr(_authored.description) };
+                : new TooltipReference { title = Loc.Tr(_authored.title), description = Loc.Tr(_authored.description), sourceTitle = _authored.title };
         }
 
         private TooltipReference GetPowerComponentTooltipReference(string _linkKey)
@@ -81,6 +81,7 @@ namespace TooltipSystem
             {
                 title = Loc.Tr(_powerComponent.componentName.ToString()),
                 description = _powerComponent.description.ToString(),
+                sourceTitle = _powerComponent.componentName.ToString(),
             };
             
             _tooltipReference.description = ParseText(_powerComponent, _tooltipReference.description);
@@ -106,6 +107,7 @@ namespace TooltipSystem
             {
                 title = Loc.Tr(_power.powerName.ToString()),
                 description = PowerTooltipText.Describe(_power),
+                sourceTitle = _power.powerName.ToString(),
             };
         }
         

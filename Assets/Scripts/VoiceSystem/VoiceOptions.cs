@@ -1,6 +1,7 @@
 #region
 
 using System;
+using CorruptionDuPortail.Domain;
 using UnityEngine;
 
 #endregion
@@ -20,6 +21,7 @@ namespace VoiceSystem
         private const string VolumeKey = "Voice.Volume";
         private const string InputKey = "Voice.Input";
         private const string OwnVolumeKey = "Voice.OwnVolume";
+        private const string NoiseReductionKey = "Voice.NoiseReduction";
 
         /// <summary>« Ma voix » at this value sends the voice as it is; the slider goes a little above (+3 dB).</summary>
         public const float OwnVolumeUnity = 0.7f;
@@ -40,6 +42,10 @@ namespace VoiceSystem
         /// <summary>The gain the listeners apply to this player's voice (from <see cref="OwnVolume"/>).</summary>
         public float OwnGain => OwnVolume / OwnVolumeUnity;
 
+        /// <summary>How hard the voices this player hears are cleaned of their noise (<see cref="VoiceCleaner"/>): his own
+        /// choice, applied on his side to every voice.</summary>
+        public NoiseReduction NoiseReduction { get; private set; } = NoiseReduction.Normal;
+
         /// <summary>The Vocal menu listens to the microphone (its test, or watching for a dead one): the push-to-talk key stays shut meanwhile.
         /// Never saved.</summary>
         public bool TestRunning { get; private set; }
@@ -53,6 +59,8 @@ namespace VoiceSystem
             Volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
             InputDevice = PlayerPrefs.GetString(InputKey, "");
             OwnVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(OwnVolumeKey, OwnVolumeUnity));
+            NoiseReduction = (NoiseReduction)Mathf.Clamp(PlayerPrefs.GetInt(NoiseReductionKey, (int)NoiseReduction.Normal),
+                (int)NoiseReduction.Off, (int)NoiseReduction.Strong);
             TestRunning = false;
         }
 
@@ -117,6 +125,21 @@ namespace VoiceSystem
                 return;
             }
             OwnVolume = _value;
+            OnChanged?.Invoke();
+        }
+
+        /// <summary>Set the noise reduction (see <see cref="SetOpenMic"/> for <paramref name="_persist"/>).</summary>
+        public void SetNoiseReduction(NoiseReduction _value, bool _persist = true)
+        {
+            if (_persist)
+            {
+                PlayerPrefs.SetInt(NoiseReductionKey, (int)_value);
+            }
+            if (_value == NoiseReduction)
+            {
+                return;
+            }
+            NoiseReduction = _value;
             OnChanged?.Invoke();
         }
 

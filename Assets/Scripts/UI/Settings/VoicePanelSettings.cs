@@ -48,6 +48,8 @@ namespace UI.Settings
         private IVoiceCodec _testCodec;
         private VoicePlayback _playback;
         private VoiceLeveler _leveler;
+        private VoiceCleaner _cleaner;
+        private double[] _clean = System.Array.Empty<double>();
         private readonly MemoryStream _packet = new();
         private readonly MemoryStream _pcm = new();
         private float _lastReadAt;
@@ -220,12 +222,14 @@ namespace UI.Settings
             }
             _playback = VoicePlayback.Create(ulong.MaxValue, _rate);
             _leveler = new VoiceLeveler(_rate);
+            _cleaner = new VoiceCleaner(_rate, RnNoiseDenoiser.Create());
             _testStartedAt = Time.unscaledTime;
             _lastPacketAt = float.NegativeInfinity;
             _testPackets = 0;
             GameLog.Info("voice", "voice.test.start", "codec", _testCodec is OpusMicCodec ? "Opus" : "Steam",
                 "device", _testCodec is OpusMicCodec _opened ? _opened.OpenedDevice : "steam",
-                "gain", System.Math.Round(_options.OwnGain, 2), "playback", _playback != null);
+                "gain", System.Math.Round(_options.OwnGain, 2), "playback", _playback != null,
+                "denoise", _options.NoiseReduction.ToString(), "model", RnNoiseDenoiser.LastError ?? "ok");
             Refresh();
         }
 
@@ -245,6 +249,8 @@ namespace UI.Settings
             _playback?.Dispose();
             _playback = null;
             _leveler = null;
+            _cleaner?.Dispose();
+            _cleaner = null;
             HoldMicrophone();
             if (_levelFill != null)
             {
@@ -282,7 +288,15 @@ namespace UI.Settings
                 int _decoded = _testCodec.Decode(_packet.ToArray(), _read, _pcm);
                 if (_decoded > 0 && _playback != null)
                 {
-                    _leveler.Process(_pcm.GetBuffer(), _decoded);
+                    // the same cleaning as a listener's (VoiceChatManager), so the test sounds like what the others hear
+                    int _samples = _decoded / 2;
+                    if (_clean.Length < _samples)
+                    {
+                        _clean = new double[_samples];
+                    }
+                    _cleaner.Strength = _options.NoiseReduction;
+                    _cleaner.Process(_pcm.GetBuffer(), _decoded, _clean);
+                    _leveler.Process(_clean, _samples, _pcm.GetBuffer());
                     VoiceGain.Apply(_pcm.GetBuffer(), _decoded, _options.OwnGain);
                     _playback.Push(_pcm.GetBuffer(), _decoded);
                 }

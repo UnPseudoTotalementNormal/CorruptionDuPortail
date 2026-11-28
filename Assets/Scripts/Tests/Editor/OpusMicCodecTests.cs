@@ -65,6 +65,43 @@ namespace Tests.Editor
             Assert.That(Rms(pcm, playbackRate / 50), Is.InRange(0.15, 0.27));
         }
 
+        // Opus predicts each frame from the previous ones: two voices through one decoder garble each other (the decoder
+        // was shared by every speaker and by the speaker's own measure until 2026-11-28).
+        [Test]
+        public void TwoVoicesInterleaved_DecodeAsIfEachWereAlone()
+        {
+            byte[][] Packets(double amplitude, double hz)
+            {
+                var encoder = new OpusMicCodec(() => "");
+                encoder.StartEncoderForTests();
+                var packets = new System.Collections.Generic.List<byte[]>();
+                for (int p = 0; p < 6; p++)
+                {
+                    encoder.Feed(Sine(48000, 1, 0.06, amplitude, hz), 1, 48000);
+                    var packet = new MemoryStream();
+                    encoder.EncodePending(packet);
+                    packets.Add(packet.ToArray());
+                }
+                return packets.ToArray();
+            }
+
+            byte[][] a = Packets(0.3, 300), b = Packets(0.05, 700);
+            var alone = new MemoryStream();
+            var aloneCodec = new OpusMicCodec(() => "");
+            var mixed = new MemoryStream();
+            var mixedCodec = new OpusMicCodec(() => "");
+            var pcm = new MemoryStream();
+            for (int p = 0; p < a.Length; p++)
+            {
+                aloneCodec.Decode(a[p], a[p].Length, pcm, 1);
+                alone.Write(pcm.ToArray(), 0, (int)pcm.Length);
+                mixedCodec.Decode(a[p], a[p].Length, pcm, 1);
+                mixed.Write(pcm.ToArray(), 0, (int)pcm.Length);
+                mixedCodec.Decode(b[p], b[p].Length, pcm, 2);
+            }
+            CollectionAssert.AreEqual(alone.ToArray(), mixed.ToArray());
+        }
+
         [Test]
         public void ACorruptPacket_DecodesToNothing_WithoutThrowing()
         {

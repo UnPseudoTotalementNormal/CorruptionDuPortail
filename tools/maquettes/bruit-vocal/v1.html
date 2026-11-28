@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réduction du bruit du vocal (tour 1)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .bv-bg { position: absolute; inset: 0; background: url(img/menu_vocal.jpg) 0 0 / 1600px 900px no-repeat; }
+  .bv-panel { position: absolute; left: 1143px; top: 31px; width: 415px; height: 292px; background: #000; --ink: #e9dcc3; }
+  .bv-tabs { position: absolute; left: 16px; top: 10px; display: flex; gap: 20px; font: 21px "FellSC", serif; color: var(--ink); }
+  .bv-tabs .on { color: #f0b85a; }
+  .bv-row { position: absolute; left: 16px; right: 14px; height: 40px; display: flex; align-items: center; justify-content: space-between; }
+  .bv-lab { font: 20px "Fell", serif; color: var(--ink); white-space: nowrap; }
+  .bv-val { width: 210px; text-align: center; font: 17px "Fell", serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bv-pick { cursor: pointer; user-select: none; }
+  .bv-pick:hover { color: #f0b85a; }
+  .bv-sl { position: relative; width: 186px; height: 30px; margin-right: 14px; flex: none; cursor: pointer; touch-action: none; }
+  .bv-sl b { position: absolute; display: block; }
+  .bv-tr { left: 0; right: 0; top: 14px; height: 2px; background: var(--ink); opacity: .35; }
+  .bv-fi { left: 0; top: 13px; height: 3px; background: var(--ink); }
+  .bv-kn { top: -2px; width: 30px; height: 32px; margin-left: -15px; background: url(../placeholders/img/icons/patte_repos.webp) center / contain no-repeat; transform: rotate(-10deg); }
+  .bv-test { display: flex; align-items: center; gap: 12px; font: 15px "Fell", serif; color: var(--ink); }
+  .bv-test i { display: block; width: 84px; height: 1px; background: var(--ink); opacity: .5; }
+  /* not the game: what the player hears, written on the mockup */
+  .bv-ear { position: absolute; left: 1143px; top: 336px; width: 415px; box-sizing: border-box; font: 600 19px system-ui, sans-serif; color: #fff; background: rgba(40,90,140,.9); padding: 10px 14px; border: 2px dashed #9cc8ff; cursor: pointer; user-select: none; }
+  .bv-ear:hover { background: rgba(50,110,170,.95); }
+
+  .bv-table { border-collapse: collapse; margin: 10px 0 18px; font-size: 15px; }
+  .bv-table th, .bv-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; vertical-align: middle; }
+  .bv-table th:first-child, .bv-table td:first-child { text-align: left; max-width: 260px; }
+  .bv-table button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 6px 12px; font-size: 15px; cursor: pointer; min-width: 64px; }
+  .bv-table button.on { border-color: var(--accent); color: var(--accent); }
+  .bv-table .bv-s { display: block; font-size: 12px; color: var(--soft); margin-top: 2px; }
+  .bv-wrap { overflow-x: auto; }
+  .bv-words { font-size: 16px; line-height: 1.5; }
+</style>
+</head>
+<body data-subject="bruit-vocal">
+
+<header class="page">
+  <h1>Réduction du bruit du vocal (tour 1)</h1>
+  <p><b>Ta demande.</b> « Ajouter un système de filtrage, réduction de bruit, isolation de voix pour enlever la saturation, avec
+     des paramètres en plus ? » Le filtre est codé et testé (PR à venir). Il reste à choisir le réglage, et sa force par défaut
+     à l'oreille (section 3).</p>
+  <p><b>Référence.</b> <a href="https://support.discord.com/hc/en-us/articles/360045138471">Discord</a> : « Suppression du
+     bruit » avec trois choix, Krisp, Standard, Aucune. Steam : Paramètres › Voix › Avancé, une case « Suppression du bruit ».
+     <a href="https://github.com/mumble-voip/mumble/blob/master/src/mumble/Settings.h">Mumble</a> : un choix du filtre
+     (Speex, RNNoise, les deux) et un curseur de force (-30 dB par défaut). OBS : un curseur « niveau de suppression » en dB.</p>
+  <p><b>Aujourd'hui.</b> Le jeu égalise le volume de chaque voix et la limite sous -3 dB (PR #222), sans rien retirer du bruit.
+     La voix de Wouh du 28/11 arrivait en souffle à un niveau normal : le limiteur n'avait rien à faire.</p>
+  <p><b>La scène.</b> Hat Kid, dans le menu principal avant une partie avec Wouh, ouvre Options › Vocal, règle le bruit, puis
+     « Tester le micro » pour s'entendre comme les autres l'entendront.</p>
+  <p><b>Sans question.</b> Le filtre est RNNoise (libre, utilisé par Mumble et OBS), dans le jeu, moins de 3 % d'un cœur par voix
+     qui parle, environ 30 ms de retard en plus. Toujours actif, quel que soit le réglage : la réparation des crêtes écrêtées
+     (sans elle, le filtre prend la saturation pour du bruit et mange la voix : intelligibilité de 0,92 à 0,70 sur un banc)
+     et la coupure des graves sous 90 Hz (bourdonnement, coups sur le bureau). Le test du micro passe par le même filtre.</p>
+</header>
+
+<section id="s-reglage" data-forme="B0 B1 B2 B3">
+  <h2>1. Le réglage dans le menu Vocal</h2>
+  <p>Clique sur la valeur (B1) ou fais glisser la patte (B2). Le cadre bleu en pointillés n'est pas dans le jeu : il fait
+     entendre la voix de Wouh du 28/11 avec le réglage du moment.</p>
+  <div class="variant" data-id="B0">
+    <div class="vhead"><span class="vid">B0</span><span class="vname">Actuel</span></div>
+    <p class="vdesc">Pas de filtre.</p>
+    <div class="screen"><div class="stage" data-v="B0"></div></div>
+  </div>
+  <div class="variant" data-id="B1">
+    <div class="vhead"><span class="vid">B1</span><span class="vname">Une ligne à trois choix (par défaut)</span></div>
+    <p class="vdesc">« Bruit » ‹ Réduit ›, un clic passe à Supprimé puis Gardé. Comme Discord, sur la ligne libre sous Test.</p>
+    <div class="screen"><div class="stage" data-v="B1"></div></div>
+  </div>
+  <div class="variant" data-id="B2">
+    <div class="vhead"><span class="vid">B2</span><span class="vname">Un curseur</span></div>
+    <p class="vdesc">« Anti-bruit » de rien à tout, comme Mumble et OBS : la patte tout à gauche garde le bruit, tout à droite
+       le supprime. La maquette fait entendre le palier le plus proche.</p>
+    <div class="screen"><div class="stage" data-v="B2"></div></div>
+  </div>
+  <div class="variant" data-id="B3">
+    <div class="vhead"><span class="vid">B3</span><span class="vname">Pas de réglage</span></div>
+    <p class="vdesc">Le filtre toujours à la force choisie en section 3, rien de plus dans le menu.</p>
+    <div class="screen"><div class="stage" data-v="B3"></div></div>
+  </div>
+</section>
+
+<section id="s-qui">
+  <h2>2. Qui choisit pour une voix</h2>
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span><span class="vname">Celui qui écoute (par défaut)</span></div>
+    <p class="vdesc bv-words">Ton réglage nettoie toutes les voix que tu entends. Hat Kid règle une fois et entend Wouh propre,
+       sans qu'elle touche à rien, même avec « Celle de Steam » en entrée. C'est ce qui est codé.</p>
+  </div>
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span><span class="vname">Celui qui parle</span></div>
+    <p class="vdesc bv-words">Ton réglage nettoie ta voix avant l'envoi, pour tout le monde. Mais Steam ne laisse pas toucher à
+       sa voix avant de l'envoyer : ça ne marcherait qu'avec un micro du PC choisi dans Entrée, pas « Celle de Steam ». Wouh
+       devrait changer son entrée.</p>
+  </div>
+</section>
+
+<section id="s-force">
+  <h2>3. La force par défaut, à l'oreille</h2>
+  <p>Chaque ligne est une voix passée par le vrai code du jeu (décodage Steam à 24 kHz, filtre, égaliseur de volume). La voix de
+     test est une voix de synthèse française abîmée à la main ; la dernière ligne est le « Hello » de Wouh tiré de ta vidéo.
+     Casque conseillé. Le chiffre sous un bouton : l'intelligibilité mesurée (sur 1), là où la voix propre est connue.</p>
+  <div class="bv-wrap"><table class="bv-table" id="bv-listen"></table></div>
+  <div class="variant" data-id="N0">
+    <div class="vhead"><span class="vid">N0</span><span class="vname">Gardé</span></div>
+    <p class="vdesc bv-words">Seulement les crêtes réparées et les graves coupés : le souffle et le ventilateur restent.</p>
+  </div>
+  <div class="variant" data-id="N1">
+    <div class="vhead"><span class="vid">N1</span><span class="vname">Réduit (par défaut)</span></div>
+    <p class="vdesc bv-words">Le filtre, avec 16 % du son d'origine laissé dessous (-16 dB) : si le filtre prend un mot pour du
+       bruit, on l'entend encore faiblement.</p>
+  </div>
+  <div class="variant" data-id="N2">
+    <div class="vhead"><span class="vid">N2</span><span class="vname">Supprimé</span></div>
+    <p class="vdesc bv-words">Le filtre seul : le plus de silence entre les mots, au risque de couper un bout de voix abîmée.</p>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose (un autre mot que « Bruit », un autre réglage) ?</label>
+  <textarea id="global" placeholder="Ta réponse"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const LEVELS = ['Gardé', 'Réduit', 'Supprimé'];
+  const FILES = ['1_Off', '2_Normal', '3_Strong'];
+  let audio = null, playingBtn = null;
+  function play(src, btn) {
+    if (audio) { audio.pause(); audio = null; }
+    if (playingBtn) playingBtn.classList.remove('on');
+    if (playingBtn === btn) { playingBtn = null; return; }
+    audio = new Audio(src); audio.play(); playingBtn = btn;
+    if (btn) btn.classList.add('on');
+    audio.onended = () => { if (playingBtn) playingBtn.classList.remove('on'); playingBtn = null; };
+  }
+
+  // ---- section 1: the Vocal menu ----
+  function row(top, label, right) {
+    const r = h('div', 'bv-row'); r.style.top = top + 'px';
+    r.appendChild(h('span', 'bv-lab', label)); if (right) r.appendChild(right); return r;
+  }
+  function slider(v, onMove) {
+    const s = h('div', 'bv-sl', '<b class="bv-tr"></b><b class="bv-fi"></b><b class="bv-kn"></b>');
+    const set = x => { s.querySelector('.bv-fi').style.width = (x * 100) + '%'; s.querySelector('.bv-kn').style.left = (x * 100) + '%'; };
+    set(v);
+    if (onMove) {
+      const at = e => { const r = s.getBoundingClientRect(); const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); set(x); onMove(x); };
+      s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); at(e); });
+      s.addEventListener('pointermove', e => { if (e.buttons) at(e); });
+    }
+    return s;
+  }
+  document.querySelectorAll('.stage[data-v]').forEach(st => {
+    const v = st.dataset.v;
+    let level = 1, pos = 0.6;
+    st.appendChild(h('div', 'bv-bg'));
+    const p = h('div', 'bv-panel'); st.appendChild(p);
+    const tabs = h('div', 'bv-tabs', '<span>Audio</span><span class="on">Vocal</span><span>Affichage</span>'); p.appendChild(tabs);
+    p.appendChild(row(47, 'Voix des autres', slider(1)));
+    p.appendChild(row(87, 'Ma voix', slider(0.7)));
+    p.appendChild(row(127, 'Micro', h('span', 'bv-val', '‹ Maintenir V ›')));
+    p.appendChild(row(167, 'Entrée', h('span', 'bv-val', '‹ Celle de Steam ›')));
+    p.appendChild(row(207, 'Test', h('span', 'bv-test', 'Tester le micro<i></i>')));
+    const ear = h('div', 'bv-ear'); st.appendChild(ear);
+    const current = () => v === 'B0' ? 0 : v === 'B3' ? 1 : v === 'B2' ? Math.round(pos * 2) : level;
+    const label = () => '▶ Écouter Wouh : ' + (v === 'B0' ? 'sans filtre' : LEVELS[current()]);
+    if (v === 'B1') {
+      const val = h('span', 'bv-val bv-pick');
+      const show = () => { val.textContent = '‹ ' + LEVELS[level] + ' ›'; ear.textContent = label(); };
+      val.onclick = () => { level = (level + 1) % 3; show(); play('son/wouh__' + FILES[level] + '.ogg', null); };
+      p.appendChild(row(247, 'Bruit', val)); show();
+    }
+    if (v === 'B2') {
+      p.appendChild(row(247, 'Anti-bruit', slider(pos, x => { pos = x; ear.textContent = label(); })));
+    }
+    ear.textContent = label();
+    ear.onclick = () => play(v === 'B0' ? 'son/wouh__0_avant.ogg' : 'son/wouh__' + FILES[current()] + '.ogg', null);
+  });
+
+  // ---- section 3: listening table ----
+  const CASES = [
+    ['propre', 'Voix propre', [0.993, 0.980, 0.978, 0.978]],
+    ['souffle', 'Micro qui souffle', [0.958, 0.925, 0.956, 0.958]],
+    ['ventilo', 'Ventilateur et bourdonnement 100 Hz', [0.960, 0.929, 0.961, 0.962]],
+    ['sature', 'Micro trop fort, qui sature', [0.917, 0.909, 0.908, 0.908]],
+    ['sature-souffle', 'Saturé et qui souffle', [0.892, 0.854, 0.890, 0.890]],
+    ['wouh', 'Wouh, « Hello » du 28/11 (ta vidéo)', null],
+  ];
+  const t = document.getElementById('bv-listen');
+  const head = h('tr'); ['Voix', 'Arrivée brute', 'Gardé', 'Réduit', 'Supprimé'].forEach(x => head.appendChild(h('th', '', x))); t.appendChild(head);
+  CASES.forEach(([id, name, scores]) => {
+    const tr = h('tr'); tr.appendChild(h('td', '', name));
+    ['0_avant', ...FILES].forEach((f, i) => {
+      const td = h('td'); const b = h('button', '', '▶');
+      b.onclick = () => play('son/' + id + '__' + f + '.ogg', b);
+      td.appendChild(b);
+      if (scores) td.appendChild(h('span', 'bv-s', scores[i].toFixed(3).replace('.', ',')));
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

@@ -57,6 +57,7 @@ namespace CorruptionDuPortail.Domain
         private readonly double _release;
         private double[] _scratch = Array.Empty<double>();
         private double[] _envelope = Array.Empty<double>();
+        private double[] _input = Array.Empty<double>();
         // The last limiter gains of the previous packet (the smoothing window spans packets).
         private readonly double[] _history;
         private double _limiterGain = 1.0;
@@ -121,15 +122,39 @@ namespace CorruptionDuPortail.Domain
         public void Process(byte[] pcm, int count)
         {
             int _samples = count / 2;
+            Ensure(_samples);
+            for (int i = 0; i < _samples; i++)
+            {
+                _input[i] = Read(pcm, i);
+            }
+            Run(_samples, pcm);
+        }
+
+        /// <summary>Levels <paramref name="samples"/> float samples (±1.0 = full scale, may pass it: a peak rebuilt by
+        /// <see cref="VoiceCleaner"/>) into PCM16 mono little-endian <paramref name="pcm"/>.</summary>
+        public void Process(double[] input, int samples, byte[] pcm)
+        {
+            Ensure(samples);
+            Array.Copy(input, _input, samples);
+            Run(samples, pcm);
+        }
+
+        private void Ensure(int _samples)
+        {
             if (_scratch.Length < _samples)
             {
                 _scratch = new double[_samples];
                 _envelope = new double[_samples];
+                _input = new double[_samples];
             }
+        }
+
+        private void Run(int _samples, byte[] pcm)
+        {
             for (int _from = 0; _from < _samples; _from += _blockSamples)
             {
                 int _to = Math.Min(_samples, _from + _blockSamples);
-                ProcessBlock(pcm, _from, _to);
+                ProcessBlock(_from, _to);
             }
             LimitInto(pcm, _samples);
         }
@@ -195,13 +220,13 @@ namespace CorruptionDuPortail.Domain
             Array.Copy(_last, _history, _lookahead);
         }
 
-        private void ProcessBlock(byte[] pcm, int from, int to)
+        private void ProcessBlock(int from, int to)
         {
             double _sum = 0;
             double _steps = 0;
             for (int i = from; i < to; i++)
             {
-                double _s = Read(pcm, i);
+                double _s = _input[i];
                 double _abs = Math.Abs(_s);
                 _sum += _s * _s;
                 double _step = _s - _previousInput;
@@ -245,7 +270,7 @@ namespace CorruptionDuPortail.Domain
             {
                 double _t = (i - from + 1) / (double)_n;
                 double _g = _startGain + (_endGain - _startGain) * _t;
-                _scratch[i] = Read(pcm, i) * _g;
+                _scratch[i] = _input[i] * _g;
             }
             _gain = _targetGain;
             _gate = _targetGate;

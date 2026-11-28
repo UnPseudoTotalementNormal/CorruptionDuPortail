@@ -28,7 +28,7 @@ namespace VoiceSystem
 
         public int ReadCaptured(MemoryStream into) => SteamUser.HasVoiceData ? SteamUser.ReadVoiceData(into) : 0;
 
-        public int Decode(byte[] compressed, int length, MemoryStream pcm)
+        public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0)
         {
             _compressed.SetLength(0);
             _compressed.Write(compressed, 0, length);

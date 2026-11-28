@@ -59,7 +59,7 @@ namespace Tests.PlayMode.Desingleton
                 return ChunkBytes;
             }
 
-            public int Decode(byte[] compressed, int length, MemoryStream pcm)
+            public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0)
             {
                 var _copy = new byte[length];
                 System.Array.Copy(compressed, _copy, length);

@@ -73,6 +73,10 @@ namespace VoiceSystem
         private OwnVoiceMeter _ownMeter;
         private float _ownLevel;
         private readonly Dictionary<ulong, VoiceLeveler> _levelers = new();
+        // Each speaker's voice cleaned of its noise before the leveler (VoiceCleaner, RNNoise), and its float samples.
+        private readonly Dictionary<ulong, VoiceCleaner> _cleaners = new();
+        private double[] _clean = Array.Empty<double>();
+        private NoiseReduction _logNoiseReduction = (NoiseReduction)(-1);
         private readonly Dictionary<ulong, ushort> _lastSequence = new();
 
         /// <summary>The local microphone is open and its voice is being sent.</summary>
@@ -147,6 +151,11 @@ namespace VoiceSystem
             }
             _playbacks.Clear();
             _levelers.Clear();
+            foreach (VoiceCleaner _cleaner in _cleaners.Values)
+            {
+                _cleaner.Dispose();
+            }
+            _cleaners.Clear();
             _ownMeter = null;
             _ownLevel = 0f;
             _lastSequence.Clear();
@@ -337,14 +346,23 @@ namespace VoiceSystem
             }
             _lastSequence[_speaker] = _sequence;
 
-            int _decoded = _decoder.Decode(_voice, _voice.Length, _pcm);
+            int _decoded = _decoder.Decode(_voice, _voice.Length, _pcm, _speaker);
             LogReceiveEdge(_speaker, _voice.Length, _decoded, _playback != null);
             if (_decoded <= 0 || _playback == null)
             {
                 return;
             }
-            // Every microphone comes out at the same level, never clipped (playtest 2026-11-14: « hyper saturé »).
-            LevelerOf(_speaker).Process(_pcm.GetBuffer(), _decoded);
+            // Cleaned of its noise and clipped peaks (playtest 2026-11-28: a voice arriving as hiss), then every microphone
+            // comes out at the same level, never clipped (playtest 2026-11-14: « hyper saturé »).
+            int _samples = _decoded / 2;
+            if (_clean.Length < _samples)
+            {
+                _clean = new double[_samples];
+            }
+            VoiceCleaner _cleaner = CleanerOf(_speaker);
+            _cleaner.Strength = _options.NoiseReduction;
+            _cleaner.Process(_pcm.GetBuffer(), _decoded, _clean);
+            LevelerOf(_speaker).Process(_clean, _samples, _pcm.GetBuffer());
             VoiceGain.Apply(_pcm.GetBuffer(), _decoded, VoiceGain.FromByte(_gain)); // the speaker's « Ma voix »
             bool _wasSpeaking = _playback.IsSpeaking;
             _playback.Push(_pcm.GetBuffer(), _decoded);
@@ -375,6 +393,22 @@ namespace VoiceSystem
             return _leveler;
         }
 
+        private VoiceCleaner CleanerOf(ulong _speaker)
+        {
+            if (!_cleaners.TryGetValue(_speaker, out VoiceCleaner _cleaner))
+            {
+                RnNoiseDenoiser _model = RnNoiseDenoiser.Create();
+                if (_model == null)
+                {
+                    // No noise model on this PC: the voice still gets its clipped peaks rebuilt and its rumble cut.
+                    GameLog.Warn("voice", "voice.denoise.unavailable", "speaker", _speaker, "error", RnNoiseDenoiser.LastError);
+                }
+                _cleaner = new VoiceCleaner(_codec.SampleRate, _model);
+                _cleaners[_speaker] = _cleaner;
+            }
+            return _cleaner;
+        }
+
         // One playback per speaker, at Steam's rate whatever the codec of the packet.
         private IVoiceCodec DecoderFor(VoiceCodecId _id)
         {
@@ -397,6 +431,7 @@ namespace VoiceSystem
                 LogCapture();
             }
             ApplyVolume();
+            LogNoiseReduction();
         }
 
         private void ApplyVolume()
@@ -483,6 +518,17 @@ namespace VoiceSystem
         }
 
         [System.Diagnostics.Conditional(GameLog.Define)]
+        private void LogNoiseReduction()
+        {
+            if (_options.NoiseReduction == _logNoiseReduction)
+            {
+                return;
+            }
+            _logNoiseReduction = _options.NoiseReduction;
+            GameLog.Info("voice", "voice.denoise.set", "mode", _options.NoiseReduction.ToString());
+        }
+
+        [System.Diagnostics.Conditional(GameLog.Define)]
         private void LogMic(bool _on)
         {
             string _mode = _options != null && _options.OpenMic ? "open" : "push-to-talk";
@@ -557,6 +603,15 @@ namespace VoiceSystem
             {
                 return;
             }
+            // As it arrived (raw*), what the cleaner did, then the leveler's measures, taken after the cleaning.
+            _cleaners.TryGetValue(_speaker, out VoiceCleaner _cleaner);
+            VoiceCleaner.CleanStats _raw = _cleaner != null ? _cleaner.Burst : default;
+            GameLog.Info("voice", "voice.clean", "speaker", _speaker,
+                "denoise", _cleaner != null && _cleaner.Denoising ? _options.NoiseReduction.ToString() : "Off",
+                "rawRoughness", Math.Round(_raw.Roughness, 2),
+                "rawClippedPct", Math.Round(100.0 * _raw.Clipped / Math.Max(1, _raw.Samples), 2),
+                "repairedPct", Math.Round(100.0 * _raw.Repaired / Math.Max(1, _raw.Samples), 2),
+                "voiceProb", Math.Round(_raw.Voice, 2), "underflow", _raw.Underflow);
             GameLog.Info("voice", "voice.level", "speaker", _speaker,
                 "seconds", Math.Round(_burst.Samples / (double)Math.Max(1, _codec.SampleRate), 2),
                 "peakDb", Db(_burst.Peak), "speechDb", Db(_burst.SpeechRms),
@@ -605,6 +660,11 @@ namespace VoiceSystem
                     {
                         _leveler.ResetBurst(); // also without the logs: the counters start again for each thing said
                     }
+                    if (_cleaners.TryGetValue(_playback.Seat, out VoiceCleaner _cleaner))
+                    {
+                        _cleaner.ResetBurst();
+                        _cleaner.Flush();
+                    }
                 }
                 if (_wasSpeaking || _playback.IsSpeaking)
                 {
@@ -620,7 +680,7 @@ namespace VoiceSystem
             {
                 return;
             }
-            int _decoded = _decoder.Decode(_packet, _packet.Length, _ownPcm);
+            int _decoded = _decoder.Decode(_packet, _packet.Length, _ownPcm, _characterManager.LocalSeatId);
             if (_decoded <= 0)
             {
                 return;

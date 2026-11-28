@@ -33,7 +33,8 @@ namespace VoiceSystem
 
         private readonly Func<string> _deviceName;
         private OpusEncoder _encoder;
-        private OpusDecoder _decoder;
+        // One decoder per voice: Opus predicts each frame from the previous ones of the same voice.
+        private readonly Dictionary<ulong, OpusDecoder> _decoders = new();
         private readonly List<short> _pending = new();
         private readonly short[] _frame = new short[FrameSamples];
         private readonly byte[] _frameBytes = new byte[MaxFrameBytes];
@@ -351,14 +352,18 @@ namespace VoiceSystem
 
         // ---- Decoding (any player, with or without a microphone) ----
 
-        public int Decode(byte[] compressed, int length, MemoryStream pcm)
+        public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0)
         {
             pcm.SetLength(0);
             if (length < 1)
             {
                 return 0;
             }
-            _decoder ??= OpusDecoder.Create(OpusRate, 1);
+            if (!_decoders.TryGetValue(stream, out OpusDecoder _decoder))
+            {
+                _decoder = OpusDecoder.Create(OpusRate, 1);
+                _decoders[stream] = _decoder;
+            }
             _decodedAll.Clear();
             int p = 0;
             int _frames = compressed[p++];

@@ -143,17 +143,27 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-/* Dog-eared corners: click to turn. The texture is drawn for the bottom-right corner; mirrored on the left. */
+/* Dog-eared corners: click to turn; hovered, they grow out of the page's corner. The art is drawn for the bottom-right
+ * corner and mirrored inside the left one, so both grow from their own page corner (scaling a mirrored element around
+ * its centre made the left one swell out of the page). */
 .role-book__corner {
     position: absolute;
     bottom: 0;
     width: 86px;
     height: 86px;
-    background-image: url("project://database/Assets/Art/Sprites/Book/PageCorner.png");
-    -unity-background-scale-mode: stretch-to-fill;
     transition-property: scale, opacity;
     transition-duration: 140ms;
     transition-timing-function: ease-out;
+}
+
+.role-book__corner-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("project://database/Assets/Art/Sprites/Book/PageCorner.png");
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
 .role-book__corner--right {
@@ -161,19 +171,18 @@
     transform-origin: right bottom;
 }
 
-/* Mirrored around its own centre so it stays in the page's corner. */
 .role-book__corner--left {
     left: 0;
+    transform-origin: left bottom;
+}
+
+.role-book__corner--left .role-book__corner-art {
     scale: -1 1;
     transform-origin: center;
 }
 
-.role-book__corner--right:hover {
+.role-book__corner:hover {
     scale: 1.25 1.25;
-}
-
-.role-book__corner--left:hover {
-    scale: -1.25 1.25;
 }
 
 /* ---- The turning page ---- */

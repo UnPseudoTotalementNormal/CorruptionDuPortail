@@ -26,12 +26,16 @@
                     <ui:VisualElement name="page-left" class="role-book__page role-book__page--left role-sheet role-sheet__page">
                         <ui:VisualElement name="page-left-content" class="role-book__page-content" picking-mode="Ignore" />
                         <ui:Label name="page-left-number" text="1" class="role-book__folio role-sheet__sc" picking-mode="Ignore" />
-                        <ui:VisualElement name="corner-left" class="role-book__corner role-book__corner--left" />
+                        <ui:VisualElement name="corner-left" class="role-book__corner role-book__corner--left">
+                            <ui:VisualElement class="role-book__corner-art" picking-mode="Ignore" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="page-right" class="role-book__page role-book__page--right role-sheet role-sheet__page">
                         <ui:VisualElement name="page-right-content" class="role-book__page-content" />
                         <ui:Label name="page-right-number" text="2" class="role-book__folio role-sheet__sc" picking-mode="Ignore" />
-                        <ui:VisualElement name="corner-right" class="role-book__corner role-book__corner--right" />
+                        <ui:VisualElement name="corner-right" class="role-book__corner role-book__corner--right">
+                            <ui:VisualElement class="role-book__corner-art" picking-mode="Ignore" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                     <ui:VisualElement name="book-gutter" class="role-book__gutter" picking-mode="Ignore" />
 

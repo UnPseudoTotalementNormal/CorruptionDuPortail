@@ -9,7 +9,8 @@
       "skip": ["**/Editor/**", "**/Test/**", "**/Tests/**", "**/Autoplay/**", "**/Rendering/**", "**/Facepunch/**",
                "**/Domain/**", "**/Diagnostics/**"],
       "call": "\\bGameLog\\.",
-      "hint": "GameLog.Info|Warn(\"cat\", \"evt.name\", key, value…) (Diagnostics/Logs/GameLog.cs)"
+      "hint": "GameLog.Info|Warn(\"cat\", \"evt.name\", key, value…) (Diagnostics/Logs/GameLog.cs)",
+      "content": ",\\s*\"(text|message|typed|content|body|prompt|input|email|password)\"\\s*,\\s*(?![^,)]*(\\.(Length|Count)\\b|\\.Message\\b))|\\{_?(text|message|typed|content|body|prompt|input)\\b(?!\\.(Length|Count))"
     }
   ]
 }

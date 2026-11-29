@@ -22,7 +22,9 @@ Réglages : `log_guard.json` à côté de ce script (ou `--config <fichier>`) :
          "code": ["src/**/*.py"],        # fichiers surveillés, motifs relatifs au dépôt (** = n'importe quel sous-dossier)
          "skip": ["**/tests/**"],        # jamais surveillés (tests, le journal lui-même, code généré)
          "call": "\\\\bjournal\\\\.(log|warn|error)\\\\(",   # une expression régulière : un appel au journal
-         "hint": "journal.log / warn / error"}               # comment Claude l'appelle, dit dans le refus
+         "hint": "journal.log / warn / error",               # comment Claude l'appelle, dit dans le refus
+         "content": "..."}               # facultatif : un appel au journal qui écrit un contenu (texte d'un message,
+                                         # titre) ; rappelé à l'écriture, refusé au commit, sauf `logs-ok` sur la ligne
       ]
     }
 
@@ -89,6 +91,11 @@ class Part:
         self.skip = [glob_re(p) for p in raw.get("skip") or []]
         self.call = re.compile(raw.get("call") or r"\blog\.")
         self.hint = str(raw.get("hint") or raw.get("call") or "")
+        self.content = re.compile(raw["content"]) if raw.get("content") else None
+
+    def leaks(self, text: str) -> bool:
+        """A log call that writes what someone wrote, what Claude answered or a title (`content` of the part)."""
+        return bool(self.content and self.call.search(text) and self.content.search(text) and "logs-ok" not in text)
 
     def covers(self, rel: str) -> bool:
         rel = rel.replace("\\", "/")
@@ -175,7 +182,7 @@ def top(d: str) -> str:
 
 
 def count(diff: str, cfg: Config) -> dict[str, list]:
-    """{partie: [lignes de code ajoutées, appels au journal ajoutés, fichiers]} d'un diff unifié."""
+    """{partie: [lignes de code ajoutées, appels au journal ajoutés, fichiers, appels qui écrivent un contenu]}."""
     out: dict[str, list] = {}
     part = None
     for line in diff.splitlines():
@@ -183,7 +190,7 @@ def count(diff: str, cfg: Config) -> dict[str, list]:
             f = line[6:] if line.startswith("+++ b/") else ""
             part = cfg.part(f) if f else None
             if part:
-                entry = out.setdefault(part.name, [0, 0, []])
+                entry = out.setdefault(part.name, [0, 0, [], []])
                 if f not in entry[2]:
                     entry[2].append(f)
             continue
@@ -195,11 +202,24 @@ def count(diff: str, cfg: Config) -> dict[str, list]:
         out[part.name][0] += 1
         if part.call.search(text):
             out[part.name][1] += 1
+        if part.leaks(text):
+            out[part.name][3].append(text[:160])
     return out
 
 
+def leaking(counts: dict[str, list]) -> list[str]:
+    return [line for entry in counts.values() for line in entry[3]]
+
+
+def leak_text(cfg: Config, lines: list[str]) -> str:
+    return ("Garde du journal : ces appels écrivent un contenu (ce que quelqu'un a écrit, ce que Claude a répondu, un "
+            f"titre), interdit par {cfg.rule} :\n" + "\n".join(f"    {line}" for line in lines[:8]) + "\n"
+            "Écris sa taille ou son id à la place (`chars=` + sa longueur). Faux positif (texte du programme) : "
+            "`logs-ok` sur la ligne.")
+
+
 def missing(counts: dict[str, list], least: int) -> list[tuple[str, int, list]]:
-    return [(name, n, files) for name, (n, calls, files) in counts.items() if least and n >= least and not calls]
+    return [(name, n, files) for name, (n, calls, files, _) in counts.items() if least and n >= least and not calls]
 
 
 def hint(cfg: Config, name: str) -> str:
@@ -241,7 +261,11 @@ def before_commit(payload: dict, cfg: Config) -> str:
             pass
     every = re.search(r"\scommit\b.*\s(-a\b|--all\b|-[a-zA-Z]*a[a-zA-Z]*\s)", cmd)
     diff = git(repo, "diff", "--unified=0", *(["HEAD"] if every else ["--cached"]))
-    bad = missing(count(diff, cfg), cfg.commit_lines)
+    counts = count(diff, cfg)
+    leaks = leaking(counts)
+    if leaks:
+        return leak_text(cfg, leaks)
+    bad = missing(counts, cfg.commit_lines)
     if not bad:
         return ""
     lines = []
@@ -277,7 +301,11 @@ def after_edit(payload: dict, cfg: Config) -> str:
     if not diff and not git(root, "ls-files", "--", rel):  # fichier neuf : tout son contenu est nouveau
         body = pathlib.Path(file).read_text(encoding="utf-8", errors="replace")
         diff = f"+++ b/{rel}\n" + "\n".join("+" + line for line in body.splitlines())
-    bad = missing(count(diff, cfg), cfg.edit_lines)
+    counts = count(diff, cfg)
+    leaks = leaking(counts)
+    if leaks:
+        return leak_text(cfg, leaks)
+    bad = missing(counts, cfg.edit_lines)
     if not bad:
         return ""
     key = hashlib.sha1(f"{cfg.common}|{payload.get('session_id', '')}".encode()).hexdigest()[:12]
@@ -328,6 +356,16 @@ def _test() -> int:
     assert not missing(count(py + '+    journal.log("quota", "route", sid=s)\n', cfg), 8)
     assert not missing(count("+++ b/src/app/a.py\n" + "".join(f"+# commentaire {i}\n" for i in range(20)), cfg), 8)
     assert not missing(count(py.replace("src/app/quota.py", "tests/test_q.py"), cfg), 8)
+
+    # contenu au journal
+    leak = Config.__new__(Config)
+    leak.parts = [Part({"name": "appli", "code": ["**/*.kt"], "call": r"\bJournal\.log\(",
+                        "content": r"\$\{?text\b(?!\.length)"})]
+    kt = lambda line: count(f"+++ b/a/S.kt\n+{line}\n", leak)  # noqa: E731
+    assert leaking(kt('Journal.log("code", "sent $id : $text")'))
+    assert not leaking(kt('Journal.log("code", "sent $id chars=${text.length}")'))
+    assert not leaking(kt('Journal.log("code", "said $text") // logs-ok'))
+    assert not leaking(kt('val x = "$text"'))
 
     # commit réel
     body = "".join(f"value{i} = compute({i})\n" for i in range(10))
@@ -402,7 +440,9 @@ def _check(cfg: Config) -> int:
           + ", ".join(f"{p.name} ({len(p.code)} motifs)" for p in cfg.parts))
     diff = git(cfg.repo, "diff", "--unified=0", "--cached")
     counts = count(diff, cfg)
-    for name, (n, calls, files) in counts.items():
+    for name, (n, calls, files, leaks) in counts.items():
+        for line in leaks:
+            print(f"{name} : contenu au journal : {line}")
         print(f"{name} : {n} lignes de code, {calls} appels au journal, {len(files)} fichiers")
     if not counts:
         print("rien d'indexé dans le code surveillé")

@@ -105,7 +105,7 @@ namespace MessageSystem
             {
                 _message = new FixedString512Bytes(_clean);
             }
-            Diagnostics.Logs.GameLog.Info("message", "message.delivered", "from", _sender, "text", _message.ToString(), "day", Loop.currentDay);
+            Diagnostics.Logs.GameLog.Info("message", "message.delivered", "from", _sender, "chars", _message.ToString().Length, "day", Loop.currentDay);
             messagesToReveal.Add(new MessageInfo(_sender, _message, Loop.currentDay));
         }
 

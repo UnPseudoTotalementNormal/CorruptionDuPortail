@@ -67,7 +67,8 @@ public class SendMessagePanel : NetworkBehaviour, IPanelComponent
             return;
         }
         
-        Diagnostics.Logs.GameLog.Info("message", "message.send", "text", messageInputField.text, "left", _localCharacter.messageLeft.Value);
+        Diagnostics.Logs.GameLog.Info("message", "message.send", "from", characterManager.GetLocalClientId(),
+            "chars", messageInputField.text.Length, "left", _localCharacter.messageLeft.Value);
         messageManager.SendMessageRpc(characterManager.GetLocalClientId(), messageInputField.text);
         OnMessageSentRpc(characterManager.GetLocalClientId(), messageInputField.text);
         ClosePanel();

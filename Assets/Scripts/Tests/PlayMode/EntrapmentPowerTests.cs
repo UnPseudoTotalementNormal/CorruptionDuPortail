@@ -374,7 +374,7 @@ namespace Tests.PlayMode
             Assert.IsTrue(received, "ClandestineObservation should announce the chosen count to the owner.");
             Assert.AreEqual(ChatManager.SERVER_CLIENT_ID, sender,
                 "The announcement should come from the server sender id.");
-            StringAssert.Contains("1 sont des élus", message,
+            StringAssert.Contains("1 sont des innocents", message,
                 "Exactly one of the two picked targets is a chosen — the reported count must be 1.");
         }
 

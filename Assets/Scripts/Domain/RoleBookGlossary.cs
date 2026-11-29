@@ -60,7 +60,7 @@ namespace CorruptionDuPortail.Domain
                 new[] { "chaining" }), // loc-ok
             new GlossaryEntry("enchaine",
                 "Enchaîné", // loc
-                "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu (sauf une Anomalie) et perd ses pouvoirs. Il parle et vote toujours.", // loc
+                "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu et perd ses pouvoirs. Il parle et vote toujours.", // loc
                 new[] { "enchaîné", "enchaînée", "enchaînés", "enchaînées", "enchaîner", "enchaîne", "enchaînent" }, // loc-ok
                 new[] { "chained" }), // loc-ok
             new GlossaryEntry("pirate",

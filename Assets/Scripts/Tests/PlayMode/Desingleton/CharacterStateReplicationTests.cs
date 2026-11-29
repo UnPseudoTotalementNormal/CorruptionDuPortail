@@ -63,7 +63,8 @@ namespace Tests.PlayMode.Desingleton
         public IEnumerator HealAfterCorruption_ClearsCorruptionAndSetsHealed_OnRemoteClientReplica()
         {
             ulong _targetId = ClientNm.LocalClientId;
-            yield return SpawnRealCharacterForClient(_targetId);
+            // An Innocent: an Anomaly cannot be healed (CorruptionRules).
+            yield return SpawnRealCharacterForClient(_targetId, new Role { factionType = FactionType.chosen, roleName = "Heal-Test" });
             Character _hostTarget = HostCm.GetCharacter(_targetId, false);
             Assert.IsNotNull(_hostTarget, $"Host has no Character for clientId {_targetId}.");
 
@@ -126,7 +127,8 @@ namespace Tests.PlayMode.Desingleton
         public IEnumerator HealPlayerServerRpc_InvokedOnClientReplica_ClearsCorruptionOnServer_ThenReReplicates()
         {
             ulong _seat = ClientNm.LocalClientId;
-            yield return SpawnRealCharacterForClient(_seat);
+            // An Innocent: an Anomaly cannot be healed (CorruptionRules).
+            yield return SpawnRealCharacterForClient(_seat, new Role { factionType = FactionType.chosen, roleName = "Heal-Test" });
             Character _hostTarget = HostCm.GetCharacter(_seat, false);
             Assert.IsNotNull(_hostTarget, $"Host has no Character for seat {_seat}.");
 
@@ -269,7 +271,8 @@ namespace Tests.PlayMode.Desingleton
         public IEnumerator Heal_IsOneShot_ReCorruptAfterHealStaysCorrupted()
         {
             ulong _targetId = ClientNm.LocalClientId;
-            yield return SpawnRealCharacterForClient(_targetId);
+            // An Innocent: an Anomaly cannot be healed (CorruptionRules).
+            yield return SpawnRealCharacterForClient(_targetId, new Role { factionType = FactionType.chosen, roleName = "Heal-Test" });
             Character _hostTarget = HostCm.GetCharacter(_targetId, false);
             Assert.IsNotNull(_hostTarget, $"Host has no Character for clientId {_targetId}.");
 

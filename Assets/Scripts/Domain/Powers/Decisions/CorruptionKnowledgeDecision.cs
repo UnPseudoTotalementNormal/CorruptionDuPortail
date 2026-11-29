@@ -17,7 +17,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             foreach (var slot in ctx.Roster.Slots)
             {
                 // The healers know the Innocents only: they do not see when a Loner is corrupted (Wouh's line on
-                // Dr Gloubi and the Dryad), and an Anomaly is never corrupted.
+                // Dr Gloubi and the Dryad), nor the Anomalies (who never appear corrupted).
                 if (ctx.Roster.FactionOf(slot) != Characters.FactionType.chosen)
                 {
                     continue;

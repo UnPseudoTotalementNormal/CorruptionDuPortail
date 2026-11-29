@@ -1753,8 +1753,8 @@
       "en": "When this power succeeds, it can be used again, as many times as the power says."
     },
     {
-      "fr": "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu (sauf une Anomalie) et perd ses pouvoirs. Il parle et vote toujours.",
-      "en": "Named by the vote, or by a power. Their role is shown to everyone, they become corrupted (unless they are an Anomaly) and lose their powers. They still talk and vote."
+      "fr": "Désigné par le vote, ou par un pouvoir. Son rôle est montré à tous, il devient corrompu et perd ses pouvoirs. Il parle et vote toujours.",
+      "en": "Named by the vote, or by a power. Their role is shown to everyone, they become corrupted and lose their powers. They still talk and vote."
     },
     {
       "fr": "Un Innocent ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.",
@@ -1889,8 +1889,8 @@
       "en": "A single player in the lead is chained. On a tie, or if the small table wins, nobody is chained that day."
     },
     {
-      "fr": "Un joueur enchaîné montre son rôle à tous et devient corrompu, sauf une Anomalie. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.",
-      "en": "A chained player shows their role to everyone and becomes corrupted, unless they are an Anomaly. They lose their powers, but still talk and vote: they can still help their camp."
+      "fr": "Un joueur enchaîné montre son rôle à tous et devient corrompu. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.",
+      "en": "A chained player shows their role to everyone and becomes corrupted. They lose their powers, but still talk and vote: they can still help their camp."
     },
     {
       "fr": "Certains pouvoirs enchaînent aussi, la nuit.",

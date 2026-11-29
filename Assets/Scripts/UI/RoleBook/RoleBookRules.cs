@@ -114,7 +114,7 @@ namespace UI.RoleBook
         {
             ScrollView page = Page();
             page.Add(Title(Loc.Tr("Les chaînes")));
-            page.Add(Text(Loc.Tr("Un joueur enchaîné montre son rôle à tous et devient corrompu, sauf une Anomalie. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.")));
+            page.Add(Text(Loc.Tr("Un joueur enchaîné montre son rôle à tous et devient corrompu. Il perd ses pouvoirs, mais il parle et vote toujours : il peut encore aider son camp.")));
             page.Add(Text(Loc.Tr("Certains pouvoirs enchaînent aussi, la nuit.")));
             var head = new VisualElement();
             head.AddToClassList("role-book__title-row");

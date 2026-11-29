@@ -89,7 +89,7 @@ namespace Tests.Editor
         // verdict is UNCHANGED when the ignored field flips, so each test evaluates BOTH values of that field and
         // compares — and the false-verdict tests above keep the always-true mutant dead.
 
-        // Wouh's definition (D1, 2026-11-28): the Anomalies are never corrupted and do not count for their win.
+        // Wouh's definition (D1, 2026-11-28): the Anomalies, corrupted by nature, do not count for their win.
         [Test]
         public void WAnomalyCorruption_IgnoresHealthyAnomalies()
         {

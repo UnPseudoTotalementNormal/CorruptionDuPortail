@@ -324,12 +324,6 @@ namespace Characters
         [Rpc(SendTo.Server, RequireOwnership = false)]
         public void CorruptPlayerServerRpc()
         {
-            // Wouh's definition (D1): an Anomaly is never corrupted; a corruption aimed at one has no effect.
-            if (role != null && !CorruptionDuPortail.Domain.CorruptionRules.CanBeCorrupted(role.factionType))
-            {
-                GameLog.Info("game", "game.player.corrupt.skipped", "seat", ownerClientId.Value, "reason", "anomaly");
-                return;
-            }
             GameLog.Info("game", "game.player.corrupted", "seat", ownerClientId.Value, "already", isCorrupted.Value);
             isCorrupted.Value = true;
         }
@@ -337,6 +331,12 @@ namespace Characters
         [Rpc(SendTo.Server, RequireOwnership = false)]
         public void HealPlayerServerRpc()
         {
+            // The Anomalies are always corrupted and cannot be healed (Wouh's definition, D1).
+            if (role != null && !CorruptionDuPortail.Domain.CorruptionRules.CanBeHealed(role.factionType))
+            {
+                GameLog.Info("game", "game.player.heal.skipped", "seat", ownerClientId.Value, "reason", "anomaly");
+                return;
+            }
             if (isHealed.Value)
             {
                 GameLog.Info("game", "game.player.heal.skipped", "seat", ownerClientId.Value, "reason", "already-healed");
@@ -355,14 +355,8 @@ namespace Characters
                 return;
             }
             isChained.Value = true;
-            // A chained Innocent or Loner becomes corrupted; a chained Anomaly does not (Wouh's definition, D1).
-            bool _corruptible = role == null || CorruptionDuPortail.Domain.CorruptionRules.CanBeCorrupted(role.factionType);
-            if (_corruptible)
-            {
-                isCorrupted.Value = true;
-            }
-            GameLog.Info("game", "player.chained", "seat", ownerClientId.Value, "role", role != null ? role.roleID.ToString() : null,
-                "corrupted", _corruptible);
+            isCorrupted.Value = true;
+            GameLog.Info("game", "player.chained", "seat", ownerClientId.Value, "role", role != null ? role.roleID.ToString() : null);
         }
     }
 }

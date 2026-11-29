@@ -24,8 +24,8 @@ namespace Characters.WinningConditions
         {
             foreach (var _character in CharacterManager.instance.GetCharacters(false).Where(_c => !_c.isFake))
             {
-                // Anomalies are never corrupted and do not count (CorruptionRules, Wouh's definition).
-                if (_character.role != null && !CorruptionRules.CanBeCorrupted(_character.role.factionType))
+                // The Anomalies, corrupted by nature, do not count (CorruptionRules, Wouh's definition).
+                if (_character.role != null && !CorruptionRules.CountsForAnomalyWin(_character.role.factionType))
                 {
                     continue;
                 }
@@ -43,7 +43,7 @@ namespace Characters.WinningConditions
         {
             foreach (var _character in snapshot.Characters)
             {
-                if (_character.IsFake || !CorruptionRules.CanBeCorrupted(_character.FactionType))
+                if (_character.IsFake || !CorruptionRules.CountsForAnomalyWin(_character.FactionType))
                 {
                     continue;
                 }

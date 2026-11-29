@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livre des personnages, v2 : le coin corné au survol</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .cb-book { position: absolute; inset: 0; background: url(img/v2_page_sans_coins.webp) 0 0 / 1600px 900px no-repeat; }
+  /* the dog-ear, at the in-game place (1600 x 900 capture of the real book) */
+  .cb-corner { position: absolute; top: 697px; width: 48px; height: 48px; cursor: pointer; }
+  .cb-corner.r { left: 1349px; }
+  .cb-corner.l { left: 204px; transform: scaleX(-1); }
+  .cb-ear { position: absolute; inset: 0; background: url(img/PageCorner.webp) 0 0 / 100% 100%; transform-origin: 100% 100%; }
+
+  /* C0 actuel: the dog-ear grows by a quarter (RoleBook.uss :hover scale 1.25, 140 ms) */
+  [data-v="C0"] .cb-ear { transition: transform 140ms ease-out; }
+  [data-v="C0"] .cb-corner.hov .cb-ear { transform: scale(1.25); }
+
+  /* C1 the dog-ear lifts off the page: it rises a few pixels toward the page, a soft shadow appears under it */
+  [data-v="C1"] .cb-ear { transition: transform 180ms ease-out, filter 180ms ease-out; }
+  [data-v="C1"] .cb-shadow { position: absolute; inset: 0; opacity: 0; transition: opacity 180ms ease-out;
+    background: radial-gradient(circle at 100% 100%, rgba(40, 22, 8, .55), rgba(40, 22, 8, 0) 70%); }
+  [data-v="C1"] .cb-corner.hov .cb-ear { transform: translate(-4px, -5px) rotate(-4deg); filter: brightness(1.06); }
+  [data-v="C1"] .cb-corner.hov .cb-shadow { opacity: 1; }
+
+  /* C2 the page itself starts to turn: the fold line slides up the diagonal, the folded flap shows the back of the
+     sheet, its shadow falls on the page; the dog-ear becomes the bigger fold */
+  [data-v="C2"] .cb-corner { overflow: visible; }
+  [data-v="C2"] .cb-ear { transition: opacity 120ms; }
+  [data-v="C2"] .cb-corner.hov .cb-ear { opacity: 0; }
+  [data-v="C2"] .cb-peel { position: absolute; right: 0; bottom: 0; width: 48px; height: 48px; pointer-events: none;
+    transition: width 260ms cubic-bezier(.2, .8, .3, 1), height 260ms cubic-bezier(.2, .8, .3, 1); }
+  [data-v="C2"] .cb-corner.hov .cb-peel { width: 92px; height: 92px; }
+  [data-v="C2"] .cb-under { position: absolute; inset: 0; clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(315deg, rgba(60, 38, 18, 0) 25%, rgba(60, 38, 18, .42) 50%); opacity: 0; transition: opacity 120ms; }
+  [data-v="C2"] .cb-flap { position: absolute; inset: 0; clip-path: polygon(0 100%, 100% 0, 0 0);
+    background: linear-gradient(315deg, #f2dfb4 50%, #dcc290 72%, #b38f5a 100%);
+    opacity: 0; transition: opacity 120ms; }
+  [data-v="C2"] .cb-flapw { position: absolute; inset: 0; filter: drop-shadow(-5px -5px 7px rgba(40, 22, 8, .45)); }
+  [data-v="C2"] .cb-fshadow { position: absolute; inset: -18px; opacity: 0; transition: opacity 200ms;
+    background: linear-gradient(315deg, rgba(0,0,0,0) 48%, rgba(40, 22, 8, .38) 52%, rgba(40, 22, 8, 0) 66%); }
+  [data-v="C2"] .cb-corner.hov .cb-under,
+  [data-v="C2"] .cb-corner.hov .cb-flap,
+  [data-v="C2"] .cb-corner.hov .cb-fshadow { opacity: 1; }
+
+  /* C3 nothing moves: the dog-ear warms (lighter, golden edge) */
+  [data-v="C3"] .cb-ear { transition: filter 160ms ease-out; }
+  [data-v="C3"] .cb-corner.hov .cb-ear { filter: brightness(1.18) sepia(.35) drop-shadow(0 0 3px rgba(222, 170, 80, .8)); }
+
+  .cb-zoom { position: absolute; left: 290px; top: 556px; width: 420px; height: 136px; border: 2px solid #6b4a2a;
+    background: url(img/v2_page_sans_coins.webp) -1180px -560px / 1600px 900px no-repeat; overflow: hidden; pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .cb-zoom .cb-mirror { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+  .cb-ztag { position: absolute; left: 8px; top: 6px; color: #c99a4a; font: italic 15px "Fell", serif; }
+  .cb-moments { display: flex; gap: 8px; margin: 10px 0 18px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Livre des personnages, v2 : le coin corné au survol</h1>
+  <p><strong>Ce qui change :</strong> tu trouves bizarre qu'au survol, le coin qui tourne la page grossisse juste (« il scale
+    ++ »). Une seule question ici : ce que fait le coin sous la souris.</p>
+  <p><strong>Référence :</strong> les livres feuilletables du web (<a href="http://www.turnjs.com/">turn.js</a>,
+    <a href="https://nodlik.github.io/StPageFlip/">StPageFlip</a>) répondent au survol du coin en commençant à tourner la
+    page : le coin se replie un peu, on voit le dos de la feuille et son ombre, sans rien agrandir. Les jeux en grimoire
+    (Inscryption, Cultist Simulator) gardent plutôt un objet qui réagit à peine : il s'éclaire ou bouge de quelques pixels.</p>
+  <p><strong>Aujourd'hui :</strong> <code>RoleBook.uss</code> agrandit le coin corné de 25 % en 140 ms
+    (<code>.role-book__corner--right:hover { scale: 1.25 }</code>), le même à gauche en miroir.</p>
+  <p><strong>La scène :</strong> au menu, page du vocabulaire, la souris arrive sur le coin bas droit pour passer aux rôles.
+    Survole le coin dans chaque image (sur le téléphone : « Survol » en haut). Le cadre en bas de la page de gauche le montre en grand.</p>
+  <p><strong>Sans question (codé tout de suite) :</strong> les pages tournées vite ne se coupent plus : chaque clic ou touche
+    lance une feuille de plus, plusieurs feuilles tournent en même temps et se posent l'une sur l'autre ; un signet vers une
+    page lointaine fait tourner quelques feuilles à la suite ; revenir en arrière pendant que des feuilles tournent les pose
+    d'abord d'un coup. La couverture ne sera plus transparente à l'ouverture : le livre apparaît d'un bloc, seul le fond
+    sombre fond.</p>
+  <div class="cb-moments">
+    <button data-m="rest">Repos</button>
+    <button data-m="hover">Survol</button>
+    <button data-m="loop">▶ En boucle</button>
+  </div>
+</header>
+
+<section>
+  <h2>1. Le coin sous la souris</h2>
+  <div class="stack">
+    <div class="variant" data-id="C0">
+      <div class="vhead"><span class="vid">C0</span><span class="vname">Actuel : il grossit</span></div>
+      <p class="vdesc">Le coin s'agrandit d'un quart depuis l'angle de la page.</p>
+      <div class="screen"><div class="stage" data-v="C0"></div></div>
+    </div>
+    <div class="variant" data-id="C1">
+      <div class="vhead"><span class="vid">C1</span><span class="vname">Il se soulève (par défaut)</span></div>
+      <p class="vdesc">Même taille : le coin se décolle de quelques pixels vers la page, une ombre douce apparaît dessous.</p>
+      <div class="screen"><div class="stage" data-v="C1"></div></div>
+    </div>
+    <div class="variant" data-id="C2">
+      <div class="vhead"><span class="vid">C2</span><span class="vname">La page commence à tourner</span></div>
+      <p class="vdesc">Le pli remonte en diagonale : la feuille se replie, on voit son dos et son ombre, comme le début du
+        tournage. Le coin corné disparaît dans le pli.</p>
+      <div class="screen"><div class="stage" data-v="C2"></div></div>
+    </div>
+    <div class="variant" data-id="C3">
+      <div class="vhead"><span class="vid">C3</span><span class="vname">Il s'éclaire</span></div>
+      <p class="vdesc">Rien ne bouge : le coin devient plus clair, bordé d'or.</p>
+      <div class="screen"><div class="stage" data-v="C3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Remarque libre</h2>
+  <textarea id="global" placeholder="Une remarque sur le coin, ou sur les pages qui tournent…"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script>
+(() => {
+  const corner = (side) => `<div class="cb-corner ${side}"><div class="cb-shadow"></div><div class="cb-ear"></div>
+    <div class="cb-peel"><div class="cb-under"></div><div class="cb-flapw"><div class="cb-flap"></div></div></div></div>`;
+  const stages = [...document.querySelectorAll(".stage[data-v]")];
+  for (const st of stages) {
+    st.innerHTML = `<div class="cb-book"></div>${corner("l")}${corner("r")}
+      <div class="cb-zoom"><div class="cb-mirror" data-v="${st.dataset.v}">${corner("l")}${corner("r")}</div><span class="cb-ztag">en grand</span></div>`;
+    const mirror = st.querySelector(".cb-mirror");
+    // zoom x2.2 on the right corner: map stage point (1360, 712) to the middle of the 420 x 136 box
+    const z = 1.8;
+    mirror.style.transform = `translate(${210 - 1360 * z}px, ${68 - 712 * z}px) scale(${z})`;
+    st.querySelector(".cb-zoom").style.backgroundSize = `${1600 * z}px ${900 * z}px`;
+    st.querySelector(".cb-zoom").style.backgroundPosition = `${210 - 1360 * z}px ${68 - 712 * z}px`;
+    const live = [...st.querySelectorAll(":scope > .cb-corner")];
+    const twins = [...mirror.querySelectorAll(".cb-corner")];
+    live.forEach((c, i) => {
+      c.addEventListener("pointerenter", () => { c.classList.add("hov"); twins[i].classList.add("hov"); });
+      c.addEventListener("pointerleave", () => { if (!forced) { c.classList.remove("hov"); twins[i].classList.remove("hov"); } });
+    });
+  }
+  let forced = false, loop = null;
+  const setAll = (on) => document.querySelectorAll(".stage .cb-corner.r").forEach(c => c.classList.toggle("hov", on));
+  document.querySelectorAll(".cb-moments button").forEach(b => b.addEventListener("click", () => {
+    clearInterval(loop); loop = null;
+    if (b.dataset.m === "rest") { forced = false; setAll(false); }
+    else if (b.dataset.m === "hover") { forced = true; setAll(true); }
+    else { forced = true; let on = false; setAll(false); loop = setInterval(() => { on = !on; setAll(on); }, 1100); }
+  }));
+  const at = new URLSearchParams(location.search).get("at");
+  if (at === "hover") { forced = true; setAll(true); }
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

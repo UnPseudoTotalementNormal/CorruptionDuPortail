@@ -10,6 +10,8 @@
     <ui:Style src="../RoleCard/RoleSheet.uss" />
     <ui:Style src="RoleBook.uss" />
     <ui:VisualElement name="role-book" class="role-book cdp-is-hidden cdp-is-collapsed">
+        <!-- The dark behind the book: it alone fades (the book fades as one picture, see RoleBookController). -->
+        <ui:VisualElement name="book-scrim" class="role-book__scrim" picking-mode="Ignore" />
         <ui:Label name="book-hint" text="Flèches ou Q / D : tourner les pages     Échap : fermer" class="role-book__hint" picking-mode="Ignore" />
 
         <ui:VisualElement name="book-stage" class="role-book__stage" picking-mode="Ignore">
@@ -33,12 +35,12 @@
                     </ui:VisualElement>
                     <ui:VisualElement name="book-gutter" class="role-book__gutter" picking-mode="Ignore" />
 
-                    <!-- The turning page, built per turn by RoleBookController: vertical strips that each rotate around the
-                         spine a little behind the next (the free edge leads, so the sheet curls), recto then verso, plus
-                         the soft shadows it casts on the pages under it. -->
-                    <ui:VisualElement name="book-shadow-right" class="role-book__cast-shadow" picking-mode="Ignore" />
-                    <ui:VisualElement name="book-shadow-left" class="role-book__cast-shadow role-book__cast-shadow--left" picking-mode="Ignore" />
-                    <ui:VisualElement name="book-flip" class="role-book__flip" picking-mode="Ignore" />
+                    <!-- The turning sheets, built per turn by RoleBookController: vertical strips that each rotate around
+                         the spine a little behind the next (the free edge leads, so the sheet curls), recto then verso, plus
+                         the soft shadows they cast. One layer per half of the book, so a pile of sheets in the air keeps
+                         its order on each side. -->
+                    <ui:VisualElement name="book-flip-right" class="role-book__flip" picking-mode="Ignore" />
+                    <ui:VisualElement name="book-flip-left" class="role-book__flip" picking-mode="Ignore" />
                 </ui:VisualElement>
 
                 <!-- The closed cover, over the right half; it swings open around the spine. -->

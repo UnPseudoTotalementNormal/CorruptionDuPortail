@@ -109,5 +109,15 @@ namespace Tests.Editor
             Assert.IsNotNull(pool, PoolPath);
             return RoleBookPages.Order(pool.roleAttributionDictionary.Keys.Select(LobbyRoleDetail.From), r => r.factionType);
         }
+
+        [Test]
+        public void RiffleSteps_OneSheetPerSpreadWhenClose_FewSpreadEvenlyWhenFar()
+        {
+            CollectionAssert.AreEqual(new[] { 3 }, RoleBookPages.RiffleSteps(2, 3, 4));
+            CollectionAssert.AreEqual(new[] { 1, 0 }, RoleBookPages.RiffleSteps(2, 0, 4));
+            CollectionAssert.AreEqual(new[] { 3, 5, 8, 10 }, RoleBookPages.RiffleSteps(0, 10, 4));
+            CollectionAssert.AreEqual(new[] { 7, 5, 2, 0 }, RoleBookPages.RiffleSteps(10, 0, 4));
+            CollectionAssert.IsEmpty(RoleBookPages.RiffleSteps(4, 4, 4));
+        }
     }
 }

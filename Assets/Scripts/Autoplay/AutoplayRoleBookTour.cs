@@ -53,6 +53,19 @@ namespace Autoplay
             yield return Pause(TurnPause);
             _journal.Record("book.turn-key", $"{(Folio(_book) != _before ? "ok" : "miss")} page={Folio(_book)}");
 
+            // Turned fast (maquettes livre-personnages v2): each press puts one more sheet in the air, none is cut short,
+            // and the book ends three spreads further.
+            int.TryParse(Folio(_book), out int _spamFrom);
+            for (int _k = 0; _k < 3; _k++)
+            {
+                yield return _input.PressKey(Key.RightArrow);
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+            _capture.Request("book-turn-spam", 0f);
+            yield return Pause(TurnPause + 0.6f);
+            int.TryParse(Folio(_book), out int _spamTo);
+            _journal.Record("book.turn-spam", $"{(_spamTo == _spamFrom + 6 ? "ok" : "miss")} from={_spamFrom} to={_spamTo}");
+
             // The chapter ribbons shown (« Retour » stays hidden until a jump): vocabulary, factions, then back to the rules.
             VisualElement _ribbons = Find(_book, "book-ribbons");
             var _shown = new System.Collections.Generic.List<VisualElement>();

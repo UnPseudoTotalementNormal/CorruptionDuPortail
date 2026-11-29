@@ -29,9 +29,10 @@ namespace UI.RoleBook
     /// The vocabulary words of every page are underlined: hovering one shows its card, clicking one turns to it in the
     /// vocabulary, and a « Retour » ribbon brings back the page left. A role name in the night order opens its page.
     ///
-    /// The book opens by swinging its cover around the spine; pages turn with a flipping leaf (dog-eared corners,
+    /// The book opens by swinging its cover around the spine; pages turn with flipping sheets (dog-eared corners,
     /// arrows / Q D keys); the ribbons open their chapter (Règles, Vocabulaire, then the factions); Échap, the close tab
-    /// or a click outside closes it. A new turn asked during an animation finishes the running one at once.
+    /// or a click outside closes it. Turns asked in a row put several sheets in the air at once, and a jump to a far page
+    /// riffles a few; turning back while sheets are in the air lands them at once first.
     ///
     /// The roles are the authored attribution pool (RoleAttributionState asset), the same list the lobby tablet
     /// offers; the night order is the AwakeningState asset; no network, no game state.
@@ -51,6 +52,14 @@ namespace UI.RoleBook
         private const float CardWidth = 300f;
         private const int OpenDurationMs = 760;
         private const int TurnDurationMs = 780;
+        private const int StackedDurationMs = 640;  // a sheet turned while others are still in the air
+        private const int RiffleDurationMs = 600;   // the sheets of a jump to a farther page
+        private const int RiffleSheets = 4;
+        private const int RiffleStaggerMs = 90;
+        private const int MaxSheets = 6;            // more in the air: the oldest lands at once
+        private const int MinLandGapMs = 70;
+        private const int FadeInMs = 160;           // the whole book, as one picture (filter), never layer by layer
+        private const int FadeOutMs = 200;
         private const long CollapseDelayMs = 260;
         // The turning sheet: strips across the page; how far the free edge leads the spine (curl); spine overlap of a page.
         private const int Strips = 20;
@@ -109,9 +118,8 @@ namespace UI.RoleBook
         private VisualElement _cornerLeft;
         private VisualElement _cornerRight;
         private VisualElement _pagesArea;
-        private VisualElement _flip;
-        private VisualElement _shadowRight;
-        private VisualElement _shadowLeft;
+        private VisualElement _flipRight;  // turning sheets over the right half, then over the left half
+        private VisualElement _flipLeft;
         private VisualElement _ribbonHost;
         private VisualElement _backRibbon;
         private VisualElement _keywordCard;
@@ -122,10 +130,13 @@ namespace UI.RoleBook
         private bool _initialized;
         private bool _open;
 
-        // The running animation (cover or turning sheet): its finish action jumps it to its end state at once.
-        private IValueAnimation _animation;
-        private Action _finishAnimation;
-        private int _animationToken;
+        // The running opening (cover swing): its finish action jumps it to its end state at once.
+        private Tween _animation;
+
+        // The sheets in the air, oldest first, moved by one scheduler tick.
+        private readonly List<Sheet> _sheets = new();
+        private IVisualElementScheduledItem _ticker;
+        private Tween _fadeOut;
 
         private RoleSheetAssets Assets => new RoleSheetAssets(factionDatabase, portraitTable, roleCardTexts);
 
@@ -179,9 +190,8 @@ namespace UI.RoleBook
             _cornerLeft = _root.Q<VisualElement>("corner-left");
             _cornerRight = _root.Q<VisualElement>("corner-right");
             _pagesArea = _root.Q<VisualElement>("book-pages");
-            _flip = _root.Q<VisualElement>("book-flip");
-            _shadowRight = _root.Q<VisualElement>("book-shadow-right");
-            _shadowLeft = _root.Q<VisualElement>("book-shadow-left");
+            _flipRight = _root.Q<VisualElement>("book-flip-right");
+            _flipLeft = _root.Q<VisualElement>("book-flip-left");
             _ribbonHost = _root.Q<VisualElement>("book-ribbons");
             _keywordCard = _root.Q<VisualElement>("book-keyword-card");
 
@@ -318,6 +328,7 @@ namespace UI.RoleBook
             _root.RemoveFromClassList(CollapsedClass);
             _root.pickingMode = PickingMode.Position;
             _root.schedule.Execute(() => _root.RemoveFromClassList(HiddenClass));
+            _fadeOut = null;
             ShowSpread(Mathf.Clamp(_current, 0, _spreads.Count - 1));
             PlayOpening();
             Opened?.Invoke();
@@ -358,11 +369,13 @@ namespace UI.RoleBook
             if (!_open) return;
             GameLog.Info("ui", "ui.rolebook.close", "page", _spreads[_current].Name);
             FinishAnimation();
+            LandAllSheets();
             HideKeywordCard();
             ForgetBack();
             _open = false;
             _root.AddToClassList(HiddenClass);
             _root.pickingMode = PickingMode.Ignore;
+            FadeStageOut();
             _root.schedule.Execute(() =>
             {
                 if (!_open) _root.AddToClassList(CollapsedClass);
@@ -387,6 +400,8 @@ namespace UI.RoleBook
                 _boardLeft.style.scale = unfold;
                 _leftPage.style.scale = unfold;
                 _stage.style.translate = new Translate(closedShift * (1f - Easing.InOutCubic(t)), 0);
+                float fade = Mathf.Clamp01(t * OpenDurationMs / FadeInMs);
+                SetStageOpacity(fade);
             }
 
             Apply(0f);
@@ -408,17 +423,63 @@ namespace UI.RoleBook
 
         private void TurnPage(int delta)
         {
-            FinishAnimation();
-            GoTo(RoleBookPages.Turn(_current, delta, _spreads.Count));
+            int target = RoleBookPages.Turn(_current, delta, _spreads.Count);
+            if (target == _current)
+            {
+                GameLog.Info("ui", "ui.rolebook.turn.refused", "reason", delta < 0 ? "first-page" : "last-page", "page", _spreads[_current].Name);
+                return;
+            }
+            GoTo(target);
         }
 
+        // Turns to a spread: one sheet for the next page, a riffle of a few sheets for a farther one (a ribbon, a word).
+        // Asked again while sheets are still turning the same way, the new sheets join them; the other way, the running
+        // sheets land at once first.
         private void GoTo(int page)
         {
             if (!_open) return;
             FinishAnimation();
             HideKeywordCard();
             if (page < 0 || page >= _spreads.Count || page == _current) return;
-            Turn(page);
+
+            int from = _current;
+            bool forward = page > from;
+            if (_sheets.Count > 0 && _sheets[_sheets.Count - 1].Forward != forward)
+            {
+                GameLog.Info("ui", "ui.rolebook.turn.reversed", "landed", _sheets.Count);
+                LandAllSheets();
+            }
+
+            float spine = _pagesArea.resolvedStyle.width * 0.5f;
+            float height = _pagesArea.resolvedStyle.height;
+            if (float.IsNaN(spine) || spine <= 0f || float.IsNaN(height))
+            {
+                ShowSpread(page);              // not laid out (yet): no animation
+                return;
+            }
+
+            List<int> steps = RoleBookPages.RiffleSteps(from, page, RiffleSheets);
+            GameLog.Info("ui", "ui.rolebook.turn", "from", _spreads[from].Name, "to", _spreads[page].Name, "sheets", steps.Count, "inFlight", _sheets.Count);
+            _current = page;
+            // The page under the whole pile is the destination's: the far side waits for each sheet to land on it.
+            if (forward) SetRight(page);
+            else SetLeft(page);
+            RefreshChrome();
+
+            double now = Now;
+            int previous = from;
+            for (var k = 0; k < steps.Count; k++)
+            {
+                bool alone = steps.Count == 1 && _sheets.Count == 0;
+                double start = now + k * RiffleStaggerMs / 1000.0;
+                double duration = (alone ? TurnDurationMs : steps.Count > 1 ? RiffleDurationMs : StackedDurationMs) / 1000.0;
+                if (_sheets.Count >= MaxSheets) LandSheet(_sheets[0]);
+                // Never land before the sheet under it (its far page would be written over by an older one).
+                double end = Math.Max(start + duration, _sheets.Count > 0 ? _sheets[_sheets.Count - 1].End + MinLandGapMs / 1000.0 : 0.0);
+                _sheets.Add(new Sheet { From = previous, Target = steps[k], Forward = forward, Start = start, End = end });
+                previous = steps[k];
+            }
+            RunTicker();
         }
 
         /// <summary>Show a spread at once, no animation (also the offscreen capture's entry point).</summary>
@@ -433,6 +494,7 @@ namespace UI.RoleBook
             _leftPage.style.scale = new Scale(Vector2.one);
             _boardLeft.style.scale = new Scale(Vector2.one);
             _stage.style.translate = new Translate(0, 0);
+            SetStageOpacity(1f);
             RefreshChrome();
         }
 
@@ -440,7 +502,7 @@ namespace UI.RoleBook
 
         void IRoleBookKeywordHost.KeywordEntered(string entryId, VisualElement word)
         {
-            if (!_open || _animation != null) return;
+            if (!_open || _animation != null || _sheets.Count > 0) return;
             GlossaryEntry entry = RoleBookGlossary.Find(entryId);
             if (entry == null) return;
             if (_keywordShown != entryId)
@@ -553,42 +615,87 @@ namespace UI.RoleBook
 
         // ------------------------------------------------------------------------------------------ page turn
 
-        // Forward: the right sheet lifts and turns over the spine, its free edge first so it curls, and lands as the next
-        // spread's left page; the next spread's right page was already under it. Backward: the mirror image.
+        // A sheet lifts from the side it leaves and turns over the spine, its free edge first so it curls, and lands on
+        // the other side; the destination's page was already under it. Several sheets can be in the air at once.
         //
-        // The sheet is drawn as vertical strips, each a window on a full copy of the face it shows (recto = the page it
+        // A sheet is drawn as vertical strips, each a window on a full copy of the face it shows (recto = the page it
         // leaves, verso = the page it lands as). Each strip rotates around the spine by its own angle (later for strips
         // near the spine), projected as its width (cos); past 90 degrees it shows the verso. Light on each strip and the
         // shadow cast on the page beneath follow the angles.
-        private void Turn(int target)
+        //
+        // Pile order: on the side the sheets leave, the first to leave is on top; on the side they land, the last to
+        // land is. Each strip lives in its sheet's group over the half of the book it is on, and moves when it crosses.
+        private sealed class Sheet
         {
-            int from = _current;
-            bool forward = target > from;
-            _current = target;
+            public int From;
+            public int Target;
+            public bool Forward;
+            public double Start;
+            public double End;
+            public VisualElement SourceGroup;  // over the half the sheet leaves
+            public VisualElement LandGroup;    // over the half it lands on
+            public VisualElement SourceShadow;
+            public VisualElement LandShadow;
+            public VisualElement[] Strips;
+            public VisualElement[] Rectos;
+            public VisualElement[] Versos;
+            public VisualElement[] Shades;
+            public bool Built => Strips != null;
+        }
 
-            float spine = _pagesArea.resolvedStyle.width * 0.5f;
-            float pageWidth = spine;           // arc length of the sheet, from the spine to its free edge
-            float height = _pagesArea.resolvedStyle.height;
-            if (float.IsNaN(spine) || spine <= 0f || float.IsNaN(height))
+        private void TickSheets(double now)
+        {
+            // Oldest first: they land first (see GoTo, End is never before the previous sheet's).
+            while (_sheets.Count > 0 && now >= _sheets[0].End) LandSheet(_sheets[0]);
+            foreach (Sheet sheet in _sheets)
             {
-                ShowSpread(target);            // not laid out (yet): no animation
-                return;
+                if (now < sheet.Start) continue;              // a riffle's later sheet still lying flat: not drawn yet
+                if (!sheet.Built) BuildSheet(sheet);
+                ApplySheet(sheet, (float)((now - sheet.Start) / (sheet.End - sheet.Start)));
+            }
+        }
+
+        private void BuildSheet(Sheet sheet)
+        {
+            float pageWidth = _pagesArea.resolvedStyle.width * 0.5f; // arc length of the sheet, spine to free edge
+            bool forward = sheet.Forward;
+            VisualElement Recto() => forward
+                ? Face(_spreads[sheet.From].Right(), 2 * sheet.From + 2, false, pageWidth)
+                : Face(_spreads[sheet.From].Left(), 2 * sheet.From + 1, true, pageWidth);
+            VisualElement Verso() => forward
+                ? Face(_spreads[sheet.Target].Left(), 2 * sheet.Target + 1, true, pageWidth)
+                : Face(_spreads[sheet.Target].Right(), 2 * sheet.Target + 2, false, pageWidth);
+
+            VisualElement Group()
+            {
+                var group = new VisualElement { pickingMode = PickingMode.Ignore };
+                group.AddToClassList("role-book__flip");
+                return group;
+            }
+            VisualElement Shadow(bool left)
+            {
+                var shadow = new VisualElement { pickingMode = PickingMode.Ignore };
+                shadow.AddToClassList("role-book__cast-shadow");
+                if (left) shadow.AddToClassList("role-book__cast-shadow--left");
+                return shadow;
             }
 
-            // Recto / verso copies: the page left, and the page landed on.
-            VisualElement Recto() => forward
-                ? Face(_spreads[from].Right(), 2 * from + 2, false, pageWidth)
-                : Face(_spreads[from].Left(), 2 * from + 1, true, pageWidth);
-            VisualElement Verso() => forward
-                ? Face(_spreads[target].Left(), 2 * target + 1, true, pageWidth)
-                : Face(_spreads[target].Right(), 2 * target + 2, false, pageWidth);
+            sheet.SourceGroup = Group();
+            sheet.LandGroup = Group();
+            sheet.SourceShadow = Shadow(!forward);
+            sheet.LandShadow = Shadow(forward);
+            sheet.SourceGroup.Add(sheet.SourceShadow);
+            sheet.LandGroup.Add(sheet.LandShadow);
+            VisualElement sourceSide = forward ? _flipRight : _flipLeft;
+            VisualElement landSide = forward ? _flipLeft : _flipRight;
+            sourceSide.Insert(0, sheet.SourceGroup); // under the sheets that left before it
+            landSide.Add(sheet.LandGroup);           // over the sheets that landed before it
 
-            ClearFlip();
             float stripWidth = pageWidth / Strips;
-            var strips = new VisualElement[Strips];
-            var rectos = new VisualElement[Strips];
-            var versos = new VisualElement[Strips];
-            var shades = new VisualElement[Strips];
+            sheet.Strips = new VisualElement[Strips];
+            sheet.Rectos = new VisualElement[Strips];
+            sheet.Versos = new VisualElement[Strips];
+            sheet.Shades = new VisualElement[Strips];
             for (var i = 0; i < Strips; i++)
             {
                 float arc = i * stripWidth;   // distance of the strip's spine side from the spine
@@ -599,71 +706,85 @@ namespace UI.RoleBook
                 var strip = new VisualElement { pickingMode = PickingMode.Ignore };
                 strip.AddToClassList("role-book__strip");
                 strip.style.width = stripWidth + 1f; // 1px overlap hides the seams between strips
-                rectos[i] = Recto();
-                rectos[i].style.left = forward ? rightPageOffset : leftPageOffset;
-                versos[i] = Verso();
-                versos[i].style.left = forward ? leftPageOffset : rightPageOffset;
-                versos[i].style.display = DisplayStyle.None;
-                shades[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                shades[i].AddToClassList("role-book__strip-shade");
-                strip.Add(rectos[i]);
-                strip.Add(versos[i]);
-                strip.Add(shades[i]);
-                _flip.Add(strip);
-                strips[i] = strip;
+                sheet.Rectos[i] = Recto();
+                sheet.Rectos[i].style.left = forward ? rightPageOffset : leftPageOffset;
+                sheet.Versos[i] = Verso();
+                sheet.Versos[i].style.left = forward ? leftPageOffset : rightPageOffset;
+                sheet.Versos[i].style.display = DisplayStyle.None;
+                sheet.Shades[i] = new VisualElement { pickingMode = PickingMode.Ignore };
+                sheet.Shades[i].AddToClassList("role-book__strip-shade");
+                strip.Add(sheet.Rectos[i]);
+                strip.Add(sheet.Versos[i]);
+                strip.Add(sheet.Shades[i]);
+                sheet.SourceGroup.Add(strip);
+                sheet.Strips[i] = strip;
             }
+        }
 
-            if (forward) SetRight(target);
-            else SetLeft(target);
-            RefreshChrome();
-
-            float direction = forward ? 1f : -1f;
-            void Apply(float t)
+        private void ApplySheet(Sheet sheet, float t)
+        {
+            t = Mathf.Clamp01(t);
+            float spine = _pagesArea.resolvedStyle.width * 0.5f;
+            float pageWidth = spine;
+            float stripWidth = pageWidth / Strips;
+            float direction = sheet.Forward ? 1f : -1f;
+            float projected = 0f;
+            float minX = spine, maxX = spine;
+            for (var i = 0; i < Strips; i++)
             {
-                float projected = 0f;
-                float minX = spine, maxX = spine;
-                for (var i = 0; i < Strips; i++)
-                {
-                    // The free edge leads: a strip's own progress starts later the closer it is to the spine.
-                    float centre = (i + 0.5f) / Strips;
-                    float local = Mathf.Clamp01(t * (1f + Curl) - Curl * (1f - centre));
-                    float angle = Mathf.PI * Mathf.SmoothStep(0f, 1f, local);
-                    float cos = Mathf.Cos(angle);
+                // The free edge leads: a strip's own progress starts later the closer it is to the spine.
+                float centre = (i + 0.5f) / Strips;
+                float local = Mathf.Clamp01(t * (1f + Curl) - Curl * (1f - centre));
+                float angle = Mathf.PI * Mathf.SmoothStep(0f, 1f, local);
+                float cos = Mathf.Cos(angle);
 
-                    float a = spine + direction * projected;
-                    projected += cos * stripWidth;
-                    float b = spine + direction * projected;
-                    bool recto = (b - a) * direction >= 0f;
+                float a = spine + direction * projected;
+                projected += cos * stripWidth;
+                float b = spine + direction * projected;
+                bool recto = (b - a) * direction >= 0f;
 
-                    VisualElement strip = strips[i];
-                    strip.style.left = Mathf.Min(a, b);
-                    strip.style.scale = new Scale(new Vector2(Mathf.Max(Mathf.Abs(b - a) / stripWidth, 0.0001f), 1f + Lift * Mathf.Sin(angle)));
-                    rectos[i].style.display = recto ? DisplayStyle.Flex : DisplayStyle.None;
-                    versos[i].style.display = recto ? DisplayStyle.None : DisplayStyle.Flex;
-                    // A strip seen edge-on catches less light; the verso starts a little darker (the sheet's underside).
-                    float edgeOn = 1f - Mathf.Abs(cos);
-                    shades[i].style.opacity = recto ? 0.55f * Mathf.Pow(edgeOn, 1.2f) : 0.10f + 0.45f * edgeOn;
+                VisualElement strip = sheet.Strips[i];
+                VisualElement group = recto ? sheet.SourceGroup : sheet.LandGroup;
+                if (strip.parent != group) group.Add(strip);
+                strip.style.left = Mathf.Min(a, b);
+                strip.style.scale = new Scale(new Vector2(Mathf.Max(Mathf.Abs(b - a) / stripWidth, 0.0001f), 1f + Lift * Mathf.Sin(angle)));
+                sheet.Rectos[i].style.display = recto ? DisplayStyle.Flex : DisplayStyle.None;
+                sheet.Versos[i].style.display = recto ? DisplayStyle.None : DisplayStyle.Flex;
+                // A strip seen edge-on catches less light; the verso starts a little darker (the sheet's underside).
+                float edgeOn = 1f - Mathf.Abs(cos);
+                sheet.Shades[i].style.opacity = recto ? 0.55f * Mathf.Pow(edgeOn, 1.2f) : 0.10f + 0.45f * edgeOn;
 
-                    minX = Mathf.Min(minX, Mathf.Min(a, b));
-                    maxX = Mathf.Max(maxX, Mathf.Max(a, b));
-                }
-
-                // The lifted sheet shadows the page under it beside its outer edge, strongest mid-turn.
-                float lift = Mathf.Sin(Mathf.PI * t);
-                ShowCastShadow(_shadowRight, maxX, maxX > spine + 2f ? lift * Mathf.Clamp01((maxX - spine) / (pageWidth * 0.3f)) : 0f);
-                ShowCastShadow(_shadowLeft, minX - CastShadowWidth, minX < spine - 2f ? lift * Mathf.Clamp01((spine - minX) / (pageWidth * 0.3f)) : 0f);
+                minX = Mathf.Min(minX, Mathf.Min(a, b));
+                maxX = Mathf.Max(maxX, Mathf.Max(a, b));
             }
 
-            void Finish()
-            {
-                if (forward) SetLeft(target);
-                else SetRight(target);
-                ClearFlip();
-                Highlight();
-            }
+            // The lifted sheet shadows what lies under it beside its outer edge, strongest mid-turn.
+            float lift = Mathf.Sin(Mathf.PI * t);
+            float right = maxX > spine + 2f ? lift * Mathf.Clamp01((maxX - spine) / (pageWidth * 0.3f)) : 0f;
+            float left = minX < spine - 2f ? lift * Mathf.Clamp01((spine - minX) / (pageWidth * 0.3f)) : 0f;
+            ShowCastShadow(sheet.Forward ? sheet.SourceShadow : sheet.LandShadow, maxX, right);
+            ShowCastShadow(sheet.Forward ? sheet.LandShadow : sheet.SourceShadow, minX - CastShadowWidth, left);
+        }
 
-            Apply(0f);
-            Animate(TurnDurationMs, Apply, Finish);
+        // The sheet lies on its far side: that page is now the one it landed as.
+        private void LandSheet(Sheet sheet)
+        {
+            _sheets.Remove(sheet);
+            if (sheet.Forward) SetLeft(sheet.Target);
+            else SetRight(sheet.Target);
+            sheet.SourceGroup?.RemoveFromHierarchy();
+            sheet.LandGroup?.RemoveFromHierarchy();
+            if (_sheets.Count == 0) Highlight();
+        }
+
+        // Every sheet in the air lands at once: the book shows the current spread.
+        private void LandAllSheets()
+        {
+            if (_sheets.Count == 0) return;
+            ClearFlip();
+            SetLeft(_current);
+            SetRight(_current);
+            Highlight();
         }
 
         private static void ShowCastShadow(VisualElement shadow, float left, float strength)
@@ -674,9 +795,9 @@ namespace UI.RoleBook
 
         private void ClearFlip()
         {
-            _flip.Clear();
-            _shadowRight.style.opacity = 0f;
-            _shadowLeft.style.opacity = 0f;
+            _sheets.Clear();
+            _flipRight.Clear();
+            _flipLeft.Clear();
         }
 
         // A full copy of a page (parchment, content, folio, the spine's shadow) for the turning sheet. Same size as the
@@ -734,31 +855,84 @@ namespace UI.RoleBook
 
         // ------------------------------------------------------------------------------------------ animation
 
-        // One animation at a time, driven by the panel scheduler (linear 0 -> 1; the callers ease each part).
+        // The book fades in and out as one picture: a plain opacity would fade each layer on its own, and the pages under
+        // the cover (or the boards under the pages) would show through it. The filter is dropped once opaque (it renders
+        // the book offscreen).
+        private void SetStageOpacity(float opacity)
+        {
+            if (opacity >= 1f)
+            {
+                _stage.style.filter = StyleKeyword.Null;
+                return;
+            }
+            var fade = new FilterFunction(FilterFunctionType.Opacity);
+            fade.AddParameter(new FilterParameter(Mathf.Clamp01(opacity)));
+            _stage.style.filter = new List<FilterFunction> { fade };
+        }
+
+        private void FadeStageOut()
+        {
+            _fadeOut = new Tween { Start = Now, End = Now + FadeOutMs / 1000.0, Apply = t => SetStageOpacity(Mathf.Min(1f - Easing.OutCubic(t), 0.999f)) };
+            RunTicker();
+        }
+
+        // A timed change on the book's clock (linear 0 -> 1; the callers ease each part).
+        private sealed class Tween
+        {
+            public double Start;
+            public double End;
+            public Action<float> Apply;
+            public Action Finish;
+        }
+
+        // Real time, so the book still moves with the game paused (pause menu). Captures and tests may set the clock.
+        internal static Func<double> Clock;
+        private static double Now => Clock != null ? Clock() : Time.realtimeSinceStartupAsDouble;
+
+        // One scheduler tick moves everything: the opening, the closing fade and the sheets in the air.
+        private void RunTicker()
+        {
+            if (_ticker == null) _ticker = _root.schedule.Execute(Tick).Every(0);
+            else _ticker.Resume();
+            Tick();
+        }
+
+        private void Tick()
+        {
+            double now = Now;
+            if (_animation != null)
+            {
+                if (now >= _animation.End) FinishAnimation();
+                else _animation.Apply((float)((now - _animation.Start) / (_animation.End - _animation.Start)));
+            }
+            if (_fadeOut != null)
+            {
+                if (_open) _fadeOut = null;
+                else
+                {
+                    float t = Mathf.Clamp01((float)((now - _fadeOut.Start) / (_fadeOut.End - _fadeOut.Start)));
+                    _fadeOut.Apply(t);
+                    if (t >= 1f) _fadeOut = null;
+                }
+            }
+            TickSheets(now);
+            if (_animation == null && _fadeOut == null && _sheets.Count == 0) _ticker?.Pause();
+        }
+
+        // One opening at a time.
         private void Animate(int durationMs, Action<float> apply, Action finish)
         {
             FinishAnimation();
-            int token = ++_animationToken;
-            _finishAnimation = finish;
-            var animation = _root.experimental.animation.Start(0f, 1f, durationMs, (_, t) =>
-            {
-                if (token == _animationToken) apply(t);
-            }).Ease(Easing.Linear);
-            animation.OnCompleted(() =>
-            {
-                if (token == _animationToken) FinishAnimation();
-            });
-            _animation = animation;
+            _animation = new Tween { Start = Now, End = Now + durationMs / 1000.0, Apply = apply, Finish = finish };
+            RunTicker();
         }
 
+        // Jumps the opening to its end state at once.
         private void FinishAnimation()
         {
-            _animationToken++;
-            if (_animation != null && _animation.isRunning) _animation.Stop();
+            Tween running = _animation;
             _animation = null;
-            Action finish = _finishAnimation;
-            _finishAnimation = null;
-            finish?.Invoke();
+            running?.Finish?.Invoke();
         }
     }
 }

@@ -2,7 +2,7 @@
  * design-owned: textures from tools/ui/gen_book_textures.py, tokens --cdp-color-book-* / --cdp-color-ink*.
  * Sizes are at the 1920 x 1080 reference (PS_ScreenOverlay scales with the screen).
  *
- * Show/hide = cdp-is-hidden fades, cdp-is-collapsed removes layout + input. Opening, closing and page turns are
+ * Show/hide = cdp-is-hidden fades the scrim, cdp-is-collapsed removes layout + input. Opening, closing and page turns are
  * animated by RoleBookController (cover swing, leaf flip), not by USS transitions. */
 
 .role-book {
@@ -13,13 +13,24 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
+}
+
+/* Only the scrim and the hint fade with cdp-is-hidden: a plain opacity on the book would fade each of its layers on its
+ * own (the page under the cover would show through it). The book fades as one picture, by code. */
+.role-book__scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     background-color: var(--cdp-color-book-scrim);
     transition-property: opacity;
     transition-duration: 220ms;
     transition-timing-function: ease-out;
 }
 
-.role-book.cdp-is-hidden {
+.role-book.cdp-is-hidden .role-book__scrim,
+.role-book.cdp-is-hidden .role-book__hint {
     opacity: 0;
 }
 
@@ -36,6 +47,8 @@
     -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglish-Italic.ttf");
     color: var(--cdp-color-book-gold);
     opacity: 0.75;
+    transition-property: opacity;
+    transition-duration: 220ms;
     font-size: 20px;
     -unity-text-align: middle-center;
     white-space: pre;

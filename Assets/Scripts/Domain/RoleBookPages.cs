@@ -37,5 +37,24 @@ namespace CorruptionDuPortail.Domain
             int next = current + delta;
             return next < 0 ? 0 : next >= pageCount ? pageCount - 1 : next;
         }
+
+        /// <summary>
+        /// The spreads each turning sheet lands on, going from <paramref name="from"/> to <paramref name="to"/>: one per
+        /// spread when close, at most <paramref name="maxSheets"/> spread evenly for a far jump (a riffle). Ends on
+        /// <paramref name="to"/>; empty when there is nothing to turn.
+        /// </summary>
+        public static List<int> RiffleSteps(int from, int to, int maxSheets)
+        {
+            var steps = new List<int>();
+            int distance = Math.Abs(to - from);
+            if (distance == 0 || maxSheets <= 0) return steps;
+            int count = Math.Min(distance, maxSheets);
+            for (var k = 1; k <= count; k++)
+            {
+                int step = from + (int)Math.Round((to - from) * (double)k / count, MidpointRounding.AwayFromZero);
+                if (steps.Count == 0 || steps[steps.Count - 1] != step) steps.Add(step);
+            }
+            return steps;
+        }
     }
 }

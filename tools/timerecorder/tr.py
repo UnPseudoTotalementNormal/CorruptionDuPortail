@@ -387,7 +387,8 @@ def cmd_billing(a, ledger, spans, factors, data_dir):
         last = marks[-1]
         ai = ai_seconds_between(last["atMs"], now, ledger, spans, factors)
         merged = weighted_union_ms(spans + dev_spans, factors, last["atMs"], now) / 1000.0
-        legacy = ai_seconds_between(last["atMs"], now, ledger, [], factors)  # untimed AI of the full days after the mark
+        # untimed AI of the full days after the mark (ledger minus journaled spans, as ai_seconds_between)
+        legacy = ai - weighted_union_ms(spans, factors, last["atMs"], now) / 1000.0
         bill = merged + legacy
         print(f"since last invoice mark ({local(last['atMs']):%Y-%m-%d %H:%M}):")
         print(f"  billable {fmt(bill)} = {bill / 3600:.2f} h   (AI {fmt(ai)}, AI + dev spans merged)")

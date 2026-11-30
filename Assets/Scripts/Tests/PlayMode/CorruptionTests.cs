@@ -158,7 +158,9 @@ namespace Tests.PlayMode
         {
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             yield return NetworkTestHelper.WaitUntilSpawnedOrTimeout(owner);
-            
+            // The Penitent, an Innocent, starts corrupted like the Anomalies do (Poyo, 2026-11-29).
+            owner.role = new Role { factionType = FactionType.chosen, roleName = "Repenti-Test" };
+
             Assert.IsFalse(owner.isCorrupted.Value);
 
             GameObject powerGo = new GameObject("AutoCorruption");
@@ -207,6 +209,7 @@ namespace Tests.PlayMode
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             Character target = _characterManager.AddNewCharacter(999);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(owner, target);
+            target.role = new Role { factionType = FactionType.chosen, roleName = "Chosen-Test" };
 
             GameObject powerGo = new GameObject("CorruptingMark");
             var power = powerGo.AddComponent<PCorruptingMark>();
@@ -219,6 +222,26 @@ namespace Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(target.isCorrupted.Value, "PCorruptingMark should corrupt the target");
+        }
+
+        // Wouh's definition (D1) as Poyo reads it (2026-11-29): an Anomaly is always corrupted and cannot be healed.
+        [UnityTest]
+        public IEnumerator Anomaly_StaysCorrupted_WhenHealedOrChained()
+        {
+            Character target = _characterManager.AddNewCharacter(998);
+            yield return NetworkTestHelper.WaitUntilSpawnedOrTimeout(target);
+            target.role = new Role { factionType = FactionType.anomaly, roleName = "Anomaly-Test" };
+            target.isCorrupted.Value = true;
+
+            target.HealPlayerServerRpc();
+            yield return null;
+            Assert.IsTrue(target.isCorrupted.Value, "a heal aimed at an Anomaly has no effect");
+            Assert.IsFalse(target.isHealed.Value, "an Anomaly is never marked healed");
+
+            target.ChainCharacterServer();
+            yield return null;
+            Assert.IsTrue(target.isChained.Value);
+            Assert.IsTrue(target.isCorrupted.Value, "a chained Anomaly stays corrupted");
         }
 
         // Powers-POCO v2 wiring golden: PChainedByTheShadows delegates its char+role RPC to
@@ -289,7 +312,7 @@ namespace Tests.PlayMode
             Character target = _characterManager.AddNewCharacter(1357);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(owner, target);
 
-            target.role = new Role { roleName = "Bless-Test" };
+            target.role = new Role { factionType = FactionType.chosen, roleName = "Bless-Test" }; // an Anomaly cannot be healed
             var compareRole = new Role { roleName = "Bless-Test", ownerClientId = target.ownerClientId.Value };
 
             GameObject powerGo = new GameObject("Blessing");

@@ -662,8 +662,8 @@ namespace UI.InfoTable
 
         private static string CampLabel(FactionType f) => f switch
         {
-            FactionType.chosen => Loc.Tr("Élu"),
-            FactionType.marginal => Loc.Tr("Marginal"),
+            FactionType.chosen => Loc.Tr("Innocent"),
+            FactionType.marginal => Loc.Tr("Solitaire"),
             FactionType.anomaly => Loc.Tr("Anomalie"),
             _ => Loc.Tr("Inconnu"),
         };

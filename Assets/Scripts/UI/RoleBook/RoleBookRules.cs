@@ -49,13 +49,13 @@ namespace UI.RoleBook
             page.Add(Chapter(Loc.Tr("Règles")));
             page.Add(Title(Loc.Tr("Le but du jeu")));
             page.Add(Text(Loc.Tr("Chaque joueur reçoit en secret un rôle. Personne ne sait qui est qui, sauf les Anomalies, qui se connaissent.")));
-            page.Add(Text(Loc.Tr("Les Anomalies veulent corrompre tout le monde. Les Élus veulent les enchaîner. Les Marginaux jouent pour eux seuls.")));
+            page.Add(Text(Loc.Tr("Les Anomalies veulent corrompre les Innocents et les Solitaires. Les Innocents veulent les enchaîner. Les Solitaires jouent pour eux seuls.")));
             page.Add(Title(Loc.Tr("Les trois camps")));
             page.Add(Camp(FactionType.anomaly, Loc.Tr("Anomalies"),
-                Loc.Tr("{0}. Elles gagnent quand tous les joueurs sont corrompus.", RoleNames(FactionType.anomaly))));
-            page.Add(Camp(FactionType.chosen, Loc.Tr("Élus"),
+                Loc.Tr("{0}. Elles gagnent quand tous les Innocents et les Solitaires sont corrompus.", RoleNames(FactionType.anomaly))));
+            page.Add(Camp(FactionType.chosen, Loc.Tr("Innocents"),
                 Loc.Tr("Le plus grand camp. Ils gagnent quand toutes les Anomalies sont enchaînées.")));
-            page.Add(Camp(FactionType.marginal, Loc.Tr("Marginaux"),
+            page.Add(Camp(FactionType.marginal, Loc.Tr("Solitaires"),
                 Loc.Tr("{0}. Chacun joue pour lui seul, avec sa propre victoire : voir sa page.", RoleNames(FactionType.marginal))));
             page.Add(Text(Loc.Tr("Le tableau montre plus de rôles qu'il n'y a de joueurs : ceux en trop sont des rôles factices, que personne ne joue."), Small));
             return page;
@@ -134,7 +134,7 @@ namespace UI.RoleBook
             ScrollView page = Page();
             page.Add(Title(Loc.Tr("Le portail")));
             page.Add(Text(Loc.Tr("Quand toutes les Anomalies sont enchaînées, Va'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle.")));
-            page.Add(Text(Loc.Tr("S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Élus gagnent.")));
+            page.Add(Text(Loc.Tr("S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Innocents gagnent.")));
             return page;
         }
 

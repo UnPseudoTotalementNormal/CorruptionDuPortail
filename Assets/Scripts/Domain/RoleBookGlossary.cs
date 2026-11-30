@@ -27,7 +27,7 @@ namespace CorruptionDuPortail.Domain
 
     /// <summary>
     /// The role book's vocabulary (maquettes livre-personnages v1, V1 dictionary): the game's words defined once, that
-    /// the rules and the role pages point to. The camps (Anomalie, Élu, Marginal) are not in it: the rules' « Les trois
+    /// the rules and the role pages point to. The camps (Anomalie, Innocent, Solitaire) are not in it: the rules' « Les trois
     /// camps » already say them (Poyo's vote, 2026-11-28). « Corrompu » is Wouh's definition word for word (vote D1,
     /// her thread « Changement du terme de Corruption », 2026-11-22). Terms and definitions are French sources,
     /// translated where they are shown; the forms are what a text says, matched whole-word and case-insensitive.
@@ -40,17 +40,17 @@ namespace CorruptionDuPortail.Domain
         {
             new GlossaryEntry("balise",
                 "Balise", // loc
-                "Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Élu est corrompu. Elle ne détecte ni les Anomalies, ni les Marginaux.", // loc
+                "Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Innocent est corrompu. Elle ne détecte ni les Anomalies, ni les Solitaires.", // loc
                 new[] { "balise", "balises" }, // loc-ok
                 new[] { "beacon", "beacons" }), // loc-ok
             new GlossaryEntry("beni",
                 "Béni", // loc
-                "Un Élu soigné par la Dryade. La Corruption Ciblée de Va'ahl ne peut plus l'atteindre de la partie.", // loc
+                "Un Innocent soigné par la Dryade. La Corruption Ciblée de Va'ahl ne peut plus l'atteindre de la partie.", // loc
                 new[] { "béni", "bénie", "bénis", "bénies" }, // loc-ok
                 new[] { "blessed" }), // loc-ok
             new GlossaryEntry(Corrupted,
                 "Corrompu", // loc
-                "Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.\n\nLes élus peuvent être soignés de la corruption une fois par joueur.\n\nLes anomalies n'ont pas à être corrompues, et n'apparaissent pas « corrompues ». Elles ne peuvent pas être soignées et ne sont pas détectées par les balises du Technomancien.", // loc
+                "Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.\n\nLes innocents peuvent être soignés de la corruption une fois par joueur.\n\nLes anomalies n'ont pas à être corrompues, et n'apparaissent pas « corrompues ». Elles ne peuvent pas être soignées et ne sont pas détectées par les balises du Technomancien.", // loc
                 new[] { "corrompu", "corrompue", "corrompus", "corrompues", "corrompre", "corrompt", "corrompent" }, // loc-ok
                 new[] { "corrupted", "corrupt", "corrupts" }), // loc-ok
             new GlossaryEntry("en-chaine",
@@ -65,7 +65,7 @@ namespace CorruptionDuPortail.Domain
                 new[] { "chained" }), // loc-ok
             new GlossaryEntry("pirate",
                 "Piraté", // loc
-                "Un Élu ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.", // loc
+                "Un Innocent ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.", // loc
                 new[] { "piraté", "piratée", "piratés", "piratées", "pirater", "pirate" }, // loc-ok
                 new[] { "hacked", "hack", "hacks" }), // loc-ok
             new GlossaryEntry("factice",
@@ -75,7 +75,7 @@ namespace CorruptionDuPortail.Domain
                 new[] { "fake role", "fake roles" }), // loc-ok
             new GlossaryEntry("soigne",
                 "Soigné", // loc
-                "Un Élu guéri de la corruption par Dr Gloubi ou la Dryade. On ne peut l'être qu'une fois par partie.", // loc
+                "Un Innocent guéri de la corruption par Dr Gloubi ou la Dryade. On ne peut l'être qu'une fois par partie.", // loc
                 new[] { "soigné", "soignée", "soignés", "soignées", "soigner", "soigne" }, // loc-ok
                 new[] { "healed", "heal", "heals" }), // loc-ok
         };

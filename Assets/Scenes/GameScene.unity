@@ -4608,8 +4608,9 @@ MonoBehaviour:
     - Key: corruption
       Value:
         title: Corruption
-        description: "Chaque joueur peut \xEAtre corrompu, lorsque tous les joueurs
-          non-anomalie sont corrompus, les anomalies gagnent"
+        description: Les innocents et les solitaires peuvent être corrompus, les anomalies
+          jamais. Quand tous les innocents et les solitaires sont corrompus, les anomalies
+          gagnent
   characterManager: {fileID: 1541735909}
 --- !u!1 &520556982
 GameObject:

@@ -106,6 +106,14 @@ namespace Board.UI.CharacterBar
                 .ThenBy(_c => _c.ownerClientId.Value);
         }
 
+        // The camps' titles: Innocents and Loners by their names (the role book's, D1), the others by the enum name.
+        private static string FactionTitle(FactionType _faction) => _faction switch
+        {
+            FactionType.chosen => "INNOCENT", // loc
+            FactionType.marginal => "SOLITAIRE", // loc
+            _ => _faction.ToString().ToUpper(),
+        };
+
         private static FactionType GetFaction(Character _character)
         {
             return _character != null && _character.role != null ? _character.role.factionType : FactionType.unknown;
@@ -178,7 +186,7 @@ namespace Board.UI.CharacterBar
                     var _tmp = _groupObj.GetComponentInChildren<TMPro.TextMeshProUGUI>();
                     if (_tmp != null)
                     {
-                        _tmp.SetLoc(_faction.ToString().ToUpper());
+                        _tmp.SetLoc(FactionTitle(_faction));
 
                         // Tint the faction title per faction (e.g. green for chosen, orange
                         // for marginal). Falls back to the prefab's color when unmapped.

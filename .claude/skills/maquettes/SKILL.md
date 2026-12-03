@@ -3,7 +3,7 @@ name: maquettes
 description: Have Poyo pick a game screen on mockups before coding it — an HTML page of numbered variants drawn as real 16:9 game screens (real art, real menu background, interactive when the screen is), opened on his phone through "Aperçu de l'appli" or in a browser, with 👍/👎 votes and remarks sent back to Claude, one capture per variant, then the choice recorded. Use for any new screen or visible UI change of the game ("fais-moi des maquettes", "maquette", "montre-moi avant de coder", "mockups", "propose plusieurs designs"), and before coding any new interface (the ui-slop rule says to show mockups first) — without waiting for him to say « maquettes », also in the middle of another skill or task that leads to a visible change.
 metadata:
   template: maquettes
-  template-version: 1.10.0
+  template-version: 1.10.1
 ---
 
 # Maquettes (Corruption du Portail)
@@ -115,7 +115,7 @@ Mocking up another app than the session's: with that app's maquettes skill, in i
 - **A setting he makes himself goes with his votes.** An element of a variant whose `data-retour` is not empty
   (a camera framing he turned, a slider he moved) is sent as is with the remarks (« E1 <data-retour> »): the
   page writes it on every change, he has nothing to copy.
-- Bottom: `<textarea id="global">` (free remark) and `<button id="send">`.
+- Bottom: `<textarea id="global">` (free remark) and `<button id="send">` (forgotten, the kit adds it: without it no vote goes out).
 - `?only=E1` shows that frame alone (captures).
 - On a phone a frame is about the size of the screen: the kit lets him pinch the page with two fingers (it
   shrinks, kept from one page to the next) and puts « Taille réelle | En entier » under the title for `.phone`

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version obsolète : l'écran qui bloque une vieille build</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "Lib"; src: url("../fonts/LiberationSans.ttf"); }
+  .vo-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); padding: 8px 12px;
+    margin: 10px auto 4px; max-width: 1068px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .vo-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 15px; cursor: pointer; }
+  .vo-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .vo-bar .vo-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+
+  /* A0: the grey login notice of today (the Steam notice uses it) */
+  .vo-a0 { position: absolute; inset: 0; background: #414141; font-family: "Lib", sans-serif; color: #fff; }
+  .vo-a0 .vo-title { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 120px; }
+  .vo-a0 .vo-title span { border-bottom: 8px solid #fff; }
+  .vo-a0 .vo-msg { position: absolute; left: 250px; right: 250px; top: 380px; text-align: center; font-size: 44px; line-height: 1.3; color: #ff6b6b; }
+  .vo-a0 .vo-btns { position: absolute; left: 0; right: 0; top: 700px; display: flex; justify-content: center; gap: 40px; }
+  .vo-a0 .vo-btn { width: 398px; height: 72px; background: #f4f4f4; color: #333; font-size: 52px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  /* A1: words on the darkened menu background, like the pause menu (P3) */
+  .vo-a1 { position: absolute; inset: 0; background: url(../common/menu_bg.jpg) center / 1600px 900px; }
+  .vo-a1::before { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(8,4,2,.35) 0, rgba(8,4,2,.35) 540px, rgba(8,4,2,.88) 640px); }
+  .vo-a1 .vo-msg { position: absolute; left: 260px; right: 260px; top: 600px; text-align: center; font: 44px/1.3 "Fell", serif; color: #f1e2c6; text-shadow: 0 2px 6px #000; }
+  .vo-a1 .vo-btns { position: absolute; left: 0; right: 0; top: 760px; display: flex; justify-content: center; gap: 90px; }
+  .vo-a1 .vo-btn { font: 50px "Fell", serif; color: #f1e2c6; cursor: pointer; text-shadow: 0 2px 6px #000; }
+  .vo-a1 .vo-btn:hover { color: #e8a33c; }
+
+  /* A2: a parchment sheet over the darkened menu background */
+  .vo-a2 { position: absolute; inset: 0; background: url(../common/menu_bg.jpg) center / 1600px 900px; }
+  .vo-a2::before { content: ""; position: absolute; inset: 0; background: rgba(8,4,2,.55); }
+  .vo-a2 .vo-sheet { position: absolute; left: 470px; top: 210px; width: 660px; height: 480px; box-sizing: border-box; padding: 60px 60px 40px;
+    background: url(../common/parchment.webp) center / 820px; box-shadow: 0 10px 30px rgba(0,0,0,.7); transform: rotate(-.6deg); }
+  .vo-a2 .vo-msg { font: 42px/1.3 "Fell", serif; color: #3b2414; text-align: center; margin-top: 30px; }
+  .vo-a2 .vo-btns { position: absolute; left: 0; right: 0; bottom: 50px; display: flex; justify-content: center; gap: 70px; }
+  .vo-a2 .vo-btn { font: 44px "Fell", serif; color: #7a2d16; cursor: pointer; }
+  .vo-a2 .vo-btn:hover { color: #3b2414; }
+
+  .vo-dots::after { content: ""; animation: vo-dots 1.2s steps(4) infinite; }
+  @keyframes vo-dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  .vo-flash { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); font: 26px "Fell", serif; color: #e8a33c; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 4px #000; }
+  .vo-flash.on { opacity: 1; }
+  .vo-a0 .vo-flash { font-family: "Lib", sans-serif; color: #fff; }
+  .vo-a2 .vo-flash { color: #f1e2c6; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Version obsolète : l'écran qui bloque une vieille build</h1>
+  <p><b>Ce qui change.</b> Au lancement, le jeu lit en ligne la version minimale. Chaque build vers Main la relève toute seule :
+    une build plus ancienne s'arrête sur cet écran et ne va jamais au menu. Serveur injoignable : bloqué aussi, avec « Réessayer »
+    (tes réponses du 03/12 : 1 A, 2 ok, 3 oui).</p>
+  <p><b>Référence</b> (de mémoire, pas revu en jeu) : Among Us refuse le jeu en ligne à une vieille version (« You are running an
+    older version of the game. Please update to play online. ») mais laisse jouer en local ; les jeux Steam passent par la mise à jour
+    du lanceur et n'ont pas d'écran à eux. Ici, pas de lanceur : c'est le jeu qui dit non.</p>
+  <p><b>Aujourd'hui</b> : rien n'arrête une vieille build. Le seul écran bloquant qui existe est l'avis « Steam n'est pas lancé » de la
+    build Steam : l'écran gris de connexion, le message en rouge et un bouton « Réessayer » (variante A0).</p>
+  <p><b>La scène</b> : un ami d'un testeur lance le zip de la build 41 qu'on lui a passé ; la build 42 est sortie hier.</p>
+  <p><b>Sans question</b> : la vérification se fait au lancement, puis de nouveau avant « Host » et « Rejoindre » (une partie en cours
+    n'est jamais coupée) ; le minimum monte une fois les liens de la nouvelle build publiés ; l'éditeur Unity n'est jamais bloqué ;
+    « Quitter » sur chaque écran bloquant (l'avis Steam n'en a pas aujourd'hui) ; les builds déjà distribuées n'ont pas ce contrôle et
+    ne s'arrêteront pas, elles ne jouent juste plus avec les nouvelles.</p>
+</header>
+
+<div class="vo-bar" id="vo-bar">
+  <button data-st="check">Vérification</button>
+  <button data-st="old" class="on">Version obsolète</button>
+  <button data-st="off">Serveur injoignable</button>
+  <button data-st="steam">Steam pas lancé</button>
+  <span class="vo-sep"></span>
+  <button id="vo-loop">▶ En boucle</button>
+</div>
+
+<section id="s-forme" data-forme="A0 A1 A2">
+  <h2>A. À quoi ressemble l'écran</h2>
+  <p>Les quatre états de la barre du haut s'affichent dans chaque variante. L'avis Steam prend le même aspect.</p>
+  <div class="stack">
+    <div class="variant" data-id="A0">
+      <div class="vhead"><span class="vid">A0</span><span class="vname">L'avis Steam d'aujourd'hui</span></div>
+      <p class="vdesc">L'écran gris de connexion, le message à la place du champ pseudo. Rien de neuf à dessiner.</p>
+      <div class="screen"><div class="stage" data-forme-of="A0"></div></div>
+    </div>
+    <div class="variant" data-id="A1">
+      <div class="vhead"><span class="vid">A1</span><span class="vname">Des mots sur le fond du menu (par défaut)</span></div>
+      <p class="vdesc">Le fond du menu assombri, le titre, le message et les boutons en mots, comme le menu pause.</p>
+      <div class="screen"><div class="stage" data-forme-of="A1"></div></div>
+    </div>
+    <div class="variant" data-id="A2">
+      <div class="vhead"><span class="vid">A2</span><span class="vname">Une feuille de parchemin</span></div>
+      <p class="vdesc">Le message écrit sur une feuille posée sur le fond du menu.</p>
+      <div class="screen"><div class="stage" data-forme-of="A2"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-boutons" data-suit>
+  <h2>B. Que propose l'écran « Version obsolète » ?</h2>
+  <p>Dessinés dans l'état « Version obsolète ».</p>
+  <div class="stack">
+    <div class="variant" data-id="B1">
+      <div class="vhead"><span class="vid">B1</span><span class="vname">Seulement « Quitter » (par défaut)</span></div>
+      <p class="vdesc">Le testeur va chercher la nouvelle build sur Discord, comme aujourd'hui. Personne ne trouve de lien dans le jeu.</p>
+      <div class="screen"><div class="stage" data-boutons="B1"></div></div>
+    </div>
+    <div class="variant" data-id="B2">
+      <div class="vhead"><span class="vid">B2</span><span class="vname">« Télécharger » et « Quitter »</span></div>
+      <p class="vdesc">« Télécharger » ouvre le dossier Drive de la dernière build, que le CI écrit en ligne avec le minimum. Un zip qui
+        circule mène aussi à la nouvelle build.</p>
+      <div class="screen"><div class="stage" data-boutons="B2"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une remarque ?</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+</section>
+
+<script>
+(() => {
+  const TXT = {
+    check: "Vérification de la version",
+    old: "Cette version du jeu n'est plus à jour. Télécharge la dernière version pour jouer.",
+    off: "Impossible de vérifier la version du jeu. Vérifie ta connexion, puis réessaie.",
+    steam: "Steam n'est pas lancé. Lance Steam, puis réessaie.",
+  };
+  let state = new URLSearchParams(location.search).get("st") || "old";
+  let formeForB = "A1";
+
+  function buttons(st, b) {
+    if (st === "check") return [];
+    if (st === "old") return b === "B2" ? ["Télécharger", "Quitter"] : ["Quitter"];
+    return ["Réessayer", "Quitter"];
+  }
+
+  function draw(stage, forme, st, b) {
+    const cls = { A0: "vo-a0", A1: "vo-a1", A2: "vo-a2" }[forme];
+    const msg = st === "check" ? `<span class="vo-dots">${TXT.check}</span>` : TXT[st];
+    const btns = buttons(st, b).map(t => `<div class="vo-btn" data-b="${t}">${t}</div>`).join("");
+    let inner;
+    if (forme === "A0") {
+      inner = `<div class="vo-title"><span>Login</span></div><div class="vo-msg" style="${st === "check" ? "color:#fff" : ""}">${msg}</div><div class="vo-btns">${btns}</div>`;
+    } else if (forme === "A1") {
+      inner = `<div class="vo-msg">${msg}</div><div class="vo-btns">${btns}</div>`;
+    } else {
+      inner = `<div class="vo-sheet"><div class="vo-msg">${msg}</div><div class="vo-btns">${btns}</div></div>`;
+    }
+    stage.innerHTML = `<div class="${cls}">${inner}<div class="vo-flash"></div></div>`;
+    stage.querySelectorAll(".vo-btn").forEach(el => el.addEventListener("click", () => {
+      const f = stage.querySelector(".vo-flash");
+      f.textContent = { /* slop-ok: mockup-only feedback of the click, not game UI */ "Quitter": "Le jeu se ferme.", "Télécharger": "Le dossier Drive de la dernière build s'ouvre dans le navigateur.",
+                        "Réessayer": "Nouvelle vérification…" }[el.dataset.b];
+      f.classList.add("on");
+      setTimeout(() => f.classList.remove("on"), 1600);
+    }));
+  }
+
+  function drawAll() {
+    document.querySelectorAll("[data-forme-of]").forEach(s => draw(s, s.dataset.formeOf, state, "B1"));
+    document.querySelectorAll("[data-boutons]").forEach(s => draw(s, formeForB, "old", s.dataset.boutons));
+    document.querySelectorAll("#vo-bar [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === state));
+  }
+
+  addEventListener("mockforme", e => { formeForB = e.detail.forme; drawAll(); });
+
+  let loop = null;
+  document.getElementById("vo-bar").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "vo-loop") {
+      if (loop) { clearInterval(loop); loop = null; b.textContent = "▶ En boucle"; return; }
+      const seq = ["check", "old", "check", "off", "check", "steam"];
+      let i = 0;
+      b.textContent = "■ Arrêter";
+      loop = setInterval(() => { state = seq[i++ % seq.length]; drawAll(); }, 1800);
+      return;
+    }
+    state = b.dataset.st;
+    drawAll();
+  });
+
+  drawAll();
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

@@ -125,6 +125,8 @@ Writes stay raw REST (all authed with the Bot header):
 - **Mark in-progress / complete** — `PATCH /channels/{threadId}` with `{"applied_tags":[...]}` (full replacement — read current tags, add/swap, write back). Complete = add Résolu (+ archive via `"archived":true`); starting = add "En Cours".
 - **Create a task** — `POST /channels/{channel}/threads` with `{"name":..., "applied_tags":[...], "message":{"content":...}}`.
 
-**Always confirm with Poyo before any write** (PATCH/POST) to the board — same rule as commits.
+**Tags: always set them right, without asking** (Poyo, 2026-12-03): « En Cours » when work starts, « Fait, à vérifier »
+(`1557360133539889254`) once merged but not playtested, Résolu once verified. **Every other Discord write (a post, a
+message, a new task) needs Poyo's OK first.**
 
 Gotchas: bot token as a `python` argv gets mangled → 403; pass it via **env var** or use `curl`. Git Bash `curl -o /tmp/x` writes a path the native Windows `python` can't read → write to the scratchpad dir with an absolute path. Console is cp1252 → accents print as `�` but the JSON data is fine UTF-8. Bodies (`content`, `attachments`, `embeds`) need the privileged **Message Content intent** (Developer Portal → bot app → Bot → Privileged Gateway Intents); without it Discord returns them empty, even over REST. `discord_tasks.py` warns when it is OFF; then ask Poyo to enable it (or to paste the text).

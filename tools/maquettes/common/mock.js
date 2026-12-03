@@ -236,6 +236,10 @@
     const global = document.getElementById("global");
     if (global) { global.value = saved._global || ""; global.oninput = () => { saved._global = global.value; save(); }; }
 
+    // A page that forgot its button still gets one: without it the votes go nowhere.
+    if (!document.getElementById("send")) {
+      document.body.insertAdjacentHTML("beforeend", '<div class="send"><button id="send">Envoyer mes retours à Claude</button></div>');
+    }
     const send = document.getElementById("send");
     const label = send.textContent;
     // A vote or remark changed after a send is not sent yet: the button must say so, not stay on "Envoyé ✓"

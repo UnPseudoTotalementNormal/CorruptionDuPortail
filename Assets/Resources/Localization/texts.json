@@ -1927,6 +1927,18 @@
     {
       "fr": "S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Innocents gagnent.",
       "en": "If he guesses them all, the Anomalies win. At the first mistake, it is over: the Innocents win."
+    },
+    {
+      "fr": "Vérification de la version",
+      "en": "Checking the game version"
+    },
+    {
+      "fr": "Cette version du jeu n'est plus à jour. Télécharge la dernière version pour jouer.",
+      "en": "This version of the game is out of date. Download the latest version to play."
+    },
+    {
+      "fr": "Impossible de vérifier la version du jeu. Vérifie ta connexion, puis réessaie.",
+      "en": "Could not check the game version. Check your connection, then try again."
     }
   ]
 }

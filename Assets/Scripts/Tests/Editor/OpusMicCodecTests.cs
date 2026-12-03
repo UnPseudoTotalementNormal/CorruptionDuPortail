@@ -140,7 +140,7 @@ namespace Tests.Editor
             }
             else
             {
-                Assert.That(rms, Is.GreaterThan(0.03), "Gardé: the voice goes out, evened out by the leveler");
+                Assert.That(rms, Is.GreaterThan(0.03), "Gardé: the voice goes out");
             }
         }
 

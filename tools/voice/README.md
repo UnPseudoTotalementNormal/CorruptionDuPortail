@@ -24,3 +24,22 @@ Steam client in the Sandboxie box records nothing (`voice.mic … packets=0`): u
 
 First run (2026-11-21): Steam's codec adds nothing (levels and crest kept); the leveler brings a hot mic down
 9 dB, output peak -10 dBFS, 0 % clipped, the limiter never reached; spectrograms show no added distortion.
+
+## Noise bench (`bench/`): the game's own cleaning chain, offline
+
+No microphone, no Steam: a French TTS voice with injected noise goes through the real C# chain of a game (speaker
+`OpusMicCodec`: cleaner + limiter + Opus, then the listener's decode at 24 kHz and `VoiceLeveler`), once per « Bruit »
+setting and once without cleaning (`avant`). Everything lives in `%TEMP%\vbench`.
+
+1. `pwsh -File tools/voice/bench/tts.ps1 -Out "$TEMP\vbench\clean.wav"` (mkdir it first), then
+   `python tools/voice/bench/degrade.py` run from that folder (copy it there): `in_<case>.wav` (propre, souffle,
+   souffle_fort, ventilo, clavier, sature, sature_souffle, abime). Any other 48 kHz mono WAV named `in_*.wav` is taken too.
+2. `unity command --project-path <checkout> eval --code "$(cat tools/voice/bench/bench.cs)"` on an open headless editor:
+   it queues the run (the eval itself times out after 5 s) and writes `result.txt` (packets, speaker CPU, cleaner
+   stats) and `out_<case>_<mode>.wav`.
+3. `python measure.py` there (numpy, scipy, soundfile, pystoi: Python314): STOI against the clean voice, voice-to-noise
+   ratio between words, clipping, roughness, latency.
+
+2026-12-03 (Normal = default): every case at least as good as without cleaning, propre 0.956 = 0.956, souffle
+0.889 → 0.944, souffle_fort 0.827 → 0.913, ventilo 0.849 → 0.921, sature 0.860 → 0.894, sature_souffle 0.799 → 0.857,
+abime 0.888 → 0.942; ~30 ms more latency. It caught a full second leveler on the speaker's side (clean voice 0.928).

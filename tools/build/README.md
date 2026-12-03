@@ -26,8 +26,10 @@ The build runs in its own process, so notifications keep flowing during a build.
 | « ✅ Builds réussies » / « ⚠️ n builds sur 3 » | webhook **Builder** (#builds), download links = Drive |
 | « ❌ Builds échouées » | webhook **Dev**, link = the build's Drive folder (logs) |
 | Cleanup | the 3 newest builds stay on Drive, older ones deleted (not trashed) |
+| Anti-crack | once all 3 builds are out, Firestore `config/version` (`minVersion`) is raised to this build's version: every older build stops at its next launch (`MinimumVersionCheck.cs`, blocked too when the minimum cannot be read). A failed flavor keeps the old minimum. Admin write with `gcloud auth print-access-token` |
 
-Commands: `python tools/build/local_ci.py watch | build [sha] | status | install`.
+Commands: `python tools/build/local_ci.py watch | build [sha] | status | install | min-version [version]` (show, or set by
+hand, e.g. to undo a raise).
 State and logs: `%LOCALAPPDATA%\CdpLocalCI\` (`state.json`: last build number, last successful sha; `local_ci.log`;
 `logs/b<n>-<flavor>.log`).
 

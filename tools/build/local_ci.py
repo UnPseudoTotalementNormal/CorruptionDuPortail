@@ -10,6 +10,7 @@ Same embeds as the workflows, field for field.
                                                     build per new Main head (started at logon, see install)
     python tools/build/local_ci.py build [sha]      build one commit now (default origin/Main)
     python tools/build/local_ci.py status           state, last builds
+    python tools/build/local_ci.py min-version [v]  show, or set by hand, the oldest version allowed to run
     python tools/build/local_ci.py install          start the watcher now and at every logon (Startup folder)
 
 Needs: Unity (version of ProjectSettings/ProjectVersion.txt, licensed on this PC), git, rclone remote `gdrive`
@@ -350,6 +351,11 @@ def build(sha=None):
             if folder_url:
                 embed["url"] = folder_url
             discord("DISCORD_BUILD_WEBHOOK", embed)
+            # Only once every flavor is out: a failed Mac build must not lock the Mac players out of the game.
+            if both:
+                min_version(version)
+            else:
+                log(f"b{number}: min-version kept (only {sorted(links)} built), older builds still run")
             success_sha = sha
             prune_drive()
         else:
@@ -378,6 +384,35 @@ def build(sha=None):
 REPO_SLUG = "UnPseudoTotalementNormal/CorruptionDuPortail"
 FMOD_PATHS = ("FMODProject/", "Assets/FMODBanks/", "tools/fmod/banks.py")
 FMOD_CONTEXT = "FMOD project in sync / Banks built from the committed FMOD project"
+
+
+FIRESTORE_VERSION_DOC = ("https://firestore.googleapis.com/v1/projects/corruption-du-portail/databases/(default)"
+                         "/documents/config/version")
+
+
+def min_version(version=None):
+    """Anti-crack: the oldest build allowed to run (Firestore config/version, read by every build at launch, see
+    MinimumVersionCheck.cs). Raised to each new build once all its links are out, so every older build stops at its next
+    launch. Admin access with the developer's gcloud account, as tools/logs/logs.py. Returns the value, None on failure."""
+    token = run("gcloud auth print-access-token", shell=True, check=False).stdout.strip()
+    if not token:
+        log("min-version: no gcloud token (gcloud auth login)")
+        return None
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    try:
+        if version is None:
+            with urllib.request.urlopen(urllib.request.Request(FIRESTORE_VERSION_DOC, headers=headers), timeout=30) as r:
+                raw = json.loads(r.read()).get("fields", {}).get("json", {}).get("stringValue", "{}")
+            return json.loads(raw).get("minVersion")
+        body = json.dumps({"fields": {"json": {"stringValue": json.dumps({"minVersion": version})}}}).encode("utf-8")
+        req = urllib.request.Request(FIRESTORE_VERSION_DOC + "?updateMask.fieldPaths=json", data=body, method="PATCH",
+                                     headers=headers)
+        urllib.request.urlopen(req, timeout=30).read()
+        log(f"min-version raised to {version}: older builds stop at their next launch")
+        return version
+    except Exception as e:
+        log(f"min-version {'read' if version is None else 'write'} failed: {e}")
+        return None
 
 
 def gh_json(*args):
@@ -552,6 +587,8 @@ if __name__ == "__main__":
         build(sys.argv[2] if len(sys.argv) > 2 else None)
     elif cmd == "status":
         status()
+    elif cmd == "min-version":
+        print(min_version(sys.argv[2] if len(sys.argv) > 2 else None))
     elif cmd == "install":
         install()
     else:

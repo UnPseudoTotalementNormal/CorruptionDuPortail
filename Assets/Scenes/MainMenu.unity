@@ -1238,6 +1238,8 @@ MonoBehaviour:
   usernameInputField: {fileID: 927519264}
   errorText: {fileID: 938537422}
   loginButton: {fileID: 1050829801}
+  noticeBackground: {fileID: 21300000, guid: b796b334beba2cd409052e329cbb3e1d, type: 3}
+  noticeFont: {fileID: 11400000, guid: fef2948399c2e66408d4c72f40672c35, type: 2}
 --- !u!114 &269087620
 MonoBehaviour:
   m_ObjectHideFlags: 0

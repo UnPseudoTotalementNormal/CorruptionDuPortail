@@ -1,5 +1,6 @@
 #region
 
+using System;
 using System.Collections.Generic;
 using CorruptionDuPortail.Domain;
 using CorruptionDuPortail.Domain.Localization;
@@ -104,9 +105,12 @@ namespace UI
                 GameLog.Error("net", "steam.join.failed", "lobby", _lobbyId, "reason", "no server browser");
                 return;
             }
-            hostMenuCanvasGroup.DoHideGroup();
-            joinMenuCanvasGroup.DoShowGroup();
-            _browser.JoinFromSteamInvite(_lobbyId);
+            GateVersion("steam-invite", () =>
+            {
+                hostMenuCanvasGroup.DoHideGroup();
+                joinMenuCanvasGroup.DoShowGroup();
+                _browser.JoinFromSteamInvite(_lobbyId);
+            });
         }
 
         private void OnQuitGameButtonClicked()
@@ -121,13 +125,32 @@ namespace UI
 
         private void OnJoinMenuButtonClicked()
         {
-            joinMenuCanvasGroup.DoShowGroup();
+            GateVersion("join", () => joinMenuCanvasGroup.DoShowGroup());
         }
 
         private void OnOpenHostButtonClicked()
         {
-            hostMenuCanvasGroup.DoShowGroup();
+            GateVersion("host", () => hostMenuCanvasGroup.DoShowGroup());
         }
+
+        // Anti-crack: the minimum version may have risen since launch (a new build came out while the menu was open).
+        // Nothing shows while it checks; a refused build gets the blocking notice instead of the panel.
+        private void GateVersion(string moment, Action onAllowed)
+        {
+            if (_versionNotice == null)
+            {
+                _versionNotice = FindFirstObjectByType<VersionGateScreen>(FindObjectsInactive.Include);
+            }
+            if (_versionNotice == null)
+            {
+                GameLog.Warn("net", "version.check.skipped", "moment", moment, "reason", "no notice screen in the scene");
+                onAllowed();
+                return;
+            }
+            _versionNotice.Gate(moment, false, onAllowed);
+        }
+
+        private VersionGateScreen _versionNotice;
 
         private void OnCloseHostButtonClicked()
         {

@@ -13,6 +13,13 @@ service cloud.firestore {
       allow read: if request.auth != null;
     }
 
+    // Anti-crack: { json: "{\"minVersion\":\"0.0.1234\"}" }, the oldest build allowed to run (MinimumVersionCheck.cs).
+    // Read by every build at launch, before any sign-in (a build without playtest logs has no Firebase account), so
+    // public. Written only by the local CI (admin credentials) after each build to Main.
+    match /config/version {
+      allow read: if true;
+    }
+
     function shortText(d, key) {
       return !(key in d) || (d[key] is string && d[key].size() <= 300);
     }

@@ -28,7 +28,27 @@ public class LoginMenu : MonoBehaviour
 
     [SerializeField] private Button loginButton;
 
+    [Tooltip("The main menu's background (title included), under the version check and Steam notices.")]
+    [SerializeField] private Sprite noticeBackground;
+    [Tooltip("IM Fell English: the notices' words, like the pause menu.")]
+    [SerializeField] private TMP_FontAsset noticeFont;
+
+    private VersionGateScreen notice;
+
     private void Awake()
+    {
+        notice = VersionGateScreen.Create(noticeBackground, noticeFont);
+        notice.transform.SetParent(transform.parent, false);
+        if (MinimumVersionCheck.Last == CorruptionDuPortail.Domain.MinimumVersionGate.Verdict.Allowed)
+        {
+            StartLogin(); // back from a game: checked at launch already, Host and Rejoindre check again
+            return;
+        }
+        // Anti-crack: an older build than the online minimum (or no readable minimum) never reaches the menu.
+        notice.Gate("launch", true, StartLogin);
+    }
+
+    private void StartLogin()
     {
         if (GameFlavor.IsSteam)
         {
@@ -63,48 +83,16 @@ public class LoginMenu : MonoBehaviour
         {
             LocalPlayerInfoHolder.CreateSteamClientData(SteamClient.Name, SteamClient.SteamId.Value);
             GameLog.Info("net", "auth.signedin", "mode", "steam");
+            notice.Hide();
             menuCanvasGroup.DoHideGroup(0);
             return;
         }
 
         GameLog.Warn("net", "auth.failed", "mode", "steam", "reason", "steam not running");
 
+        // Same notice as the version check (maquettes version-obsolete v1, A1): Réessayer runs this again.
         loadingCanvasGroup.DoHideGroup(0);
-        loginCanvasGroup.DoShowGroup(0);
-        usernameInputField.gameObject.SetActive(false);
-        loginButton.onClick.RemoveAllListeners();
-        loginButton.onClick.AddListener(EnterWithSteamProfile);
-        errorText.DOKill(true);
-        errorText.alpha = 1;
-        steamNoticeShown = true;
-        WriteSteamNotice();
-    }
-
-    // The Steam notice stays on screen until Steam runs: it follows a language change.
-    private bool steamNoticeShown;
-
-    private void WriteSteamNotice()
-    {
-        if (!steamNoticeShown)
-        {
-            return;
-        }
-        TMP_Text _buttonLabel = loginButton.GetComponentInChildren<TMP_Text>(true);
-        if (_buttonLabel != null)
-        {
-            _buttonLabel.text = Loc.Tr("Réessayer");
-        }
-        errorText.text = Loc.Tr(SteamRuntime.NotRunningMessage);
-    }
-
-    private void OnEnable()
-    {
-        Loc.LanguageChanged += WriteSteamNotice;
-    }
-
-    private void OnDisable()
-    {
-        Loc.LanguageChanged -= WriteSteamNotice;
+        notice.ShowSteamNotice(EnterWithSteamProfile);
     }
 
     private async Task Init()

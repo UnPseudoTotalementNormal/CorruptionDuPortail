@@ -64,7 +64,7 @@ namespace Tests.Editor
 
             Role chosen = pages.First(r => r.factionType == FactionType.chosen);
             Assert.That(RoleSheet.VictoryLines(chosen),
-                Is.EqualTo(new[] { "Les Élus gagnent quand toutes les Anomalies sont enchaînées." }));
+                Is.EqualTo(new[] { "Les Innocents gagnent quand toutes les Anomalies sont enchaînées." }));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace Tests.Editor
 
             Role mage = pages.Single(r => r.roleID == RoleID.MageOcculte);
             List<string> mageLines = RoleSheet.VictoryLines(mage);
-            Assert.AreEqual("Les Anomalies gagnent quand tous les joueurs sont corrompus.", mageLines[0]);
+            Assert.AreEqual("Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus.", mageLines[0]);
             Assert.That(mageLines.Any(l => l.Contains("portail")), "the hidden portal objective is the Mage's second way to win");
         }
 
@@ -108,6 +108,16 @@ namespace Tests.Editor
             var pool = AssetDatabase.LoadAssetAtPath<RoleAttributionState>(PoolPath);
             Assert.IsNotNull(pool, PoolPath);
             return RoleBookPages.Order(pool.roleAttributionDictionary.Keys.Select(LobbyRoleDetail.From), r => r.factionType);
+        }
+
+        [Test]
+        public void RiffleSteps_OneSheetPerSpreadWhenClose_FewSpreadEvenlyWhenFar()
+        {
+            CollectionAssert.AreEqual(new[] { 3 }, RoleBookPages.RiffleSteps(2, 3, 4));
+            CollectionAssert.AreEqual(new[] { 1, 0 }, RoleBookPages.RiffleSteps(2, 0, 4));
+            CollectionAssert.AreEqual(new[] { 3, 5, 8, 10 }, RoleBookPages.RiffleSteps(0, 10, 4));
+            CollectionAssert.AreEqual(new[] { 7, 5, 2, 0 }, RoleBookPages.RiffleSteps(10, 0, 4));
+            CollectionAssert.IsEmpty(RoleBookPages.RiffleSteps(4, 4, 4));
         }
     }
 }

@@ -152,9 +152,9 @@ namespace UI.EndGame
 
         private static string CampName(WinningTeam _team) => _team switch
         {
-            WinningTeam.chosen => Loc.Tr("Les Élus"),
+            WinningTeam.chosen => Loc.Tr("Les Innocents"),
             WinningTeam.anomaly => Loc.Tr("Les Anomalies"),
-            WinningTeam.marginal => Loc.Tr("Les Marginaux"),
+            WinningTeam.marginal => Loc.Tr("Les Solitaires"),
             _ => Loc.Tr("Les solitaires"),
         };
 

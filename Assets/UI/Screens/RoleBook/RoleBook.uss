@@ -2,7 +2,7 @@
  * design-owned: textures from tools/ui/gen_book_textures.py, tokens --cdp-color-book-* / --cdp-color-ink*.
  * Sizes are at the 1920 x 1080 reference (PS_ScreenOverlay scales with the screen).
  *
- * Show/hide = cdp-is-hidden fades, cdp-is-collapsed removes layout + input. Opening, closing and page turns are
+ * Show/hide = cdp-is-hidden fades the scrim, cdp-is-collapsed removes layout + input. Opening, closing and page turns are
  * animated by RoleBookController (cover swing, leaf flip), not by USS transitions. */
 
 .role-book {
@@ -13,13 +13,24 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
+}
+
+/* Only the scrim and the hint fade with cdp-is-hidden: a plain opacity on the book would fade each of its layers on its
+ * own (the page under the cover would show through it). The book fades as one picture, by code. */
+.role-book__scrim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
     background-color: var(--cdp-color-book-scrim);
     transition-property: opacity;
     transition-duration: 220ms;
     transition-timing-function: ease-out;
 }
 
-.role-book.cdp-is-hidden {
+.role-book.cdp-is-hidden .role-book__scrim,
+.role-book.cdp-is-hidden .role-book__hint {
     opacity: 0;
 }
 
@@ -36,6 +47,8 @@
     -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglish-Italic.ttf");
     color: var(--cdp-color-book-gold);
     opacity: 0.75;
+    transition-property: opacity;
+    transition-duration: 220ms;
     font-size: 20px;
     -unity-text-align: middle-center;
     white-space: pre;
@@ -130,17 +143,27 @@
     -unity-background-scale-mode: stretch-to-fill;
 }
 
-/* Dog-eared corners: click to turn. The texture is drawn for the bottom-right corner; mirrored on the left. */
+/* Dog-eared corners: click to turn; hovered, they grow out of the page's corner. The art is drawn for the bottom-right
+ * corner and mirrored inside the left one, so both grow from their own page corner (scaling a mirrored element around
+ * its centre made the left one swell out of the page). */
 .role-book__corner {
     position: absolute;
     bottom: 0;
     width: 86px;
     height: 86px;
-    background-image: url("project://database/Assets/Art/Sprites/Book/PageCorner.png");
-    -unity-background-scale-mode: stretch-to-fill;
     transition-property: scale, opacity;
     transition-duration: 140ms;
     transition-timing-function: ease-out;
+}
+
+.role-book__corner-art {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url("project://database/Assets/Art/Sprites/Book/PageCorner.png");
+    -unity-background-scale-mode: stretch-to-fill;
 }
 
 .role-book__corner--right {
@@ -148,19 +171,18 @@
     transform-origin: right bottom;
 }
 
-/* Mirrored around its own centre so it stays in the page's corner. */
 .role-book__corner--left {
     left: 0;
+    transform-origin: left bottom;
+}
+
+.role-book__corner--left .role-book__corner-art {
     scale: -1 1;
     transform-origin: center;
 }
 
-.role-book__corner--right:hover {
+.role-book__corner:hover {
     scale: 1.25 1.25;
-}
-
-.role-book__corner--left:hover {
-    scale: -1.25 1.25;
 }
 
 /* ---- The turning page ---- */
@@ -240,11 +262,12 @@
     margin-bottom: 18px;
 }
 
-/* The seal is stamped over the card's lower right corner. */
-.role-sheet__identity .role-sheet__seal {
-    margin-top: -78px;
-    margin-left: 250px;
-    margin-bottom: 4px;
+/* Maquettes livre-personnages v1, P1: the faction's mark under the card, above the name (no wax seal). */
+.role-sheet__identity .role-sheet__faction-logo {
+    width: 66px;
+    height: 66px;
+    margin: 2px 0 8px 0;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .role-sheet__identity .role-sheet__name {
@@ -378,4 +401,224 @@
 
 .role-book__close:hover {
     scale: 1.12;
+}
+
+/* ---- Flowing text (RoleBookTextFlow): one label per word, so the vocabulary words can be hovered and clicked ---- */
+.role-book-text {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+.role-book-text__word {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: flex-end;
+}
+.role-book-text__run {
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+}
+/* A vocabulary word: the tooltip link colour of the game (TooltipManager LINK_COLOR_HEX), underlined. */
+.role-book-text__keyword {
+    color: rgb(122, 31, 18);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(122, 31, 18, 0.55);
+}
+.role-book-text__keyword:hover {
+    border-bottom-color: rgb(122, 31, 18);
+    background-color: rgba(200, 150, 70, 0.25);
+}
+/* Wouh's list, point 11: the corrupted lotus right after « corrompu ». Size set by code (the text's size). */
+.role-book-text__lotus {
+    margin: 0 0 2px 2px;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Corrompu.png");
+    -unity-background-scale-mode: scale-to-fit;
+    flex-shrink: 0;
+}
+.role-book-text__line {
+    width: 100%;
+    height: 0;
+}
+.role-book-text__paragraph {
+    width: 100%;
+    height: 10px;
+}
+
+/* ---- Rules and vocabulary pages (RoleBookRules) ---- */
+.role-book__text-page {
+    flex-grow: 1;
+}
+.role-book__chapter {
+    font-size: 44px;
+    color: var(--cdp-color-ink-soft);
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0 0 6px 0;
+}
+.role-book__title {
+    font-size: 25px;
+    color: var(--cdp-color-ink-soft);
+    padding: 0;
+    margin: 10px 0 6px 0;
+}
+.role-book__title-row {
+    flex-direction: row;
+    align-items: center;
+}
+.role-book__title-icon {
+    width: 28px;
+    height: 28px;
+    margin: 4px 0 0 8px;
+}
+.role-book__paragraph {
+    margin-bottom: 10px;
+}
+.role-book__camp {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.role-book__camp-logo {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+.role-book__camp-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+.role-book__camp-name {
+    font-size: 22px;
+    padding: 0;
+    margin: 0;
+}
+.role-book__order {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 2px;
+}
+.role-book__order-num {
+    font-size: 18px;
+    color: var(--cdp-color-ink-soft);
+    width: 40px;
+    flex-shrink: 0;
+    -unity-text-align: upper-right;
+    padding: 0;
+    margin: 0 10px 0 0;
+}
+.role-book__order-names {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 1;
+}
+.role-book__order-name {
+    font-size: 18px;
+    padding: 0;
+    margin: 0 6px 0 0;
+}
+.role-book__role-link:hover {
+    color: rgb(122, 31, 18);
+}
+.role-book__entry {
+    margin-bottom: 12px;
+    padding: 4px 6px;
+    border-radius: 4px;
+}
+/* The word a jump landed on (a click on it in a page, or on an in-game tooltip). */
+.role-book__entry--target {
+    background-color: rgba(200, 150, 70, 0.28);
+}
+.role-book__entry-term {
+    font-size: 23px;
+    color: var(--cdp-color-ink-soft);
+    padding: 0;
+    margin: 0;
+}
+.role-book__entry-icon {
+    width: 26px;
+    height: 26px;
+    margin-left: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+    display: none;
+}
+.role-book__entry-icon--corrompu {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Corrompu.png");
+}
+.role-book__entry-icon--soigne {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Soigne_Feuille.png");
+}
+.role-book__entry-icon--enchaine {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/ChainedOverlay.png");
+}
+.role-book__entry-icon--pirate {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Robot_Solitaire.png");
+}
+
+/* ---- The turn as a circle (R2) ---- */
+.role-book__circle {
+    margin: 4px 0 0 0;
+}
+.role-book__circle-node {
+    position: absolute;
+    width: 84px;
+    height: 84px;
+    font-size: 30px;
+    color: var(--cdp-color-ink-soft);
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0;
+}
+.role-book__circle-caption {
+    position: absolute;
+    align-items: center;
+}
+.role-book__circle-step {
+    font-size: 22px;
+    padding: 0;
+    margin: 0;
+    -unity-text-align: middle-center;
+}
+.role-book__circle-detail {
+    font-size: 18px;
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+    -unity-text-align: middle-center;
+}
+.role-book__circle-centre {
+    position: absolute;
+    width: 160px;
+    font-size: 18px;
+    color: var(--cdp-color-ink-soft);
+    white-space: normal;
+    -unity-text-align: middle-center;
+    padding: 0;
+    margin: 0;
+}
+
+/* ---- The card of a vocabulary word, over the page (M1: the in-game tooltip's parchment slip) ---- */
+.role-book__keyword-card {
+    position: absolute;
+    width: 380px;
+    padding: 20px 26px 22px 26px;
+    display: none;
+    -unity-slice-scale: 0.3px;
+}
+.role-book__keyword-card-term {
+    font-size: 23px;
+    color: var(--cdp-color-ink-soft);
+    padding: 0;
+    margin: 0 0 4px 0;
+}
+
+/* « Retour » after a jump: a ribbon without a mark. */
+.role-book__ribbon--back {
+    margin-right: 34px;
 }

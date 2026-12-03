@@ -7,8 +7,9 @@ namespace TooltipSystem
 {
     /// <summary>
     /// The parchment slip of a bubble (mockups infobulles v1, A1). A view only: <see cref="TooltipManager"/> fills it,
-    /// places it and fades it. Also used, compact, for the keyword cards beside the bubble (K2). Never takes the
-    /// pointer: what is under it stays hoverable and clickable.
+    /// places it and fades it. Also used, compact, for the keyword cards beside the bubble (K2). Takes the pointer only
+    /// when it leads to the role book (<see cref="SetClickable"/>): otherwise what is under it stays hoverable and
+    /// clickable.
     /// </summary>
     public class TooltipWindow : MonoBehaviour
     {
@@ -93,6 +94,19 @@ namespace TooltipSystem
             }
             fadeTween = canvasGroup.DOFade(0f, _duration).SetEase(Ease.InQuad).SetUpdate(true)
                 .OnComplete(() => gameObject.SetActive(false));
+        }
+
+        /// <summary>
+        /// Takes the pointer (A2: the slip leads to the role book) or lets it through, as every slip did before. Only the
+        /// background catches it; the texts stay transparent.
+        /// </summary>
+        public void SetClickable(bool _on)
+        {
+            canvasGroup.blocksRaycasts = _on;
+            foreach (Graphic _graphic in GetComponentsInChildren<Graphic>(true))
+            {
+                if (_graphic is not TMP_Text) _graphic.raycastTarget = _on;
+            }
         }
 
         private void OnDestroy()

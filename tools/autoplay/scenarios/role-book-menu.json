@@ -1,0 +1,23 @@
+{
+  "name": "role-book-menu",
+  "goal": "Main menu role book by real input, filmed (maquettes livre-personnages v1 + v2): Personnages opens it (the book fades in as one picture, the cover never shows the page under it), the corners and the arrow key turn, three quick presses put three sheets in the air and all of them land (book.turn-spam), each ribbon riffles to its chapter, a vocabulary word and Retour, then the close tab. The video is the evidence for the motion.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 91,
+  "timescale": 1,
+  "timeout": 900,
+  "video": true,
+  "args": ["-autoplay-max-days", "1", "-autoplay-fast-fakes"],
+  "client1Args": ["-autoplay-real-input", "-autoplay-role-book"],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "book.open", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.turn-corner-1", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.turn-key", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.turn-spam", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.word-back-page", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.turn-back", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "book.close", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "noErrors", "process": "all", "ignore": ["CardEffect(TechnoBeacon|BoolEnabler): effectData", "ClientLoadedSynchronization"]}
+  ]
+}

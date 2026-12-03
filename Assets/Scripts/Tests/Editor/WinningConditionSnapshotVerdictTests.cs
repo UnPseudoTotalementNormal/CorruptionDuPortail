@@ -89,13 +89,30 @@ namespace Tests.Editor
         // verdict is UNCHANGED when the ignored field flips, so each test evaluates BOTH values of that field and
         // compares — and the false-verdict tests above keep the always-true mutant dead.
 
-        // WAnomalyCorruption reads only IsFake (filter) + IsCorrupted — FactionType and IsChained must not matter.
+        // Wouh's definition (D1, 2026-11-28): the Anomalies, corrupted by nature, do not count for their win.
+        [Test]
+        public void WAnomalyCorruption_IgnoresHealthyAnomalies()
+        {
+            var condition = new WAnomalyCorruption();
+            Assert.IsTrue(condition.CheckCondition(Snapshot(
+                    Char(1, isCorrupted: false, factionType: FactionType.anomaly),
+                    Char(2, isCorrupted: true, factionType: FactionType.chosen),
+                    Char(3, isCorrupted: true, factionType: FactionType.marginal))),
+                "Every Innocent and Loner corrupted → anomaly win, whatever the Anomalies' state.");
+            Assert.IsFalse(condition.CheckCondition(Snapshot(
+                    Char(1, isCorrupted: false, factionType: FactionType.anomaly),
+                    Char(2, isCorrupted: true, factionType: FactionType.chosen),
+                    Char(3, isCorrupted: false, factionType: FactionType.marginal))),
+                "A healthy Loner blocks the anomaly win.");
+        }
+
+        // WAnomalyCorruption reads IsFake and FactionType (filters) + IsCorrupted — IsChained must not matter.
         [Test]
         public void WAnomalyCorruption_IsIndifferentTo_FactionAndChained()
         {
             var condition = new WAnomalyCorruption();
 
-            foreach (var faction in new[] { FactionType.chosen, FactionType.anomaly, FactionType.marginal })
+            foreach (var faction in new[] { FactionType.chosen, FactionType.marginal })
             {
                 bool chainedVerdict = condition.CheckCondition(Snapshot(
                     Char(1, isCorrupted: true, isChained: true, factionType: faction)));

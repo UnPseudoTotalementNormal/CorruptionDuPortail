@@ -292,6 +292,8 @@ namespace Tests.PlayMode
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             Character target = _characterManager.AddNewCharacter(23456);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(owner, target);
+            // The healers know the Innocents only (Wouh's definition, D1).
+            target.role = new Role { factionType = FactionType.chosen, roleName = "Chosen-Test" };
 
             GameObject powerGo = new GameObject("CorruptionKnowledge");
             var powerNetObj = powerGo.AddComponent<NetworkObject>();
@@ -309,7 +311,7 @@ namespace Tests.PlayMode
 
             Assert.AreEqual(RevealLevel.Personal,
                 _revealer.GetCharacterInfo(target.ownerClientId.Value, owner.ownerClientId.Value).forceCorruptOnRoleRevealed,
-                "CorruptionKnowledge should reveal every character's forceCorruptOnRoleRevealed flag to the owner.");
+                "CorruptionKnowledge should reveal every Innocent's forceCorruptOnRoleRevealed flag to the owner.");
         }
 
         // Powers-POCO v2 wiring golden: PInfiniteMessage delegates OnPowerReparented to

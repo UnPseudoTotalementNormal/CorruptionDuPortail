@@ -121,8 +121,21 @@ namespace Autoplay
         {
             return FindObjectsByType<HoverTooltipComponent>(FindObjectsSortMode.None)
                 .Where(_t => _t.isActiveAndEnabled && _t.HasContent)
-                .OrderByDescending(_t => (_t.Description ?? string.Empty).Contains("<link") ? 2 : string.IsNullOrEmpty(_t.Description) ? 0 : 1)
+                .OrderByDescending(_t => LeadsToBook(_t) ? 3 : (_t.Description ?? string.Empty).Contains("<link") ? 2 : string.IsNullOrEmpty(_t.Description) ? 0 : 1)
                 .FirstOrDefault(_t => AutoplayUiLocator.Locate(_t.gameObject) is var _p && _p.found && string.IsNullOrEmpty(_p.reason));
+        }
+
+        // A bubble with a keyword the role book defines (« En chaîne », « corruption »): its card opens the book (A2).
+        private static bool LeadsToBook(HoverTooltipComponent _trigger)
+        {
+            TooltipLinkParser _parser = TooltipManager.instance != null ? TooltipManager.instance.tooltipLinkParser : null;
+            if (_parser == null) return false;
+            foreach (string _id in new CorruptionDuPortail.Domain.TooltipLinkFormatter().ExtractLinkIds(_trigger.Description))
+            {
+                TooltipReference _reference = _parser.GetTooltipReference(_id);
+                if (_reference != null && CorruptionDuPortail.Domain.RoleBookGlossary.FromTooltipKeyword(_id, _reference.sourceTitle) != null) return true;
+            }
+            return false;
         }
 
         private async UniTask TourTooltip()
@@ -180,9 +193,39 @@ namespace Autoplay
                 // The bubble fades in (0.12 s): shoot once it is fully there.
                 capture.Request("tour-tooltip", 0.2f);
                 await TourDwell();
+                await TourTooltipBook();
             }
             // Leave it: back to a corner, so the tooltip closes before the next step.
             await VirtualInput.MoveTo(new Vector2(4f, Screen.height - 4f), options.pointerMoveSeconds).WithCancellation(Cancel);
+        }
+
+        // Maquettes livre-personnages v1, A2: a keyword card of the open bubble whose word the book defines takes a click
+        // and opens the book on that word; Échap closes the book. Free cursor only (the reticle cannot reach a slip).
+        private async UniTask TourTooltipBook()
+        {
+            UI.RoleBook.RoleBookController _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+            TooltipBookLink _card = FindObjectsByType<TooltipBookLink>(FindObjectsSortMode.None)
+                .FirstOrDefault(_l => _l.isActiveAndEnabled && _l.LeadsToWord);
+            if (_book == null || _card == null || CursorLocked)
+            {
+                TourStep("tooltip-book", false, $"reason={(_book == null ? "no-book" : _card == null ? "no-book-word" : "cursor-locked")}");
+                return;
+            }
+            bool _opened = await ClickTarget(_card.gameObject, "tooltip-book", () => _book.IsOpen);
+            TourStep("tooltip-book", _opened, $"card={_card.name}");
+            if (!_opened)
+            {
+                return;
+            }
+            capture.Request("tour-tooltip-book", 1.2f); // the cover swing and the lit word
+            await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, "tooltip-book-close", () => !_book.IsOpen);
+            TourStep("tooltip-book-close", _closed);
+            if (!_closed)
+            {
+                _book.Close(); // never leave the book over the game (later clicks would all miss)
+            }
         }
 
         // -autoplay-tour-tooltip-targets: each named trigger in turn, the pointer going straight from one to the next
@@ -254,6 +297,23 @@ namespace Autoplay
                     await TourSlider(_panel);
                 }
 
+                // The options' menus (mockups micro v2 O1): Essais shows the trial page under the words, then Audio again.
+                Transform _essais = FindInPause(_panel.transform, "TabEssais");
+                GameObject _trial = FindInPause(_panel.transform, "TrialPanel")?.gameObject;
+                bool _trials = await ClickTarget(_essais ? _essais.gameObject : null, "pause-options-trials",
+                    () => _trial != null && _trial.activeInHierarchy);
+                TourStep("pause-options-trials", _trials);
+                if (_trials)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    capture.Request("tour-pause-trials", 0f);
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    Transform _audioTab = FindInPause(_panel.transform, "TabAudio");
+                    bool _back = await ClickTarget(_audioTab ? _audioTab.gameObject : null, "pause-options-audio",
+                        () => !_trial.activeInHierarchy);
+                    TourStep("pause-options-audio", _back);
+                }
+
                 Transform _exit = FindInPause(_panel.transform, "ExitButton");
                 bool _closed = await ClickTarget(_exit ? _exit.gameObject : null, "pause-close", () => !_panel.isPanelOpen);
                 TourStep("pause-close", _closed);
@@ -270,6 +330,8 @@ namespace Autoplay
                     bool _escClosed = await PressKeyFor(Key.Escape, "pause-escape-close", () => !_panel.isPanelOpen);
                     TourStep("pause-escape-close", _escClosed);
                 }
+
+                await TourPauseBook(_pauseButton, _panel);
             }
             finally
             {
@@ -277,6 +339,42 @@ namespace Autoplay
                 {
                     _panel.ClosePanel(); // never leave the pause menu over the game (later clicks would all miss)
                 }
+            }
+        }
+
+        // Maquettes livre-personnages v1, A1: « Livre » in the pause menu opens the role book over the game; Échap closes
+        // the book and must not reopen the pause menu behind it.
+        private async UniTask TourPauseBook(GameObject _pauseButton, PanelComponent _panel)
+        {
+            UI.RoleBook.RoleBookController _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+            if (_book == null)
+            {
+                TourStep("pause-book-open", false, "reason=no-book");
+                return;
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!await ClickTarget(_pauseButton, "pause-book-menu", () => _panel.isPanelOpen))
+            {
+                TourStep("pause-book-open", false, "reason=pause-menu-closed");
+                return;
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            Transform _entry = FindInPause(_panel.transform, "RoleBookButton");
+            bool _opened = await ClickTarget(_entry ? _entry.gameObject : null, "pause-book-open", () => _book.IsOpen);
+            TourStep("pause-book-open", _opened, _entry ? "" : "reason=no-entry");
+            if (!_opened)
+            {
+                return;
+            }
+            capture.Request("tour-pause-book", 1.2f);
+            await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, "pause-book-escape", () => !_book.IsOpen);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            TourStep("pause-book-escape", _closed && !_panel.isPanelOpen, $"pauseReopened={_panel.isPanelOpen}");
+            if (!_closed)
+            {
+                _book.Close();
             }
         }
 

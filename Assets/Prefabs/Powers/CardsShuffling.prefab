@@ -72,6 +72,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   ownerClientId:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
   powerName:
     utf8LengthInBytes: 19
@@ -142,7 +145,7 @@ MonoBehaviour:
       byte0060: 0
       byte0061: 0
   powerDescription:
-    utf8LengthInBytes: 220
+    utf8LengthInBytes: 224
     bytes:
       offset0000:
         byte0000: 69
@@ -168,220 +171,220 @@ MonoBehaviour:
         byte0003: 108
         byte0004: 101
         byte0005: 32
-        byte0006: 195
-        byte0007: 169
-        byte0008: 108
-        byte0009: 117
-        byte0010: 32
-        byte0011: 58
-        byte0012: 10
-        byte0013: 10
-        byte0014: 83
-        byte0015: 105
-      offset0032:
-        byte0000: 32
-        byte0001: 108
-        byte0002: 101
-        byte0003: 32
-        byte0004: 114
-        byte0005: 195
-        byte0006: 180
-        byte0007: 108
-        byte0008: 101
-        byte0009: 32
-        byte0010: 101
-        byte0011: 115
-        byte0012: 116
-        byte0013: 32
-        byte0014: 112
-        byte0015: 114
-      offset0048:
-        byte0000: 195
-        byte0001: 169
-        byte0002: 115
-        byte0003: 101
-        byte0004: 110
-        byte0005: 116
-        byte0006: 32
-        byte0007: 100
-        byte0008: 97
-        byte0009: 110
-        byte0010: 115
-        byte0011: 32
-        byte0012: 108
-        byte0013: 97
+        byte0006: 105
+        byte0007: 110
+        byte0008: 110
+        byte0009: 111
+        byte0010: 99
+        byte0011: 101
+        byte0012: 110
+        byte0013: 116
         byte0014: 32
-        byte0015: 112
-      offset0064:
-        byte0000: 97
-        byte0001: 114
-        byte0002: 116
+        byte0015: 58
+      offset0032:
+        byte0000: 10
+        byte0001: 10
+        byte0002: 83
         byte0003: 105
-        byte0004: 101
-        byte0005: 32
-        byte0006: 58
+        byte0004: 32
+        byte0005: 108
+        byte0006: 101
         byte0007: 32
-        byte0008: 76
-        byte0009: 117
-        byte0010: 109
-        byte0011: 97
-        byte0012: 32
-        byte0013: 100
-        byte0014: 111
-        byte0015: 105
-      offset0080:
+        byte0008: 114
+        byte0009: 195
+        byte0010: 180
+        byte0011: 108
+        byte0012: 101
+        byte0013: 32
+        byte0014: 101
+        byte0015: 115
+      offset0048:
         byte0000: 116
         byte0001: 32
-        byte0002: 100
-        byte0003: 101
-        byte0004: 118
-        byte0005: 105
-        byte0006: 110
-        byte0007: 101
-        byte0008: 114
-        byte0009: 32
-        byte0010: 195
-        byte0011: 160
-        byte0012: 32
-        byte0013: 113
-        byte0014: 117
-        byte0015: 101
-      offset0096:
-        byte0000: 108
-        byte0001: 32
-        byte0002: 106
-        byte0003: 111
-        byte0004: 117
-        byte0005: 101
-        byte0006: 117
-        byte0007: 114
-        byte0008: 32
-        byte0009: 105
-        byte0010: 108
-        byte0011: 32
-        byte0012: 97
-        byte0013: 112
-        byte0014: 112
-        byte0015: 97
-      offset0112:
-        byte0000: 114
-        byte0001: 116
-        byte0002: 105
-        byte0003: 101
-        byte0004: 110
-        byte0005: 116
-        byte0006: 46
-        byte0007: 10
-        byte0008: 10
-        byte0009: 83
-        byte0010: 105
-        byte0011: 32
-        byte0012: 108
-        byte0013: 101
-        byte0014: 32
-        byte0015: 114
-      offset0128:
-        byte0000: 195
-        byte0001: 180
-        byte0002: 108
-        byte0003: 101
-        byte0004: 32
-        byte0005: 101
+        byte0002: 112
+        byte0003: 114
+        byte0004: 195
+        byte0005: 169
         byte0006: 115
-        byte0007: 116
+        byte0007: 101
+        byte0008: 110
+        byte0009: 116
+        byte0010: 32
+        byte0011: 100
+        byte0012: 97
+        byte0013: 110
+        byte0014: 115
+        byte0015: 32
+      offset0064:
+        byte0000: 108
+        byte0001: 97
+        byte0002: 32
+        byte0003: 112
+        byte0004: 97
+        byte0005: 114
+        byte0006: 116
+        byte0007: 105
+        byte0008: 101
+        byte0009: 32
+        byte0010: 58
+        byte0011: 32
+        byte0012: 76
+        byte0013: 117
+        byte0014: 109
+        byte0015: 97
+      offset0080:
+        byte0000: 32
+        byte0001: 100
+        byte0002: 111
+        byte0003: 105
+        byte0004: 116
+        byte0005: 32
+        byte0006: 100
+        byte0007: 101
+        byte0008: 118
+        byte0009: 105
+        byte0010: 110
+        byte0011: 101
+        byte0012: 114
+        byte0013: 32
+        byte0014: 195
+        byte0015: 160
+      offset0096:
+        byte0000: 32
+        byte0001: 113
+        byte0002: 117
+        byte0003: 101
+        byte0004: 108
+        byte0005: 32
+        byte0006: 106
+        byte0007: 111
+        byte0008: 117
+        byte0009: 101
+        byte0010: 117
+        byte0011: 114
+        byte0012: 32
+        byte0013: 105
+        byte0014: 108
+        byte0015: 32
+      offset0112:
+        byte0000: 97
+        byte0001: 112
+        byte0002: 112
+        byte0003: 97
+        byte0004: 114
+        byte0005: 116
+        byte0006: 105
+        byte0007: 101
+        byte0008: 110
+        byte0009: 116
+        byte0010: 46
+        byte0011: 10
+        byte0012: 10
+        byte0013: 83
+        byte0014: 105
+        byte0015: 32
+      offset0128:
+        byte0000: 108
+        byte0001: 101
+        byte0002: 32
+        byte0003: 114
+        byte0004: 195
+        byte0005: 180
+        byte0006: 108
+        byte0007: 101
         byte0008: 32
-        byte0009: 97
-        byte0010: 98
-        byte0011: 115
+        byte0009: 101
+        byte0010: 115
+        byte0011: 116
+        byte0012: 32
+        byte0013: 97
+        byte0014: 98
+        byte0015: 115
+      offset0144:
+        byte0000: 101
+        byte0001: 110
+        byte0002: 116
+        byte0003: 32
+        byte0004: 100
+        byte0005: 101
+        byte0006: 32
+        byte0007: 108
+        byte0008: 97
+        byte0009: 32
+        byte0010: 112
+        byte0011: 97
+        byte0012: 114
+        byte0013: 116
+        byte0014: 105
+        byte0015: 101
+      offset0160:
+        byte0000: 32
+        byte0001: 58
+        byte0002: 32
+        byte0003: 76
+        byte0004: 117
+        byte0005: 109
+        byte0006: 97
+        byte0007: 32
+        byte0008: 111
+        byte0009: 98
+        byte0010: 116
+        byte0011: 105
         byte0012: 101
         byte0013: 110
         byte0014: 116
         byte0015: 32
-      offset0144:
-        byte0000: 100
-        byte0001: 101
-        byte0002: 32
-        byte0003: 108
-        byte0004: 97
-        byte0005: 32
-        byte0006: 112
-        byte0007: 97
-        byte0008: 114
-        byte0009: 116
-        byte0010: 105
-        byte0011: 101
-        byte0012: 32
-        byte0013: 58
-        byte0014: 32
-        byte0015: 76
-      offset0160:
+      offset0176:
         byte0000: 117
-        byte0001: 109
-        byte0002: 97
+        byte0001: 110
+        byte0002: 101
         byte0003: 32
-        byte0004: 111
-        byte0005: 98
-        byte0006: 116
+        byte0004: 99
+        byte0005: 111
+        byte0006: 112
         byte0007: 105
         byte0008: 101
-        byte0009: 110
-        byte0010: 116
-        byte0011: 32
-        byte0012: 117
-        byte0013: 110
-        byte0014: 101
-        byte0015: 32
-      offset0176:
-        byte0000: 99
-        byte0001: 111
-        byte0002: 112
-        byte0003: 105
-        byte0004: 101
-        byte0005: 32
-        byte0006: 100
-        byte0007: 101
-        byte0008: 32
-        byte0009: 115
-        byte0010: 101
-        byte0011: 115
+        byte0009: 32
+        byte0010: 100
+        byte0011: 101
         byte0012: 32
-        byte0013: 112
-        byte0014: 111
-        byte0015: 117
+        byte0013: 115
+        byte0014: 101
+        byte0015: 115
       offset0192:
-        byte0000: 118
-        byte0001: 111
-        byte0002: 105
-        byte0003: 114
-        byte0004: 115
-        byte0005: 32
-        byte0006: 195
-        byte0007: 160
+        byte0000: 32
+        byte0001: 112
+        byte0002: 111
+        byte0003: 117
+        byte0004: 118
+        byte0005: 111
+        byte0006: 105
+        byte0007: 114
+        byte0008: 115
+        byte0009: 32
+        byte0010: 195
+        byte0011: 160
+        byte0012: 32
+        byte0013: 117
+        byte0014: 116
+        byte0015: 105
+      offset0208:
+        byte0000: 108
+        byte0001: 105
+        byte0002: 115
+        byte0003: 97
+        byte0004: 116
+        byte0005: 105
+        byte0006: 111
+        byte0007: 110
         byte0008: 32
         byte0009: 117
-        byte0010: 116
+        byte0010: 110
         byte0011: 105
-        byte0012: 108
-        byte0013: 105
-        byte0014: 115
-        byte0015: 97
-      offset0208:
-        byte0000: 116
-        byte0001: 105
-        byte0002: 111
-        byte0003: 110
-        byte0004: 32
-        byte0005: 117
-        byte0006: 110
-        byte0007: 105
-        byte0008: 113
-        byte0009: 117
-        byte0010: 101
-        byte0011: 46
-        byte0012: 0
-        byte0013: 0
-        byte0014: 0
-        byte0015: 0
+        byte0012: 113
+        byte0013: 117
+        byte0014: 101
+        byte0015: 46
       offset0224:
         byte0000: 0
         byte0001: 0
@@ -688,9 +691,13 @@ MonoBehaviour:
   power3DObjectPrefab: {fileID: 0}
   maxWaitTime: 60
   isPassive: 0
+  hideFromRoleCard: 0
   hasToBeAwakened: 1
   targetIncludeFlags: 248
   powerUseLeft:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
   maxPowerUse: 1
   powerUseRegenPerAwakening: -1
@@ -708,7 +715,50 @@ MonoBehaviour:
       Data3: 0
       Data4: 0
     Path: 
+  isStolenCopy:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  isCopiedPower:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  hideFromRoleCardRuntime:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  barIcon: {fileID: 0}
+  grantOrder:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  passiveOverride:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  marqueSourceId:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
   powerComponents: []
   idHolderServer: 0
+  discoveredClientIds:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
   rolePickerDescription: "Choisissez un r\xF4le \xE0 deviner."
   guessCharacterPickerDescription: "Choisissez le joueur qui poss\xE8de ce r\xF4le."
+  copyObtainedMessage: "Le r\xF4le {0} n'est pas en jeu : vous copiez temporairement
+    son pouvoir \xAB {1} \xBB (usage unique)."
+  copiesObtainedMessage: "Le r\xF4le {0} n'est pas en jeu : vous copiez temporairement
+    ses pouvoirs \xAB {1} \xBB (usage unique chacun)."
+  marqueCopyObtainedMessage: "Le r\xF4le {0} n'est pas en jeu : sa marque vous donne
+    une copie du pouvoir \xAB {1} \xBB (usage unique)."
+  noActivePowerToCopyMessage: "Le r\xF4le s\xE9lectionn\xE9 n'est pas en jeu, mais
+    n'a aucun pouvoir actif \xE0 copier."

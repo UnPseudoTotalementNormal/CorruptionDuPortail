@@ -204,6 +204,15 @@ namespace Tests.PlayMode
 
         // ───────────────────────────── WAnomalyCorruption ─────────────────────────────
 
+        // Wouh's definition (D1): the Anomalies' win counts the Innocents and Loners only; a test Role defaults to anomaly.
+        private static void Innocents(params Character[] _characters)
+        {
+            foreach (Character _c in _characters)
+            {
+                _c.role = new Role { factionType = FactionType.chosen, roleName = "Innocent-Test" };
+            }
+        }
+
         [UnityTest]
         [Category("VacuousTruth")]
         public IEnumerator WAnomalyCorruption_ReturnsTrue_WhenPopulationIsEmpty() // A1
@@ -219,6 +228,7 @@ namespace Tests.PlayMode
         {
             Character c = _characterManager.AddNewCharacter(1);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(c);
+            Innocents(c); // the Anomalies do not count for this win (CorruptionRules)
 
             c.isCorrupted.Value = true;
 
@@ -231,6 +241,7 @@ namespace Tests.PlayMode
         {
             Character c = _characterManager.AddNewCharacter(1);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(c);
+            Innocents(c); // the Anomalies do not count for this win (CorruptionRules)
 
             c.isCorrupted.Value = false;
 
@@ -245,6 +256,7 @@ namespace Tests.PlayMode
             Character c2 = _characterManager.AddNewCharacter(2);
             Character c3 = _characterManager.AddNewCharacter(3);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(c1, c2, c3);
+            Innocents(c1, c2, c3); // the Anomalies do not count for this win (CorruptionRules)
 
             c1.isCorrupted.Value = true;
             c2.isCorrupted.Value = true;
@@ -261,6 +273,7 @@ namespace Tests.PlayMode
             Character c2 = _characterManager.AddNewCharacter(2);
             Character c3 = _characterManager.AddNewCharacter(3);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(c1, c2, c3);
+            Innocents(c1, c2, c3); // the Anomalies do not count for this win (CorruptionRules)
 
             c1.isCorrupted.Value = false; // first
             c2.isCorrupted.Value = true;
@@ -277,6 +290,7 @@ namespace Tests.PlayMode
             Character c2 = _characterManager.AddNewCharacter(2);
             Character c3 = _characterManager.AddNewCharacter(3);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(c1, c2, c3);
+            Innocents(c1, c2, c3); // the Anomalies do not count for this win (CorruptionRules)
 
             c1.isCorrupted.Value = true;
             c2.isCorrupted.Value = true;
@@ -292,6 +306,7 @@ namespace Tests.PlayMode
             Character real = _characterManager.AddNewCharacter(1);
             Character fake = _characterManager.AddNewCharacter(FakeClientId);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(real, fake);
+            Innocents(real, fake); // the Anomalies do not count for this win (CorruptionRules)
 
             real.isCorrupted.Value = true;
             fake.isCorrupted.Value = false; // filtered out by !isFake

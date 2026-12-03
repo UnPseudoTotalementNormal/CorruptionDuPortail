@@ -32,6 +32,9 @@ namespace TooltipSystem
         private readonly TooltipLinkFormatter _linkFormatter = new();
         private readonly TooltipHoverTimeline _timeline = new();
         private readonly List<TooltipWindow> _keywordCards = new();
+        // A2 (maquettes livre-personnages v1): the slips that lead to the role book, and the one(s) under the pointer.
+        private readonly Dictionary<string, string> _linkWords = new();
+        private readonly HashSet<TooltipBookLink> _bookLinksHovered = new();
         private readonly Vector3[] _corners = new Vector3[4];
         private Vector2[] _cardSizes = new Vector2[0];
 
@@ -42,9 +45,14 @@ namespace TooltipSystem
         private HoverTooltipComponent _hovered;
         private HoverTooltipComponent _shown;
         private HoverTooltipComponent _dismissed;
+        private RectTransform _anchorOverride;
         private RectTransform[] _anchorRects;
         private Renderer[] _anchorRenderers;
         private bool _keptOnScreenLogged;
+
+        /// <summary>A word of a tooltip was clicked: the role book opens on it (its id in RoleBookGlossary). A scene
+        /// without a book leaves it unheard, and its slips stay transparent to the pointer.</summary>
+        public event System.Action<string> BookWordClicked;
 
         private void Awake()
         {
@@ -130,7 +138,8 @@ namespace TooltipSystem
             // A click on what the bubble describes (using a power opens its target picker) puts the bubble away until
             // the pointer leaves that trigger.
             var _pointer = UnityEngine.InputSystem.Pointer.current;
-            if (_shown != null && _pointer != null && _pointer.press.wasPressedThisFrame)
+            bool _onBookLink = _shown != null && _bookLinksHovered.Count > 0;
+            if (_shown != null && _pointer != null && _pointer.press.wasPressedThisFrame && !_onBookLink)
             {
                 _dismissed = _shown;
                 Hide("click");
@@ -138,6 +147,8 @@ namespace TooltipSystem
 
             HoverTooltipComponent _candidate = _hovered != null && _hovered.isActiveAndEnabled && _hovered != _dismissed
                                                && _hovered.HasContent && !IsBehindVeil(_hovered) ? _hovered : null;
+            // The pointer left the trigger for a slip that leads to the book: the bubble stays.
+            if (_candidate == null && _onBookLink) _candidate = _shown;
             switch (_timeline.Tick(_candidate != null ? _candidate.GetHashCode() : 0, Time.unscaledTime))
             {
                 case TooltipAction.Show:
@@ -164,9 +175,10 @@ namespace TooltipSystem
                 GameLog.Info("ui", "ui.tooltip.close", "target", _shown.name, "reason", "switch");
             }
             _shown = _trigger;
-            _anchorRects = _trigger.TooltipBoundsOverride == null && _trigger.GetComponent<RectTransform>() != null
+            _anchorOverride = UsableOverride(_trigger);
+            _anchorRects = _anchorOverride == null && _trigger.GetComponent<RectTransform>() != null
                 ? _trigger.GetComponentsInChildren<RectTransform>() : null;
-            _anchorRenderers = _trigger.TooltipBoundsOverride == null && _anchorRects == null
+            _anchorRenderers = _anchorOverride == null && _anchorRects == null
                 ? ModelRenderers(_trigger) : null;
             _keptOnScreenLogged = false;
 
@@ -200,6 +212,57 @@ namespace TooltipSystem
                 if (_bubble.gameObject.activeSelf && _keywordCount > _previous) _card.FadeIn(FADE_IN, 0f);
             }
             for (int _i = _keywordCount; _i < _previous; _i++) if (_keywordCards[_i] != null) _keywordCards[_i].FadeOut(FADE_OUT);
+            LinkToBook(_description);
+        }
+
+        // A2: each card whose word the book defines takes the pointer and opens the book on a click; the bubble too
+        // (a click on one of those words in its text) as soon as one card does.
+        private void LinkToBook(string _description)
+        {
+            _linkWords.Clear();
+            bool _book = BookWordClicked != null;
+            int _index = 0;
+            foreach (string _id in _linkFormatter.ExtractLinkIds(_description))
+            {
+                TooltipReference _reference = tooltipLinkParser != null ? tooltipLinkParser.GetTooltipReference(_id) : null;
+                if (_reference == null) continue;
+                string _word = _book ? RoleBookGlossary.FromTooltipKeyword(_id, _reference.sourceTitle) : null;
+                if (_word != null) _linkWords[_id] = _word;
+                TooltipWindow _card = _keywordCards[_index++];
+                BookLink(_card).Set(this, _word, null);
+                _card.SetClickable(_word != null);
+            }
+            bool _bubbleLeads = _linkWords.Count > 0;
+            BookLink(_bubble).Set(this, null, _bubbleLeads ? _bubble.DescriptionText : null);
+            _bubble.SetClickable(_bubbleLeads);
+            if (_bubbleLeads)
+            {
+                GameLog.Info("ui", "ui.tooltip.book.links", "target", _shown != null ? _shown.name : "none", "words", string.Join(",", _linkWords.Values));
+            }
+        }
+
+        private static TooltipBookLink BookLink(TooltipWindow _slip) =>
+            _slip.TryGetComponent(out TooltipBookLink _link) ? _link : _slip.gameObject.AddComponent<TooltipBookLink>();
+
+        internal string BookWordOfLink(string _linkId) => _linkId != null && _linkWords.TryGetValue(_linkId, out string _word) ? _word : null;
+
+        internal void BookLinkHovered(TooltipBookLink _link, bool _on)
+        {
+            if (_on) _bookLinksHovered.Add(_link);
+            else _bookLinksHovered.Remove(_link);
+        }
+
+        internal void BookLinkClicked(string _word, string _from)
+        {
+            if (_word == null)
+            {
+                // A click on the bubble beside its words: nothing to open.
+                GameLog.Info("ui", "ui.tooltip.book.refused", "from", _from, "reason", "no-word");
+                return;
+            }
+            GameLog.Info("ui", "ui.tooltip.book.click", "word", _word, "from", _from, "target", _shown != null ? _shown.name : "none");
+            Hide("book");
+            BookWordClicked?.Invoke(_word);
         }
 
         private void Hide(string _reason)
@@ -217,8 +280,10 @@ namespace TooltipSystem
                 GameLog.Info("ui", "ui.tooltip.close", "target", _shown != null ? _shown.name : "destroyed", "reason", _reason);
             }
             _shown = null;
+            _anchorOverride = null;
             _anchorRects = null;
             _anchorRenderers = null;
+            _bookLinksHovered.Clear();
             if (_bubble != null) _bubble.FadeOut(FADE_OUT);
             for (int _i = 0; _i < _keywordCount; _i++) if (_keywordCards[_i] != null) _keywordCards[_i].FadeOut(FADE_OUT);
             _keywordCount = 0;
@@ -336,6 +401,25 @@ namespace TooltipSystem
         }
 
         /// <summary>
+        /// The rect a trigger asks its bubble to sit beside, unless it is empty: a 0x0 rect (the card root, fil « bulle
+        /// des cartes », 2026-11-28) put the bubble on the middle of the card instead of above it. An empty one is
+        /// dropped for the trigger's own bounds, with a warning so the wrong wiring shows in the logs.
+        /// </summary>
+        private static RectTransform UsableOverride(HoverTooltipComponent _trigger)
+        {
+            RectTransform _override = _trigger.TooltipBoundsOverride;
+            if (_override == null || !IsEmptyAnchor(_override.rect.size))
+            {
+                return _override;
+            }
+            GameLog.Warn("ui", "ui.tooltip.anchor.empty", "target", _trigger.name, "rect", _override.name);
+            return null;
+        }
+
+        /// <summary>A rect too small to sit a bubble beside (its centre would be the only anchor).</summary>
+        public static bool IsEmptyAnchor(Vector2 _rectSize) => _rectSize.x < 1f || _rectSize.y < 1f;
+
+        /// <summary>
         /// The renderers the bubble sits beside: the object's model only. A particle or trail renderer's bounds follow
         /// its particles: the slime drips of a copied power (Ugës's copies, bottom row) grew the box every frame and the
         /// bubble crept up by itself (Liste en vrac n°7).
@@ -354,10 +438,10 @@ namespace TooltipSystem
         private (Vector2 size, Vector2 centre) TriggerScreenBox()
         {
             Camera _camera = Camera.main;
-            if (_shown.TooltipBoundsOverride != null)
+            if (_anchorOverride != null)
             {
                 // Anchor to a fixed rect (e.g. a resting slot) so animated visuals don't drag the tooltip.
-                return RectsScreenBox(_shown.TooltipBoundsOverride, null, _camera);
+                return RectsScreenBox(_anchorOverride, null, _camera);
             }
             if (_anchorRects != null)
             {

@@ -43,6 +43,13 @@ namespace UI.RoleCard
     /// </summary>
     public static class RoleSheet
     {
+        /// <summary>Builds a block of page text (size in px, centred, italic).</summary>
+        public delegate VisualElement TextBuilder(string text, float size, bool centered, bool italic);
+
+        // The sizes of RoleSheet.uss (.role-sheet__passive-text, .role-sheet__power-desc, .role-sheet__victory-text).
+        public const float BodyTextSize = 20f;
+        public const float VictoryTextSize = 21f;
+
         private const string Bullet = "•";
         private const int DifficultyPips = 3;
         private const int LongNameThreshold = 18;
@@ -73,8 +80,8 @@ namespace UI.RoleCard
             return faction switch
             {
                 FactionType.anomaly => Loc.Tr("Anomalie"),
-                FactionType.chosen => Loc.Tr("Élu"),
-                FactionType.marginal => Loc.Tr("Marginal"),
+                FactionType.chosen => Loc.Tr("Innocent"),
+                FactionType.marginal => Loc.Tr("Solitaire"),
                 _ => Loc.Tr("Inconnu")
             };
         }
@@ -164,7 +171,7 @@ namespace UI.RoleCard
             icon.style.display = sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
-        public static void FillPassives(VisualElement list, IEnumerable<string> lines, Color ink)
+        public static void FillPassives(VisualElement list, IEnumerable<string> lines, Color ink, TextBuilder builder = null)
         {
             list.Clear();
             foreach (string line in lines)
@@ -174,7 +181,7 @@ namespace UI.RoleCard
                 var bullet = new Label(Bullet);
                 bullet.AddToClassList("role-sheet__passive-bullet");
                 bullet.style.color = ink;
-                var text = new Label(Loc.Tr(line));
+                VisualElement text = builder != null ? builder(Loc.Tr(line), BodyTextSize, false, false) : new Label(Loc.Tr(line));
                 text.AddToClassList("role-sheet__passive-text");
                 row.Add(bullet);
                 row.Add(text);
@@ -182,7 +189,7 @@ namespace UI.RoleCard
             }
         }
 
-        public static void FillPowers(VisualElement list, IEnumerable<Power> powers, Color ink)
+        public static void FillPowers(VisualElement list, IEnumerable<Power> powers, Color ink, TextBuilder builder = null)
         {
             list.Clear();
             var index = 1;
@@ -198,7 +205,9 @@ namespace UI.RoleCard
                 var title = new Label(Loc.Tr(power.powerName.ToString()));
                 title.AddToClassList("role-sheet__power-title");
                 title.style.color = ink;
-                var desc = new Label(Loc.Tr(power.powerDescription.ToString()));
+                VisualElement desc = builder != null
+                    ? builder(Loc.Tr(power.powerDescription.ToString()), BodyTextSize, false, false)
+                    : new Label(Loc.Tr(power.powerDescription.ToString()));
                 desc.AddToClassList("role-sheet__power-desc");
                 head.Add(num);
                 head.Add(title);
@@ -227,13 +236,15 @@ namespace UI.RoleCard
             card.AddToClassList("role-sheet__card");
             root.Add(card);
 
-            var seal = new VisualElement();
-            seal.AddToClassList("role-sheet__seal");
-            var icon = new VisualElement();
-            icon.AddToClassList("role-sheet__seal-icon");
-            seal.Add(icon);
-            FillSeal(seal, icon, assets.Faction(role.factionType), faction);
-            root.Add(seal);
+            // Maquettes livre-personnages v1, P1: the faction's mark above the name, no wax seal.
+            Sprite mark = assets.Faction(role.factionType)?.icon;
+            if (mark != null)
+            {
+                var logo = new VisualElement();
+                logo.AddToClassList("role-sheet__faction-logo");
+                logo.style.backgroundImage = new StyleBackground(mark);
+                root.Add(logo);
+            }
 
             var name = new Label();
             name.AddToClassList("role-sheet__name");
@@ -253,7 +264,8 @@ namespace UI.RoleCard
         }
 
         /// <summary>Right page of the book: victory, passives and powers, scrolling when a role says more than a page.</summary>
-        public static VisualElement BuildKit(Role role, RoleSheetAssets assets)
+        /// <param name="text">Builds a text block (the book's flowing text with its vocabulary words); null = a plain label.</param>
+        public static VisualElement BuildKit(Role role, RoleSheetAssets assets, TextBuilder text = null)
         {
             Color ink = InkOf(FactionColor(assets, role.factionType));
             var scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -268,11 +280,13 @@ namespace UI.RoleCard
                 block.AddToClassList("role-sheet__victory");
                 var label = new Label(Loc.Tr("Condition de victoire"));
                 label.AddToClassList("role-sheet__victory-label");
-                var text = new Label(string.Join("\n", victory));
-                text.AddToClassList("role-sheet__victory-text");
-                text.style.color = ink;
+                VisualElement lines = text != null
+                    ? text(string.Join("\n", victory), VictoryTextSize, true, true)
+                    : new Label(string.Join("\n", victory));
+                lines.AddToClassList("role-sheet__victory-text");
+                lines.style.color = ink;
                 block.Add(label);
-                block.Add(text);
+                block.Add(lines);
                 scroll.Add(block);
                 scroll.Add(Divider(ink));
             }
@@ -283,7 +297,7 @@ namespace UI.RoleCard
                 scroll.Add(Section(Loc.Tr("Passif"), ink));
                 var list = new VisualElement();
                 list.AddToClassList("role-sheet__passive");
-                FillPassives(list, passives, ink);
+                FillPassives(list, passives, ink, text);
                 scroll.Add(list);
             }
 
@@ -292,7 +306,7 @@ namespace UI.RoleCard
             {
                 scroll.Add(Section(Loc.Tr(powers.Count > 1 ? "Pouvoirs" : "Pouvoir"), ink));
                 var list = new VisualElement();
-                FillPowers(list, powers, ink);
+                FillPowers(list, powers, ink, text);
                 scroll.Add(list);
             }
             return scroll;

@@ -191,6 +191,11 @@ public static class LocalizationSources
         var result = new List<Source>();
         foreach (string name in Enum.GetNames(typeof(FactionType)))
         {
+            // Innocents and Loners have titles written in CharactersBar.FactionTitle (found as literals).
+            if (name == nameof(FactionType.chosen) || name == nameof(FactionType.marginal))
+            {
+                continue;
+            }
             result.Add(new Source { text = name.ToUpper(), origin = "CharactersBar (faction title = enum name)" });
         }
         foreach (string name in Enum.GetNames(typeof(ChatWindowIDs)))

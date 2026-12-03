@@ -39,7 +39,7 @@
                     <!-- Short victory condition: only the role book turns it on (showVictoryCondition). -->
                     <ui:VisualElement name="victory-block" class="role-sheet__victory cdp-is-collapsed">
                         <ui:Label name="victory-label" text="Condition de victoire" class="role-sheet__victory-label" />
-                        <ui:Label name="victory-text" text="Les Anomalies gagnent quand tous les joueurs sont corrompus." class="role-sheet__victory-text" />
+                        <ui:Label name="victory-text" text="Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus." class="role-sheet__victory-text" />
                     </ui:VisualElement>
 
                     <ui:VisualElement name="passive-block" class="role-sheet__passive">
@@ -47,7 +47,7 @@
                         <ui:VisualElement name="passive-list">
                             <ui:VisualElement class="role-sheet__passive-row">
                                 <ui:Label text="•" class="role-sheet__passive-bullet" />
-                                <ui:Label text="Il commence corrompu." class="role-sheet__passive-text" />
+                                <ui:Label text="Il voit quels joueurs sont corrompus." class="role-sheet__passive-text" />
                             </ui:VisualElement>
                         </ui:VisualElement>
                     </ui:VisualElement>

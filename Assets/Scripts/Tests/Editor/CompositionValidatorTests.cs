@@ -69,7 +69,7 @@ namespace Tests.Editor
             Assert.IsFalse(v.IsValid);
             CompositionFailure fail = v.Failures.First(f => f.RuleId == "faction-capacity");
             Assert.AreEqual(FactionType.chosen, fail.OffendingFaction);
-            StringAssert.Contains("Élu", fail.Reason);
+            StringAssert.Contains("Innocent", fail.Reason);
         }
 
         [Test]

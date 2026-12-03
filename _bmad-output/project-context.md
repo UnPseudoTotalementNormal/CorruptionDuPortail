@@ -282,6 +282,11 @@ A text written the old way compiles, reads fine in French and stays French for a
   fake read nothing and decoded anything, so tests stayed green while every Steam packet failed to decode (several
   `GetVoice` reads glued into one packet, playtest 2026-10-31). Write down the contract on the interface
   (`IVoiceCodec.ReadCaptured`: one read = one packet) and make the fake fail when it is broken.
+- A test `Role` (or a Character's default role) without `factionType` is an **Anomaly** (enum 0): it is always
+  corrupted, cannot be healed and does not count for the Anomalies' win (`CorruptionRules`). A test that corrupts,
+  heals or checks `WAnomalyCorruption` gives its players `factionType = FactionType.chosen`.
+- After tests in a headless editor, commit by path, never `git add -A Assets`: the editor rewrites dynamic font
+  atlases (`*SDF.asset`) and deletes `AddressableAssetsData/link.xml` on its own.
 - Never `WaitForSeconds` / real-time waits in tests. PlayMode flake: port 7777 bind.
 - CI test runner is off (`unity-tests.yml` `if: false`) → run tests locally before a PR.
 - Claude never enters Play mode or builds a player: verify via tests + console; playtests are Poyo's.

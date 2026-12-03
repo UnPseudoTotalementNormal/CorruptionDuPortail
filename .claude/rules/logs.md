@@ -54,3 +54,8 @@ Values as key/value fields, not glued into a sentence.
 gains code with no `GameLog` call, and blocks a commit that adds ≥ 5 lines of game code (outside Editor, Tests, Autoplay,
 Rendering, Facepunch, Domain, Diagnostics) with no `GameLog` call. Truly nothing to log (shader, pure refactor, visual only):
 a `Logs: none (<why>)` line in the commit body.
+
+It also blocks an added `GameLog` call that writes a content (`content` in `log_guard.json`: a `"text"`, `"message"`,
+`"typed"`… field, or an interpolated `{_text}`, without its `.Length`), and says so right at the edit: log its length or its id
+instead. A program's own text taken for a content (a counter shown on the board): `logs-ok` on the line. The check reads one
+line: a field on the continuation line of a call spanning several lines is not seen.

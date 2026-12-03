@@ -11,8 +11,8 @@ namespace Autoplay
 {
     /// <summary>
     /// Real-input tour of the main menu's role book (<c>-autoplay-role-book</c>): the "Personnages" button opens it (cover
-    /// swing), the dog-eared corner turns pages, the right arrow key too, each faction ribbon opens its chapter, the left
-    /// corner turns back, the close tab closes it. Each step journals <c>book.&lt;step&gt; ok|miss</c> (with the page
+    /// swing), the dog-eared corner turns pages, the right arrow key too, each ribbon opens its chapter, a vocabulary word
+    /// turns to the vocabulary and « Retour » back, the left corner turns back, the close tab closes it. Each step journals <c>book.&lt;step&gt; ok|miss</c> (with the page
     /// shown) next to <c>input.click</c> / <c>input.miss</c>, and captures the book. The UGS login screen covers the menu
     /// and the autoplay never signs in: the caller lifts it first, as a signed-in player's would be.
     /// </summary>
@@ -53,12 +53,41 @@ namespace Autoplay
             yield return Pause(TurnPause);
             _journal.Record("book.turn-key", $"{(Folio(_book) != _before ? "ok" : "miss")} page={Folio(_book)}");
 
+            // Turned fast (maquettes livre-personnages v2): each press puts one more sheet in the air, none is cut short,
+            // and the book ends three spreads further.
+            int.TryParse(Folio(_book), out int _spamFrom);
+            for (int _k = 0; _k < 3; _k++)
+            {
+                yield return _input.PressKey(Key.RightArrow);
+                yield return new WaitForSecondsRealtime(0.15f);
+            }
+            _capture.Request("book-turn-spam", 0f);
+            yield return Pause(TurnPause + 0.6f);
+            int.TryParse(Folio(_book), out int _spamTo);
+            _journal.Record("book.turn-spam", $"{(_spamTo == _spamFrom + 6 ? "ok" : "miss")} from={_spamFrom} to={_spamTo}");
+
+            // The chapter ribbons shown (« Retour » stays hidden until a jump): vocabulary, factions, then back to the rules.
             VisualElement _ribbons = Find(_book, "book-ribbons");
+            var _shown = new System.Collections.Generic.List<VisualElement>();
             for (int _r = 0; _ribbons != null && _r < _ribbons.childCount; _r++)
             {
-                int _index = (_r + 1) % _ribbons.childCount; // élus, marginaux, then back to the anomalies
-                yield return Step(_input, _journal, _capture, _book, $"ribbon-{_index}", _ribbons.ElementAt(_index), 0);
+                if (_ribbons.ElementAt(_r).resolvedStyle.display != DisplayStyle.None) _shown.Add(_ribbons.ElementAt(_r));
             }
+            for (int _r = 0; _r < _shown.Count; _r++)
+            {
+                int _index = (_r + 1) % _shown.Count;
+                yield return Step(_input, _journal, _capture, _book, $"ribbon-{_index}", _shown[_index], 0);
+            }
+
+            // A vocabulary word of a page (maquettes livre-personnages v1, M2): a click turns to the vocabulary and shows
+            // « Retour », which brings the page back.
+            string _wordPage = Folio(_book);
+            VisualElement _word = _book.GetComponent<UIDocument>()?.rootVisualElement?.Q<VisualElement>(className: RoleBookTextFlow.KeywordClass);
+            yield return Step(_input, _journal, _capture, _book, "word", _word, +1);
+            VisualElement _back = _ribbons != null && _ribbons.childCount > 0 ? _ribbons.ElementAt(0) : null;
+            _journal.Record("book.word-back-shown", _back != null && _back.resolvedStyle.display != DisplayStyle.None ? "ok" : "miss");
+            yield return Step(_input, _journal, _capture, _book, "word-back", _back, -1);
+            _journal.Record("book.word-back-page", Folio(_book) == _wordPage ? "ok" : $"miss page={Folio(_book)} expected={_wordPage}");
 
             yield return Step(_input, _journal, _capture, _book, "turn-more", Find(_book, "corner-right"), +1);
             yield return Step(_input, _journal, _capture, _book, "turn-back", Find(_book, "corner-left"), -1);

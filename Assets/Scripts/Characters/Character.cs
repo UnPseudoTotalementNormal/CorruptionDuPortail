@@ -331,6 +331,12 @@ namespace Characters
         [Rpc(SendTo.Server, RequireOwnership = false)]
         public void HealPlayerServerRpc()
         {
+            // The Anomalies are always corrupted and cannot be healed (Wouh's definition, D1).
+            if (role != null && !CorruptionDuPortail.Domain.CorruptionRules.CanBeHealed(role.factionType))
+            {
+                GameLog.Info("game", "game.player.heal.skipped", "seat", ownerClientId.Value, "reason", "anomaly");
+                return;
+            }
             if (isHealed.Value)
             {
                 GameLog.Info("game", "game.player.heal.skipped", "seat", ownerClientId.Value, "reason", "already-healed");

@@ -40,8 +40,8 @@ namespace Board
                 case CardEffectID.CursedVision:
                     // CardEffectBoolEnabler: true = not a Chosen (red), false = a Chosen (green).
                     return _data is true
-                        ? new Mark(MarkIcon.non_elu, "Vision maudite", "Le Repenti a vu que ce joueur n'est pas un élu.") // loc slop-ok: the bubble's content (H2)
-                        : new Mark(MarkIcon.elu, "Vision maudite", "Le Repenti a vu un élu."); // loc slop-ok: the bubble's content (H2)
+                        ? new Mark(MarkIcon.non_elu, "Vision maudite", "Le Repenti a vu que ce joueur n'est pas un innocent.") // loc slop-ok: the bubble's content (H2)
+                        : new Mark(MarkIcon.elu, "Vision maudite", "Le Repenti a vu un innocent."); // loc slop-ok: the bubble's content (H2)
                 case CardEffectID.OrphelineVisit:
                     return new Mark(MarkIcon.ours, "Visite de l'Orpheline", "Tu as rendu visite à ce joueur."); // loc slop-ok: the bubble's content (H2)
                 case CardEffectID.MessagerLink:
@@ -61,7 +61,7 @@ namespace Board
 
         /// <summary>Dr Gloubi's public heal (Character.isKnownChosen): every player sees the Élu logo on the card.</summary>
         public static Mark KnownChosen() =>
-            new Mark(MarkIcon.logo_elu, "Élu", "Dr Gloubi l'a soigné : c'est un élu."); // loc slop-ok: the bubble's content (H2)
+            new Mark(MarkIcon.logo_elu, "Innocent", "Dr Gloubi l'a soigné : c'est un innocent."); // loc slop-ok: the bubble's content (H2)
 
         /// <summary>A chained player (the chains drawn over the card), for everyone.</summary>
         public static Mark Chained() =>

@@ -311,7 +311,7 @@ namespace Tests.PlayMode.Desingleton
             Character _hostTarget = null, _clientTarget = null;
             yield return SpawnOwnerAndTarget(
                 new Role { roleName = "Blesser" },
-                new Role { roleName = "Bless-Test" },
+                new Role { factionType = FactionType.chosen, roleName = "Bless-Test" }, // an Anomaly cannot be healed
                 (_h, _c) => { _hostTarget = _h; _clientTarget = _c; });
             yield return SpawnRts();
             yield return SpawnRevealerWithHostRoot();

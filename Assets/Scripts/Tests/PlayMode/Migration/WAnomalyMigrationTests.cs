@@ -147,7 +147,8 @@ namespace Tests.PlayMode.Migration
         {
             Character a = _characterManager.AddNewCharacter(1);
             yield return NetworkTestHelper.WaitUntilAllSpawnedOrTimeout(a);
-            a.role = new Role { factionType = FactionType.anomaly }; a.isCorrupted.Value = true;
+            // An Innocent: the Anomalies do not count for this win (CorruptionRules).
+            a.role = new Role { factionType = FactionType.chosen }; a.isCorrupted.Value = true;
 
             var condition = new WAnomalyCorruption();
             bool live = condition.CheckCondition();

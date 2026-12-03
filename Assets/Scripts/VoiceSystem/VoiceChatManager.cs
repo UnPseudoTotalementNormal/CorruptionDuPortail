@@ -24,13 +24,14 @@ using UnityEngine.InputSystem;
 namespace VoiceSystem
 {
     /// <summary>
-    /// In-game voice between the players (board task T22), carried by Steam Voice. Hold the push-to-talk key to speak,
+    /// In-game voice between the players (board task T22), in the Steam build. Hold the push-to-talk key to speak,
     /// or keep the microphone open (<see cref="VoiceOptions"/>); a soft click marks it opening and closing (mockups
     /// vocal v1, B3: nothing on screen).
-    /// Each client compresses its microphone with Steam and sends the packets to the server, unreliable; the server
+    /// Each client records its microphone itself (<see cref="OpusMicCodec"/>: cleaned of its noise at the speaker's own
+    /// setting, evened out, compressed with Opus; mockups bruit-vocal v1 A2, Steam's own microphone dropped) and sends the packets to the server, unreliable; the server
     /// picks the listeners (<see cref="VoiceRouting"/>: everyone by day, at night only the players sharing a private
     /// chat channel, i.e. the anomalies together and the messager with his correspondent) and forwards the packets to
-    /// them only, so no client ever receives a voice it must not hear. Each listener decodes with Steam and plays one
+    /// them only, so no client ever receives a voice it must not hear. Each listener decodes and plays one
     /// FMOD voice per speaker (<see cref="VoicePlayback"/>) and hands its level to the speaker's avatar, whose cat opens
     /// its mouth with it (mockups vocal v2: W3, R1, M1; local to each listener). Without Steam (Relay build) everything stays idle.
     /// Lives on the ChatManager object of GameScene (lane A: the managers below are wired in the scene).
@@ -54,9 +55,10 @@ namespace VoiceSystem
 
         private IGameStateQuery Query => _gameManager;
 
-        // Steam Voice: the default microphone (Steam's own) and the gate of the whole voice (Steam build only).
+        // Steam Voice: the gate of the whole voice (Steam build only), the playback rate, and the decoder of a voice an
+        // older version still captured with Steam. Its microphone is no longer used (mockups bruit-vocal v1 A2).
         private IVoiceCodec _codec;
-        // A microphone of this PC picked in the options (mockups micro v1 C4), and the decoder of the others' ones.
+        // The microphone (the one picked in the options, else the PC's default one), and the decoder of the others' ones.
         private IVoiceCodec _opus;
         // The codec whose microphone is open now (or still handing out its tail).
         private IVoiceCodec _capture;
@@ -73,9 +75,6 @@ namespace VoiceSystem
         private OwnVoiceMeter _ownMeter;
         private float _ownLevel;
         private readonly Dictionary<ulong, VoiceLeveler> _levelers = new();
-        // Each speaker's voice cleaned of its noise before the leveler (VoiceCleaner, RNNoise), and its float samples.
-        private readonly Dictionary<ulong, VoiceCleaner> _cleaners = new();
-        private double[] _clean = Array.Empty<double>();
         private NoiseReduction _logNoiseReduction = (NoiseReduction)(-1);
         private readonly Dictionary<ulong, ushort> _lastSequence = new();
 
@@ -108,7 +107,7 @@ namespace VoiceSystem
             Assert.IsNotNull(_options, "VoiceChatManager._options is not wired — wire it in GameScene (the composition root).");
             Assert.IsNotNull(_avatarManager, "VoiceChatManager._avatarManager is not wired — wire it in GameScene (the composition root).");
             _codec ??= new SteamVoiceCodec();
-            _opus ??= new OpusMicCodec(() => _options.InputDevice);
+            _opus ??= new OpusMicCodec(() => _options.InputDevice, OpusMicCodec.OpusRate, () => _options.NoiseReduction);
             _options.OnChanged += OnOptionsChanged;
         }
 
@@ -122,17 +121,13 @@ namespace VoiceSystem
             base.OnDestroy();
         }
 
-        /// <summary>Tests: replaces Steam Voice, the PC microphone codec (null = none) and the FMOD output.</summary>
+        /// <summary>Tests: replaces Steam Voice, the microphone codec (null = the same as Steam's) and the FMOD output.</summary>
         internal void UseCodec(IVoiceCodec _testCodec, Func<ulong, int, VoicePlayback> _testPlayback, IVoiceCodec _testPcCodec = null)
         {
             _codec = _testCodec;
-            _opus = _testPcCodec;
+            _opus = _testPcCodec ?? _testCodec;
             _createPlayback = _testPlayback;
         }
-
-        // Steam's microphone unless a microphone of this PC is picked in the options.
-        private IVoiceCodec WantedCapture =>
-            _opus != null && !string.IsNullOrEmpty(_options.InputDevice) ? _opus : _codec;
 
         private VoiceCodecId IdOf(IVoiceCodec _c) => _c != null && _c == _opus ? VoiceCodecId.Opus : VoiceCodecId.Steam;
 
@@ -151,11 +146,6 @@ namespace VoiceSystem
             }
             _playbacks.Clear();
             _levelers.Clear();
-            foreach (VoiceCleaner _cleaner in _cleaners.Values)
-            {
-                _cleaner.Dispose();
-            }
-            _cleaners.Clear();
             _ownMeter = null;
             _ownLevel = 0f;
             _lastSequence.Clear();
@@ -231,12 +221,13 @@ namespace VoiceSystem
             {
                 if (_transmitting)
                 {
-                    _capture = WantedCapture;
+                    _capture = _opus;
                     _capture.Recording = true;
                     LogCapture();
                 }
                 else if (_capture != null)
                 {
+                    LogOwnClean();
                     _capture.Recording = false;
                 }
             }
@@ -247,10 +238,9 @@ namespace VoiceSystem
             onTransmittingChanged?.Invoke(_transmitting);
         }
 
-        // One read = one packet: Steam hands out everything captured since the last read as a single packet, and two
+        // One read = one packet: the codec hands out everything captured since the last read as a single packet, and two
         // packets glued together no longer decode (playtest 2026-10-31: every voice failed to decode when the reads of
-        // several frames were sent as one). Steam keeps handing out the tail of the voice for a moment after the key is
-        // released: reading goes on until it is empty.
+        // several frames were sent as one).
         private void Capture()
         {
             if (Time.unscaledTime - _lastReadAt < SendInterval)
@@ -259,7 +249,11 @@ namespace VoiceSystem
             }
             _lastReadAt = Time.unscaledTime;
 
-            IVoiceCodec _source = _capture ?? _codec; // Steam's until a microphone was opened
+            IVoiceCodec _source = _capture ?? _opus;
+            if (_source == null)
+            {
+                return;
+            }
             _captured.SetLength(0);
             int _read = _source.ReadCaptured(_captured);
             if (_read <= 0)
@@ -268,7 +262,7 @@ namespace VoiceSystem
             }
             if (_read > MaxPacketBytes)
             {
-                // Steam's packets cannot be cut: a long hitch captured more than one datagram holds.
+                // A packet cannot be cut: a long hitch captured more than one datagram holds.
                 Debug.LogWarning($"[VOICE] {_read} bytes captured at once: over one datagram, dropped.");
                 GameLog.Verbose("voice", "voice.capture.dropped", "bytes", _read, "max", MaxPacketBytes);
                 return;
@@ -352,17 +346,9 @@ namespace VoiceSystem
             {
                 return;
             }
-            // Cleaned of its noise and clipped peaks (playtest 2026-11-28: a voice arriving as hiss), then every microphone
-            // comes out at the same level, never clipped (playtest 2026-11-14: « hyper saturé »).
-            int _samples = _decoded / 2;
-            if (_clean.Length < _samples)
-            {
-                _clean = new double[_samples];
-            }
-            VoiceCleaner _cleaner = CleanerOf(_speaker);
-            _cleaner.Strength = _options.NoiseReduction;
-            _cleaner.Process(_pcm.GetBuffer(), _decoded, _clean);
-            LevelerOf(_speaker).Process(_clean, _samples, _pcm.GetBuffer());
+            // Already cleaned of its noise by its speaker (OpusMicCodec), then every microphone comes out at the same level,
+            // never clipped (playtest 2026-11-14: « hyper saturé »).
+            LevelerOf(_speaker).Process(_pcm.GetBuffer(), _decoded);
             VoiceGain.Apply(_pcm.GetBuffer(), _decoded, VoiceGain.FromByte(_gain)); // the speaker's « Ma voix »
             bool _wasSpeaking = _playback.IsSpeaking;
             _playback.Push(_pcm.GetBuffer(), _decoded);
@@ -393,22 +379,6 @@ namespace VoiceSystem
             return _leveler;
         }
 
-        private VoiceCleaner CleanerOf(ulong _speaker)
-        {
-            if (!_cleaners.TryGetValue(_speaker, out VoiceCleaner _cleaner))
-            {
-                RnNoiseDenoiser _model = RnNoiseDenoiser.Create();
-                if (_model == null)
-                {
-                    // No noise model on this PC: the voice still gets its clipped peaks rebuilt and its rumble cut.
-                    GameLog.Warn("voice", "voice.denoise.unavailable", "speaker", _speaker, "error", RnNoiseDenoiser.LastError);
-                }
-                _cleaner = new VoiceCleaner(_codec.SampleRate, _model);
-                _cleaners[_speaker] = _cleaner;
-            }
-            return _cleaner;
-        }
-
         // One playback per speaker, at Steam's rate whatever the codec of the packet.
         private IVoiceCodec DecoderFor(VoiceCodecId _id)
         {
@@ -420,16 +390,9 @@ namespace VoiceSystem
             return _decoder;
         }
 
-        // A voice option changed: the others' volume, or the microphone picked while it is open (swapped at once).
+        // A voice option changed: the others' volume, the noise reduction (the codec reads it on every packet).
         private void OnOptionsChanged()
         {
-            if (IsTransmitting && _capture != null && _capture != WantedCapture && _codec != null && _codec.IsAvailable)
-            {
-                _capture.Recording = false;
-                _capture = WantedCapture;
-                _capture.Recording = true;
-                LogCapture();
-            }
             ApplyVolume();
             LogNoiseReduction();
         }
@@ -537,7 +500,7 @@ namespace VoiceSystem
                 GameLog.Info("voice", "voice.mic", "on", true, "mode", _mode);
                 return;
             }
-            // What this press sent: no packet = Steam captured nothing (muted / wrong input device in Steam).
+            // What this press sent: no packet = the microphone gave nothing (muted / wrong input).
             GameLog.Info("voice", "voice.mic", "on", false, "mode", _mode,
                 "packets", _logSentPackets, "maxBytes", _logSentMaxBytes);
             _logSentPackets = 0;
@@ -603,15 +566,6 @@ namespace VoiceSystem
             {
                 return;
             }
-            // As it arrived (raw*), what the cleaner did, then the leveler's measures, taken after the cleaning.
-            _cleaners.TryGetValue(_speaker, out VoiceCleaner _cleaner);
-            VoiceCleaner.CleanStats _raw = _cleaner != null ? _cleaner.Burst : default;
-            GameLog.Info("voice", "voice.clean", "speaker", _speaker,
-                "denoise", _cleaner != null && _cleaner.Denoising ? _options.NoiseReduction.ToString() : "Off",
-                "rawRoughness", Math.Round(_raw.Roughness, 2),
-                "rawClippedPct", Math.Round(100.0 * _raw.Clipped / Math.Max(1, _raw.Samples), 2),
-                "repairedPct", Math.Round(100.0 * _raw.Repaired / Math.Max(1, _raw.Samples), 2),
-                "voiceProb", Math.Round(_raw.Voice, 2), "underflow", _raw.Underflow);
             GameLog.Info("voice", "voice.level", "speaker", _speaker,
                 "seconds", Math.Round(_burst.Samples / (double)Math.Max(1, _codec.SampleRate), 2),
                 "peakDb", Db(_burst.Peak), "speechDb", Db(_burst.SpeechRms),
@@ -622,7 +576,33 @@ namespace VoiceSystem
                 "roughness", Math.Round(_burst.Roughness, 2));
         }
 
-        // The speaker's side of voice.level, once per thing said: what Steam encoded from his own microphone. Clean
+        // The speaker's cleaning, once per microphone opening: the voice as the microphone gave it (raw*), what the cleaner
+        // did at his setting, and how much his leveler raised or lowered it before sending.
+        [System.Diagnostics.Conditional(GameLog.Define)]
+        private void LogOwnClean()
+        {
+            if (_capture is not OpusMicCodec { Cleaner: { } _cleaner, Leveler: { } _leveler })
+            {
+                return;
+            }
+            VoiceCleaner.CleanStats _raw = _cleaner.Burst;
+            VoiceLeveler.BurstStats _burst = _leveler.Burst;
+            if (_raw.Samples == 0)
+            {
+                return;
+            }
+            GameLog.Info("voice", "voice.clean",
+                "denoise", _cleaner.Denoising ? _options.NoiseReduction.ToString() : "Off",
+                "seconds", Math.Round(_raw.Samples / (double)OpusMicCodec.OpusRate, 2),
+                "rawRoughness", Math.Round(_raw.Roughness, 2),
+                "rawClippedPct", Math.Round(100.0 * _raw.Clipped / Math.Max(1, _raw.Samples), 2),
+                "repairedPct", Math.Round(100.0 * _raw.Repaired / Math.Max(1, _raw.Samples), 2),
+                "voiceProb", Math.Round(_raw.Voice, 2), "underflow", _raw.Underflow,
+                "speechDb", Db(_burst.SpeechRms), "gainDb", Db(_burst.MeanGain),
+                "limitedPct", Math.Round(100.0 * _burst.Limited / Math.Max(1, _burst.Samples), 2));
+        }
+
+        // The speaker's side of voice.level, once per thing said: what he sent, as a listener decodes it. Clean
         // here but rough at a listener = damaged on the way; already rough here = his microphone, Windows or Steam's
         // voice settings (playtest 2026-11-28: Wouh's voice arrived as hiss-like distortion, nothing clipped).
         [System.Diagnostics.Conditional(GameLog.Define)]
@@ -659,11 +639,6 @@ namespace VoiceSystem
                     if (_levelers.TryGetValue(_playback.Seat, out VoiceLeveler _leveler))
                     {
                         _leveler.ResetBurst(); // also without the logs: the counters start again for each thing said
-                    }
-                    if (_cleaners.TryGetValue(_playback.Seat, out VoiceCleaner _cleaner))
-                    {
-                        _cleaner.ResetBurst();
-                        _cleaner.Flush();
                     }
                 }
                 if (_wasSpeaking || _playback.IsSpeaking)

@@ -26,14 +26,14 @@ namespace VoiceSystem
         /// <summary>« Ma voix » at this value sends the voice as it is; the slider goes a little above (+3 dB).</summary>
         public const float OwnVolumeUnity = 0.7f;
 
-        /// <summary>The microphone stays open (Steam cuts the silences) instead of opening while V is held.</summary>
+        /// <summary>The microphone stays open (the voice is sent all along, its noise cleaned) instead of opening while V is held.</summary>
         public bool OpenMic { get; private set; }
 
         /// <summary>Volume of the other players' voices, 0..1 (on top of the master volume).</summary>
         public float Volume { get; private set; } = 1f;
 
-        /// <summary>The microphone picked in the options (mockups micro v1 C4): empty = Steam's own, else the name of a
-        /// microphone of this PC, opened by the game (<see cref="OpusMicCodec"/>).</summary>
+        /// <summary>The microphone picked in the options (mockups micro v1 C4): the name of a microphone of this PC, opened
+        /// by the game (<see cref="OpusMicCodec"/>); empty = the PC's default one (Steam's own was dropped, bruit-vocal v1 A2).</summary>
         public string InputDevice { get; private set; } = "";
 
         /// <summary>« Ma voix »: how loud the others hear this player, 0..1 (<see cref="OwnVolumeUnity"/> = unchanged).</summary>
@@ -42,8 +42,8 @@ namespace VoiceSystem
         /// <summary>The gain the listeners apply to this player's voice (from <see cref="OwnVolume"/>).</summary>
         public float OwnGain => OwnVolume / OwnVolumeUnity;
 
-        /// <summary>How hard the voices this player hears are cleaned of their noise (<see cref="VoiceCleaner"/>): his own
-        /// choice, applied on his side to every voice.</summary>
+        /// <summary>How hard this player's voice is cleaned of its noise before it is sent (<see cref="VoiceCleaner"/>, the
+        /// Vocal menu's « Bruit »; mockups bruit-vocal v1 A2 + N1): everyone hears it so.</summary>
         public NoiseReduction NoiseReduction { get; private set; } = NoiseReduction.Normal;
 
         /// <summary>The Vocal menu listens to the microphone (its test, or watching for a dead one): the push-to-talk key stays shut meanwhile.
@@ -96,7 +96,7 @@ namespace VoiceSystem
             OnChanged?.Invoke();
         }
     
-        /// <summary>Pick the microphone: empty = Steam's (see <see cref="SetOpenMic"/> for <paramref name="_persist"/>).</summary>
+        /// <summary>Pick the microphone: empty = the PC's default one (see <see cref="SetOpenMic"/> for <paramref name="_persist"/>).</summary>
         public void SetInputDevice(string _value, bool _persist = true)
         {
             _value ??= "";

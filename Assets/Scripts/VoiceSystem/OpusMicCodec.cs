@@ -6,6 +6,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Concentus.Enums;
 using Concentus.Structs;
+using CorruptionDuPortail.Domain;
 using FMOD;
 using FMODUnity;
 using UnityEngine;
@@ -16,10 +17,12 @@ using Debug = UnityEngine.Debug;
 namespace VoiceSystem
 {
     /// <summary>
-    /// A microphone of this PC picked in the options (mockups micro v1 C4): FMOD records it, Opus (Concentus, pure C#)
-    /// compresses it in 20 ms frames, a few frames per packet. Steam cannot be told which microphone to use, so a player
-    /// whose Steam listens to the wrong one picks the right one here. Decoding needs neither Steam nor a microphone.
-    /// Packet: one byte = frame count, then per frame one byte = its length and its bytes.
+    /// The player's microphone (mockups micro v1 C4; bruit-vocal v1 A2: the only input, Steam's own was dropped): FMOD
+    /// records the microphone picked in the options (the PC's default one when none is), Opus (Concentus, pure C#)
+    /// compresses it in 20 ms frames, a few frames per packet. Before Opus the voice is cleaned on the speaker's side, at
+    /// his own setting (<see cref="VoiceCleaner"/>: clipped peaks, rumble, noise), then evened out (<see cref="VoiceLeveler"/>,
+    /// which also brings a rebuilt peak back under full scale): everyone hears it cleaned as he chose. Decoding needs
+    /// neither Steam nor a microphone. Packet: one byte = frame count, then per frame one byte = its length and its bytes.
     /// </summary>
     public sealed class OpusMicCodec : IVoiceCodec, IDisposable
     {
@@ -32,6 +35,13 @@ namespace VoiceSystem
         private const int SoundThreshold = 3;
 
         private readonly Func<string> _deviceName;
+        // The speaker's noise reduction (null = the voice is sent as recorded: tests, the menu's dead-microphone watch).
+        private readonly Func<NoiseReduction> _strength;
+        private VoiceCleaner _cleaner;
+        private VoiceLeveler _leveler;
+        private readonly List<short> _resampled = new();
+        private byte[] _cleanIn = Array.Empty<byte>();
+        private double[] _cleanOut = Array.Empty<double>();
         private OpusEncoder _encoder;
         // One decoder per voice: Opus predicts each frame from the previous ones of the same voice.
         private readonly Dictionary<ulong, OpusDecoder> _decoders = new();
@@ -52,11 +62,20 @@ namespace VoiceSystem
 
         /// <param name="_deviceName">The microphone's name; a name no longer plugged in falls back to the default one.</param>
         /// <param name="_outputRate">Rate of the PCM <see cref="Decode"/> hands out (the playback's).</param>
-        public OpusMicCodec(Func<string> _deviceName, int _outputRate = OpusRate)
+        /// <param name="_strength">The noise reduction of the voice sent (null = sent as recorded).</param>
+        public OpusMicCodec(Func<string> _deviceName, int _outputRate = OpusRate, Func<NoiseReduction> _strength = null)
         {
             this._deviceName = _deviceName;
+            this._strength = _strength;
             SampleRate = _outputRate;
         }
+
+        /// <summary>What the cleaning did to the voice sent since the last <see cref="VoiceCleaner.ResetBurst"/> (logs);
+        /// null while closed or without cleaning.</summary>
+        public VoiceCleaner Cleaner => _cleaner;
+
+        /// <summary>The leveler of the voice sent (logs: how loud the microphone gave it); null like <see cref="Cleaner"/>.</summary>
+        public VoiceLeveler Leveler => _leveler;
 
         /// <summary>FMOD sees at least one microphone.</summary>
         public bool IsAvailable => Devices().Count > 0;
@@ -186,6 +205,7 @@ namespace VoiceSystem
                 _pending.Clear();
                 _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
                 _encoder.Bitrate = Bitrate;
+                StartCleaning(_strength != null ? RnNoiseDenoiser.Create() : null);
                 _recording = true;
                 OpenedDevice = name;
                 LastSoundAt = Time.unscaledTime;
@@ -216,6 +236,28 @@ namespace VoiceSystem
             _recording = false;
             OpenedDevice = null;
             _pending.Clear();
+            _resampled.Clear();
+            _cleaner?.Dispose();
+            _cleaner = null;
+            _leveler = null;
+        }
+
+        private void StartCleaning(IFrameDenoiser _model)
+        {
+            _cleaner?.Dispose();
+            _cleaner = null;
+            _leveler = null;
+            if (_strength == null)
+            {
+                return;
+            }
+            if (_model == null)
+            {
+                // No noise model on this PC: the voice still gets its clipped peaks rebuilt and its rumble cut.
+                Diagnostics.Logs.GameLog.Warn("voice", "voice.denoise.unavailable", "error", RnNoiseDenoiser.LastError);
+            }
+            _cleaner = new VoiceCleaner(OpusRate, _model);
+            _leveler = new VoiceLeveler(OpusRate);
         }
 
         private void ReleaseSound()
@@ -293,9 +335,10 @@ namespace VoiceSystem
                 int i = (int)_resamplePhase;
                 double t = _resamplePhase - i;
                 double a = Mono(_raw, i), b = Mono(_raw, i + 1);
-                _pending.Add((short)(a + (b - a) * t));
+                _resampled.Add((short)(a + (b - a) * t));
             }
             _resamplePhase -= _count - 1;
+            Clean();
             bool _heard = false;
             for (int i = 0; i < _raw.Length && !_heard; i++)
             {
@@ -307,11 +350,45 @@ namespace VoiceSystem
             }
         }
 
-        /// <summary>Tests: encodes what <see cref="Feed"/> got without a device.</summary>
-        internal void StartEncoderForTests()
+        // The resampled voice goes to the encoder cleaned and evened out at the speaker's setting (same length: the
+        // cleaner's delay is filled with silence at the start).
+        private void Clean()
+        {
+            int n = _resampled.Count;
+            if (_cleaner == null)
+            {
+                _pending.AddRange(_resampled);
+                _resampled.Clear();
+                return;
+            }
+            if (_cleanOut.Length < n)
+            {
+                _cleanIn = new byte[n * 2];
+                _cleanOut = new double[n];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                short v = _resampled[i];
+                _cleanIn[2 * i] = (byte)(v & 0xFF);
+                _cleanIn[2 * i + 1] = (byte)((v >> 8) & 0xFF);
+            }
+            _cleaner.Strength = _strength();
+            _cleaner.Process(_cleanIn, n * 2, _cleanOut);
+            _leveler.Process(_cleanOut, n, _cleanIn);
+            for (int i = 0; i < n; i++)
+            {
+                _pending.Add((short)(_cleanIn[2 * i] | (_cleanIn[2 * i + 1] << 8)));
+            }
+            _resampled.Clear();
+        }
+
+        /// <summary>Tests: encodes what <see cref="Feed"/> got without a device, cleaned with <paramref name="_model"/>
+        /// when the codec was given a strength.</summary>
+        internal void StartEncoderForTests(IFrameDenoiser _model = null)
         {
             _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
             _encoder.Bitrate = Bitrate;
+            StartCleaning(_model);
             _recording = true;
             _driver = -1;
         }

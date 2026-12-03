@@ -25,7 +25,9 @@ namespace VoiceSystem
         /// <see cref="Decode"/> takes whole (never glued to another one). Returns the byte count.</summary>
         int ReadCaptured(MemoryStream into);
 
-        /// <summary>Replaces <paramref name="pcm"/> with the PCM16 mono decoding of a received packet. Returns the byte count.</summary>
-        int Decode(byte[] compressed, int length, MemoryStream pcm);
+        /// <summary>Replaces <paramref name="pcm"/> with the PCM16 mono decoding of a received packet. Returns the byte count.
+        /// <paramref name="stream"/> = whose voice it is (the speaker's seat): a decoder carries its state from one packet to
+        /// the next, so each voice needs its own (Steam keeps one per SteamID by itself).</summary>
+        int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0);
     }
 }

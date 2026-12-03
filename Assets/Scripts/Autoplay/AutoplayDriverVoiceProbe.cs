@@ -199,7 +199,7 @@ namespace Autoplay
             return 4;
         }
 
-        public int Decode(byte[] compressed, int length, MemoryStream pcm)
+        public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0)
         {
             pcm.SetLength(0);
             if (length != 4 || compressed[0] != 0xC7)

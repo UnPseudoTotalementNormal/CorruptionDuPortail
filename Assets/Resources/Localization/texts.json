@@ -1709,8 +1709,24 @@
       "en": "Test"
     },
     {
-      "fr": "‹ Celle de Steam ›",
-      "en": "‹ Steam's ›"
+      "fr": "‹ Aucun micro ›",
+      "en": "‹ No microphone ›"
+    },
+    {
+      "fr": "Bruit",
+      "en": "Noise"
+    },
+    {
+      "fr": "‹ Gardé ›",
+      "en": "‹ Kept ›"
+    },
+    {
+      "fr": "‹ Réduit ›",
+      "en": "‹ Reduced ›"
+    },
+    {
+      "fr": "‹ Supprimé ›",
+      "en": "‹ Removed ›"
     },
     {
       "fr": "Tester le micro",

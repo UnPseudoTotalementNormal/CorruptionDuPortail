@@ -65,6 +65,85 @@ namespace Tests.Editor
             Assert.That(Rms(pcm, playbackRate / 50), Is.InRange(0.15, 0.27));
         }
 
+        // Opus predicts each frame from the previous ones: two voices through one decoder garble each other (the decoder
+        // was shared by every speaker and by the speaker's own measure until 2026-11-28).
+        [Test]
+        public void TwoVoicesInterleaved_DecodeAsIfEachWereAlone()
+        {
+            byte[][] Packets(double amplitude, double hz)
+            {
+                var encoder = new OpusMicCodec(() => "");
+                encoder.StartEncoderForTests();
+                var packets = new System.Collections.Generic.List<byte[]>();
+                for (int p = 0; p < 6; p++)
+                {
+                    encoder.Feed(Sine(48000, 1, 0.06, amplitude, hz), 1, 48000);
+                    var packet = new MemoryStream();
+                    encoder.EncodePending(packet);
+                    packets.Add(packet.ToArray());
+                }
+                return packets.ToArray();
+            }
+
+            byte[][] a = Packets(0.3, 300), b = Packets(0.05, 700);
+            var alone = new MemoryStream();
+            var aloneCodec = new OpusMicCodec(() => "");
+            var mixed = new MemoryStream();
+            var mixedCodec = new OpusMicCodec(() => "");
+            var pcm = new MemoryStream();
+            for (int p = 0; p < a.Length; p++)
+            {
+                aloneCodec.Decode(a[p], a[p].Length, pcm, 1);
+                alone.Write(pcm.ToArray(), 0, (int)pcm.Length);
+                mixedCodec.Decode(a[p], a[p].Length, pcm, 1);
+                mixed.Write(pcm.ToArray(), 0, (int)pcm.Length);
+                mixedCodec.Decode(b[p], b[p].Length, pcm, 2);
+            }
+            CollectionAssert.AreEqual(alone.ToArray(), mixed.ToArray());
+        }
+
+        /// <summary>Takes everything for noise.</summary>
+        private sealed class Silencer : CorruptionDuPortail.Domain.IFrameDenoiser
+        {
+            public float Process(float[] output, float[] input)
+            {
+                Array.Clear(output, 0, output.Length);
+                return 0f;
+            }
+
+            public void Dispose() { }
+        }
+
+        // Mockups bruit-vocal v1 A2: the speaker's setting cleans his voice before Opus, so every listener hears it so.
+        [TestCase(CorruptionDuPortail.Domain.NoiseReduction.Off, false)]
+        [TestCase(CorruptionDuPortail.Domain.NoiseReduction.Strong, true)]
+        public void TheVoiceSent_IsCleanedAtTheSpeakersSetting(CorruptionDuPortail.Domain.NoiseReduction strength, bool removed)
+        {
+            var codec = new OpusMicCodec(() => "", 48000, () => strength);
+            codec.StartEncoderForTests(new Silencer());
+            var all = new MemoryStream();
+            var pcm = new MemoryStream();
+            for (int p = 0; p < 10; p++)
+            {
+                codec.Feed(Sine(48000, 1, 0.06, 0.3), 1, 48000);
+                var packet = new MemoryStream();
+                int bytes = codec.EncodePending(packet);
+                if (bytes > 0 && codec.Decode(packet.ToArray(), bytes, pcm) > 0)
+                {
+                    all.Write(pcm.ToArray(), 0, (int)pcm.Length);
+                }
+            }
+            double rms = Rms(all, 48000 / 5); // past the cleaner's delay and the leveler's attack
+            if (removed)
+            {
+                Assert.That(rms, Is.LessThan(0.005), "the model took it all for noise: nothing is sent");
+            }
+            else
+            {
+                Assert.That(rms, Is.GreaterThan(0.03), "Gardé: the voice goes out, evened out by the leveler");
+            }
+        }
+
         [Test]
         public void ACorruptPacket_DecodesToNothing_WithoutThrowing()
         {

@@ -24,6 +24,9 @@ namespace CorruptionDuPortail.Domain
     {
         /// <summary>Speech is brought to this RMS (≈ -23 dBFS, dialogue level).</summary>
         public const double TargetRms = 0.07;
+        /// <summary>The speaker's side (<c>limitOnly</c>) lowers only a voice whose speech passes this (-12 dBFS, a microphone
+        /// far too hot), so its peaks rebuilt by <see cref="VoiceCleaner"/> fit without the limiter working all along.</summary>
+        public const double HotRms = 0.25;
         /// <summary>A quiet microphone is raised at most this much (+6 dB): enough for a voice, not for its noise.</summary>
         public const double MaxGain = 2.0;
         /// <summary>A hot microphone is lowered at most this much (-26 dB).</summary>
@@ -66,6 +69,7 @@ namespace CorruptionDuPortail.Domain
         private double _gate = 1.0;
         // The last input sample of the previous block (packets follow each other: the step spans them).
         private double _previousInput;
+        private readonly bool _limitOnly;
 
         /// <summary>What came in since the last <see cref="ResetBurst"/>, before any processing.</summary>
         public BurstStats Burst;
@@ -104,8 +108,13 @@ namespace CorruptionDuPortail.Domain
             public double MeanGain => GainBlocks > 0 ? GainSum / GainBlocks : 1;
         }
 
-        public VoiceLeveler(int sampleRate)
+        /// <param name="limitOnly">Only the limiter, no gain nor gate: the speaker's side (<see cref="VoiceCleaner"/> output
+        /// before Opus), where it brings a rebuilt peak back under full scale. Bench 2026-12-03 (TTS voice + injected noise,
+        /// the game's chain): the whole leveler there, on top of the listener's, lowered a clean voice's intelligibility
+        /// (STOI 0.956 → 0.928) and raised the hiss between words (souffle 12 → 6 dB under the voice).</param>
+        public VoiceLeveler(int sampleRate, bool limitOnly = false)
         {
+            _limitOnly = limitOnly;
             _blockSamples = Math.Max(1, (int)(sampleRate * BlockSeconds));
             _lookahead = Math.Max(1, (int)(sampleRate * LookaheadSeconds));
             _release = 1.0 - Math.Exp(-1.0 / (sampleRate * ReleaseSeconds));
@@ -255,8 +264,10 @@ namespace CorruptionDuPortail.Domain
                 Burst.SpeechSamples += _n;
                 Burst.SpeechStepSquares += _steps;
             }
-            double _targetGain = _speechLevel > 0 ? Clamp(TargetRms / _speechLevel, MinGain, MaxGain) : 1.0;
-            double _targetGate = _speech ? 1.0 : Math.Max(GateFloor, _gate + (GateFloor - _gate) * GateClose);
+            double _targetGain = _speechLevel <= 0 ? 1.0
+                : _limitOnly ? Clamp(HotRms / _speechLevel, MinGain, 1.0)
+                : Clamp(TargetRms / _speechLevel, MinGain, MaxGain);
+            double _targetGate = _speech || _limitOnly ? 1.0 : Math.Max(GateFloor, _gate + (GateFloor - _gate) * GateClose);
             if (_speech)
             {
                 Burst.GainSum += _targetGain;

@@ -20,8 +20,8 @@ namespace VoiceSystem
     /// The player's microphone (mockups micro v1 C4; bruit-vocal v1 A2: the only input, Steam's own was dropped): FMOD
     /// records the microphone picked in the options (the PC's default one when none is), Opus (Concentus, pure C#)
     /// compresses it in 20 ms frames, a few frames per packet. Before Opus the voice is cleaned on the speaker's side, at
-    /// his own setting (<see cref="VoiceCleaner"/>: clipped peaks, rumble, noise), then evened out (<see cref="VoiceLeveler"/>,
-    /// which also brings a rebuilt peak back under full scale): everyone hears it cleaned as he chose. Decoding needs
+    /// his own setting (<see cref="VoiceCleaner"/>: clipped peaks, rumble, noise), then limited (<see cref="VoiceLeveler"/>
+    /// limiter only: a rebuilt peak back under full scale; each listener's leveler evens the voices out): everyone hears it cleaned as he chose. Decoding needs
     /// neither Steam nor a microphone. Packet: one byte = frame count, then per frame one byte = its length and its bytes.
     /// </summary>
     public sealed class OpusMicCodec : IVoiceCodec, IDisposable
@@ -257,7 +257,7 @@ namespace VoiceSystem
                 Diagnostics.Logs.GameLog.Warn("voice", "voice.denoise.unavailable", "error", RnNoiseDenoiser.LastError);
             }
             _cleaner = new VoiceCleaner(OpusRate, _model);
-            _leveler = new VoiceLeveler(OpusRate);
+            _leveler = new VoiceLeveler(OpusRate, limitOnly: true);
         }
 
         private void ReleaseSound()
@@ -350,7 +350,7 @@ namespace VoiceSystem
             }
         }
 
-        // The resampled voice goes to the encoder cleaned and evened out at the speaker's setting (same length: the
+        // The resampled voice goes to the encoder cleaned and limited at the speaker's setting (same length: the
         // cleaner's delay is filled with silence at the start).
         private void Clean()
         {

@@ -43,3 +43,6 @@ setting and once without cleaning (`avant`). Everything lives in `%TEMP%\vbench`
 2026-12-03 (Normal = default): every case at least as good as without cleaning, propre 0.956 = 0.956, souffle
 0.889 → 0.944, souffle_fort 0.827 → 0.913, ventilo 0.849 → 0.921, sature 0.860 → 0.894, sature_souffle 0.799 → 0.857,
 abime 0.888 → 0.942; ~30 ms more latency. It caught a full second leveler on the speaker's side (clean voice 0.928).
+Then (#250) « Gardé » on a clipped microphone with hiss fell under « avant » (0.755 vs 0.799): the speaker's gain now
+follows the loudest peak of the last 4 s instead of the speech level; all 8 cases × 3 settings ≥ « avant » (Gardé:
+clipped + hiss 0.810, clipped 0.907).

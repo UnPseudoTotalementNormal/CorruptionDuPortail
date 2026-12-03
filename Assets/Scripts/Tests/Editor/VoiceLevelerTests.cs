@@ -136,6 +136,35 @@ namespace Tests.Editor
                 $"voice gain {Db(_voiceGain):F1} dB, hiss gain {Db(_hissGain):F1} dB");
         }
 
+        // The speaker's side (bench 2026-12-03): a second full leveler before Opus cost a clean voice 0.03 of STOI and
+        // raised the hiss between words; limitOnly leaves a normal voice and its pauses as they are.
+        [Test]
+        public void LimitOnly_LeavesANormalVoiceAndItsPausesAsTheyAre()
+        {
+            var _leveler = new VoiceLeveler(Rate, limitOnly: true);
+            double _voiceRms = 0.1, _hissRms = 0.008;
+            byte[] _voice = Sine(0.5, _voiceRms * Math.Sqrt(2));
+            byte[] _hiss = Noise(0.5, _hissRms);
+
+            Feed(_leveler, _voice);
+            Feed(_leveler, _hiss);
+
+            Assert.AreEqual(_voiceRms, Rms(_voice, 0.1, 0.5), 0.002, "no gain on a normal voice");
+            Assert.AreEqual(_hissRms, Rms(_hiss, 0.1, 0.5), 0.0005, "no gate in the pauses");
+        }
+
+        [Test]
+        public void LimitOnly_LowersOnlyAMicrophoneFarTooHot_UnderTheCeiling()
+        {
+            var _leveler = new VoiceLeveler(Rate, limitOnly: true);
+            byte[] _voice = Sine(1.0, 3.0); // driven 10 dB past full scale
+
+            Feed(_leveler, _voice);
+
+            Assert.LessOrEqual(Peak(_voice), VoiceLeveler.Ceiling + 0.001);
+            Assert.LessOrEqual(Rms(_voice, 0.2, 1.0), VoiceLeveler.HotRms * 1.2);
+        }
+
         [Test]
         public void TheGainGlides_NoClickWhenAShoutFollowsSilence()
         {

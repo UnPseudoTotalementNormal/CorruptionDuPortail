@@ -52,6 +52,9 @@ namespace VoiceSystem
         [SerializeField] private EventReference _micCloseSound;
         [Tooltip("Finds the speaker's cat, which opens its mouth while his voice plays.")]
         [SerializeField] private AvatarManager _avatarManager;
+        [Tooltip("Who this client hears now, for the microphone next to their name on their card and lobby label " +
+                 "(mockups logo-micro v1). Optional: without it only the name above the cat shows the microphone.")]
+        [SerializeField] private VoiceActivityChannel _activity;
 
         private IGameStateQuery Query => _gameManager;
 
@@ -145,6 +148,10 @@ namespace VoiceSystem
                 _playback?.Dispose(); // null = FMOD failed for that speaker
             }
             _playbacks.Clear();
+            if (_activity != null)
+            {
+                _activity.Clear();
+            }
             _levelers.Clear();
             _ownMeter = null;
             _ownLevel = 0f;
@@ -163,6 +170,10 @@ namespace VoiceSystem
                 return;
             }
 
+            if (_activity != null)
+            {
+                _activity.SetNight(IsNight());
+            }
             SetTransmitting(WantsToTransmit());
             Capture();
             TickPlaybacks();
@@ -644,6 +655,10 @@ namespace VoiceSystem
                 if (_wasSpeaking || _playback.IsSpeaking)
                 {
                     ShowVoiceLevel(_playback.Seat, _playback.Level);
+                    if (_activity != null)
+                    {
+                        _activity.SetLevel(_playback.Seat, _playback.Level); // only voices played here: never one's own
+                    }
                 }
             }
         }

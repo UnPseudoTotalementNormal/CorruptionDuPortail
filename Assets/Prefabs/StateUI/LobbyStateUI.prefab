@@ -701,3 +701,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::UI.LobbyRoles.LobbyPlayersBoard
   _document: {fileID: 5700707100345537254}
+  _voiceActivity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}

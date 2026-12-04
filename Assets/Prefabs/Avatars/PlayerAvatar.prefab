@@ -496,6 +496,8 @@ MonoBehaviour:
   _label: {fileID: 4562080077085065399}
   _fontSize: 9
   _seatedScreenShare: 0.038
+  _voiceActivity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}
+  _micHeightEm: 0.8
 --- !u!114 &7843739994642253507
 MonoBehaviour:
   m_ObjectHideFlags: 0

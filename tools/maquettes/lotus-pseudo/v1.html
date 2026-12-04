@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le lotus corrompu à la place du pseudo rouge</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "Lib"; src: url("../fonts/LiberationSans.ttf"); }
+  .lp-bg { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+  .lp-world { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 800px 632px; }
+  .lp-tab { position: absolute; height: 20px; background: #020202; overflow: hidden; display: flex; align-items: center; }
+  .lp-name { font: bold 12px "Lib", sans-serif; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+  .lp-band { position: absolute; height: 17px; background: linear-gradient(#1d0f0c, #120806); border-bottom: 1px solid #6e5622;
+    display: flex; align-items: center; padding: 0 6px; transform-origin: 0 50%; }
+  .lp-band .lp-name { font-size: 12.5px; }
+  .lp-ico { width: 20px; height: 20px; display: block; }
+  .lp-med { position: absolute; width: 34px; height: 34px; filter: drop-shadow(0 1px 2px #000); }
+  .lp-big { position: absolute; width: 86px; height: 86px; filter: drop-shadow(0 2px 4px #000); }
+  .lp-big.lp-medal { width: 74px; height: 74px; }
+  .lp-drop { position: absolute; width: 5px; height: 8px; border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%; background: #9b1420;
+    box-shadow: 0 0 3px #d02030; }
+  .lp-glow { position: absolute; border-radius: 50%; background: radial-gradient(rgba(214,60,60,.55), rgba(214,60,60,0) 70%); mix-blend-mode: screen; }
+  .lp-legend { position: absolute; right: 14px; bottom: 12px; font: 15px "Fell", serif; color: #e9dcc4; background: rgba(10,6,4,.78);
+    padding: 8px 12px; line-height: 1.45; border: 1px solid #3b2e25; }
+  .lp-legend b { font-weight: normal; color: #e8a33c; }
+  .lp-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
+  .lp-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 15px; cursor: pointer; }
+  .lp-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .lp-bar .lp-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+  .lp-refs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .lp-refs img { height: 190px; border: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le lotus corrompu à la place du pseudo rouge</h1>
+  <p><b>Ce qui change.</b> Idée de Wouh du 22/11 (fil « Changement du terme de Corruption ») : la corruption se lit avec le logo du
+    lotus corrompu, plus avec le pseudo rouge ; le pseudo rouge est réservé aux Anomalies, le jaune aux Innocents.</p>
+  <div class="lp-refs">
+    <img src="img/wouh_cartes.jpg" alt="Innocent sain et corrompu, dessin de Wouh">
+    <img src="img/wouh_anomalie.jpg" alt="Anomalie, dessin de Wouh">
+    <img src="img/wouh_solitaire.jpg" alt="Solitaire, dessin de Wouh">
+  </div>
+  <p><b>Référence.</b> Among Us colore le pseudo par camp, pas par état : un Imposteur voit son nom et ceux de ses alliés en rouge, les
+    autres en blanc (<a href="https://among-us.fandom.com/wiki/Impostor">wiki Impostor</a>). Blood on the Clocktower marque un état
+    (empoisonné, ivre) par un jeton posé à côté du joueur dans le grimoire, jamais en changeant son nom
+    (<a href="https://wiki.bloodontheclocktower.com/Drunk">wiki Drunk</a>). L'idée de Wouh fait les deux : couleur = camp, lotus = état.</p>
+  <p><b>Aujourd'hui.</b> Sur la table de nuit, le pseudo d'une carte passe au rouge foncé quand tu sais ce joueur corrompu
+    (<code>CardCorruptedText</code>, carte du jeu). Les Anomalies, toujours corrompues, sortent donc en rouge aussi. La barre des
+    portraits en haut montre déjà le lotus sur un portrait corrompu, le livre le met après le mot « corrompu ».</p>
+  <p><b>La scène.</b> Nuit 2, tu es Vä'häl (Simulated 3, Anomalie). Ton allié Abyss (Simulated 1) est retourné, le Technomancien
+    (Simulated 4) aussi, révélé. Simulated 2 et Simulated 7 ont été corrompus (2/6 à droite), les autres sont sains. Fond : une vraie partie du 19/11 (avant le renommage des camps), les pseudos et les lotus sont redessinés par-dessus.</p>
+  <p><b>Sans question.</b> Une Anomalie n'a jamais le lotus (elle n'apparaît pas corrompue, PR #240) ; qui voit le lotus suit la même
+    règle que qui voit le rouge aujourd'hui ; la barre des portraits garde son lotus ; le lotus est le dessin déjà dans le jeu
+    (celui du livre), les médaillons sont ceux de Wouh.</p>
+</header>
+
+<section id="s-place" data-forme="L1 L2 L3">
+  <h2>1. Où va le lotus sur la carte</h2>
+  <div class="stack">
+    <div class="variant" data-id="L0"><div class="vhead"><span class="vid">L0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Pas de lotus : le pseudo d'un joueur que tu sais corrompu passe au rouge, Anomalies comprises.</p>
+      <div class="screen"><div class="stage" data-draw="L0"></div></div></div>
+    <div class="variant" data-id="L1"><div class="vhead"><span class="vid">L1</span><span class="vname">Après le pseudo (par défaut)</span></div>
+      <p class="vdesc">Un petit lotus juste après le nom, dans son bandeau, comme dans le livre après « corrompu ».</p>
+      <div class="screen"><div class="stage" data-draw="L1"></div></div></div>
+    <div class="variant" data-id="L2"><div class="vhead"><span class="vid">L2</span><span class="vname">Médaillon dans le coin</span></div>
+      <p class="vdesc">Le médaillon rond de Wouh en haut à droite de la carte, à l'intérieur, comme sur ses cartes dessinées.</p>
+      <div class="screen"><div class="stage" data-draw="L2"></div></div></div>
+    <div class="variant" data-id="L3"><div class="vhead"><span class="vid">L3</span><span class="vname">Sur l'œil du dos</span></div>
+      <p class="vdesc">Un grand lotus posé sur l'œil du dos de la carte : se voit de loin, au prix de l'œil.</p>
+      <div class="screen"><div class="stage" data-draw="L3"></div></div></div>
+  </div>
+</section>
+
+<section id="s-couleur" data-suit>
+  <h2>2. Ce que dit la couleur du pseudo</h2>
+  <p>C'est une règle de Wouh : la variante C1 est ce qu'elle a écrit.</p>
+  <div class="stack">
+    <div class="variant" data-id="C0"><div class="vhead"><span class="vid">C0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Rouge = corrompu connu, doré pour tous les autres. Pas de lotus.</p>
+      <div class="screen"><div class="stage" data-color="C0"></div></div></div>
+    <div class="variant" data-id="C1"><div class="vhead"><span class="vid">C1</span><span class="vname">Rouge pour les Anomalies que tu connais (par défaut)</span></div>
+      <p class="vdesc">Le texte de Wouh : rouge pour une Anomalie connue (tes alliés, une Anomalie révélée), doré pour tous les autres. Le lotus dit la corruption.</p>
+      <div class="screen"><div class="stage" data-color="C1"></div></div></div>
+    <div class="variant" data-id="C2"><div class="vhead"><span class="vid">C2</span><span class="vname">Une couleur par camp connu</span></div>
+      <p class="vdesc">Rouge pour une Anomalie connue, doré pour un Innocent connu, orange pour un Solitaire connu, gris pâle pour qui tu ne connais pas.</p>
+      <div class="screen"><div class="stage" data-color="C2"></div></div></div>
+    <div class="variant" data-id="C3"><div class="vhead"><span class="vid">C3</span><span class="vname">Toujours doré</span></div>
+      <p class="vdesc">La couleur ne dit plus rien : la carte retournée montre déjà le camp, le lotus montre la corruption.</p>
+      <div class="screen"><div class="stage" data-color="C3"></div></div></div>
+  </div>
+</section>
+
+<section id="s-sain" data-suit>
+  <h2>3. Un joueur que tu sais sain</h2>
+  <div class="stack">
+    <div class="variant" data-id="S1"><div class="vhead"><span class="vid">S1</span><span class="vname">Rien (par défaut)</span></div>
+      <p class="vdesc">Seul le corrompu porte une marque ; sain ou inconnu, la carte reste nue.</p>
+      <div class="screen"><div class="stage" data-sain="S1"></div></div></div>
+    <div class="variant" data-id="S2"><div class="vhead"><span class="vid">S2</span><span class="vname">Lotus sain en vert</span></div>
+      <p class="vdesc">La paire de Wouh : lotus vert quand tu sais le joueur sain, lotus pourri quand il est corrompu ; rien quand tu ne sais pas.</p>
+      <div class="screen"><div class="stage" data-sain="S2"></div></div></div>
+  </div>
+</section>
+
+<section id="s-anim" data-suit>
+  <h2>4. Le moment où il est corrompu</h2>
+  <p>Simulated 7 est corrompu pendant la nuit, sous tes yeux (vue rapprochée).</p>
+  <div class="lp-bar" id="lp-bar">
+    <button data-at="800">Avant</button>
+    <button data-at="1750">La corruption tombe</button>
+    <button data-at="3600">Après</button>
+    <span class="lp-sep"></span>
+    <button id="lp-loop" class="on">▶ En boucle</button>
+    <button id="lp-slow">Ralenti</button>
+  </div>
+  <div class="stack">
+    <div class="variant" data-id="A1"><div class="vhead"><span class="vid">A1</span><span class="vname">D'un coup (par défaut)</span></div>
+      <p class="vdesc">Le lotus apparaît d'une image à l'autre, comme le rouge aujourd'hui.</p>
+      <div class="screen"><div class="stage" data-anim="A1"></div></div></div>
+    <div class="variant" data-id="A2"><div class="vhead"><span class="vid">A2</span><span class="vname">Il éclot et goutte</span></div>
+      <p class="vdesc">Le lotus pousse en 0,5 s avec une lueur rouge, puis une goutte de sang tombe de lui : on voit que ça vient d'arriver.</p>
+      <div class="screen"><div class="stage" data-anim="A2"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const COL = { gold: "#b09650", red: "#b3343c", pale: "#8f8a82", orange: "#b8742e" };
+  // Face-down cards of the capture (stage px): card left/top, width, eye centre.
+  const BACK = [
+    { name: "Player8048", x: 336, y: 257, w: 142, eye: [407, 355], corrupt: false },
+    { name: "Simulated 2", x: 651, y: 257, w: 141, eye: [722, 355], corrupt: true },
+    { name: "Simulated 6", x: 651, y: 534, w: 141, eye: [722, 632], corrupt: false },
+    { name: "Simulated 7", x: 808, y: 534, w: 141, eye: [879, 632], corrupt: true, live: true },
+    { name: "Simulated 5", x: 1118, y: 257, w: 145, eye: [1192, 355], corrupt: false, clip: 1158 },
+  ];
+  // Face-up cards (tilted): the name band's left end, its angle, the camp.
+  const UP = [
+    { name: "Simulated 1", x: 484, y: 252, a: -21, faction: "anomaly" },
+    { name: "Simulated 3", x: 836, y: 254, a: -19, faction: "anomaly" },
+    { name: "Simulated 4", x: 1011, y: 257, a: -21, faction: "innocent", corrupt: false },
+  ];
+  const T0 = 1500, LOOP = 4500;
+
+  function nameColor(color, card) {
+    const corrupt = card.faction === "anomaly" || card.corruptNow;
+    if (color === "C0") return corrupt ? COL.red : COL.gold;
+    if (color === "C3") return COL.gold;
+    if (card.faction === "anomaly") return COL.red;
+    if (color === "C2") return card.faction === "innocent" ? COL.gold : card.faction === "loner" ? COL.orange : COL.pale;
+    return COL.gold;
+  }
+
+  // Which mark the card wears: null, "bad" or "good".
+  function mark(o, card) {
+    if (o.color === "C0" || o.forme === "L0" || card.faction === "anomaly") return null;
+    if (card.corruptNow) return "bad";
+    if (o.sain === "S2") return "good";
+    return null;
+  }
+  function src(o, m) {
+    if (o.sain === "S2" || o.forme === "L2") return m === "good" ? "img/medaillon_sain.png" : "img/medaillon_corrompu.png";
+    return "img/lotus.png";
+  }
+
+  // p = 0..1 growth of a mark that just appeared (A2), null when settled.
+  function grow(img, p) {
+    if (p == null) return;
+    const q = Math.min(1, p), e = 1 - Math.pow(1 - Math.min(1, q / 0.7), 3);
+    const s = q < 0.7 ? e * 1.18 : 1.18 - (q - 0.7) / 0.3 * 0.18;
+    img.style.transform = (img.style.transform || "") + ` scale(${Math.max(0.01, Math.min(1.18, s))})`;
+    img.style.opacity = Math.min(1, p * 2.5);
+  }
+
+  function draw(stage, o) {
+    stage.innerHTML = "";
+    const world = document.createElement("div");
+    world.className = "lp-world";
+    if (o.zoom) world.style.transform = "scale(2.6)";
+    stage.appendChild(world);
+    world.innerHTML = '<img class="lp-bg" src="img/nuit.jpg" alt="">';
+    const t = o.t == null ? LOOP : o.t;
+
+    BACK.forEach(c => {
+      const card = Object.assign({}, c, { corruptNow: c.corrupt && (!c.live || t >= T0) });
+      const born = c.live && o.anim === "A2" && t >= T0 && t < T0 + 2600 ? (t - T0) / 500 : null;
+      const left = c.clip || c.x + 5;
+      const tab = document.createElement("div");
+      tab.className = "lp-tab";
+      Object.assign(tab.style, { left: left + "px", top: c.y + 2 + "px", width: c.x + c.w - 6 - left + "px" });
+      const nm = document.createElement("span");
+      nm.className = "lp-name";
+      nm.style.color = nameColor(o.color, card);
+      nm.style.marginLeft = c.x + 20 - left + "px";
+      nm.textContent = c.name;
+      tab.appendChild(nm);
+      world.appendChild(tab);
+      const m = mark(o, card);
+      if (!m) return;
+      const img = document.createElement("img");
+      img.src = src(o, m);
+      if (o.forme === "L1") {
+        img.className = "lp-ico";
+        nm.appendChild(img);
+      } else if (o.forme === "L2") {
+        img.className = "lp-med";
+        Object.assign(img.style, { left: c.x + c.w - 42 + "px", top: c.y + 24 + "px" });
+        world.appendChild(img);
+      } else {
+        img.className = "lp-big" + (o.sain === "S2" ? " lp-medal" : "");
+        const s = o.sain === "S2" ? 74 : 86;
+        Object.assign(img.style, { left: c.eye[0] - s / 2 + "px", top: c.eye[1] - s / 2 + "px" });
+        world.appendChild(img);
+      }
+      grow(img, born == null ? null : Math.min(1.3, born));
+      const r = img.getBoundingClientRect(), sr = world.getBoundingClientRect();
+      if (born != null && m === "bad" && sr.width > 0) {
+        const k = sr.width / 1600;
+        const cx = (r.left + r.width / 2 - sr.left) / k, by = (r.top + r.height - sr.top) / k;
+        if (born < 1.2) {
+          const g = document.createElement("div");
+          g.className = "lp-glow";
+          const gs = o.forme === "L1" ? 46 : o.forme === "L2" ? 70 : 150;
+          Object.assign(g.style, { left: cx - gs / 2 + "px", top: by - (r.height / k) / 2 - gs / 2 + "px", width: gs + "px", height: gs + "px",
+            opacity: born < 0.5 ? born * 2 : Math.max(0, (1.2 - born) / 0.7) });
+          world.appendChild(g);
+        }
+        const dt = (t - T0 - 450) / 900;
+        if (dt > 0 && dt < 1) {
+          const d = document.createElement("div");
+          d.className = "lp-drop";
+          const fall = o.forme === "L3" ? 70 : 34;
+          Object.assign(d.style, { left: cx - 2.5 + "px", top: by - 4 + dt * dt * fall + "px", opacity: dt < 0.75 ? 1 : (1 - dt) * 4 });
+          world.appendChild(d);
+        }
+      }
+    });
+
+    UP.forEach(c => {
+      const card = Object.assign({}, c, { corruptNow: !!c.corrupt });
+      const band = document.createElement("div");
+      band.className = "lp-band";
+      Object.assign(band.style, { left: c.x + "px", top: c.y + "px", transform: `rotate(${c.a}deg)` });
+      const nm = document.createElement("span");
+      nm.className = "lp-name";
+      nm.style.color = nameColor(o.color, card);
+      nm.textContent = c.name;
+      band.appendChild(nm);
+      world.appendChild(band);
+      const m = mark(o, card);
+      if (!m) return;
+      const img = document.createElement("img");
+      img.src = src(o, m);
+      if (o.forme === "L1") { img.className = "lp-ico"; nm.appendChild(img); return; }
+      // L2 under the faction badge, L3 in the middle of the art, both turned with the card.
+      const rad = c.a * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+      const [lx, ly, s] = o.forme === "L2" ? [118, 40, 34] : [70, 95, o.sain === "S2" ? 74 : 86];
+      const px = c.x + lx * cos - ly * sin, py = c.y + 8 + lx * sin + ly * cos;
+      img.className = o.forme === "L2" ? "lp-med" : "lp-big";
+      Object.assign(img.style, { left: px - s / 2 + "px", top: py - s / 2 + "px", width: s + "px", height: s + "px", transform: `rotate(${c.a}deg)` });
+      world.appendChild(img);
+    });
+
+    if (o.legend) {
+      const lg = document.createElement("div");
+      lg.className = "lp-legend";
+      lg.innerHTML = o.legend;
+      stage.appendChild(lg);
+    }
+  }
+
+  // ---- frames ---------------------------------------------------------------------------------------------
+  const params = new URLSearchParams(location.search);
+  let forme = { couleur: "L1", sain: "L1", anim: "L1" };
+  const drawAll = () => {
+    document.querySelectorAll("[data-draw]").forEach(s =>
+      draw(s, { forme: s.dataset.draw, color: s.dataset.draw === "L0" ? "C0" : "C1", sain: "S1" }));
+    document.querySelectorAll("[data-color]").forEach(s => {
+      const c = s.dataset.color;
+      draw(s, { forme: c === "C0" ? "L0" : forme.couleur, color: c, sain: "S1" });
+    });
+    document.querySelectorAll("[data-sain]").forEach(s => draw(s, { forme: forme.sain, color: "C1", sain: s.dataset.sain }));
+    drawAnim();
+  };
+
+  // ---- the key moments of section 4 --------------------------------------------------------------------------
+  let t = params.has("at") ? +params.get("at") : 0, looping = !params.has("at"), slow = false, last = performance.now();
+  const bar = document.getElementById("lp-bar");
+  function drawAnim() {
+    document.querySelectorAll("[data-anim]").forEach(s =>
+      draw(s, { forme: forme.anim === "L0" ? "L1" : forme.anim, color: "C1", sain: "S1", anim: s.dataset.anim, t, zoom: true }));
+    bar.querySelectorAll("[data-at]").forEach(b => b.classList.toggle("on", !looping && +b.dataset.at === t));
+  }
+  bar.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.at) { looping = false; t = +b.dataset.at; }
+    else if (b.id === "lp-loop") looping = !looping;
+    else if (b.id === "lp-slow") { slow = !slow; b.classList.toggle("on", slow); }
+    document.getElementById("lp-loop").classList.toggle("on", looping);
+    drawAnim();
+  });
+  function tick(now) {
+    if (looping) { t = (t + (now - last) * (slow ? 0.25 : 1)) % LOOP; drawAnim(); }
+    last = now;
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  addEventListener("mockforme", e => {
+    const id = e.detail.section.id;
+    const f = e.detail.forme === "L0" ? "L1" : e.detail.forme;
+    if (id === "s-couleur") forme.couleur = f;
+    if (id === "s-sain") forme.sain = f;
+    if (id === "s-anim") forme.anim = f;
+    drawAll();
+  });
+  drawAll();
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

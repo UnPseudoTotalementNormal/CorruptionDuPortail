@@ -1693,6 +1693,80 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 500
   m_TargetDisplay: 0
+--- !u!1 &243081413
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 243081416}
+  - component: {fileID: 243081415}
+  - component: {fileID: 243081414}
+  m_Layer: 0
+  m_Name: NightRoleSheetUI
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &243081414
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243081413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3a1b184dc618a048aeed0d0e6a80d09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::UI.RoleCard.NightRoleSheetController
+  document: {fileID: 243081415}
+  gameManager: {fileID: 704980999}
+  characterManager: {fileID: 1541735909}
+  factionDatabase: {fileID: 11400000, guid: 19ecc1a7ccad9e642b3c1e9bf0d8cacc, type: 2}
+  portraitTable: {fileID: 11400000, guid: 60ad95a6ca4f42344af418149260738c, type: 2}
+  roleCardTexts: {fileID: 11400000, guid: 0850aafbd2e555a4b82b5f3a9878b561, type: 2}
+--- !u!114 &243081415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243081413}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: d56037e22c776e548846a3cb7f19f77e, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: 4c131ef4876a37b4b86db717dfcff96e, type: 3}
+  m_SortingOrder: 900
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &243081416
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243081413}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &256519909
 GameObject:
   m_ObjectHideFlags: 0
@@ -2409,6 +2483,7 @@ MonoBehaviour:
   _pauseMenu: {fileID: 326518135}
   _dayRows: {fileID: 1466880943}
   _dayVoting: {fileID: 1466880945}
+  _nightRoleSheet: {fileID: 243081414}
   _pauseButtonGraphic: {fileID: 1940196058}
   _arbiter: {fileID: 54114941}
   _font: {fileID: 12800000, guid: 064ccef68462d7e468dcc051cdb50974, type: 3}
@@ -2424,6 +2499,7 @@ MonoBehaviour:
   _reportBugIcon: {fileID: 21300000, guid: b40c8bb0aff7fd446937fd9cf7a87daa, type: 3}
   _playersRowIcon: {fileID: 21300000, guid: 04ce3da850af4a35b00d226fac2d08bb, type: 3}
   _rolesRowIcon: {fileID: 21300000, guid: ba1144cfa2c64f0b861e54a0df0a4e43, type: 3}
+  _roleSheetIcon: {fileID: 21300000, guid: ba1144cfa2c64f0b861e54a0df0a4e43, type: 3}
 --- !u!114 &326518135
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4608,9 +4684,9 @@ MonoBehaviour:
     - Key: corruption
       Value:
         title: Corruption
-        description: Les innocents et les solitaires peuvent être corrompus, les anomalies
-          jamais. Quand tous les innocents et les solitaires sont corrompus, les anomalies
-          gagnent
+        description: "Les innocents et les solitaires peuvent \xEAtre corrompus,
+          les anomalies jamais. Quand tous les innocents et les solitaires sont corrompus,
+          les anomalies gagnent"
   characterManager: {fileID: 1541735909}
 --- !u!1 &520556982
 GameObject:
@@ -5794,6 +5870,7 @@ MonoBehaviour:
       Data4: -626300355
     Path: event:/Interface/LightOffButton
   _avatarManager: {fileID: 867493017}
+  _activity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}
 --- !u!1 &621464946
 GameObject:
   m_ObjectHideFlags: 0
@@ -28758,6 +28835,7 @@ SceneRoots:
   - {fileID: 54114940}
   - {fileID: 1231692043}
   - {fileID: 1269060635}
+  - {fileID: 243081416}
   - {fileID: 1462412230}
   - {fileID: 1697028114}
   - {fileID: 2005486243}

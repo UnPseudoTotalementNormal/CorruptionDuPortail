@@ -18,7 +18,9 @@ MESSAGE = (
     "  UNITY_NO_BANNER=1 unity command --project-path \"$(pwd -W)\" create_script --name {name} --path {folder}\n"
     "A .cs written from disk can be left out of the compilation (CS0246 on its type, or its tests in no suite), "
     "see project-context.md « New .cs files ». No editor for this checkout? Start the headless one "
-    "(tools/HEADLESS_UNITY.md)."
+    "(tools/HEADLESS_UNITY.md) BEFORE any edit that uses the new type: a batchmode editor that starts on code that "
+    "does not compile quits at once (« Aborting batchmode due to failure: Scripts have compiler errors »). Already "
+    "there? Set the using files aside (copy them out, `git checkout` them), start it, create the file, put them back."
 )
 
 

@@ -4,6 +4,8 @@ using Network.Player;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
+using VoiceSystem;
+using CorruptionDuPortail.Domain;
 
 namespace Avatars
 {
@@ -45,7 +47,18 @@ namespace Avatars
         [Tooltip("Seated view: share of the screen's height a name's font takes, near or far (mockups noms-chats v1: N1).")]
         [SerializeField] private float _seatedScreenShare = 0.038f;
 
+        [Tooltip("Art of the microphone drawn after the name while this player speaks (mockups logo-micro v1: A1 + B3).")]
+        [SerializeField] private VoiceActivityChannel _voiceActivity;
+
+        [Tooltip("Height of that microphone, in ems of the name.")]
+        [SerializeField] private float _micHeightEm = 0.8f;
+
         private PlayerAvatar _avatar;
+        private readonly MicCue _micCue = new();
+        private Transform _micRoot;
+        private SpriteRenderer _micIcon;
+        private SpriteRenderer[] _micNear;
+        private SpriteRenderer[] _micFar;
         private LobbyPlayerInfoHolder _holder;
         private Camera _cam;
 
@@ -196,6 +209,7 @@ namespace Avatars
 
             bool _show = NameplatePolicy.ShouldShow(false, IsFirstPerson()) && !_hiddenForReveal;
             SetLabelActive(_show);
+            TickMic(_show);
             if (!_show)
             {
                 return;
@@ -228,6 +242,105 @@ namespace Avatars
                 Vector3.Dot(_awayFromCamera, _camera.transform.forward), _fontSize);
             float _parent = Mathf.Max(0.001f, Mathf.Abs(_t.parent.lossyScale.y));
             _t.localScale = Vector3.one * (_world / _parent);
+        }
+
+        // ---- The microphone after the name (mockups logo-micro v1: A1 + B3) ----
+
+        private void TickMic(bool _shown)
+        {
+            if (!_shown)
+            {
+                if (_micCue.Visible)
+                {
+                    _micCue.Reset();
+                    ShowMic();
+                }
+                return;
+            }
+            if (_micCue.Update(_avatar.VoiceLevel, Time.unscaledDeltaTime))
+            {
+                Diagnostics.Logs.GameLog.Info("voice", "voice.mic", "seat", _avatar.ownerClientId.Value, "surface", "name",
+                    "shown", _micCue.Visible);
+            }
+            ShowMic();
+        }
+
+        private void ShowMic()
+        {
+            if (!_micCue.Visible && _micRoot == null)
+            {
+                return;
+            }
+            if (_micRoot == null && !BuildMic())
+            {
+                return;
+            }
+            _micRoot.gameObject.SetActive(_micCue.Visible);
+            if (!_micCue.Visible)
+            {
+                return;
+            }
+
+            // After the end of the name, at the height of its middle, in the label's own plane (it billboards).
+            if (!Board.CardComponents.CardMicCue.TryTextBounds(_label, out Bounds _text))
+            {
+                _micRoot.gameObject.SetActive(false); // not laid out yet: next frame
+                return;
+            }
+            float _height = _micHeightEm * _fontSize * 0.1f;
+            float _scale = _height / Mathf.Max(0.0001f, _micIcon.sprite.bounds.size.y);
+            _micRoot.localPosition = new Vector3(_text.max.x + VoiceActivityChannel.Lead * _height, _text.center.y, 0f);
+            _micRoot.localRotation = Quaternion.identity;
+            _micRoot.localScale = Vector3.one * _scale;
+
+            Color _ink = _label.color;
+            Paint(_micIcon, _ink, 1f);
+            foreach (SpriteRenderer _r in _micNear) Paint(_r, _ink, (float)_micCue.Near);
+            foreach (SpriteRenderer _r in _micFar) Paint(_r, _ink, (float)_micCue.Far);
+        }
+
+        private static void Paint(SpriteRenderer _r, Color _ink, float _alpha)
+        {
+            _ink.a *= _alpha;
+            _r.color = _ink;
+        }
+
+        private bool BuildMic()
+        {
+            if (_voiceActivity == null || _voiceActivity.Mic == null || _label == null)
+            {
+                return false;
+            }
+            var _root = new GameObject("Mic");
+            _root.layer = _label.gameObject.layer;
+            _micRoot = _root.transform;
+            _micRoot.SetParent(_label.transform, false);
+            // Offsets in the microphone sprite's own units (the root's scale sizes it).
+            float _unit = _voiceActivity.Mic.bounds.size.y;
+            _micIcon = AddSprite(_voiceActivity.Mic, 0f, false);
+            _micNear = new[]
+            {
+                AddSprite(_voiceActivity.ArcNear, -VoiceActivityChannel.NearOffset * _unit, true),
+                AddSprite(_voiceActivity.ArcNear, VoiceActivityChannel.NearOffset * _unit, false),
+            };
+            _micFar = new[]
+            {
+                AddSprite(_voiceActivity.ArcFar, -VoiceActivityChannel.FarOffset * _unit, true),
+                AddSprite(_voiceActivity.ArcFar, VoiceActivityChannel.FarOffset * _unit, false),
+            };
+            return true;
+        }
+
+        private SpriteRenderer AddSprite(Sprite _sprite, float _x, bool _mirrored)
+        {
+            var _go = new GameObject(_sprite != null ? _sprite.name : "Mic part");
+            _go.layer = _micRoot.gameObject.layer;
+            _go.transform.SetParent(_micRoot, false);
+            _go.transform.localPosition = new Vector3(_x, 0f, 0f);
+            var _r = _go.AddComponent<SpriteRenderer>();
+            _r.sprite = _sprite;
+            _r.flipX = _mirrored;
+            return _r;
         }
 
         private void OnDestroy()

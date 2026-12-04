@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ton rôle la nuit, v2 : cacher et montrer la fiche</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .rn-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); padding: 8px 12px;
+    margin: 10px auto 4px; max-width: 1068px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rn-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 15px; cursor: pointer; }
+  .rn-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .rn-bar .rn-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+
+  .rn-bg { position: absolute; inset: 0; background: url(img/eveille.jpg) center / 1600px 900px no-repeat; }
+  .rn-stage { --dur: 420ms; }
+  .rn-stage.slow { --dur: 1600ms; }
+
+  /* the sheet as coded (R1 + V1), 1600 x 900 space */
+  .rn-sheet { position: absolute; left: 1284px; top: 292px; width: 306px; box-sizing: border-box; padding: 16px 14px 14px 18px;
+    color: rgb(46, 29, 16); font: 15px/1.27 "Fell", serif; background: url(../common/parchment.webp) center / 620px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.65); max-height: 526px; display: flex; flex-direction: column; overflow: hidden;
+    transition: transform var(--dur) cubic-bezier(.65,0,.35,1), max-height var(--dur) cubic-bezier(.65,0,.35,1), opacity var(--dur); }
+  .rn-scroll { overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(70,44,22,.5) transparent; padding-right: 6px;
+    -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+  .rn-id { display: flex; gap: 12px; align-items: center; flex: none; }
+  .rn-mini { flex: none; width: 70px; height: 98px; border: 2px solid #5f9e3e; border-radius: 6px; background: #120c08 url(img/p_Dryade.webp) center 20% / cover; }
+  .rn-name { font: 27px/1.05 "FellSC", serif; color: #4d6b2e; }
+  .rn-fac { font: 15px "FellSC", serif; color: rgb(104, 74, 46); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .rn-fac img { width: 22px; }
+  .rn-orn { height: 10px; margin: 10px 0 6px; background: url(img/Divider.webp) center / 100% 100%; opacity: .7; flex: none; }
+  .rn-sec { font: 17px "FellSC", serif; margin: 6px 0 3px; color: #4d6b2e; }
+  .rn-vic-l { font: 14px "FellSC", serif; color: rgb(104, 74, 46); text-align: center; }
+  .rn-vic { text-align: center; font-style: italic; color: #4d6b2e; margin: 2px 0 0; }
+  .rn-pass { margin: 0 0 4px 14px; text-indent: -12px; }
+  .rn-pow { display: grid; grid-template-columns: 24px 1fr; }
+  .rn-pow b, .rn-pow .t { font: 16px "FellSC", serif; font-weight: 400; color: #4d6b2e; }
+  .rn-pow p { margin: 2px 0 0; white-space: pre-line; }
+
+  /* B0: the tab as coded */
+  .b0-wrap { position: absolute; left: 1250px; top: 292px; width: 340px; height: 526px; transition: transform var(--dur) cubic-bezier(.65,0,.35,1); }
+  .b0-wrap .rn-sheet { left: 34px; top: 0; }
+  .b0-tab { position: absolute; left: 1px; top: 22px; width: 36px; height: 72px; border-radius: 8px 0 0 8px; background: url(../common/parchment.webp) center / 300px;
+    box-shadow: -3px 3px 8px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; font: 22px "Fell", serif; color: rgb(104,74,46); cursor: pointer; }
+  .b0-tab:hover { filter: brightness(.9); }
+  .hid .b0-wrap { transform: translateX(316px); }
+
+  /* B1: the dog-eared corner */
+  .b1-wrap { position: absolute; left: 1284px; top: 292px; width: 306px; height: 526px; transition: transform var(--dur) cubic-bezier(.65,0,.35,1); }
+  .b1-wrap .rn-sheet { left: 0; top: 0; }
+  .b1-corner { position: absolute; left: -2px; top: -2px; width: 46px; height: 46px; background: url(img/PageCorner.webp) 0 0 / 100% 100%;
+    transform: scaleX(-1) scaleY(-1); cursor: pointer; transition: transform .14s; filter: drop-shadow(1px 2px 2px rgba(0,0,0,.35)); }
+  .b1-corner:hover { transform: scaleX(-1) scaleY(-1) translate(-2px, -2px); }
+  .hid .b1-wrap { transform: translateX(256px); }
+
+  /* B2: rolls up onto its header */
+  .b2 .rn-sheet { cursor: default; }
+  .b2 .rn-id { cursor: pointer; }
+  .b2 .rn-id:hover .rn-name { color: #2f4419; }
+  .hid .b2 .rn-sheet, .hid.b2 .rn-sheet { max-height: 132px; }
+  .b2-roll { position: absolute; left: 1280px; width: 314px; height: 14px; border-radius: 7px; background: linear-gradient(#c9ad80, #f0dcb6 45%, #a88a5c);
+    box-shadow: 0 3px 6px rgba(0,0,0,.5); top: 812px; transition: top var(--dur) cubic-bezier(.65,0,.35,1); }
+  .hid .b2-roll { top: 418px; }
+
+  /* B3: a key, R, in the key hints; nothing on the sheet */
+  .b3-key { position: absolute; left: 20px; top: 194px; width: 48px; text-align: center; color: #b9ab98; font: 17px "Fell", serif; opacity: .85; }
+  .b3-key img { width: 46px; display: block; margin: 0 auto 3px; opacity: .9; }
+  .b3 .rn-sheet { transition: transform var(--dur) cubic-bezier(.65,0,.35,1), opacity var(--dur); }
+  .hid .b3 .rn-sheet, .hid.b3 .rn-sheet { transform: translateX(340px); opacity: 0; }
+  .b3-press { position: absolute; left: 20px; top: 194px; width: 48px; height: 70px; cursor: pointer; }
+
+  /* B4: your card stays at the edge */
+  .b4-card { position: absolute; left: 1494px; top: 318px; width: 104px; height: 146px; border: 3px solid #5f9e3e; border-radius: 8px;
+    background: #120c08 url(img/p_Dryade.webp) center 20% / cover; box-shadow: -4px 6px 14px rgba(0,0,0,.6); transform: rotate(-4deg) translateX(140px);
+    opacity: 0; transition: transform var(--dur) cubic-bezier(.65,0,.35,1), opacity var(--dur); cursor: pointer; }
+  .b4-card:hover { transform: rotate(-4deg) translateX(-6px); }
+  .hid .b4-card { transform: rotate(-4deg); opacity: 1; }
+  .b4 .rn-sheet { transition: transform var(--dur) cubic-bezier(.65,0,.35,1), opacity var(--dur); }
+  .hid .b4 .rn-sheet, .hid.b4 .rn-sheet { transform: translateX(340px); opacity: 0; }
+  .b4 .rn-id { cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Ton rôle la nuit, v2 : cacher et montrer la fiche</h1>
+  <p><b>Ce qui change.</b> Ta remarque sur Q1 : « un bouton pour le cacher/montrer de façon smooth ». J'ai codé un onglet sans te le
+    montrer (B0, déjà dans Dev, PR #253) : voici d'autres façons de faire, à choisir. Le reste est voté et codé (R1, Q1, V1), il ne
+    change pas ici.</p>
+  <p><b>Référence.</b> Town of Salem 2 garde la carte de ton rôle à droite toute la partie, sans rien pour la ranger
+    (<a href="https://town-of-salem.fandom.com/wiki/Getting_Started_(ToS_2)">guide ToS 2</a>). Le reste vient du jeu lui-même : le coin
+    corné qui tourne les pages du livre des personnages (B1), le parchemin qui se roule de la nuit (B2), les signes de touches en haut à
+    gauche avec le dessin des rôles déjà fait (B3), ta carte de rôle (B4).</p>
+  <p><b>Aujourd'hui (B0).</b> Un petit onglet de parchemin « » » colle à gauche de la fiche ; un clic la fait glisser hors de l'écran en
+    0,4 s, seul l'onglet « « » reste au bord. Le choix est gardé d'une nuit et d'une partie à l'autre.</p>
+  <p><b>La scène.</b> Nuit 1, tu es la Dryade, éveillée. Tu as lu Bénédiction et tu veux dégager le bord droit de la table. Clique le
+    contrôle dans chaque image (ou la barre : « Montrée », « Cachée », « ▶ En boucle », « Ralenti »).</p>
+  <p><b>Sans question.</b> Le choix reste gardé d'une nuit et d'une partie à l'autre ; le mouvement dure 0,4 s, adouci au départ et à
+    l'arrivée ; rien ne change le jour.</p>
+</header>
+
+<div class="rn-bar" id="rn-bar">
+  <button data-h="0" class="on">Montrée</button>
+  <button data-h="1">Cachée</button>
+  <button id="rn-loop">▶ En boucle</button>
+  <span class="rn-sep"></span>
+  <button id="rn-slow">Ralenti</button>
+</div>
+
+<section id="s-geste">
+  <h2>B. Comment on cache et on montre la fiche</h2>
+  <div class="stack">
+    <div class="variant" data-id="B0">
+      <div class="vhead"><span class="vid">B0</span><span class="vname">Actuel (codé) : l'onglet « » »</span></div>
+      <p class="vdesc">Un onglet de parchemin à gauche de la fiche. Cachée, l'onglet reste seul au bord de l'écran.</p>
+      <div class="screen"><div class="stage rn-stage" data-b="B0"></div></div>
+    </div>
+    <div class="variant" data-id="B1">
+      <div class="vhead"><span class="vid">B1</span><span class="vname">Le coin corné</span></div>
+      <p class="vdesc">Le coin du haut de la fiche est corné, comme les pages du livre. Cachée, la fiche sort de l'écran et ne laisse que sa bande gauche avec le coin.</p>
+      <div class="screen"><div class="stage rn-stage" data-b="B1"></div></div>
+    </div>
+    <div class="variant" data-id="B2">
+      <div class="vhead"><span class="vid">B2</span><span class="vname">Roulée sur son en-tête (par défaut)</span></div>
+      <p class="vdesc">Un clic sur ton portrait ou ton nom roule la fiche vers le haut, comme un parchemin. Cachée, ton nom et ton camp restent lisibles ; rien de nouveau à dessiner sur la fiche.</p>
+      <div class="screen"><div class="stage rn-stage b2" data-b="B2"></div></div>
+    </div>
+    <div class="variant" data-id="B3">
+      <div class="vhead"><span class="vid">B3</span><span class="vname">Une touche, R</span></div>
+      <p class="vdesc">Rien sur la fiche : la touche R la range et la ramène, rappelée en haut à gauche avec les autres touches (dessin des rôles, déjà dans le jeu). Cachée, la droite est vide.</p>
+      <div class="screen"><div class="stage rn-stage b3" data-b="B3"></div></div>
+    </div>
+    <div class="variant" data-id="B4">
+      <div class="vhead"><span class="vid">B4</span><span class="vname">Ta carte reste au bord</span></div>
+      <p class="vdesc">Un clic sur ton portrait range la fiche ; cachée, seule ta carte dépasse du bord droit, penchée. Un clic dessus la ramène.</p>
+      <div class="screen"><div class="stage rn-stage b4" data-b="B4"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une remarque ?</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+</section>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  let hidden = params.get("h") === "1";
+  let loop = null;
+  const SHEET = '<div class="rn-id"><div class="rn-mini"></div><div><div class="rn-name">La Dryade</div>' +
+    '<div class="rn-fac"><img src="img/LogoElu.webp">Innocent</div></div></div><div class="rn-orn"></div><div class="rn-scroll">' +
+    '<div class="rn-vic-l">Condition de victoire</div><p class="rn-vic">Les Innocents gagnent quand toutes les Anomalies sont enchaînées.</p><div class="rn-orn"></div>' +
+    '<div class="rn-sec">Passif</div><p class="rn-pass">• Elle connaît l\'état de corruption et de soin des différents innocents.</p>' +
+    '<div class="rn-sec">Pouvoir</div><div class="rn-pow"><b>I.</b><div><span class="t">Bénédiction</span><p>Elle peut tenter de deviner le rôle d\'un autre innocent pour le soigner de la corruption et qu\'il soit immunisé contre le pouvoir "Corruption Ciblée" du Mage Occulte pour la partie.\n\nAttention : elle ne peut pas cibler des innocents ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)</p></div></div></div>';
+  const sheet = () => '<div class="rn-sheet">' + SHEET + '</div>';
+
+  const build = {
+    B0: s => { s.innerHTML = '<div class="rn-bg"></div><div class="b0-wrap">' + sheet() + '<div class="b0-tab"></div></div>';
+      s.querySelector(".b0-tab").onclick = toggle; },
+    B1: s => { s.innerHTML = '<div class="rn-bg"></div><div class="b1-wrap">' + sheet() + '<div class="b1-corner"></div></div>';
+      s.querySelector(".b1-corner").onclick = toggle; },
+    B2: s => { s.innerHTML = '<div class="rn-bg"></div>' + sheet() + '<div class="b2-roll"></div>';
+      s.querySelector(".rn-id").onclick = toggle; },
+    B3: s => { s.innerHTML = '<div class="rn-bg"></div>' + sheet() + '<div class="b3-key"><img src="img/KeyIcon_roles.png">R</div><div class="b3-press"></div>';
+      s.querySelector(".b3-press").onclick = toggle; },
+    B4: s => { s.innerHTML = '<div class="rn-bg"></div>' + sheet() + '<div class="b4-card"></div>';
+      s.querySelector(".rn-id").onclick = toggle; s.querySelector(".b4-card").onclick = toggle; }
+  };
+  const stages = [...document.querySelectorAll(".stage[data-b]")];
+  stages.forEach(s => build[s.dataset.b](s));
+
+  // the key R works on the page too (B3)
+  addEventListener("keydown", e => { if (e.key === "r" || e.key === "R") { if (!e.target.closest("textarea, input")) toggle(); } });
+
+  function render() {
+    stages.forEach(s => {
+      s.classList.toggle("hid", hidden);
+      const tab = s.querySelector(".b0-tab"); if (tab) tab.textContent = hidden ? "«" : "»";
+    });
+    document.querySelectorAll("#rn-bar [data-h]").forEach(b => b.classList.toggle("on", (+b.dataset.h === 1) === hidden));
+  }
+  function toggle() { hidden = !hidden; render(); }
+
+  document.getElementById("rn-bar").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.h != null) { stopLoop(); hidden = b.dataset.h === "1"; render(); }
+    if (b.id === "rn-loop") { if (loop) stopLoop(); else { b.classList.add("on"); loop = setInterval(toggle, document.querySelector(".slow") ? 3200 : 1800); } }
+    if (b.id === "rn-slow") { b.classList.toggle("on"); stages.forEach(s => s.classList.toggle("slow")); if (loop) { stopLoop(); document.getElementById("rn-loop").click(); } }
+  });
+  function stopLoop() { clearInterval(loop); loop = null; document.getElementById("rn-loop").classList.remove("on"); }
+  render();
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

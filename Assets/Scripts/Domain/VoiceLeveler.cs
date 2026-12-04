@@ -24,9 +24,12 @@ namespace CorruptionDuPortail.Domain
     {
         /// <summary>Speech is brought to this RMS (≈ -23 dBFS, dialogue level).</summary>
         public const double TargetRms = 0.07;
-        /// <summary>The speaker's side (<c>limitOnly</c>) lowers only a voice whose speech passes this (-12 dBFS, a microphone
-        /// far too hot), so its peaks rebuilt by <see cref="VoiceCleaner"/> fit without the limiter working all along.</summary>
-        public const double HotRms = 0.25;
+        /// <summary>limitOnly (the speaker's side): the gain makes room under <see cref="Ceiling"/> for the loudest peak of
+        /// the last seconds, a peak keeping it down this long. Bench 2026-12-03, a clipped microphone with hiss, its peaks
+        /// rebuilt over full scale: the limiter alone squashed every word but not the hiss between them, and a gain
+        /// following the speech level rose in the pauses and lifted the hiss (« Gardé » 0.799 → 0.755 STOI); a slow gain
+        /// sized on the peaks keeps the voice-to-hiss ratio (0.810).</summary>
+        public const double PeakHoldSeconds = 4.0;
         /// <summary>A quiet microphone is raised at most this much (+6 dB): enough for a voice, not for its noise.</summary>
         public const double MaxGain = 2.0;
         /// <summary>A hot microphone is lowered at most this much (-26 dB).</summary>
@@ -70,6 +73,10 @@ namespace CorruptionDuPortail.Domain
         // The last input sample of the previous block (packets follow each other: the step spans them).
         private double _previousInput;
         private readonly bool _limitOnly;
+        // limitOnly: the loudest recent peak (fast up, slow down), so the gain makes room for it before the limiter must.
+        private double _peakHold;
+        private readonly double _peakRelease;
+        private double _blockPeak;
 
         /// <summary>What came in since the last <see cref="ResetBurst"/>, before any processing.</summary>
         public BurstStats Burst;
@@ -108,13 +115,14 @@ namespace CorruptionDuPortail.Domain
             public double MeanGain => GainBlocks > 0 ? GainSum / GainBlocks : 1;
         }
 
-        /// <param name="limitOnly">Only the limiter, no gain nor gate: the speaker's side (<see cref="VoiceCleaner"/> output
+        /// <param name="limitOnly">No gate nor gain up, only a slow gain down for loud peaks (<see cref="PeakHoldSeconds"/>) and the limiter: the speaker's side (<see cref="VoiceCleaner"/> output
         /// before Opus), where it brings a rebuilt peak back under full scale. Bench 2026-12-03 (TTS voice + injected noise,
         /// the game's chain): the whole leveler there, on top of the listener's, lowered a clean voice's intelligibility
         /// (STOI 0.956 → 0.928) and raised the hiss between words (souffle 12 → 6 dB under the voice).</param>
         public VoiceLeveler(int sampleRate, bool limitOnly = false)
         {
             _limitOnly = limitOnly;
+            _peakRelease = Math.Exp(-BlockSeconds / PeakHoldSeconds);
             _blockSamples = Math.Max(1, (int)(sampleRate * BlockSeconds));
             _lookahead = Math.Max(1, (int)(sampleRate * LookaheadSeconds));
             _release = 1.0 - Math.Exp(-1.0 / (sampleRate * ReleaseSeconds));
@@ -252,6 +260,15 @@ namespace CorruptionDuPortail.Domain
             }
             int _n = to - from;
             Burst.Samples += _n;
+            if (_limitOnly)
+            {
+                _blockPeak = 0;
+                for (int i = from; i < to; i++)
+                {
+                    _blockPeak = Math.Max(_blockPeak, Math.Abs(_input[i]));
+                }
+                _peakHold = Math.Max(_blockPeak, _peakHold * _peakRelease);
+            }
             double _rms = Math.Sqrt(_sum / _n);
 
             bool _speech = _rms >= NoiseFloorRms && _rms >= _speechLevel * GateRatio;
@@ -264,8 +281,8 @@ namespace CorruptionDuPortail.Domain
                 Burst.SpeechSamples += _n;
                 Burst.SpeechStepSquares += _steps;
             }
-            double _targetGain = _speechLevel <= 0 ? 1.0
-                : _limitOnly ? Clamp(HotRms / _speechLevel, MinGain, 1.0)
+            double _targetGain = _limitOnly ? Clamp(_peakHold > Ceiling ? Ceiling / _peakHold : 1.0, MinGain, 1.0)
+                : _speechLevel <= 0 ? 1.0
                 : Clamp(TargetRms / _speechLevel, MinGain, MaxGain);
             double _targetGate = _speech || _limitOnly ? 1.0 : Math.Max(GateFloor, _gate + (GateFloor - _gate) * GateClose);
             if (_speech)

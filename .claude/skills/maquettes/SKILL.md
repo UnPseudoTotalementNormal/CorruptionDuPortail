@@ -3,7 +3,7 @@ name: maquettes
 description: Have Poyo pick a game screen on mockups before coding it — an HTML page of numbered variants drawn as real 16:9 game screens (real art, real menu background, interactive when the screen is), opened on his phone through "Aperçu de l'appli" or in a browser, with 👍/👎 votes and remarks sent back to Claude, one capture per variant, then the choice recorded. Use for any new screen or visible UI change of the game ("fais-moi des maquettes", "maquette", "montre-moi avant de coder", "mockups", "propose plusieurs designs"), and before coding any new interface (the ui-slop rule says to show mockups first) — without waiting for him to say « maquettes », also in the middle of another skill or task that leads to a visible change.
 metadata:
   template: maquettes
-  template-version: 1.10.1
+  template-version: 1.10.3
 ---
 
 # Maquettes (Corruption du Portail)
@@ -188,6 +188,11 @@ Mocking up another app than the session's: with that app's maquettes skill, in i
   it, and the message says how the remark is taken. A 👍 that asks to imagine (« mais », « plutôt »,
   « j'imaginais », « trouve mieux », another idea) is a change: a new round. « X par défaut, Y à un
   tap » is a clear choice. « Combine E1 et E3 » = a new round.
+- A remark that ADDS something to see (« avec un bouton pour le cacher », an icon, a panel, an animation)
+  is never « codes as is », even under a 👍 and even when the wording sounds precise: what it looks like
+  was drawn nowhere, so it is a new round on that piece (the rest of the vote can be coded meanwhile). Same rule in step 5 for what shows up while coding.
+  2026-12-04, role-nuit v1: « 👍 avec un bouton pour le cacher/montrer de façon smooth » was coded as an
+  invented tab; Poyo: « j'aurais aimé une maquette, c'est quand même un nouveau visuel ».
 - His message contradicts his votes (« j'aime rien » with 👍), or a remark asks a question: say it and
   answer before coding.
 - A section left without a vote: the next message says the « (par défaut) » choice taken, never
@@ -213,8 +218,8 @@ Mocking up another app than the session's: with that app's maquettes skill, in i
 - Before, in the message (not a round): what will be coded, variant by variant. Nothing from a variant
   not chosen: a detail he did not pick does not go in. A gap forced by the code is said before coding;
   it goes through a round only if it changes what he sees.
-- A visible change that was on no mockup (one more button, a removal) is mocked up or asked, never
-  slipped in.
+- A visible change that was on no mockup (one more button, a removal, a detail deduced from a remark
+  or forced by the code) is mocked up: a round on that piece, not just a question, never slipped in.
 - After: each choice and each remark ticked one by one, and a capture of the real screen next to the
   chosen variant in the answer (same moment, same data): without it, he is the one who finds the gaps.
 

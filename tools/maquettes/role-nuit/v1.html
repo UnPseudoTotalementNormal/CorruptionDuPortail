@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ton rôle à droite pendant la nuit</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .rn-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); padding: 8px 12px;
+    margin: 10px auto 4px; max-width: 1068px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .rn-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 15px; cursor: pointer; }
+  .rn-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .rn-bar .rn-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+  .rn-bar .rn-lab { color: var(--soft); font-size: 14px; margin-right: 2px; }
+
+  .rn-bg { position: absolute; inset: 0; background: center / 1600px 900px no-repeat; transition: opacity .35s; }
+  .rn-heart { position: absolute; left: 688px; top: 735px; width: 135px; height: 125px; cursor: pointer; }
+
+  /* the game's tooltip (infobulles v1): parchment, Fell title, ink text */
+  .rn-tip { position: absolute; left: 560px; top: 420px; width: 400px; box-sizing: border-box; padding: 18px 22px 20px;
+    background: url(../common/parchment.webp) center / 700px; color: rgb(46, 29, 16); font: 19px/1.32 "Fell", serif;
+    box-shadow: 0 8px 22px rgba(0,0,0,.6); opacity: 0; transition: opacity .2s; pointer-events: none; white-space: pre-line; }
+  .rn-tip h4 { margin: 0 0 10px; font: 27px "Fell", serif; text-align: center; }
+  .rn-tip.on { opacity: 1; }
+
+  /* the role sheet on the right */
+  .rn-sheet { position: absolute; box-sizing: border-box; color: rgb(46, 29, 16); font: 15px/1.27 "Fell", serif;
+    background: url(../common/parchment.webp) center / 620px; box-shadow: 0 8px 24px rgba(0,0,0,.65);
+    transition: opacity .35s, transform .35s, max-height .35s; overflow: hidden; }
+  .rn-sheet.off { opacity: 0; transform: translateX(30px); pointer-events: none; }
+  .rn-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(70,44,22,.5) transparent; padding-right: 6px; }
+  .rn-scroll.more { -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+  .rn-id { display: flex; gap: 12px; align-items: center; }
+  .rn-mini { flex: none; width: 70px; height: 98px; border: 2px solid var(--fc); border-radius: 6px; background: #120c08 center 20% / cover; box-shadow: 0 3px 8px rgba(40,20,5,.45); }
+  .rn-name { font: 27px/1.05 "FellSC", serif; }
+  .rn-fac { font: 15px "FellSC", serif; color: rgb(104, 74, 46); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .rn-fac img { width: 22px; }
+  .rn-orn { height: 10px; margin: 10px 0 6px; background: url(img/Divider.webp) center / 100% 100%; opacity: .7; }
+  .rn-sec { font: 17px "FellSC", serif; margin: 6px 0 3px; }
+  .rn-pass { margin: 0 0 4px 14px; text-indent: -12px; white-space: pre-line; }
+  .rn-pow { display: grid; grid-template-columns: 24px 1fr; gap: 0 2px; margin-bottom: 7px; }
+  .rn-pow b { font: 16px "FellSC", serif; font-weight: 400; }
+  .rn-pow .t { font: 17px "FellSC", serif; }
+  .rn-pow p { margin: 2px 0 0; white-space: pre-line; }
+  .rn-vic { text-align: center; font-style: italic; white-space: pre-line; margin: 2px 0 0; }
+  .rn-vic-l { font: 14px "FellSC", serif; color: rgb(104, 74, 46); text-align: center; }
+
+  /* R1: full sheet */
+  .rn-r1 { left: 1284px; top: 292px; width: 306px; padding: 16px 14px 14px 18px; max-height: 526px; display: flex; flex-direction: column; }
+  .rn-r1 .rn-scroll { min-height: 0; }
+  .rn-r1.fold { max-height: 132px; }
+  /* R2: names only, the text on hover */
+  .rn-r2 { left: 1330px; top: 300px; width: 258px; padding: 14px 14px 10px 16px; }
+  .rn-r2 .rn-line { padding: 5px 6px; margin: 0 -6px; border-radius: 4px; cursor: help; }
+  .rn-r2 .rn-line:hover, .rn-r2 .rn-line.hov { color: #7a2d16; }
+  .rn-r2.fold .rn-body { display: none; }
+  .rn-hint { font: 13.5px "Fell", serif; font-style: italic; color: rgb(104, 74, 46); margin-top: 4px; }
+  .rn-r2tip { position: absolute; width: 360px; right: 280px; box-sizing: border-box; padding: 14px 18px; white-space: pre-line;
+    background: url(../common/parchment.webp) center / 620px; color: rgb(46,29,16); font: 17px/1.3 "Fell", serif;
+    box-shadow: 0 8px 22px rgba(0,0,0,.6); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .rn-r2tip h4 { margin: 0 0 6px; font: 22px "Fell", serif; text-align: center; }
+  .rn-r2tip.on { opacity: 1; }
+  /* R3: the card laid on the right, the sheet opens next to it */
+  .rn-card { position: absolute; left: 1418px; top: 318px; width: 156px; height: 218px; border: 3px solid var(--fc); border-radius: 9px;
+    background: #120c08; overflow: hidden; box-shadow: 0 10px 22px rgba(0,0,0,.6); transform: rotate(3deg); cursor: pointer; transition: opacity .35s, transform .2s; }
+  .rn-card:hover { transform: rotate(3deg) translateY(-4px); }
+  .rn-card .pic { position: absolute; left: 0; top: 0; width: 100%; height: 86%; background: center 20% / cover; }
+  .rn-card span { position: absolute; left: 0; right: 0; bottom: 0; height: 14%; background: #0c0805; color: #e9cf96; font: 14px/30px "FellSC", serif; text-align: center; white-space: nowrap; overflow: hidden; }
+  .rn-card.off { opacity: 0; pointer-events: none; }
+  .rn-r3 { left: 1012px; top: 300px; width: 392px; padding: 18px 18px 16px 22px; max-height: 515px; display: flex; flex-direction: column; }
+  .rn-r3 .rn-scroll { min-height: 0; }
+
+  .rn-note { position: absolute; left: 16px; bottom: 12px; font: 15px sans-serif; color: #e8a33c; background: rgba(0,0,0,.55); padding: 4px 8px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Ton rôle à droite pendant la nuit</h1>
+  <p><b>Ce qui change.</b> Demande de Wouh (« Liste en vrac », point 1) : « mettre à droite pendant la nuit ton rôle avec le texte qu'il
+    fait ». La nuit, ton rôle et ce qu'il fait restent lisibles à droite de la table, sans rien ouvrir.</p>
+  <p><b>Référence.</b> Town of Salem 2 garde la carte de ton rôle à droite de l'écran toute la partie : objectif, attaque, défense, et
+    chaque capacité se lit au survol de son icône (<a href="https://town-of-salem.fandom.com/wiki/Getting_Started_(ToS_2)">guide ToS 2</a>).
+    Among Us écrit ton rôle en tête de la liste des tâches, une ligne, toujours là. Le grimoire de Blood on the Clocktower
+    (<a href="https://github.com/bra1n/townsquare">townsquare</a>) montre le texte entier de la capacité sur le jeton du joueur.</p>
+  <p><b>Aujourd'hui.</b> La nuit, la droite de l'écran n'a que les deux compteurs (robot, corrompus). Ton rôle se voit sur ta carte,
+    retournée, en haut à gauche de la table. Le texte d'un pouvoir ne se lit qu'en survolant l'objet du pouvoir en bas (le cœur de la
+    Dryade), une fois éveillée ; la fiche entière ne s'ouvre qu'en cliquant ton portrait sur le liège, et elle couvre la table.
+    Captures : vraie partie de bots du 04/12 (build de Dev), la Dryade sur un client.</p>
+  <p><b>La scène.</b> Nuit 1, tu es la Dryade. Les autres couches jouent pendant que tu dors, puis « Vous vous éveillez » : tu dois
+    deviner le rôle d'un innocent pour le soigner, et tu veux relire ce que fait Bénédiction (qui on ne peut pas cibler).
+    La barre du haut fait défiler les moments de la nuit ; « Rôle » change de rôle pour voir un texte long (Va'ahl, Ugës).</p>
+  <p><b>Sans question.</b> Le texte est celui de la fiche du grimoire (mêmes passifs écrits par Wouh, mêmes pouvoirs, en anglais pour un
+    joueur anglais) ; une copie volée (Ugës, Luma) ou un pouvoir gagné en partie (l'Incomplet) n'y apparaît pas, comme sur la fiche,
+    pour ne trahir personne. Le cadre ne bouge pas avec la souris, ne prend pas de clic hors de lui, et un texte trop long défile
+    dans le cadre. Rien ne change le jour.</p>
+</header>
+
+<div class="rn-bar" id="rn-bar">
+  <span class="rn-lab">Moment</span>
+  <button data-m="0">Tu dors</button>
+  <button data-m="2000">Vous vous éveillez</button>
+  <button data-m="3600" class="on">Éveillée</button>
+  <button data-m="5200">Survol du cœur</button>
+  <button data-m="7200">Vous vous rendormez</button>
+  <button id="rn-loop">▶ En boucle</button>
+  <span class="rn-sep"></span>
+  <span class="rn-lab">Rôle</span>
+  <button data-r="dryade" class="on">La Dryade</button>
+  <button data-r="vahal">Va'ahl</button>
+  <button data-r="uges">Ugës</button>
+  <button data-r="robot">Le Robot</button>
+</div>
+
+<section id="s-forme" data-forme="R1 R2 R3">
+  <h2>R. Ce qui est affiché à droite</h2>
+  <div class="stack">
+    <div class="variant" data-id="R0">
+      <div class="vhead"><span class="vid">R0</span><span class="vname">Actuel : rien à droite</span></div>
+      <p class="vdesc">Le texte d'un pouvoir seulement au survol de son objet (passe la souris sur le cœur), la fiche en cliquant ton portrait sur le liège.</p>
+      <div class="screen"><div class="stage" data-r="R0"></div></div>
+    </div>
+    <div class="variant" data-id="R1">
+      <div class="vhead"><span class="vid">R1</span><span class="vname">La fiche entière (par défaut)</span></div>
+      <p class="vdesc">Un parchemin sous les compteurs : ton portrait, ton nom, ton camp, tes passifs et le texte entier de chaque pouvoir. Tout se lit sans geste.</p>
+      <div class="screen"><div class="stage" data-r="R1"></div></div>
+    </div>
+    <div class="variant" data-id="R2">
+      <div class="vhead"><span class="vid">R2</span><span class="vname">Le nom et les pouvoirs, le texte au survol</span></div>
+      <p class="vdesc">Un petit parchemin : ton nom, ton camp, une ligne par passif et par pouvoir. Survoler une ligne ouvre son texte à gauche, comme les infobulles. La table reste dégagée.</p>
+      <div class="screen"><div class="stage" data-r="R2"></div></div>
+    </div>
+    <div class="variant" data-id="R3">
+      <div class="vhead"><span class="vid">R3</span><span class="vname">Ta carte posée à droite, la fiche au survol</span></div>
+      <p class="vdesc">Seule ta carte de rôle est posée à droite ; la survoler (ou la toucher) déplie la fiche entière à côté, par-dessus le bord de la table.</p>
+      <div class="screen"><div class="stage" data-r="R3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-quand" data-suit>
+  <h2>Q. Quand il est là</h2>
+  <div class="stack">
+    <div class="variant" data-id="Q1">
+      <div class="vhead"><span class="vid">Q1</span><span class="vname">Toute la nuit (par défaut)</span></div>
+      <p class="vdesc">Dès que la nuit tombe et jusqu'au jour, même quand tu dors : tu prépares ton tour pendant que les autres jouent.</p>
+      <div class="screen"><div class="stage" data-q="Q1"></div></div>
+    </div>
+    <div class="variant" data-id="Q2">
+      <div class="vhead"><span class="vid">Q2</span><span class="vname">Seulement à ton réveil</span></div>
+      <p class="vdesc">Il arrive quand le parchemin « Vous vous éveillez » brûle, repart avec « Vous vous rendormez ». Quand tu dors, la droite reste vide.</p>
+      <div class="screen"><div class="stage" data-q="Q2"></div></div>
+    </div>
+    <div class="variant" data-id="Q3">
+      <div class="vhead"><span class="vid">Q3</span><span class="vname">Toute la nuit, replié quand tu dors</span></div>
+      <p class="vdesc">Quand tu dors, seul ton nom (ou ta carte) reste ; il se déplie à ton réveil et se replie quand tu te rendors.</p>
+      <div class="screen"><div class="stage" data-q="Q3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-vic" data-suit>
+  <h2>V. La condition de victoire dedans ?</h2>
+  <div class="stack">
+    <div class="variant" data-id="V0">
+      <div class="vhead"><span class="vid">V0</span><span class="vname">Non, comme la fiche en jeu (par défaut)</span></div>
+      <p class="vdesc">La fiche ouverte en partie ne la montre pas non plus aujourd'hui (seul le livre du menu l'a). Le cadre reste court.</p>
+      <div class="screen"><div class="stage" data-v="V0"></div></div>
+    </div>
+    <div class="variant" data-id="V1">
+      <div class="vhead"><span class="vid">V1</span><span class="vname">Oui, en tête</span></div>
+      <p class="vdesc">Comment ton camp gagne, en italique sous ton nom, comme dans le livre. Utile pour le Robot ou Va'ahl, qui ont leurs propres conditions.</p>
+      <div class="screen"><div class="stage" data-v="V1"></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une remarque ?</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+</section>
+
+<script>
+(() => {
+  // Real texts of the role sheets (RoleSheet.PassiveLines / ActivePowers / VictoryLines, read in the editor on 2026-12-04).
+  const FAC = {
+    chosen: { name: "Innocent", logo: "img/LogoElu.webp", ink: "#4d6b2e", frame: "#5f9e3e" },
+    anomaly: { name: "Anomalie", logo: "img/LogoAnomalie.webp", ink: "#9e2423", frame: "#c8282a" },
+    marginal: { name: "Solitaire", logo: "img/LogoMarginaux.webp", ink: "#8a5f1c", frame: "#c99a4a" }
+  };
+  const ROLES = {
+    dryade: { name: "La Dryade", fac: "chosen", pic: "img/p_Dryade.webp",
+      vic: ["Les Innocents gagnent quand toutes les Anomalies sont enchaînées."],
+      pass: ["Elle connaît l'état de corruption et de soin des différents innocents."],
+      pow: [["Bénédiction", "Elle peut tenter de deviner le rôle d'un autre innocent pour le soigner de la corruption et qu'il soit immunisé contre le pouvoir \"Corruption Ciblée\" du Mage Occulte pour la partie.\n\nAttention : elle ne peut pas cibler des innocents ayant déjà été soignés cette partie ou qui ont été enchaînés.\n\n(Vous ne voyez pas quand les Solitaires sont corrompus, et vous ne pouvez pas les soigner.)"]] },
+    vahal: { name: "Va'ahl, Le Mage Occulte", fac: "anomaly", pic: "img/p_Vahal.webp",
+      vic: ["Les Anomalies gagnent quand tous les Innocents et les Solitaires sont corrompus.", "Lorsque le joueur se fait enchaîner, le joueur pourra abattre le portail pour gagner."],
+      pass: ["Il voit quels joueurs sont corrompus.", "Les <i>Anomalies</i> se connaissent et communiquent entre elles.", "Les <i>Anomalies</i> connaissent autant de <i>rôles factices</i> que leur nombre dans la partie."],
+      pow: [["Étreintes des ombres", "Chaque nuit, il peut essayer de deviner le rôle d'un joueur pour le corrompre. S'il réussit, il peut recommencer une deuxième fois."],
+            ["Corruption Ciblée", "Il corrompt un joueur.\n\nS'il n'a pas utilisé \"Étreintes des ombres\" ce tour-ci, il apprend également le rôle du joueur, puis finit son tour."]] },
+    uges: { name: "Ugës, l'Imposteur", fac: "chosen", pic: "img/p_Uges.webp",
+      vic: ["Les Innocents gagnent quand toutes les Anomalies sont enchaînées."],
+      pass: ["Au premier tour, Ugës acquiert aléatoirement jusqu'à trois pouvoirs d'innocents à usage unique.\n\nÀ partir du second tour, il peut utiliser une fois par nuit l'un de ces pouvoirs stockés. Chaque pouvoir ne peut être utilisé qu'une fois.\n\nNB : les pouvoirs ne peuvent être que ceux d'innocents présents dans la partie, et même ceux n'ayant pas été attribués à un joueur."],
+      pow: [] },
+    robot: { name: "Le Robot", fac: "marginal", pic: "img/p_Robot.webp",
+      vic: ["Il gagne si l'innocent qu'il a piraté se fait enchaîner.", "Il gagne s'il se fait enchaîner."],
+      pass: ["Le robot est constamment <i>piraté</i>.", "Il peut envoyer un message anonyme par nuit."],
+      pow: [["Piratage", "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent).\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie."]] }
+  };
+  const ROMAN = ["I", "II", "III", "IV"];
+  const params = new URLSearchParams(location.search);
+  let roleKey = params.get("role") || "dryade";
+  let at = params.has("at") ? +params.get("at") : 3600;
+  let looping = false, t0 = 0;
+  const forme = {};               // stage -> layout it is drawn in (R1/R2/R3) for the following sections
+
+  // moments: 0 asleep, 2000 parchment, 3600 awake, 5200 awake + hover, 7200 falls asleep, 8800 asleep again (loop 10 s)
+  function moment(ms) {
+    if (ms < 2000) return { bg: "dort", awake: false };
+    if (ms < 3600) return { bg: "eveil", awake: false, waking: true };
+    if (ms < 5200) return { bg: "eveille", awake: true };
+    if (ms < 7200) return { bg: "eveille", awake: true, hover: true };
+    if (ms < 8800) return { bg: "rendort", awake: false };
+    return { bg: "dort", awake: false };
+  }
+
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+  function identity(r) {
+    const f = FAC[r.fac];
+    const id = el("div", "rn-id");
+    const mini = el("div", "rn-mini"); mini.style.setProperty("--fc", f.frame); mini.style.backgroundImage = "url(" + r.pic + ")";
+    const txt = el("div");
+    const n = el("div", "rn-name", r.name); n.style.color = f.ink;
+    if (r.name.length > 18) n.style.fontSize = "21px";
+    txt.append(n, el("div", "rn-fac", '<img src="' + f.logo + '">' + f.name));
+    id.append(mini, txt);
+    return id;
+  }
+  function kit(r, withVic) {
+    const f = FAC[r.fac];
+    const s = el("div", "rn-scroll");
+    if (withVic) { s.append(el("div", "rn-vic-l", "Condition de victoire")); const v = el("p", "rn-vic", r.vic.join("\n")); v.style.color = f.ink; s.append(v); s.append(el("div", "rn-orn")); }
+    if (r.pass.length) { const h = el("div", "rn-sec", "Passif"); h.style.color = f.ink; s.append(h); r.pass.forEach(p => s.append(el("p", "rn-pass", "• " + p))); }
+    if (r.pow.length) {
+      const h = el("div", "rn-sec", r.pow.length > 1 ? "Pouvoirs" : "Pouvoir"); h.style.color = f.ink; s.append(h);
+      r.pow.forEach((p, i) => { const d = el("div", "rn-pow", "<b>" + ROMAN[i] + ".</b><div><span class=t>" + p[0] + "</span><p>" + p[1] + "</p></div>"); d.querySelector("b").style.color = f.ink; d.querySelector(".t").style.color = f.ink; s.append(d); });
+    }
+    return s;
+  }
+
+  // Draws the right-hand thing of layout `f` into `stage`. state: {shown, folded}; withVic for section V.
+  function drawPanel(stage, f, state, withVic) {
+    stage.querySelectorAll(".rn-sheet, .rn-card, .rn-r2tip").forEach(n => n.remove());
+    const r = ROLES[roleKey];
+    if (f === "R0") return;
+    if (f === "R1") {
+      const sh = el("div", "rn-sheet rn-r1");
+      sh.append(identity(r));
+      const orn = el("div", "rn-orn"); sh.append(orn);
+      sh.append(kit(r, withVic));
+      if (state.folded) { sh.classList.add("fold"); orn.style.visibility = "hidden"; }
+      if (!state.shown) sh.classList.add("off");
+      stage.append(sh);
+    }
+    if (f === "R2") {
+      const sh = el("div", "rn-sheet rn-r2");
+      sh.append(identity(r));
+      const body = el("div", "rn-body"); body.append(el("div", "rn-orn"));
+      const tip = el("div", "rn-r2tip");
+      const lines = [];
+      if (withVic) lines.push(["Condition de victoire", r.vic.join("\n")]);
+      r.pass.forEach((p, i) => lines.push([r.pass.length > 1 ? "Passif " + ROMAN[i] : "Passif", p]));
+      r.pow.forEach((p, i) => lines.push([ROMAN[i] + ". " + p[0], p[1]]));
+      lines.forEach(([t, txt], i) => {
+        const l = el("div", "rn-line rn-sec", t); l.style.color = FAC[r.fac].ink;
+        const show = () => { tip.innerHTML = "<h4>" + t + "</h4>" + txt; tip.style.top = (300 + 130 + i * 34) + "px"; tip.classList.add("on");
+          body.querySelectorAll(".rn-line").forEach(x => x.classList.toggle("hov", x === l)); };
+        const hide = () => { tip.classList.remove("on"); l.classList.remove("hov"); };
+        l.addEventListener("pointerenter", show); l.addEventListener("pointerleave", hide);
+        l.addEventListener("click", () => tip.classList.contains("on") && l.classList.contains("hov") ? hide() : show());
+        body.append(l);
+      });
+      sh.append(body);
+      if (state.folded) sh.classList.add("fold");
+      if (!state.shown) sh.classList.add("off");
+      stage.append(sh, tip);
+    }
+    if (f === "R3") {
+      const c = el("div", "rn-card", '<div class="pic"></div><span>' + r.name + "</span>");
+      c.style.setProperty("--fc", FAC[r.fac].frame); c.querySelector(".pic").style.backgroundImage = "url(" + r.pic + ")";
+      const sh = el("div", "rn-sheet rn-r3 off");
+      sh.append(identity(r)); sh.append(el("div", "rn-orn")); sh.append(kit(r, withVic));
+      const open = v => sh.classList.toggle("off", !v);
+      c.addEventListener("pointerenter", () => open(true)); c.addEventListener("pointerleave", () => open(false));
+      c.addEventListener("click", () => open(sh.classList.contains("off")));
+      if (state.opened) open(true);
+      if (!state.shown) c.classList.add("off");
+      stage.append(c, sh);
+    }
+    // a text longer than the frame scrolls: its bottom fades so it shows there is more
+    requestAnimationFrame(() => stage.querySelectorAll(".rn-scroll").forEach(s => {
+      const upd = () => s.classList.toggle("more", s.scrollHeight - s.scrollTop > s.clientHeight + 4);
+      s.onscroll = upd; upd();
+    }));
+  }
+
+  function drawBase(stage, m) {
+    let bg = stage.querySelector(".rn-bg");
+    if (!bg) {
+      bg = el("div", "rn-bg"); stage.append(bg);
+      const heart = el("div", "rn-heart"); stage.append(heart);
+      const tip = el("div", "rn-tip"); stage.append(tip);
+      heart.addEventListener("pointerenter", () => { stage._hov = true; refreshTip(stage); });
+      heart.addEventListener("pointerleave", () => { stage._hov = false; refreshTip(stage); });
+    }
+    bg.style.backgroundImage = "url(img/" + m.bg + ".jpg)";
+    stage._m = m; refreshTip(stage);
+  }
+  function refreshTip(stage) {
+    const tip = stage.querySelector(".rn-tip"), r = ROLES[roleKey], m = stage._m || {};
+    const p = r.pow[0];
+    tip.innerHTML = p ? "<h4>" + p[0] + "</h4>" + p[1] : "";
+    tip.classList.toggle("on", !!(p && m.awake && (m.hover || stage._hov)));
+  }
+
+  function stateFor(q, f, m) {
+    if (q === "Q2") return { shown: m.awake, folded: false };
+    if (q === "Q3") return { shown: true, folded: !m.awake && f !== "R3", opened: m.awake && f === "R3" };
+    return { shown: true, folded: false };
+  }
+
+  function render() {
+    const m = moment(at);
+    document.querySelectorAll(".stage[data-r]").forEach(s => { drawBase(s, m); drawPanel(s, s.dataset.r, { shown: true }, false); });
+    document.querySelectorAll(".stage[data-q]").forEach(s => { drawBase(s, m); drawPanel(s, forme[s.dataset.q] || "R1", stateFor(s.dataset.q, forme[s.dataset.q] || "R1", m), false); });
+    document.querySelectorAll(".stage[data-v]").forEach(s => {
+      const f = forme[s.dataset.v] || "R1";
+      drawBase(s, moment(3600)); drawPanel(s, f, { shown: true, opened: f === "R3" }, s.dataset.v === "V1");
+    });
+    document.querySelectorAll("#rn-bar [data-m]").forEach(b => {
+      const ms = +b.dataset.m, next = [0, 2000, 3600, 5200, 7200, 8800].find(x => x > ms) || 10000;
+      b.classList.toggle("on", at >= ms && at < next);
+    });
+    document.querySelectorAll("#rn-bar [data-r]").forEach(b => b.classList.toggle("on", b.dataset.r === roleKey));
+  }
+
+  addEventListener("mockforme", e => {
+    e.detail.section.querySelectorAll(".stage[data-q], .stage[data-v]").forEach(s => { forme[s.dataset.q || s.dataset.v] = e.detail.forme; });
+    render();
+  });
+
+  document.getElementById("rn-bar").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.m != null) { looping = false; document.getElementById("rn-loop").classList.remove("on"); at = +b.dataset.m; render(); }
+    if (b.dataset.r) { roleKey = b.dataset.r; render(); }
+    if (b.id === "rn-loop") { looping = !looping; b.classList.toggle("on", looping); t0 = performance.now() - at; if (looping) requestAnimationFrame(tick); }
+  });
+  function tick(now) {
+    if (!looping) return;
+    const nt = (now - t0) % 10000;
+    if (moment(nt).bg !== moment(at).bg || moment(nt).hover !== moment(at).hover || moment(nt).awake !== moment(at).awake) { at = nt; render(); } else at = nt;
+    requestAnimationFrame(tick);
+  }
+  render();
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

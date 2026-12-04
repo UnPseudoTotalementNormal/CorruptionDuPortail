@@ -1,0 +1,154 @@
+/* The local player's role sheet on the right of the screen during the night (maquettes role-nuit v1: R1 + Q1 + V1).
+ * Same look as the grimoire page (RoleSheet.uss), at the size of the mockup (drawn at 1600 x 900, here 1920 x 1080:
+ * x 1.2): under the two counters, above « Fin de tour ». The key R slides it off the screen and back (v2 B3). */
+
+.night-role {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+/* R slides the sheet off the right edge and fades it (v2 B3: nothing stays on the right). */
+.night-role__slide {
+    position: absolute;
+    right: 12px;
+    top: 350px;
+    flex-direction: row;
+    align-items: flex-start;
+    transition-property: translate, opacity;
+    transition-duration: 420ms, 350ms;
+    transition-timing-function: ease-in-out-cubic, ease-out;
+}
+
+.night-role--hidden .night-role__slide {
+    translate: 400px 0;
+    opacity: 0;
+}
+
+.night-role--off .night-role__slide {
+    opacity: 0;
+}
+
+.night-role__sheet {
+    width: 367px;
+    max-height: 631px;
+    padding: 24px 18px 20px 26px;
+}
+
+.night-role__identity {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.night-role__portrait {
+    width: 84px;
+    height: 118px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    border-width: 2px;
+    border-radius: 7px;
+    background-color: rgb(18, 12, 8);
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+.night-role__names {
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.night-role__name {
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglishSC-Regular.ttf");
+    font-size: 32px;
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+
+.night-role__name--long {
+    font-size: 25px;
+}
+
+.night-role__faction-row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 4px;
+}
+
+.night-role__faction-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 7px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.night-role__faction {
+    -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglishSC-Regular.ttf");
+    color: var(--cdp-color-ink-soft);
+    font-size: 18px;
+    white-space: normal;
+    padding: 0;
+    margin: 0;
+}
+
+.night-role__divider {
+    width: 86%;
+    margin: 10px 0 8px 0;
+}
+
+.night-role__kit {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.night-role__kit .role-sheet__kit {
+    flex-shrink: 1;
+}
+
+/* The grimoire's text, at the mockup's size. */
+.night-role .role-sheet__victory-label {
+    font-size: 16px;
+}
+
+.night-role .role-sheet__victory-text {
+    font-size: 18px;
+}
+
+.night-role .role-sheet__section {
+    font-size: 20px;
+    margin: 4px 0 3px 0;
+}
+
+.night-role .role-sheet__passive-bullet,
+.night-role .role-sheet__passive-text,
+.night-role .role-sheet__power-desc {
+    font-size: 18px;
+}
+
+.night-role .role-sheet__passive-bullet {
+    width: 14px;
+}
+
+.night-role .role-sheet__power-num,
+.night-role .role-sheet__power-title {
+    font-size: 19px;
+}
+
+.night-role .role-sheet__power-num {
+    min-width: 30px;
+}
+
+.night-role .role-sheet__power-desc {
+    margin-left: 30px;
+}
+
+.night-role .role-sheet__power {
+    margin-bottom: 8px;
+}
+
+.night-role .role-sheet__kit .role-sheet__divider {
+    width: 70%;
+    margin: 6px 0;
+}

@@ -280,7 +280,7 @@ namespace Autoplay
                         // The day's dark passes first (the table goes): aim once the view has settled on the cats.
                         await UniTask.Delay(TimeSpan.FromSeconds(3), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                         capture.Request($"vote-aim-{_id}-{_targetId}", 0f);
-                        _clicked = await ClickTarget(_cat, $"vote {_id} -> {_targetId}", () => HasVoted(_id));
+                        _clicked = await ClickTarget(_cat, $"vote {_id} -> {_targetId}", () => HasVoted(_id), VoteHoldClick, $"vote-hold-{_id}-{_targetId}");
                     }
                     else
                     {
@@ -360,7 +360,7 @@ namespace Autoplay
                         await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
                     }
                     capture.Request($"vote-skip-aim-{_id}", 0f);
-                    _clicked = await ClickTarget(_table.Button, $"vote-skip {_id}", () => HasVoted(_id, VoteState.SKIP_VOTE_ID));
+                    _clicked = await ClickTarget(_table.Button, $"vote-skip {_id}", () => HasVoted(_id, VoteState.SKIP_VOTE_ID), VoteHoldClick, $"vote-skip-hold-{_id}");
                     // Still this seat's view (the next possessed seat waits for inputBusy): the button down, for it alone.
                     await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                     capture.Request($"vote-skip-pressed-{_id}", 0f);
@@ -454,6 +454,9 @@ namespace Autoplay
             return _target != null ? _target.gameObject : null;
         }
 
+        // The day's vote is a hold (valider-vote v1 G2): a bit longer than the game's second, as a player keeps it down.
+        private const float VoteHoldClick = CorruptionDuPortail.Domain.VoteHold.Seconds + 0.3f;
+
         private bool HasVoted(ulong _voterId, ulong? _forId = null)
             => CurrentState is VoteState _vote && _vote.votesForPlayer.Any(_kv =>
                 (!_forId.HasValue || _kv.Key == _forId.Value) && _kv.Value.Contains(_voterId));
@@ -520,7 +523,8 @@ namespace Autoplay
         /// false = the caller falls back to the direct path. Never clicks twice (a late effect must not be toggled back),
         /// and does not click at all when the effect already holds (<c>input.skip</c>).
         /// </summary>
-        private async UniTask<bool> ClickTarget(GameObject _target, string _action, Func<bool> _effect)
+        private async UniTask<bool> ClickTarget(GameObject _target, string _action, Func<bool> _effect, float _holdSeconds = 0f,
+            string _holdCapture = null)
         {
             if (_effect())
             {
@@ -577,9 +581,29 @@ namespace Autoplay
             }
             GameObject _hit = AutoplayUiLocator.TopHit(_at);
             string _stack = EventSystemStack(_at);
-            await VirtualInput.Click().WithCancellation(Cancel);
-            string _where = string.Format(System.Globalization.CultureInfo.InvariantCulture, "target={0} pos={1:0},{2:0} hit={3} mode={4} stack=[{5}]",
-                AutoplayUiLocator.PathOf(_target), _at.x, _at.y, AutoplayUiLocator.PathOf(_hit), _locked ? "reticle" : "pointer", _stack);
+            if (_holdSeconds > 0f)
+            {
+                // A held click (the day's vote, valider-vote v1 G2): button down, kept on the target, then up.
+                await VirtualInput.LeftDown().WithCancellation(Cancel);
+                try
+                {
+                    // Half way, the ring around the paw is half full: the moment to capture.
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    if (_holdCapture != null) capture.Request(_holdCapture, 0f);
+                    await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0f, _holdSeconds - 0.5f)), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                }
+                finally
+                {
+                    VirtualInput.ReleaseAll();
+                }
+                await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+            }
+            else
+            {
+                await VirtualInput.Click().WithCancellation(Cancel);
+            }
+            string _where = string.Format(System.Globalization.CultureInfo.InvariantCulture, "target={0} pos={1:0},{2:0} hit={3} mode={4} stack=[{5}] hold={6:0.0}",
+                AutoplayUiLocator.PathOf(_target), _at.x, _at.y, AutoplayUiLocator.PathOf(_hit), _locked ? "reticle" : "pointer", _stack, _holdSeconds);
             Journal.Record("input.click", $"{_action} {_where}");
             return await WaitForEffect(_action, _where, _effect);
         }

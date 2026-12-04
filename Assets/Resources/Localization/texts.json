@@ -93,8 +93,8 @@
       "en": "The game has already started."
     },
     {
-      "fr": "Cliquer pour skip le vote",
-      "en": "Click to skip the vote"
+      "fr": "Maintenir pour skip le vote",
+      "en": "Hold to skip the vote"
     },
     {
       "fr": "Skips : {0}",
@@ -421,8 +421,8 @@
       "en": "Unknown"
     },
     {
-      "fr": "Clic : voter",
-      "en": "Click: vote"
+      "fr": "Maintenir : voter",
+      "en": "Hold: vote"
     },
     {
       "fr": "Rôles",

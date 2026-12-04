@@ -14,7 +14,8 @@ namespace Avatars
     /// hidden at night or walking in the lobby.
     /// </summary>
     [RequireComponent(typeof(Collider))]
-    public class CatPointerTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public class CatPointerTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+        IPointerDownHandler
     {
         [SerializeField] private PlayerAvatar _avatar;
         [Tooltip("The cat's renderers, outlined while it carries the local player's vote (mockups jour-pov v2 M3).")]
@@ -27,6 +28,8 @@ namespace Avatars
         public event Action<CatPointerTarget> Entered;
         public event Action<CatPointerTarget> Exited;
         public event Action<CatPointerTarget> Clicked;
+        // A free cursor's button going down (its click only arrives on release): the vote is a hold (valider-vote v1 G2).
+        public event Action<CatPointerTarget> Pressed;
 
         private void Awake()
         {
@@ -58,6 +61,8 @@ namespace Avatars
         public void OnPointerExit(PointerEventData _eventData) => Exited?.Invoke(this);
 
         public void OnPointerClick(PointerEventData _eventData) => Clicked?.Invoke(this);
+
+        public void OnPointerDown(PointerEventData _eventData) => Pressed?.Invoke(this);
 
         private void OnDestroy() => SetOutlined(false);
     }

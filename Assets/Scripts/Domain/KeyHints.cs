@@ -18,6 +18,8 @@ namespace CorruptionDuPortail.Domain
         // still works but is no longer shown (mockups touches-jour v1 T1: Tab and T looked like the same thing).
         PlayersRow,
         RolesRow,
+        // The night's role sheet on the right (maquettes role-nuit v2, B3): R slides it away and back.
+        RoleSheet,
     }
 
     /// <summary>Where a hint sits (mockups touches-jour v1 A2 + C2).</summary>
@@ -44,10 +46,12 @@ namespace CorruptionDuPortail.Domain
         public readonly bool BugReportAvailable;
         /// <summary>By day: the two screen rows answer their keys (1 and 2).</summary>
         public readonly bool DayRowsAvailable;
+        /// <summary>At night: the role sheet on the right answers its key (R).</summary>
+        public readonly bool RoleSheetAvailable;
 
         public KeyHintContext(bool tabletAvailable, bool tabletOpen, bool hasPreviousScreen, bool hasNextScreen,
             bool canSpeak, bool emotesReachable, bool menuAvailable, bool bugReportAvailable,
-            bool dayRowsAvailable = false)
+            bool dayRowsAvailable = false, bool roleSheetAvailable = false)
         {
             TabletAvailable = tabletAvailable;
             TabletOpen = tabletOpen;
@@ -58,6 +62,7 @@ namespace CorruptionDuPortail.Domain
             MenuAvailable = menuAvailable;
             BugReportAvailable = bugReportAvailable;
             DayRowsAvailable = dayRowsAvailable;
+            RoleSheetAvailable = roleSheetAvailable;
         }
     }
 
@@ -93,6 +98,8 @@ namespace CorruptionDuPortail.Domain
                     if (context.HasNextScreen) hints.Add(KeyHintAction.NextScreen);
                 }
             }
+            // Maquettes role-nuit v2 B3: R right under the tablet's key, at night.
+            if (context.RoleSheetAvailable) hints.Add(KeyHintAction.RoleSheet);
             if (context.CanSpeak) hints.Add(KeyHintAction.Speak);
             if (context.EmotesReachable) hints.Add(KeyHintAction.Emotes);
             if (context.MenuAvailable) hints.Add(KeyHintAction.Menu);

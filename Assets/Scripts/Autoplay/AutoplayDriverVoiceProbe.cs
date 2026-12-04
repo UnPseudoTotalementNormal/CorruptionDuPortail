@@ -27,6 +27,8 @@ namespace Autoplay
         private int voiceProbeCapturedDay = -1;
         private int voiceProbeCloseUps;
         private float voiceProbeNextCloseUp;
+        private float voiceProbeNextCardMic;
+        private int voiceProbeCardMics;
 
         private void UpdateVoiceProbe(GameState _state)
         {
@@ -53,8 +55,9 @@ namespace Autoplay
 
             bool _talker = options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client",
                 StringComparison.OrdinalIgnoreCase);
-            bool _day = _state != null && _state is not AwakeningState;
-            voiceProbeManager.ForceTalk = _talker && _day && Mathf.Repeat(Time.unscaledTime, 3f) < 2f;
+            // Day and night: at night the game itself lets only a private channel speak (VoiceRouting.MaySpeak).
+            voiceProbeManager.ForceTalk = _talker && _state != null && Mathf.Repeat(Time.unscaledTime, 3f) < 2f;
+            CaptureCardMicAtNight(_state);
 
             if (Time.unscaledTime < voiceProbeNextJournal)
             {
@@ -160,6 +163,30 @@ namespace Autoplay
             Destroy(_shot);
             Destroy(_target);
             Destroy(_go);
+        }
+
+        // Mockups logo-micro v1 N1: at night the microphone shows after the pseudo of a heard anomaly's card.
+        private void CaptureCardMicAtNight(GameState _state)
+        {
+            if (_state is not AwakeningState || Time.unscaledTime < voiceProbeNextCardMic)
+            {
+                return;
+            }
+            foreach (Board.CardComponents.CardMicCue _cue in FindObjectsByType<Board.CardComponents.CardMicCue>(FindObjectsSortMode.None))
+            {
+                if (_cue == null || !_cue.MicShown)
+                {
+                    continue;
+                }
+                voiceProbeNextCardMic = Time.unscaledTime + 2f;
+                voiceProbeCardMics++;
+                Journal.Record("voice.mic.card", $"seat={_cue.Seat} n={voiceProbeCardMics} {_cue.SidesShown}");
+                if (voiceProbeCardMics <= 6)
+                {
+                    StartCoroutine(SaveVoiceProbe($"voice-night-card-{voiceProbeCardMics}"));
+                }
+                return;
+            }
         }
 
         private IEnumerator SaveVoiceProbe(string _name)

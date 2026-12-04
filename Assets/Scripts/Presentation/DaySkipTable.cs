@@ -17,15 +17,15 @@ namespace Presentation
     /// <summary>
     /// T27 (mockups bouton-skip v1 H3 T1 B2 C1 R1 E1 K2, v2 S2): the way to skip the vote by day, a low round table in the
     /// middle of the circle with a carved wooden button. It rises from the floor when the vote starts and sinks at the
-    /// end of the recap (the chained cat comes to the middle). Pointing at the button says what a click does above it; a
-    /// click votes for nobody, and the button stays down and outlined for this player alone. During the recap the number
+    /// end of the recap (the chained cat comes to the middle). Pointing at the button says what to do above it; holding
+    /// the click on it a second votes for nobody (valider-vote v1 S1, the cats' gesture), and the button stays down and outlined for this player alone. During the recap the number
     /// of skips stands above the cards, on the button's axis. Local presentation; the vote itself goes through
-    /// <see cref="DayCatVoting.SkipFromButton"/> (the server decides). Turned from code like the vote candle.
+    /// <see cref="DayCatVoting.BeginSkipHold"/> (the server decides). Turned from code like the vote candle.
     /// </summary>
     [DefaultExecutionOrder(320)] // after the seats and the camera, for the texts to face this frame's eye
     public class DaySkipTable : MonoBehaviour
     {
-        private const string HoverText = "Cliquer pour skip le vote"; // loc
+        private const string HoverText = "Maintenir pour skip le vote"; // loc
         private const int PhysicalLayer = 7; // 3DPhysical: the only layer the reticle and the cursor's raycaster see
         private const int Segments = 48;
 
@@ -155,6 +155,7 @@ namespace Presentation
             if (!_shown)
             {
                 _hovered = false;
+                _dayVoting.SkipPointed = false;
                 SetRecapLabel(-1);
                 _hoverLabel.gameObject.SetActive(false);
                 return;
@@ -178,6 +179,7 @@ namespace Presentation
             SetOutline(_pressed ? OutlineState.Selected : _hovered && _dayVoting.SkipReachable ? OutlineState.Hover : OutlineState.None);
 
             _hoverLabel.gameObject.SetActive(_hovered && _dayVoting.SkipReachable);
+            _dayVoting.SkipPointed = _hovered;
             _light.intensity = _lightTemplate.intensity * _lightShare * _eased * _spotlights.Dim * _spotlights.Darken;
         }
 
@@ -303,10 +305,11 @@ namespace Presentation
             _hovered = false;
         }
 
-        private void OnButtonClicked()
-        {
-            _dayVoting.SkipFromButton();
-        }
+        // The reticle's click arrives on the press, a free cursor's on the release (its press comes as Pressed): either
+        // starts the hold, which DayCatVoting runs while the button stays down on the puck.
+        private void OnButtonClicked() => _dayVoting.BeginSkipHold(() => _hovered, "click");
+
+        private void OnButtonPressed() => _dayVoting.BeginSkipHold(() => _hovered, "press");
 
         private void SetOutline(OutlineState _state)
         {
@@ -344,6 +347,7 @@ namespace Presentation
             _pointer.Entered += OnButtonEntered;
             _pointer.Exited += OnButtonExited;
             _pointer.Clicked += OnButtonClicked;
+            _pointer.Pressed += OnButtonPressed;
 
             _light = Instantiate(_lightTemplate, _root);
             _light.name = "Light";
@@ -500,16 +504,20 @@ namespace Presentation
     }
 
     /// <summary>The skip button as something to point at: the seated reticle and a free cursor deliver the events here.</summary>
-    public class DaySkipButtonTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
+    public class DaySkipButtonTarget : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler,
+        IPointerDownHandler
     {
         public event Action Entered;
         public event Action Exited;
         public event Action Clicked;
+        public event Action Pressed;
 
         public void OnPointerEnter(PointerEventData _eventData) => Entered?.Invoke();
 
         public void OnPointerExit(PointerEventData _eventData) => Exited?.Invoke();
 
         public void OnPointerClick(PointerEventData _eventData) => Clicked?.Invoke();
+
+        public void OnPointerDown(PointerEventData _eventData) => Pressed?.Invoke();
     }
 }

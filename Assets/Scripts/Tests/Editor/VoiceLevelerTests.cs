@@ -158,11 +158,13 @@ namespace Tests.Editor
         {
             var _leveler = new VoiceLeveler(Rate, limitOnly: true);
             byte[] _voice = Sine(1.0, 3.0); // driven 10 dB past full scale
+            double _before = Rms(_voice, 0.2, 1.0);
 
             Feed(_leveler, _voice);
 
             Assert.LessOrEqual(Peak(_voice), VoiceLeveler.Ceiling + 0.001);
-            Assert.LessOrEqual(Rms(_voice, 0.2, 1.0), VoiceLeveler.HotRms * 1.2);
+            Assert.AreEqual(Db(_before * VoiceLeveler.Ceiling), Db(Rms(_voice, 0.2, 1.0)), 1.0,
+                "a slow gain sized on the peaks, not the limiter squashing each one");
         }
 
         [Test]

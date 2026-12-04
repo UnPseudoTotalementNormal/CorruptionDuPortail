@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <!-- The local player's role on the right during the night (maquettes role-nuit v1: R1 + Q1 + V1). Filled by
+         NightRoleSheetController from the local character's role, with the grimoire's text (RoleSheet). Element names
+         are read by the controller and the autoplay: keep them. -->
+    <ui:Style src="../RoleCard/RoleSheet.uss" />
+    <ui:Style src="NightRoleSheet.uss" />
+    <ui:VisualElement name="night-role" class="night-role night-role--off" picking-mode="Ignore">
+        <ui:VisualElement name="night-role-slide" class="night-role__slide" picking-mode="Ignore">
+            <ui:VisualElement name="night-role-tab" class="night-role__tab role-sheet">
+                <ui:Label name="night-role-tab-label" class="night-role__tab-label" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="night-role-sheet" class="night-role__sheet role-sheet role-sheet__page">
+                <ui:VisualElement name="night-role-identity" class="night-role__identity" />
+                <ui:VisualElement name="night-role-divider" class="role-sheet__divider night-role__divider" />
+                <ui:VisualElement name="night-role-kit" class="night-role__kit" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

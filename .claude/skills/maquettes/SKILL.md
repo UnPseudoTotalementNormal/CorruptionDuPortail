@@ -3,7 +3,7 @@ name: maquettes
 description: Have Poyo pick a game screen on mockups before coding it — an HTML page of numbered variants drawn as real 16:9 game screens (real art, real menu background, interactive when the screen is), opened on his phone through "Aperçu de l'appli" or in a browser, with 👍/👎 votes and remarks sent back to Claude, one capture per variant, then the choice recorded. Use for any new screen or visible UI change of the game ("fais-moi des maquettes", "maquette", "montre-moi avant de coder", "mockups", "propose plusieurs designs"), and before coding any new interface (the ui-slop rule says to show mockups first) — without waiting for him to say « maquettes », also in the middle of another skill or task that leads to a visible change.
 metadata:
   template: maquettes
-  template-version: 1.10.1
+  template-version: 1.10.2
 ---
 
 # Maquettes (Corruption du Portail)
@@ -188,6 +188,11 @@ Mocking up another app than the session's: with that app's maquettes skill, in i
   it, and the message says how the remark is taken. A 👍 that asks to imagine (« mais », « plutôt »,
   « j'imaginais », « trouve mieux », another idea) is a change: a new round. « X par défaut, Y à un
   tap » is a clear choice. « Combine E1 et E3 » = a new round.
+- A remark that ADDS something to see (« avec un bouton pour le cacher », an icon, a panel, an animation)
+  is never « codes as is », even under a 👍 and even when the wording sounds precise: what it looks like
+  was drawn nowhere, so it is a new round on that piece (the rest of the vote can be coded meanwhile).
+  2026-12-04, role-nuit v1: « 👍 avec un bouton pour le cacher/montrer de façon smooth » was coded as an
+  invented tab; Poyo: « j'aurais aimé une maquette, c'est quand même un nouveau visuel ».
 - His message contradicts his votes (« j'aime rien » with 👍), or a remark asks a question: say it and
   answer before coding.
 - A section left without a vote: the next message says the « (par défaut) » choice taken, never

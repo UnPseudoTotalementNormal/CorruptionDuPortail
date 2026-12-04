@@ -6,9 +6,6 @@
     <ui:Style src="NightRoleSheet.uss" />
     <ui:VisualElement name="night-role" class="night-role night-role--off" picking-mode="Ignore">
         <ui:VisualElement name="night-role-slide" class="night-role__slide" picking-mode="Ignore">
-            <ui:VisualElement name="night-role-tab" class="night-role__tab role-sheet">
-                <ui:Label name="night-role-tab-label" class="night-role__tab-label" picking-mode="Ignore" />
-            </ui:VisualElement>
             <ui:VisualElement name="night-role-sheet" class="night-role__sheet role-sheet role-sheet__page">
                 <ui:VisualElement name="night-role-identity" class="night-role__identity" />
                 <ui:VisualElement name="night-role-divider" class="role-sheet__divider night-role__divider" />

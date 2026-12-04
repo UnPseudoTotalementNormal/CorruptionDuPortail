@@ -64,6 +64,8 @@ namespace UI.KeyHints
         [SerializeField] private Presentation.DayScreenRows _dayRows;
         [Tooltip("T23: the day's vote on the cats. Missing = \"Maintenir : voter\" and the hold's ring never show.")]
         [SerializeField] private Presentation.DayCatVoting _dayVoting;
+        [Tooltip("The night's role sheet (key R, maquettes role-nuit v2 B3). Missing = its hint never shows.")]
+        [SerializeField] private RoleCard.NightRoleSheetController _nightRoleSheet;
         [Tooltip("The pause menu's grey square, top left: made invisible (the menu's drawing sits on it), it still opens the menu on a click.")]
         [SerializeField] private Graphic _pauseButtonGraphic;
         [Tooltip("Tells whether the seated reticle is live (cursor locked): the vote hint only shows under it then.")]
@@ -86,6 +88,8 @@ namespace UI.KeyHints
         [SerializeField] private Sprite _reportBugIcon;
         [SerializeField] private Sprite _playersRowIcon;
         [SerializeField] private Sprite _rolesRowIcon;
+        [Tooltip("The role sheet's key (R): the roles' drawing, like the day's key 2.")]
+        [SerializeField] private Sprite _roleSheetIcon;
 
         private readonly Dictionary<KeyHintAction, Hint> _hints = new();
         private readonly List<KeyHintAction> _shown = new();
@@ -200,7 +204,8 @@ namespace UI.KeyHints
                 emotesReachable: _emoteWheel != null && _emoteWheel.isActiveAndEnabled && _emoteWheel.IsReachable,
                 menuAvailable: true,
                 bugReportAvailable: _bugReportAvailable,
-                dayRowsAvailable: _dayRows != null && _dayRows.IsActive);
+                dayRowsAvailable: _dayRows != null && _dayRows.IsActive,
+                roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable);
         }
 
         private bool SameAsShown()
@@ -255,6 +260,8 @@ namespace UI.KeyHints
             AddHint(_column, KeyHintAction.CloseTablet, _closeTabletIcon, () => _tabletToggle.ToggleKey);
             AddHint(_column, KeyHintAction.PreviousScreen, _previousScreenIcon, () => Key.LeftArrow);
             AddHint(_column, KeyHintAction.NextScreen, _nextScreenIcon, () => Key.RightArrow);
+            AddHint(_column, KeyHintAction.RoleSheet, _roleSheetIcon != null ? _roleSheetIcon : _rolesRowIcon,
+                () => _nightRoleSheet != null ? _nightRoleSheet.ToggleKey : Key.R);
             AddHint(_column, KeyHintAction.Speak, _speakIcon, () => _voice.PushToTalkKey);
             AddHint(_column, KeyHintAction.Emotes, _emotesIcon, () => _emoteWheel.OpenKey);
             AddHint(_corner, KeyHintAction.Menu, _menuIcon, () => _pauseMenu.MenuKey);

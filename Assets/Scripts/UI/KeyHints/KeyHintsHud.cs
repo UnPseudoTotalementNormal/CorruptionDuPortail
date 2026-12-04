@@ -21,7 +21,9 @@ namespace UI.KeyHints
     /// presentation only, on its own overlay canvas built in code (like the night parchment): it never takes a click.
     /// Hidden while the pause menu is open.
     ///
-    /// Also "Clic : voter" under the seated reticle while it is on a cat a click would vote for (touches-jour v1 D1).
+    /// Also "Maintenir : voter" under the seated reticle while it is on a cat a hold would vote for (touches-jour v1 D1),
+    /// and while the click is held on a cat or the skip puck, a ring filling around the paw in one second (valider-vote
+    /// v1 G2): the vote goes out when it is full.
     /// </summary>
     public class KeyHintsHud : MonoBehaviour
     {
@@ -39,9 +41,15 @@ namespace UI.KeyHints
         private const int LabelFontSize = 19;
         private static readonly Color InkColor = new(0.918f, 0.863f, 0.749f, 1f); // #eadcbf
         private static readonly Color ShadowColor = new(0f, 0f, 0f, 0.8f);
-        // "Clic : voter": just under the reticle, fully lit (it is read at the moment of aiming).
-        private const string VoteAimText = "Clic : voter"; // loc
-        private static readonly Vector2 VoteAimOffset = new(0f, -37f);
+        // "Maintenir : voter": under the reticle and the hold's ring, fully lit (it is read at the moment of aiming).
+        private const string VoteAimText = "Maintenir : voter"; // loc
+        private static readonly Vector2 VoteAimOffset = new(0f, -58f);
+        // The hold's ring (valider-vote v1 G2): 80 px around the paw, a 7 px stroke, a dark track the gold fills clockwise.
+        private const float HoldRingSize = 80f;
+        private const int HoldRingTexture = 160;
+        private const float HoldRingStroke = 7f / 80f;
+        private static readonly Color HoldTrackColor = new(0f, 0f, 0f, 0.45f);
+        private static readonly Color HoldFillColor = new(0.953f, 0.843f, 0.612f, 1f); // #f3d79c
         private const int VoteAimFontSize = 26;
         private static readonly Color VoteAimColor = new(1f, 0.953f, 0.855f, 1f); // #fff3da
         private const float VoteAimFadeSeconds = 0.2f;
@@ -54,7 +62,7 @@ namespace UI.KeyHints
         [SerializeField] private PauseMenuInput _pauseMenu;
         [Tooltip("T23: the day's screen rows (keys 1 and 2). Missing = their hints never show.")]
         [SerializeField] private Presentation.DayScreenRows _dayRows;
-        [Tooltip("T23: the day's vote on the cats. Missing = \"Clic : voter\" never shows.")]
+        [Tooltip("T23: the day's vote on the cats. Missing = \"Maintenir : voter\" and the hold's ring never show.")]
         [SerializeField] private Presentation.DayCatVoting _dayVoting;
         [Tooltip("The pause menu's grey square, top left: made invisible (the menu's drawing sits on it), it still opens the menu on a click.")]
         [SerializeField] private Graphic _pauseButtonGraphic;
@@ -85,6 +93,9 @@ namespace UI.KeyHints
         private Canvas _canvas;
         private GameObject _groupGap;
         private CanvasGroup _voteAim;
+        private Canvas _holdCanvas;
+        private RectTransform _holdRing;
+        private Image _holdFill;
         private bool _bugReportAvailable;
 
         private sealed class Hint
@@ -123,6 +134,7 @@ namespace UI.KeyHints
         private void Update()
         {
             UpdateVoteAim();
+            UpdateHoldRing();
             if (_pauseMenu.IsMenuOpen) _wanted.Clear();
             else CorruptionDuPortail.Domain.KeyHints.For(ReadContext(), _wanted);
             if (SameAsShown())
@@ -155,6 +167,25 @@ namespace UI.KeyHints
             bool _on = _dayVoting != null && _arbiter != null && _arbiter.WantsLockedCursor && !_pauseMenu.IsMenuOpen
                        && _dayVoting.PointedVotable;
             _voteAim.alpha = Mathf.MoveTowards(_voteAim.alpha, _on ? 1f : 0f, Time.unscaledDeltaTime / VoteAimFadeSeconds);
+        }
+
+        private void UpdateHoldRing()
+        {
+            float _progress = _dayVoting != null ? _dayVoting.HoldProgress : 0f;
+            bool _on = _progress > 0f && !_pauseMenu.IsMenuOpen;
+            _holdCanvas.enabled = _on;
+            if (!_on)
+            {
+                return;
+            }
+            _holdFill.fillAmount = _progress;
+            // Around the reticle (screen centre); with a free cursor, around the pointer.
+            bool _locked = _arbiter != null ? _arbiter.WantsLockedCursor : Cursor.lockState == CursorLockMode.Locked;
+            Vector2 _screen = !_locked && Pointer.current != null
+                ? Pointer.current.position.ReadValue()
+                : new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)_holdCanvas.transform, _screen, null, out Vector2 _local);
+            _holdRing.anchoredPosition = _local;
         }
 
         private KeyHintContext ReadContext()
@@ -230,6 +261,7 @@ namespace UI.KeyHints
             AddHint(_corner, KeyHintAction.ReportBug, _reportBugIcon, () => Key.F8);
 
             BuildVoteAim();
+            BuildHoldRing();
         }
 
         // Anchored top left: a row (the corner) or a column, each hint centred on its line.
@@ -288,6 +320,74 @@ namespace UI.KeyHints
             _label.verticalOverflow = VerticalWrapMode.Overflow;
             _label.raycastTarget = false;
             AddShadow(_labelRect.gameObject);
+        }
+
+        // Its own canvas: shown only while a hold runs, whatever the aim hint's fade.
+        private void BuildHoldRing()
+        {
+            var _canvasObject = new GameObject("VoteHoldCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+            _canvasObject.transform.SetParent(transform, false);
+            _holdCanvas = _canvasObject.GetComponent<Canvas>();
+            _holdCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _holdCanvas.sortingOrder = _sortingOrder;
+            _holdCanvas.enabled = false;
+            var _scaler = _canvasObject.GetComponent<CanvasScaler>();
+            _scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            _scaler.referenceResolution = ReferenceResolution;
+            _scaler.matchWidthOrHeight = 0.5f;
+
+            Sprite _ring = RingSprite();
+            _holdRing = NewRect("Ring", _canvasObject.transform);
+            _holdRing.anchorMin = new Vector2(0.5f, 0.5f);
+            _holdRing.anchorMax = new Vector2(0.5f, 0.5f);
+            _holdRing.pivot = new Vector2(0.5f, 0.5f);
+            _holdRing.sizeDelta = new Vector2(HoldRingSize, HoldRingSize);
+            var _track = _holdRing.gameObject.AddComponent<Image>();
+            _track.sprite = _ring;
+            _track.color = HoldTrackColor;
+            _track.raycastTarget = false;
+
+            RectTransform _fillRect = NewRect("Fill", _holdRing);
+            _fillRect.anchorMin = Vector2.zero;
+            _fillRect.anchorMax = Vector2.one;
+            _fillRect.offsetMin = Vector2.zero;
+            _fillRect.offsetMax = Vector2.zero;
+            _holdFill = _fillRect.gameObject.AddComponent<Image>();
+            _holdFill.sprite = _ring;
+            _holdFill.color = HoldFillColor;
+            _holdFill.type = Image.Type.Filled;
+            _holdFill.fillMethod = Image.FillMethod.Radial360;
+            _holdFill.fillOrigin = (int)Image.Origin360.Top;
+            _holdFill.fillClockwise = true;
+            _holdFill.fillAmount = 0f;
+            _holdFill.raycastTarget = false;
+        }
+
+        // A white anti-aliased ring, drawn once (no art asset for it).
+        private static Sprite RingSprite()
+        {
+            var _texture = new Texture2D(HoldRingTexture, HoldRingTexture, TextureFormat.RGBA32, false)
+            {
+                name = "VoteHoldRing",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            float _half = HoldRingTexture * 0.5f;
+            float _outer = _half - 1f;
+            float _inner = _outer - HoldRingStroke * HoldRingTexture;
+            var _pixels = new Color32[HoldRingTexture * HoldRingTexture];
+            for (int _y = 0; _y < HoldRingTexture; _y++)
+            {
+                for (int _x = 0; _x < HoldRingTexture; _x++)
+                {
+                    float _d = Vector2.Distance(new Vector2(_x + 0.5f, _y + 0.5f), new Vector2(_half, _half));
+                    float _a = Mathf.Clamp01(_outer - _d + 0.5f) * Mathf.Clamp01(_d - _inner + 0.5f);
+                    _pixels[_y * HoldRingTexture + _x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(_a * 255f));
+                }
+            }
+            _texture.SetPixels32(_pixels);
+            _texture.Apply(false, true);
+            return Sprite.Create(_texture, new Rect(0f, 0f, HoldRingTexture, HoldRingTexture), new Vector2(0.5f, 0.5f), 100f);
         }
 
         private void AddHint(RectTransform _group, KeyHintAction _action, Sprite _icon, System.Func<Key> _keyOf)

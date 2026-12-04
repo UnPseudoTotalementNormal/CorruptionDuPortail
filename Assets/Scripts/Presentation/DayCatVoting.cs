@@ -5,8 +5,10 @@ using Characters;
 using GameLogic;
 using GameLogic.GameStates;
 using Unity.Netcode;
+using CorruptionDuPortail.Domain;
 using UnityEngine;
 using UnityEngine.Assertions;
+using UnityEngine.InputSystem;
 
 namespace Presentation
 {
@@ -16,6 +18,11 @@ namespace Presentation
     ///  • Pointing at a cat (or at its card) swells its light and makes its card stand out (H2).
     ///  • Once the local player has voted, their voted player's card stays raised (M2) and the cat keeps an outline
     ///    (M3), seen by them alone. Who has voted shows on everyone's card ("A voté", A2, the cards' vote panel).
+    ///  • "Valider pour voter" (Wouh's list, point 2; mockups valider-vote v1 G2 S1 F1 A1 C1): a vote goes out only
+    ///    after the click is held a second on the cat (or on the skip puck), a ring filling around the paw
+    ///    (<see cref="HoldProgress"/>); its card rises and the cat is outlined from the start of the hold, for the holder
+    ///    alone. Let go or look away before and nothing goes out; nothing shows to the others
+    ///    before it goes out; once out it stays final.
     /// Local presentation; the vote itself goes through <see cref="VoteState.OnPlayerVoted"/> (the server decides).
     /// </summary>
     public class DayCatVoting : MonoBehaviour
@@ -39,6 +46,11 @@ namespace Presentation
         private CatPointerTarget _outlined;
         private float _nextScan;
         private bool _interactable;
+        private readonly VoteHold _hold = new();
+        private System.Func<bool> _skipAimed; // set while the hold is on the skip puck
+        // G2: the cat held (or just voted for, until the server's answer comes back) shows as voted for me alone.
+        private ulong? _castPending;
+        private ulong? _shownHold;
 
         private void Awake()
         {
@@ -102,21 +114,47 @@ namespace Presentation
             }
         }
 
-        /// <summary>T27: a click on the day's skip button (<see cref="DaySkipTable"/>): a vote for nobody.</summary>
-        public void SkipFromButton()
+        /// <summary>The reticle is on the skip puck (set by <see cref="DaySkipTable"/>): the cat seated behind it is not the
+        /// target, so "Maintenir : voter" does not show over the puck's own hint.</summary>
+        public bool SkipPointed { get; set; }
+
+        /// <summary>0 → 1 while the click is held on a cat or the skip puck (the ring around the paw); 0 otherwise.</summary>
+        public float HoldProgress => _hold.Progress;
+
+        /// <summary>
+        /// T27 + S1: the button went down on the day's skip puck (<see cref="DaySkipTable"/>); held a second while
+        /// <paramref name="_aimed"/> stays true, it votes for nobody.
+        /// </summary>
+        public void BeginSkipHold(System.Func<bool> _aimed, string _source)
         {
+            if (!HoldButtonDown())
+            {
+                return; // a free cursor's click arrives on the release, after the hold its press already ran
+            }
             if (!SkipReachable)
             {
                 Diagnostics.Logs.GameLog.Info("vote", "vote.skip.refused", "reason", LocalSkipped ? "already-skipped" : "cannot-vote");
                 return;
             }
-            Diagnostics.Logs.GameLog.Info("vote", "vote.skip.button");
-            ((VoteState)Query.GetGameState(Query.currentGameStateIndex.Value)).OnPlayerVoted(VoteState.SKIP_VOTE_ID);
+            if (_hold.Target == VoteState.SKIP_VOTE_ID)
+            {
+                return; // the reticle's click and the cursor's press of the same press
+            }
+            _skipAimed = _aimed;
+            _hold.Begin(VoteState.SKIP_VOTE_ID);
+            Diagnostics.Logs.GameLog.Info("vote", "vote.hold.start", "to", VoteState.SKIP_VOTE_ID, "skip", true, "source", _source);
         }
 
         private void Update()
         {
+            UpdateHold();
             bool _day = _cameraMode.Current == CameraMode.Embodied;
+            ulong? _holdShown = HeldCat();
+            if (_holdShown != _shownHold)
+            {
+                _shownHold = _holdShown;
+                UpdateMyVote(_day); // at once: the card rises and the outline comes as the hold starts
+            }
             if (Time.unscaledTime >= _nextScan)
             {
                 _nextScan = Time.unscaledTime + ScanSeconds;
@@ -160,6 +198,7 @@ namespace Presentation
                 _target.Entered += OnCatEntered;
                 _target.Exited += OnCatExited;
                 _target.Clicked += OnCatClicked;
+                _target.Pressed += OnCatPressed;
                 _target.SetInteractable(_interactable && !_avatar.IsOwner);
             }
         }
@@ -169,6 +208,7 @@ namespace Presentation
             _target.Entered -= OnCatEntered;
             _target.Exited -= OnCatExited;
             _target.Clicked -= OnCatClicked;
+            _target.Pressed -= OnCatPressed;
         }
 
         private void OnCatEntered(CatPointerTarget _target)
@@ -190,8 +230,17 @@ namespace Presentation
             }
         }
 
-        private void OnCatClicked(CatPointerTarget _target)
+        // The reticle's click arrives on the press; a free cursor's on the release (its press came as Pressed).
+        private void OnCatClicked(CatPointerTarget _target) => BeginCatHold(_target, "click");
+
+        private void OnCatPressed(CatPointerTarget _target) => BeginCatHold(_target, "press");
+
+        private void BeginCatHold(CatPointerTarget _target, string _source)
         {
+            if (!HoldButtonDown())
+            {
+                return; // a free cursor's click arrives on the release, after the hold its press already ran
+            }
             if (!_interactable || _target.Avatar == null)
             {
                 Diagnostics.Logs.GameLog.Info("vote", "vote.cat.refused", "reason", _interactable ? "no-avatar" : "not-interactable");
@@ -204,19 +253,88 @@ namespace Presentation
                 Diagnostics.Logs.GameLog.Info("vote", "vote.cat.refused", "to", _seat, "reason", _refusal);
                 return;
             }
-            Diagnostics.Logs.GameLog.Info("vote", "vote.cat.click", "to", _seat);
-            _vote.OnPlayerVoted(_seat);
+            if (_hold.Target == _seat)
+            {
+                return; // the reticle's click and the cursor's press of the same press
+            }
+            _skipAimed = null;
+            _hold.Begin(_seat);
+            Diagnostics.Logs.GameLog.Info("vote", "vote.hold.start", "to", _seat, "skip", false, "source", _source);
         }
 
+        // ---- the hold (valider-vote v1 G2): one second, button down, on the same target
+
+        private static bool HoldButtonDown()
+            => (Mouse.current != null && Mouse.current.leftButton.isPressed)
+               || (Gamepad.current != null && Gamepad.current.buttonSouth.isPressed);
+
+        private void UpdateHold()
+        {
+            if (_hold.Target == null)
+            {
+                return;
+            }
+            ulong _target = _hold.Target.Value;
+            bool _skip = _target == VoteState.SKIP_VOTE_ID;
+            float _progress = _hold.Progress;
+            // The vote closed or the target became unvotable (chained by a late event, the vote ended) mid-hold: drop it.
+            string _refusal = _skip ? (SkipReachable ? null : "cannot-skip") : VoteRefusal(_target, out _);
+            if (_refusal == null && !_interactable && !_skip) _refusal = "not-interactable";
+            if (_refusal != null)
+            {
+                _hold.Cancel();
+                Diagnostics.Logs.GameLog.Info("vote", "vote.hold.cancel", "to", _target, "reason", _refusal, "progress", _progress);
+                return;
+            }
+            bool _aimed = _skip ? _skipAimed != null && _skipAimed() : PointedSeat() == _target;
+            switch (_hold.Tick(Time.unscaledDeltaTime, HoldButtonDown(), _aimed))
+            {
+                case VoteHoldStep.Released:
+                    Diagnostics.Logs.GameLog.Info("vote", "vote.hold.cancel", "to", _target, "reason", "released", "progress", _progress);
+                    break;
+                case VoteHoldStep.AimLost:
+                    Diagnostics.Logs.GameLog.Info("vote", "vote.hold.cancel", "to", _target, "reason", "aim-lost", "progress", _progress);
+                    break;
+                case VoteHoldStep.Done:
+                    _castPending = _skip ? null : _target;
+                    Diagnostics.Logs.GameLog.Info("vote", _skip ? "vote.skip.button" : "vote.cat.click", "to", _target);
+                    ((VoteState)Query.GetGameState(Query.currentGameStateIndex.Value)).OnPlayerVoted(_target);
+                    break;
+            }
+        }
+
+        // The cat a hold runs on, or the one just voted for while the server's answer is on its way (no flicker of the
+        // raised card between the end of the hold and the vote coming back).
+        private ulong? HeldCat()
+        {
+            if (_hold.Target != null && _hold.Target.Value != VoteState.SKIP_VOTE_ID)
+            {
+                return _hold.Target;
+            }
+            if (_castPending != null)
+            {
+                VoteState _vote = DayVote();
+                if (_vote == null || _vote.VotedFor(CharacterQuery.GetLocalClientId()) != null)
+                {
+                    _castPending = null; // the vote is back (or over): the real vote shows from now on
+                }
+            }
+            return _castPending;
+        }
+
+        // The seat under the reticle or the pointer: its cat, or its card.
+        private ulong? PointedSeat()
+            => _pointed != null && _pointed.Avatar != null ? _pointed.Avatar.ownerClientId.Value : _cardPointedSeat;
+
         /// <summary>
-        /// Mockups touches-jour v1 D1: the seated reticle is on a cat a click would vote for right now, so "Clic : voter"
-        /// shows under it. Never once the local player has voted (a vote is final).
+        /// Mockups touches-jour v1 D1: the seated reticle is on a cat a hold would vote for right now, so "Maintenir :
+        /// voter" shows under it (valider-vote v1 G2). Never once the local player has voted (a vote is final).
         /// </summary>
         public bool PointedVotable
         {
             get
             {
-                if (!_interactable || _pointed == null || _pointed.Avatar == null) return false;
+                if (!_interactable || _pointed == null || _pointed.Avatar == null || SkipPointed) return false;
                 // Like the skip key: an eliminated (or fake) local player has no vote to cast.
                 Character _local = CharacterQuery.GetLocalCharacter(false);
                 if (_local == null || _local.isEliminated.Value || _local.isFake) return false;
@@ -273,7 +391,7 @@ namespace Presentation
         // H2: the pointed cat's light swells, its card stands out in the row.
         private void ShowPointed()
         {
-            ulong? _seat = _pointed != null && _pointed.Avatar != null ? _pointed.Avatar.ownerClientId.Value : _cardPointedSeat;
+            ulong? _seat = PointedSeat();
             if (_spotlights != null)
             {
                 _spotlights.Boosted = _seat != null ? AvatarOf(_seat.Value) : null;
@@ -293,6 +411,10 @@ namespace Presentation
                 if (_target != null && _target.Value != VoteState.SKIP_VOTE_ID)
                 {
                     _votedFor = _target;
+                }
+                else if (_target == null)
+                {
+                    _votedFor = HeldCat(); // G2: shown from the start of the hold, for me alone
                 }
             }
             _rows.SetRaisedSeat(_votedFor);

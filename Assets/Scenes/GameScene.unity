@@ -5868,6 +5868,7 @@ MonoBehaviour:
       Data4: -626300355
     Path: event:/Interface/LightOffButton
   _avatarManager: {fileID: 867493017}
+  _activity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}
 --- !u!1 &621464946
 GameObject:
   m_ObjectHideFlags: 0

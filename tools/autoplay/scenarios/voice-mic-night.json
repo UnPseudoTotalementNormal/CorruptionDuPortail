@@ -1,0 +1,42 @@
+{
+  "name": "voice-mic-night",
+  "goal": "Mockups logo-micro v1 N1: at night the two anomalies hear each other, and the microphone shows after the speaker's pseudo on his card. The host and the real client are the two anomalies (Mage, Abyss); the client talks through the real voice path with a synthetic voice (-autoplay-voice-probe client). On the host, during the night, a card shows its microphone (voice.mic.card, capture voice-night-card-1). By day the microphone stays above the cat (voice-mouth checks it).",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "seedRetries": 10,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-voice-probe",
+    "client",
+    "-autoplay-force-roles",
+    "Mage,Abyss",
+    "-autoplay-role-holder",
+    "host,client",
+    "-autoplay-max-days",
+    "2",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.mic.card",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization"
+      ]
+    }
+  ]
+}

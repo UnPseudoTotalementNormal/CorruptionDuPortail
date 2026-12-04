@@ -448,6 +448,7 @@ GameObject:
   - component: {fileID: 7941456063628525433}
   - component: {fileID: 4350352425433062159}
   - component: {fileID: 5585289131503341672}
+  - component: {fileID: 7093600270593212469}
   m_Layer: 0
   m_Name: Card
   m_TagString: Untagged
@@ -815,6 +816,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Board.CardHackGlitch
   glitchGroup: {fileID: 5507375287113657652}
+--- !u!114 &7093600270593212469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 417900098678493395}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ede28dfd9a507b40a5fd1fa9bb57a40, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Board.CardComponents.CardMicCue
+  _card: {fileID: 3564681152801350707}
+  _voiceActivity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}
+  _micHeightEm: 0.95
 --- !u!1 &465299268467082133
 GameObject:
   m_ObjectHideFlags: 0

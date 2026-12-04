@@ -30,6 +30,18 @@ namespace Tests.Editor
         }
 
         [Test]
+        public void Night_RoleSheetKey_RightUnderTheTablet()
+        {
+            var _hints = new List<KeyHintAction>();
+            CorruptionDuPortail.Domain.KeyHints.For(
+                new KeyHintContext(true, false, false, false, true, false, true, false, roleSheetAvailable: true), _hints);
+            CollectionAssert.AreEqual(
+                new[] { KeyHintAction.OpenTablet, KeyHintAction.RoleSheet, KeyHintAction.Speak, KeyHintAction.Menu }, _hints);
+            Assert.AreEqual(KeyHintGroup.Other, CorruptionDuPortail.Domain.KeyHints.GroupOf(KeyHintAction.RoleSheet));
+            Assert.AreEqual("R", CorruptionDuPortail.Domain.KeyHints.Label("R", "R"));
+        }
+
+        [Test]
         public void SeatedVote_AddsTheEmoteWheel()
         {
             CollectionAssert.AreEqual(

@@ -2483,6 +2483,7 @@ MonoBehaviour:
   _pauseMenu: {fileID: 326518135}
   _dayRows: {fileID: 1466880943}
   _dayVoting: {fileID: 1466880945}
+  _nightRoleSheet: {fileID: 243081414}
   _pauseButtonGraphic: {fileID: 1940196058}
   _arbiter: {fileID: 54114941}
   _font: {fileID: 12800000, guid: 064ccef68462d7e468dcc051cdb50974, type: 3}
@@ -2498,6 +2499,7 @@ MonoBehaviour:
   _reportBugIcon: {fileID: 21300000, guid: b40c8bb0aff7fd446937fd9cf7a87daa, type: 3}
   _playersRowIcon: {fileID: 21300000, guid: 04ce3da850af4a35b00d226fac2d08bb, type: 3}
   _rolesRowIcon: {fileID: 21300000, guid: ba1144cfa2c64f0b861e54a0df0a4e43, type: 3}
+  _roleSheetIcon: {fileID: 21300000, guid: ba1144cfa2c64f0b861e54a0df0a4e43, type: 3}
 --- !u!114 &326518135
 MonoBehaviour:
   m_ObjectHideFlags: 0

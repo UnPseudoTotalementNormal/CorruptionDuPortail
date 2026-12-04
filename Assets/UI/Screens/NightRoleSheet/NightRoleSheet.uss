@@ -1,6 +1,6 @@
 /* The local player's role sheet on the right of the screen during the night (maquettes role-nuit v1: R1 + Q1 + V1).
  * Same look as the grimoire page (RoleSheet.uss), at the size of the mockup (drawn at 1600 x 900, here 1920 x 1080:
- * x 1.2): under the two counters, above « Fin de tour ». A parchment tab on its left slides it off the screen and back. */
+ * x 1.2): under the two counters, above « Fin de tour ». The key R slides it off the screen and back (v2 B3). */
 
 .night-role {
     position: absolute;
@@ -10,7 +10,7 @@
     left: 0;
 }
 
-/* The tab and the sheet slide together: hidden, only the tab stays at the screen's edge. */
+/* R slides the sheet off the right edge and fades it (v2 B3: nothing stays on the right). */
 .night-role__slide {
     position: absolute;
     right: 12px;
@@ -23,39 +23,12 @@
 }
 
 .night-role--hidden .night-role__slide {
-    translate: 379px 0;
+    translate: 400px 0;
+    opacity: 0;
 }
 
 .night-role--off .night-role__slide {
     opacity: 0;
-}
-
-.night-role__tab {
-    width: 40px;
-    height: 86px;
-    margin-top: 26px;
-    margin-right: -4px;
-    background-image: url("project://database/Assets/Art/Sprites/Book/Parchment.png");
-    -unity-background-scale-mode: scale-and-crop;
-    border-top-left-radius: 10px;
-    border-bottom-left-radius: 10px;
-    justify-content: center;
-    align-items: center;
-    transition-property: -unity-background-image-tint-color;
-    transition-duration: 150ms;
-}
-
-/* The hover takes the tab's own shape: the parchment darkens a little, nothing square lights up. */
-.night-role__tab:hover {
-    -unity-background-image-tint-color: rgb(225, 208, 180);
-}
-
-.night-role__tab-label {
-    font-size: 30px;
-    color: var(--cdp-color-ink-soft);
-    -unity-text-align: middle-center;
-    padding: 0;
-    margin: 0;
 }
 
 .night-role__sheet {

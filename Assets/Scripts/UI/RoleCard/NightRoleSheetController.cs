@@ -5,6 +5,7 @@ using GameLogic;
 using GameLogic.GameStates;
 using Localization;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace UI.RoleCard
@@ -12,13 +13,13 @@ namespace UI.RoleCard
     /// <summary>
     /// The local player's role on the right of the screen during the night (Wouh, « Liste en vrac » point 1: « mettre à
     /// droite pendant la nuit ton rôle avec le texte qu'il fait »; maquettes role-nuit v1: R1 the whole sheet, Q1 all
-    /// night long, V1 the victory condition at the top, and Poyo's remark on Q1: a button that hides and shows it
-    /// smoothly).
+    /// night long, V1 the victory condition at the top; Poyo's remark on Q1, a way to hide and show it smoothly, is
+    /// maquettes role-nuit v2 B3: the key R).
     ///
     /// A parchment sheet under the counters, written like the grimoire page (<see cref="RoleSheet"/>: Wouh's passive
     /// lines, the active powers, no stolen copy nor power granted during the game), shown from nightfall to daybreak
-    /// even while the player sleeps. A parchment tab on its left slides it off the screen and back; the choice is kept
-    /// from one night and one game to the next.
+    /// even while the player sleeps. R slides it off the screen and back (shown with the other keys top left, see
+    /// KeyHintsHud); the choice is kept from one night and one game to the next.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
     public class NightRoleSheetController : MonoBehaviour
@@ -39,6 +40,8 @@ namespace UI.RoleCard
         [SerializeField] private PortraitTable portraitTable;
         [Tooltip("The designer's per-role passive lines. Wire the RoleCardTexts asset.")]
         [SerializeField] private RoleCardTexts roleCardTexts;
+        [Tooltip("Slides the sheet away and back (maquettes role-nuit v2 B3).")]
+        [SerializeField] private Key toggleKey = Key.R;
 
         private IGameStateQuery Query => gameManager;
         private IGameLoop Loop => gameManager;
@@ -46,8 +49,6 @@ namespace UI.RoleCard
 
         private VisualElement _root;
         private VisualElement _slide;
-        private VisualElement _tab;
-        private Label _tabLabel;
         private VisualElement _identity;
         private VisualElement _divider;
         private VisualElement _kit;
@@ -61,6 +62,12 @@ namespace UI.RoleCard
 
         /// <summary>True when the player slid the sheet away.</summary>
         public bool IsSlidAway => _hidden;
+
+        /// <summary>The key that slides the sheet away and back (shown by the key hints).</summary>
+        public Key ToggleKey => toggleKey;
+
+        /// <summary>True when the key does something: at night, with a role on the sheet (the key hints show it then).</summary>
+        public bool IsAvailable => _night && _boundRole != null;
 
         /// <summary>The role written on the sheet, null when none (autoplay checks).</summary>
         public Role BoundRole => _boundRole;
@@ -108,8 +115,6 @@ namespace UI.RoleCard
             if (_root == null) return;
 
             _slide = _root.Q<VisualElement>("night-role-slide");
-            _tab = _root.Q<VisualElement>("night-role-tab");
-            _tabLabel = _root.Q<Label>("night-role-tab-label");
             _identity = _root.Q<VisualElement>("night-role-identity");
             _divider = _root.Q<VisualElement>("night-role-divider");
             _kit = _root.Q<VisualElement>("night-role-kit");
@@ -117,8 +122,7 @@ namespace UI.RoleCard
             _hidden = PlayerPrefs.GetInt(HiddenPref, 0) == 1;
             _root.EnableInClassList(HiddenClass, _hidden);
             _slide.style.display = DisplayStyle.None;
-            _tab.RegisterCallback<ClickEvent>(_ => Toggle());
-            UpdateTab();
+            _slide.style.visibility = _hidden ? Visibility.Hidden : Visibility.Visible;
         }
 
         private void OnGameStarted() => Evaluate("game-started");
@@ -175,19 +179,28 @@ namespace UI.RoleCard
             _root.schedule.Execute(() => { if (!_night) _slide.style.display = DisplayStyle.None; }).ExecuteLater(FadeOutMs);
         }
 
-        /// <summary>The tab: slides the sheet off the screen, or back.</summary>
-        public void Toggle()
+        // R, at night only, never while typing (every "r" of a chat message).
+        private void Update()
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null || !keyboard[toggleKey].wasPressedThisFrame) return;
+            if (!IsAvailable) return; // by day the key does nothing and no hint shows it
+            if (Presentation.DayScreenRows.IsTyping()) return;
+            Toggle("key");
+        }
+
+        /// <summary>Slides the sheet off the screen, or back.</summary>
+        public void Toggle(string source = "code")
         {
             if (_root == null) return;
             _hidden = !_hidden;
             PlayerPrefs.SetInt(HiddenPref, _hidden ? 1 : 0);
             _root.EnableInClassList(HiddenClass, _hidden);
-            UpdateTab();
-            GameLog.Info("ui", "ui.nightrole.toggle", "hidden", _hidden, "night", _night);
+            // Faded out, the sheet would still catch the clicks on the table's edge: invisible once it has slid away.
+            if (!_hidden) _slide.style.visibility = Visibility.Visible;
+            else _root.schedule.Execute(() => { if (_hidden) _slide.style.visibility = Visibility.Hidden; }).ExecuteLater(FadeOutMs + 30);
+            GameLog.Info("ui", "ui.nightrole.toggle", "hidden", _hidden, "night", _night, "source", source);
         }
-
-        // "»" pushes the sheet away, "«" brings it back.
-        private void UpdateTab() => _tabLabel.text = _hidden ? "«" : "»"; // loc-ok
 
         private void Bind(Role role)
         {

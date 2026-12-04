@@ -1,0 +1,36 @@
+using Characters;
+
+namespace CorruptionDuPortail.Domain
+{
+    /// <summary>What a card's pseudo says about its player, to the local viewer (Wouh's idea of 2026-11-22, mockups
+    /// lotus-pseudo v1: L1 in the top-right corner, C2, S2, A2 without the drop). The colour of the pseudo tells the camp
+    /// the viewer knows; the lotus tells the corruption the viewer knows (rotten lotus = corrupted, green lotus = healthy).
+    /// </summary>
+    public static class CardPseudoMarks
+    {
+        public enum Lotus
+        {
+            None,
+            Healthy,
+            Corrupted,
+        }
+
+        /// <summary>The camp the viewer knows: the revealed role's, else Innocent when everyone learnt it (Dr Gloubi's
+        /// public heal), else unknown.</summary>
+        public static FactionType KnownFaction(bool roleRevealed, FactionType revealedFaction, bool knownInnocent)
+        {
+            if (roleRevealed) return revealedFaction;
+            return knownInnocent ? FactionType.chosen : FactionType.unknown;
+        }
+
+        /// <summary>The lotus on the card. Nothing when the viewer does not know the corruption, nor on an Anomaly the viewer
+        /// knows (its red pseudo says it). An Anomaly the viewer does not know appears healthy: the Anomalies are always
+        /// corrupted but never appear so (PR #240), and a missing lotus would give it away.</summary>
+        public static Lotus LotusFor(bool corruptionKnown, bool isCorrupted, FactionType trueFaction, FactionType knownFaction)
+        {
+            if (!corruptionKnown || knownFaction == FactionType.anomaly) return Lotus.None;
+            if (CorruptionRules.IsAlwaysCorrupted(trueFaction)) return Lotus.Healthy;
+            return isCorrupted ? Lotus.Corrupted : Lotus.Healthy;
+        }
+    }
+}

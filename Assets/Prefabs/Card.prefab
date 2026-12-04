@@ -2353,7 +2353,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30f1cc2edd1517347b7f3c89d6978c16, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  corruptedColor: {r: 0.5, g: 0.1, b: 0.1, a: 1}
+  anomalyColor: {r: 0.72, g: 0.16, b: 0.18, a: 1}
+  innocentColor: {r: 0.64705884, g: 0.5372549, b: 0.14901961, a: 1}
+  lonerColor: {r: 0.74, g: 0.42, b: 0.13, a: 1}
+  unknownColor: {r: 0.6, g: 0.57, b: 0.52, a: 1}
+  healthyLotus: {fileID: 21300000, guid: da7b132da8a3945419542c2a906e4d0c, type: 3}
+  corruptedLotus: {fileID: 21300000, guid: 63e396b10a8a29240806506e13e58d16, type: 3}
+  glowSprite: {fileID: 21300000, guid: fa949eb51fd996245ae3c7e323d6dee3, type: 3}
+  glowColor: {r: 0.85, g: 0.15, b: 0.12, a: 0.9}
+  lotusCorner: {fileID: 170328732020197592}
+  factionLogo: {fileID: 1851783640154181134}
+  cornerPosition: {x: -62, y: -65}
+  besideLogoPosition: {x: -166, y: -65}
+  lotusSize: 90
 --- !u!114 &4873643886185039208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2654,7 +2666,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30f1cc2edd1517347b7f3c89d6978c16, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  corruptedColor: {r: 0.5, g: 0.1, b: 0.1, a: 1}
+  anomalyColor: {r: 0.72, g: 0.16, b: 0.18, a: 1}
+  innocentColor: {r: 0.64705884, g: 0.5372549, b: 0.14901961, a: 1}
+  lonerColor: {r: 0.74, g: 0.42, b: 0.13, a: 1}
+  unknownColor: {r: 0.6, g: 0.57, b: 0.52, a: 1}
+  healthyLotus: {fileID: 21300000, guid: da7b132da8a3945419542c2a906e4d0c, type: 3}
+  corruptedLotus: {fileID: 21300000, guid: 63e396b10a8a29240806506e13e58d16, type: 3}
+  glowSprite: {fileID: 21300000, guid: fa949eb51fd996245ae3c7e323d6dee3, type: 3}
+  glowColor: {r: 0.85, g: 0.15, b: 0.12, a: 0.9}
+  lotusCorner: {fileID: 5916999231339126252}
+  factionLogo: {fileID: 8618780977505519655}
+  cornerPosition: {x: -84, y: -76}
+  besideLogoPosition: {x: -188, y: -76}
+  lotusSize: 90
 --- !u!114 &7225565607081040501
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3052,6 +3076,9 @@ MonoBehaviour:
   shownAlpha: 0.75
   fadeDuration: 0.25
   notMovingDurationNeeded: 0.5
+  moveSpeedThreshold: 0.4
+  turnSpeedThreshold: 20
+  unhoverDelay: 0.25
 --- !u!1 &6684356567982549446
 GameObject:
   m_ObjectHideFlags: 0

@@ -60,8 +60,11 @@ namespace Board.UI
 
         /// <summary>The cat paw: the cross when the button behind refuses (gone, or greyed out).</summary>
         public global::UI.CatPaw.CursorHint CursorHint =>
-            Interactable && (targetButton == null || targetButton.Interactable)
+            Interactable && (targetButton == null || targetButton.Interactable) && !PickerOpen
                 ? global::UI.CatPaw.CursorHint.Clickable : global::UI.CatPaw.CursorHint.Refused;
+
+        private static bool PickerOpen =>
+            global::UI.BoardUI.CardPickerManager.instance != null && global::UI.BoardUI.CardPickerManager.instance.IsPickerActive;
 
         private void Awake()
         {
@@ -93,6 +96,14 @@ namespace Board.UI
             if (!Interactable)
             {
                 GameLog.Info("ui", "button3d.refused", "name", name, "reason", "target-inactive");
+                return;
+            }
+            // Autoplay campaign, 2026-12-06: picking a role in the fan, the release on a card of its strip near the
+            // envelope also clicked the envelope behind it; the message panel opened over the fan and the role was
+            // refused (« covered »). The bag and the envelope have nothing to do while a target is being picked.
+            if (PickerOpen)
+            {
+                GameLog.Info("ui", "button3d.refused", "name", name, "reason", "picker-open");
                 return;
             }
             clickSound.TryPlayOneShot();

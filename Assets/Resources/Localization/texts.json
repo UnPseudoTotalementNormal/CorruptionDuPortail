@@ -1193,8 +1193,8 @@
       "en": "Hacking"
     },
     {
-      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent). Il se réveille en premier : jusqu'à l'aube, le joueur piraté est considéré comme Solitaire.\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
-      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are an Innocent). He wakes up first: until dawn, the hacked player counts as a Loner.\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
+      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent). Il se réveille en premier : jusqu'à l'aube, le joueur piraté est considéré comme Solitaire et Dr Gloubi, la Dryade et Luma ne peuvent pas le cibler.\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
+      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are an Innocent). He wakes up first: until dawn, the hacked player counts as a Loner and Dr Gloubi, the Dryad and Luma cannot target them.\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
     },
     {
       "fr": "Choisissez un joueur à hacker.",
@@ -1687,6 +1687,14 @@
     {
       "fr": "Tu es toujours piraté : si tu te fais enchaîner, tu gagnes.",
       "en": "You are always hacked: if you get chained, you win."
+    },
+    {
+      "fr": "Le Robot a piraté ce joueur : jusqu'à l'aube, il est considéré comme Solitaire et tu ne peux pas le cibler.",
+      "en": "The Robot hacked this player: until dawn, they count as a Loner and you cannot target them."
+    },
+    {
+      "fr": "{0} est piraté par le Robot : vous ne pouvez pas le cibler cette nuit. Choisissez une autre cible.",
+      "en": "{0} is hacked by the Robot: you cannot target them tonight. Choose another target."
     },
     {
       "fr": "Audio",

@@ -11,5 +11,7 @@ namespace Board
         OrphelineVisit = 4,
         // Local to the Messager: he linked this player with Lié par l'encre (T9, the phone).
         MessagerLink = 5,
+        // Local to Dr Gloubi / the Dryade / Luma refused on this player (Buff du Robot): the Robot's head, until dawn.
+        HackDiscovered = 6,
     }
 }

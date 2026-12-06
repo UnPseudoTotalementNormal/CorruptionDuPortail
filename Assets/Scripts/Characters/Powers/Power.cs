@@ -256,6 +256,8 @@ namespace Characters.Powers
 
         public override void OnNetworkDespawn()
         {
+            foreach (GameState _night in _hackRevealNights) _night.onStateEndServer -= ClearRevealedHacksServer;
+            _hackRevealNights.Clear();
             ownerClientId.OnValueChanged -= OnOwnerChanged;
             Runtime.PowerRegistry.Unregister(this);
             RebuildOwnerPowerList(ownerClientId.Value);
@@ -472,6 +474,105 @@ namespace Characters.Powers
             _serverEffectAwaitingConsume = false;
         }
 
+        // ---- Buff du Robot (Wouh, board): no Innocent hacked this night for Gloubi, the Dryade and Luma ---------------
+        // Their owner sends the effect, then the consume. A refused effect swallows the consume that follows it, so the
+        // use is not spent and the owner stays awake; he learns the target is hacked and his picker opens again.
+
+        private bool _serverSwallowNextConsume;
+        private readonly List<ulong> _serverHackRevealedTo = new();
+        private readonly List<GameState> _hackRevealNights = new();
+
+        /// <summary>
+        /// Server, right after <see cref="ServerAuthorizeEffect"/> in a power that only works on another Innocent: true
+        /// (and the effect must not run) when the target is an Innocent the Robot hacked this night.
+        /// </summary>
+        protected bool ServerRefuseIfHackedTonight(ulong _target)
+        {
+            if (!IsServer || !Roster.IsHackedTonight((int)_target)) return false;
+            ServerCancelAuthorizedEffect();
+            _serverSwallowNextConsume = true;
+            GameLog.Info("power", "power.refused.hacked", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "target", _target);
+            PowerDispatcherHost.Dispatcher.Dispatch(
+                HackRefusal.Effects((int)ownerClientId.Value, (int)_target, Roster.PseudoOf((int)_target),
+                    (int)CardEffectID.HackDiscovered),
+                new EffectRuntime(NetworkManager, null, null, this));
+            if (!_serverHackRevealedTo.Contains(_target)) _serverHackRevealedTo.Add(_target);
+            if (_hackRevealNights.Count == 0)
+            {
+                GameManager _gameManager = GameManager.For(NetworkManager);
+                if (_gameManager != null)
+                {
+                    foreach (GameState _night in _gameManager.GetGameStates(typeof(GameLogic.GameStates.AwakeningState)))
+                    {
+                        _night.onStateEndServer += ClearRevealedHacksServer;
+                        _hackRevealNights.Add(_night);
+                    }
+                }
+            }
+            HackRefusedRpc(_target, characterManager.GetSafeRpcTarget(ownerClientId.Value));
+            return true;
+        }
+
+        // What the owner discovered holds until dawn (the rule's « jusqu'à l'aube »): cleared when the night ends.
+        private void ClearRevealedHacksServer()
+        {
+            if (!IsServer || _serverHackRevealedTo.Count == 0) return;
+            foreach (ulong _target in _serverHackRevealedTo)
+            {
+                gameInfoRevealer?.SendClearHackedRpc(_target, ownerClientId.Value);
+                ClearHackMarkRpc(_target, characterManager.GetSafeRpcTarget(ownerClientId.Value));
+            }
+            GameLog.Info("power", "power.refused.hacked.cleared", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "targets", new List<ulong>(_serverHackRevealedTo));
+            _serverHackRevealedTo.Clear();
+        }
+
+        // Server: the consume that follows a refused effect is not a use.
+        private bool ServerSwallowConsume(string _via)
+        {
+            if (!_serverSwallowNextConsume) return false;
+            _serverSwallowNextConsume = false;
+            GameLog.Info("power", "power.consume.swallowed", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "reason", "hacked-target", "via", _via, "usesLeft", powerUseLeft.Value);
+            return true;
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void ClearHackMarkRpc(ulong _target, RpcParams _params = default)
+        {
+            if (CardEffectManager.instance != null) CardEffectManager.instance.RemoveCardEffect(CardEffectID.HackDiscovered, _target);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void HackRefusedRpc(ulong _target, RpcParams _params = default)
+        {
+            GameLog.Info("power", "power.refused.hacked.owner", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "target", _target);
+            ReopenAfterHackRefusalAsync().Forget();
+        }
+
+        // Next frame: on the host the owner's own OnUsed (which closes the picker) runs after this RPC in the same click.
+        private async UniTaskVoid ReopenAfterHackRefusalAsync()
+        {
+            await UniTask.NextFrame();
+            if (this == null || !IsSpawned) return;
+            if (characterManager == null || characterManager.GetLocalClientId() != ownerClientId.Value)
+            {
+                GameLog.Info("power", "power.reopen.skipped", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                    "reason", "not-the-local-player");
+                return;
+            }
+            if (!CanUse())
+            {
+                GameLog.Info("power", "power.reopen.skipped", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                    "reason", CannotUseReason());
+                return;
+            }
+            GameLog.Info("power", "power.reopen", "power", powerName.ToString(), "owner", ownerClientId.Value);
+            StartUse();
+        }
+
         // Server: one use is consumed. Pairs with the effect that preceded it, or pre-authorizes the effect that follows.
         private bool ServerTryConsumeUse()
         {
@@ -610,6 +711,8 @@ namespace Characters.Powers
                 RejectUse($"consume from non-owner {_params.Receive.SenderClientId}");
                 return;
             }
+            // No OnUsedClientRpc: the owner already closed his picker, and it may have reopened for another target.
+            if (ServerSwallowConsume("client")) return;
             if (!ServerTryConsumeUse())
             {
                 return;
@@ -640,6 +743,9 @@ namespace Characters.Powers
                 }
                 return;
             }
+
+            // The host's own consume (or a simulated identity's) right after an effect refused for a hacked target.
+            if (ServerSwallowConsume("host")) return;
 
             OnUsedServer();
             GameLog.Info("power", "power.used", "power", powerName.ToString(), "owner", ownerClientId.Value,

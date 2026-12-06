@@ -43,7 +43,9 @@ namespace Board
             if (_character.isKnownChosen.Value) marks.Add(MarksTooltipText.KnownChosen());
             if (_character.isChained.Value) marks.Add(MarksTooltipText.Chained());
             GameLogic.GameInfoRevealer _revealer = card.GameInfoRevealer;
-            if (_revealer != null && _revealer.GetCharacterInfo(_owner).isHacked > GameLogic.RevealLevel.False)
+            // The Robot's own hack. Anyone else who learned it (refused on that Innocent, Buff du Robot) has the
+            // HackDiscovered card effect instead, read above with the other effects.
+            if (_revealer != null && _revealer.GetCharacterInfo(_owner).isHacked > GameLogic.RevealLevel.False && LocalIsRobot())
                 marks.Add(MarksTooltipText.Hacked());
             else if (IsLocalRobotOwnCard(_character, _owner))
                 marks.Add(MarksTooltipText.HackedSelf());
@@ -56,6 +58,13 @@ namespace Board
             var _query = card.CharacterQuery;
             return _query != null && _owner == _query.GetLocalClientId()
                    && _character.role != null && _character.role.roleID == Characters.RoleID.Robot;
+        }
+
+        private bool LocalIsRobot()
+        {
+            var _query = card.CharacterQuery;
+            Characters.Character _local = _query?.GetLocalCharacter(false);
+            return _local != null && _local.role != null && _local.role.roleID == Characters.RoleID.Robot;
         }
 
         private string BuildText() => MarksTooltipText.Rows(CurrentMarks());

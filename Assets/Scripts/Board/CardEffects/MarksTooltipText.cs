@@ -52,6 +52,8 @@ namespace Board
                 case CardEffectID.Blessing:
                     // Both corrupting pickers skip a blessed player (TargetIncludeFlags without Blessed), Wouh's wording.
                     return new Mark(MarkIcon.benediction, "Bénédiction", "La Dryade protège ce joueur : il est immunisé à la Corruption Ciblée et à la Marque corruptrice."); // loc slop-ok: the bubble's content (H2)
+                case CardEffectID.HackDiscovered:
+                    return HackedSeen();
                 case CardEffectID.TechnoBeacon:
                     return new Mark(MarkIcon.balise, "Balise", "Le Technomancien a posé une balise sur ce joueur."); // loc slop-ok: the bubble's content (H2)
                 default:
@@ -71,6 +73,11 @@ namespace Board
         /// <summary>The Robot's hack (CharacterInfoReveal.isHacked, the Robot alone sees it).</summary>
         public static Mark Hacked() =>
             new Mark(MarkIcon.robot, "Piratage", "Tu as piraté ce joueur : s'il se fait enchaîner aujourd'hui, tu gagnes."); // loc slop-ok: the bubble's content (H2)
+
+        /// <summary>A hack seen by someone else than the Robot: Gloubi, the Dryade or Luma was refused this target (Buff du
+        /// Robot, Wouh's rule on the board).</summary>
+        public static Mark HackedSeen() =>
+            new Mark(MarkIcon.robot, "Piratage", "Le Robot a piraté ce joueur : jusqu'à l'aube, il est considéré comme Solitaire et tu ne peux pas le cibler."); // loc slop-ok: the bubble's content (H2)
 
         /// <summary>The Robot's own card, seen by the Robot: it glitches for him from the start, he is always hacked
         /// (Wouh, 2026-11-28: the bubble on the Robot too, « toujours piraté »).</summary>

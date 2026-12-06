@@ -52,6 +52,7 @@ namespace Characters.Powers
         private void TryBlessCharacterServerRpc(ulong _blessingCharacterId, Role _compareRole, RpcParams _params = default)
         {
             if (!ServerAuthorizeEffect(_params, _blessingCharacterId)) return; // NET-09: server-side use authorization
+            if (ServerRefuseIfHackedTonight(_blessingCharacterId)) return; // Buff du Robot: not on a hacked Innocent tonight
             RunDecisionEffects(_decision, new PowerContext(
                 ownerSlot: (int)ownerClientId.Value,
                 targetSlot: (int)_blessingCharacterId,

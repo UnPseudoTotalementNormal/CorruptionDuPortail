@@ -162,6 +162,7 @@ namespace Characters.Powers
         private void GuessRoleRpc(ulong _clickedId, RpcParams _params = default)
         {
             if (!ServerAuthorizeEffect(_params, _clickedId)) return; // NET-09: server-side use authorization
+            if (ServerRefuseIfHackedTonight(_clickedId)) return; // Buff du Robot: not on a hacked Innocent tonight
             _lastGuessClickedId = _clickedId;
             // State feeds BOTH the context (the decision READS ctx.State<ICardsShufflingGuess>()) and the
             // runtime (DiscoveredAdd WRITES the discovered list) — both resolve to this carrier via SelfState.

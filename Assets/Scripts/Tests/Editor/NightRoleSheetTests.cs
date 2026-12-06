@@ -76,7 +76,34 @@ namespace Tests.Editor
             var identity = new VisualElement();
             var kit = new VisualElement();
             NightRoleSheetController.Fill(role, assets, identity, kit);
-            return identity.Query<Label>().ToList().Concat(kit.Query<Label>().ToList()).Select(l => l.text).ToList();
+            var texts = new List<string>();
+            Read(identity, texts);
+            Read(kit, texts);
+            return texts;
+        }
+
+        // What a player reads: a label's text, and a flowing text (one label per word, RoleBookTextFlow) put back
+        // together, its words joined by a space and its line breaks kept.
+        private static void Read(VisualElement element, List<string> texts)
+        {
+            if (element.ClassListContains(UI.RoleBook.RoleBookTextFlow.FlowClass))
+            {
+                var text = new System.Text.StringBuilder();
+                foreach (VisualElement child in element.Children())
+                {
+                    if (!child.ClassListContains(UI.RoleBook.RoleBookTextFlow.WordClass))
+                    {
+                        text.Append('\n');
+                        continue;
+                    }
+                    if (text.Length > 0 && text[text.Length - 1] != '\n') text.Append(' ');
+                    foreach (Label run in child.Query<Label>().ToList()) text.Append(run.text.Replace("<b>", "").Replace("</b>", ""));
+                }
+                texts.Add(text.ToString());
+                return;
+            }
+            if (element is Label label) texts.Add(label.text);
+            foreach (VisualElement child in element.Children()) Read(child, texts);
         }
     }
 }

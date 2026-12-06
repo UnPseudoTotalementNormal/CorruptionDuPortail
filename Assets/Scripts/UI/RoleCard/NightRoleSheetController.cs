@@ -261,7 +261,7 @@ namespace UI.RoleCard
             identity.Add(names);
 
             kit.Clear();
-            kit.Add(RoleSheet.BuildKit(role, assets));
+            kit.Add(RoleSheet.BuildKit(role, assets, RoleSheet.LotusText));
         }
     }
 }

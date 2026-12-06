@@ -239,6 +239,7 @@ namespace Characters.Powers
             lobbyPlayerInfoHolder = CompositionRoot.For(NetworkManager).LobbyPlayerInfoHolder;
             selectionFlowService = CompositionRoot.For(NetworkManager).SelectionFlowService;
             focusManager = CompositionRoot.For(NetworkManager).FocusManager;
+            _gameStateQuery = CompositionRoot.For(NetworkManager).GameStateQuery;
             if (IsServer)
             {
                 ownerClientId.Value = idHolderServer;
@@ -481,6 +482,7 @@ namespace Characters.Powers
         private bool _serverSwallowNextConsume;
         private readonly List<ulong> _serverHackRevealedTo = new();
         private readonly List<GameState> _hackRevealNights = new();
+        private IGameStateQuery _gameStateQuery;
 
         /// <summary>
         /// Server, right after <see cref="ServerAuthorizeEffect"/> in a power that only works on another Innocent: true
@@ -500,10 +502,9 @@ namespace Characters.Powers
             if (!_serverHackRevealedTo.Contains(_target)) _serverHackRevealedTo.Add(_target);
             if (_hackRevealNights.Count == 0)
             {
-                GameManager _gameManager = GameManager.For(NetworkManager);
-                if (_gameManager != null)
+                if (_gameStateQuery != null)
                 {
-                    foreach (GameState _night in _gameManager.GetGameStates(typeof(GameLogic.GameStates.AwakeningState)))
+                    foreach (GameState _night in _gameStateQuery.GetGameStates(typeof(GameLogic.GameStates.AwakeningState)))
                     {
                         _night.onStateEndServer += ClearRevealedHacksServer;
                         _hackRevealNights.Add(_night);

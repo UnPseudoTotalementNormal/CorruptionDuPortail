@@ -100,6 +100,14 @@ namespace Presentation
         private void OnDestroy()
         {
             _epoch++;
+            // Playtests 28/11 to 01/12: leaving a game, the scene unloads and the table's own objects are already being
+            // destroyed; showing them again logged « GameObjects can not be made active when they are being destroyed ».
+            // They go with the scene: put the table back only when this component goes alone.
+            if (!gameObject.scene.isLoaded)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "day.table.restore.skipped", "reason", "scene-unloading");
+                return;
+            }
             ShowTable(true);
         }
 

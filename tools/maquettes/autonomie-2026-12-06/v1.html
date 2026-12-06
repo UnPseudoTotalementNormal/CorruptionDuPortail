@@ -137,8 +137,9 @@
 
   <div class="variant" data-id="A8">
     <div class="vhead"><span class="vid">A8</span> <span class="vname">Le Robot se réveille en premier</span></div>
-    <div class="vdesc">En tête de l'ordre de la nuit (voir la liste d'A1). Dans la nuit rapide, il a son propre premier appel : partager le premier l'aurait fait jouer
-      en même temps que le Repenti et le Technomancien. La nuit rapide passe donc de 3 à 4 appels.</div>
+    <div class="vdesc">En tête de l'ordre de la nuit (voir la liste d'A1). La nuit rapide n'a pas changé : elle suit la feuille d'appel du game design
+      (3 appels, le Robot au 2ᵉ avec les Anomalies, après le Repenti et le Technomancien). Dans la nuit rapide, le Repenti et le Technomancien
+      jouent donc avant le piratage. À trancher par Wouh : donner au Robot un appel à lui en premier (4 appels), ou laisser ainsi.</div>
   </div>
 
   <div class="variant" data-id="A9">
@@ -157,7 +158,8 @@
     <div class="vhead"><span class="vid">A10</span> <span class="vname">Gloubi, la Dryade et Luma refusés sur le piraté</span></div>
     <div class="vdesc">Le serveur refuse l'action : l'usage n'est pas compté, le joueur reste réveillé, son choix de cible se rouvre. Il découvre le piratage :
       la tête du Robot dessinée par Wouh sur la carte (jusqu'à l'aube, pour lui seul), la carte glitche quand elle est visible, et une ligne dans le chat serveur.
-      Vérifié dans une partie autoplay (Robot et Gloubi forcés sur le Technomancien) : extrait du journal ci-dessous.</div>
+      Vérifié en parties autoplay, chaque rôle forcé sur le Technomancien piraté : Gloubi tenu par l'hôte, Gloubi tenu par un vrai client réseau
+      (0 désynchronisation), la Dryade et Luma. Extrait du journal ci-dessous (les bots réessaient la même cible parce qu'on les y force ; un joueur en choisit une autre).</div>
     <div class="screen" id="au-a10-screen"><div class="stage"><img class="au-img" src="img/a10_refus.jpg"></div></div>
     <div class="au-cols">
       <div class="au-col"><h4>Ligne du chat serveur</h4><div class="au-parch">Simulated 3 est piraté par le Robot : vous ne pouvez pas le cibler cette nuit. Choisissez une autre cible.</div></div>
@@ -174,7 +176,9 @@ fin de nuit         power.refused.hacked.cleared targets=[103]</div>
 <section>
   <h2>Vu en route, sans vote</h2>
   <ul class="au-list">
-    <li>Les parties autoplay de la branche affichent « The message header is corrupted » dès la première nuit (aussi dans la partie sans le Buff du Robot) : à comparer avec Dev, pas regardé plus loin.</li>
+    <li>Contrôles sur la tête de la branche : tests EditMode 1086 (les 3 échecs trouvés en route corrigés), balayage des pouvoirs 13 OK sur 13,
+      partie réseau complète (hôte + 3 clients, 4 jours) sans désynchronisation.</li>
+    <li>Les parties autoplay affichent « The message header is corrupted » dès la première nuit. Même graine rejouée sur Dev : l'erreur y est aussi (8 fois), elle ne vient pas de cette branche. Pas creusé.</li>
     <li>La vidéo autoplay s'arrête avant que le mot de fin monte : l'écran de fin d'A7 est montré en rendu de l'éditeur.</li>
     <li>« Marque corruptrice » dans la bulle de la Bénédiction (Wouh, 28/11 : deux noms pour le pouvoir du Mage) : c'est un autre pouvoir, celui des copies d'Ugës ; rien changé.</li>
   </ul>

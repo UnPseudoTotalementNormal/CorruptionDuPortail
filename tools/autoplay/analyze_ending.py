@@ -4,7 +4,8 @@
 
 Reads each process's last "ending" capture state (game.winners, game.boardCards) and checks:
   - every process received winners, and the same winners as the host
-  - the cards left on the board are exactly the winners' seats (no loser card, no winner missing, no duplicate)
+  - every winner's card is on the board, no duplicate (since T9, PR #217, the losers' cards stay too, dimmed:
+    the board is no longer only the winners)
   - the winners are coherent with the host's final roster: an "anomaly" win lists anomalies only, a "chosen" win
     chosen only (other teams are listed, not judged)
 Exit 0 = pass, 1 = fail, 2 = not covered (no ending capture: the run did not reach the ending or had no linger-end).
@@ -60,8 +61,9 @@ def main():
         rows.append(f"  {p.name} [{label}]: winners={winners} board={sorted(board)}")
         if not winners:
             failures.append(f"{p.name}: no winners received")
-        if sorted(board) != everyone:
-            failures.append(f"{p.name}: board cards {sorted(board)} != winners {everyone}")
+        missing = [i for i in everyone if i not in board]
+        if missing:
+            failures.append(f"{p.name}: winners {missing} missing from the board {sorted(board)}")
         if len(set(board)) != len(board):
             failures.append(f"{p.name}: duplicate board cards {sorted(board)}")
         if p is host:

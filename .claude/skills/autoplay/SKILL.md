@@ -47,6 +47,9 @@ new forced-composition option), then run. Afterwards, check in the logs that the
   on screen). Use the user's open editor only when they ask for it; when unclear, ask. Recipe + traps:
   `tools/HEADLESS_UNITY.md`.
 - Everything long runs **in the background** (`run_in_background` / Monitor), never in a foreground loop.
+- **Stop your headless editor before playing.** Running, it connects to the dev builds and every player logs « The message
+  header is corrupted » every ~15 s, which fails every `noErrors` check (`tools/HEADLESS_UNITY.md` § 3). Build, stop it,
+  play, start it again.
 - **Watch the watchdog.** Every run is under `AutoplayWatchdog` (per step / phase budgets, see `REFERENCE.md` § Watchdog):
   arm a Monitor on `AutoplayRuns/alerts.log` (`tail -f … | grep --line-buffered -E "WATCHDOG|RUN.FAIL|DIED|ABORT|TIMEOUT|BUSY"`)
   for any long run or campaign. On each alert: read the line (what it waits on) + the folder's `watchdog.json`, look at

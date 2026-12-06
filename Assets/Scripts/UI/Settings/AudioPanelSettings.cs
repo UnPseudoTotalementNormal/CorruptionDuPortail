@@ -16,6 +16,8 @@ namespace UI.Settings
         [SerializeField] private Slider masterVolumeSlider;
         [SerializeField] private Slider musicVolumeSlider;
         [SerializeField] private Slider sfxVolumeSlider;
+        // Wouh 2026-11-21: the cats' emote voices on their own volume, down to mute (Avatars.EmoteVolume).
+        [SerializeField] private Slider _emoteVolumeSlider;
         // T22 (mockups vocal v1: C1 + D1): the voices' volume and the microphone mode, kept by VoiceOptions.
         [SerializeField] private VoiceOptions _voiceOptions;
         [SerializeField] private Slider _voiceVolumeSlider;
@@ -40,6 +42,11 @@ namespace UI.Settings
             musicVolumeSlider.onValueChanged.AddListener(SaveMusicVolume);
             sfxVolumeSlider.onValueChanged.AddListener(SaveSfxVolume);
 
+            Assert.IsNotNull(_emoteVolumeSlider, "AudioPanelSettings._emoteVolumeSlider not wired");
+            _emoteVolumeSlider.SetValueWithoutNotify(Avatars.EmoteVolume.Value);
+            _emoteVolumeSlider.onValueChanged.AddListener(Avatars.EmoteVolume.Set);
+            Avatars.EmoteVolume.OnChanged += RefreshEmoteVolume;
+
             _voiceVolumeSlider.SetValueWithoutNotify(_voiceOptions.Volume);
             _voiceVolumeSlider.onValueChanged.AddListener(SaveVoiceVolume);
             _micModeButton.onClick.AddListener(ToggleMicMode);
@@ -49,6 +56,11 @@ namespace UI.Settings
 
         private void OnDestroy()
         {
+            Avatars.EmoteVolume.OnChanged -= RefreshEmoteVolume;
+            if (_emoteVolumeSlider != null)
+            {
+                _emoteVolumeSlider.onValueChanged.RemoveListener(Avatars.EmoteVolume.Set);
+            }
             if (_voiceVolumeSlider != null)
             {
                 _voiceVolumeSlider.onValueChanged.RemoveListener(SaveVoiceVolume);
@@ -88,6 +100,9 @@ namespace UI.Settings
             Diagnostics.Logs.GameLog.Info("ui", "ui.setting", "name", "openMic", "value", !_voiceOptions.OpenMic);
             _voiceOptions.SetOpenMic(!_voiceOptions.OpenMic);
         }
+
+        // The other audio panel (main menu / pause menu) changed the emote volume: keep this slider in sync.
+        private void RefreshEmoteVolume(float _volume) => _emoteVolumeSlider.SetValueWithoutNotify(_volume);
 
         // The other audio panel (main menu / pause menu) changed a voice option: keep this one in sync.
         private void RefreshVoice()

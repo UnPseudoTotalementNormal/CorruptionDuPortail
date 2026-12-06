@@ -99,9 +99,26 @@ namespace Avatars
 
         private void Say(EventReference voice, string what)
         {
+            float volume = EmoteVolume.Value;
             Diagnostics.Logs.GameLog.Info("avatar", "avatar.voice", "seat", _avatar.ownerClientId.Value, "voice", what,
-                "event", voice.IsNull ? "none" : voice.GetPath());
-            voice.TryPlayOneShot();
+                "event", voice.IsNull ? "none" : voice.GetPath(), "volume", volume);
+            if (EmoteVolume.Muted || voice.IsNull) return;
+            if (Mathf.Approximately(volume, 1f))
+            {
+                voice.TryPlayOneShot();
+                return;
+            }
+            // Same as RuntimeManager.PlayOneShot (an instance at the origin, released at once), with the player's volume.
+            if (string.IsNullOrEmpty(voice.GetPath()))
+            {
+                voice.TryPlayOneShot(); // reports the missing event
+                return;
+            }
+            FMOD.Studio.EventInstance instance = RuntimeManager.CreateInstance(voice);
+            instance.set3DAttributes(RuntimeUtils.To3DAttributes(Vector3.zero));
+            instance.setVolume(volume);
+            instance.start();
+            instance.release();
         }
     }
 }

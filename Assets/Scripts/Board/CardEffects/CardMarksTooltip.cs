@@ -45,7 +45,17 @@ namespace Board
             GameLogic.GameInfoRevealer _revealer = card.GameInfoRevealer;
             if (_revealer != null && _revealer.GetCharacterInfo(_owner).isHacked > GameLogic.RevealLevel.False)
                 marks.Add(MarksTooltipText.Hacked());
+            else if (IsLocalRobotOwnCard(_character, _owner))
+                marks.Add(MarksTooltipText.HackedSelf());
             return marks;
+        }
+
+        // Same test as CardHackGlitch: the local player's own card, when he is the Robot (always hacked).
+        private bool IsLocalRobotOwnCard(Characters.Character _character, ulong _owner)
+        {
+            var _query = card.CharacterQuery;
+            return _query != null && _owner == _query.GetLocalClientId()
+                   && _character.role != null && _character.role.roleID == Characters.RoleID.Robot;
         }
 
         private string BuildText() => MarksTooltipText.Rows(CurrentMarks());

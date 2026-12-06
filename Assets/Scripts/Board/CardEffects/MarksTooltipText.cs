@@ -63,13 +63,19 @@ namespace Board
         public static Mark KnownChosen() =>
             new Mark(MarkIcon.logo_elu, "Innocent", "Dr Gloubi l'a soigné : c'est un innocent."); // loc slop-ok: the bubble's content (H2)
 
-        /// <summary>A chained player (the chains drawn over the card), for everyone.</summary>
+        /// <summary>A chained player (the chains drawn over the card), for everyone: what it changes for him, then who wins
+        /// by a chain (Wouh, 2026-11-28: no more power, corrupted, no more heal, and the win reminder).</summary>
         public static Mark Chained() =>
-            new Mark(MarkIcon.chaine, "Enchaîné", "Ce joueur a été enchaîné."); // loc slop-ok: the bubble's content (H2)
+            new Mark(MarkIcon.chaine, "Enchaîné", "Ce joueur a été enchaîné : il n'a plus de pouvoir, il est corrompu et ne peut plus être soigné. Les Innocents gagnent quand toutes les Anomalies sont enchaînées ; le Robot gagne si lui ou le joueur qu'il a piraté est enchaîné."); // loc slop-ok: the bubble's content (H2)
 
         /// <summary>The Robot's hack (CharacterInfoReveal.isHacked, the Robot alone sees it).</summary>
         public static Mark Hacked() =>
             new Mark(MarkIcon.robot, "Piratage", "Tu as piraté ce joueur : s'il se fait enchaîner aujourd'hui, tu gagnes."); // loc slop-ok: the bubble's content (H2)
+
+        /// <summary>The Robot's own card, seen by the Robot: it glitches for him from the start, he is always hacked
+        /// (Wouh, 2026-11-28: the bubble on the Robot too, « toujours piraté »).</summary>
+        public static Mark HackedSelf() =>
+            new Mark(MarkIcon.robot, "Piratage", "Tu es toujours piraté : si tu te fais enchaîner, tu gagnes."); // loc slop-ok: the bubble's content (H2)
 
         /// <summary>The meaning of an icon on a role portrait of the bar, found by its sprite, or null.</summary>
         public static Mark? ForPortraitIcon(Sprite _sprite)

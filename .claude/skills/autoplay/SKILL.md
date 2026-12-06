@@ -101,6 +101,9 @@ Write `tools/autoplay/scenarios/<name>.json` (goal, mode, levers, expectations â
 `Tools~/run_scenario.py`; an analyzer command reaches package tools with `{tools}`) and run
 `tools/autoplay/autoplay-tool.sh run_scenario.py tools/autoplay/scenarios/<name>.json`.
 A passing scenario stays as a regression test; `tools/autoplay/campaign.sh` replays them all + random games.
+**While a campaign runs, never edit a script under `Assets/`**: the build becomes older than the code, every run after
+that refuses to start and the campaign reports it as `ERROR` with no reason (2026-12-06: 40 of 79 scenarios lost to one
+fix). Note the fix, finish or stop the campaign, then edit, `build`, and replay the scenarios that did not run.
 Coverage of targeted powers: `python -X utf8 tools/autoplay/sweep_powers.py` (one forced-role visual run per role â†’
 `coverage.md`, OK / FAIL / NOT COVERED per power).
 

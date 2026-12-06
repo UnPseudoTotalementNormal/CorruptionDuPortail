@@ -65,7 +65,7 @@ namespace CorruptionDuPortail.Domain
                 new[] { "chained" }), // loc-ok
             new GlossaryEntry("pirate",
                 "Piraté", // loc
-                "Un Innocent ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.", // loc
+                "Un Innocent ciblé par le Robot pour la journée. Jusqu'à l'aube, il est considéré comme Solitaire. Si un joueur piraté est enchaîné, le Robot gagne.", // loc
                 new[] { "piraté", "piratée", "piratés", "piratées", "pirater", "pirate" }, // loc-ok
                 new[] { "hacked", "hack", "hacks" }), // loc-ok
             new GlossaryEntry("factice",

@@ -1193,8 +1193,8 @@
       "en": "Hacking"
     },
     {
-      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent).\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
-      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are an Innocent).\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
+      "fr": "Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent). Il se réveille en premier : jusqu'à l'aube, le joueur piraté est considéré comme Solitaire.\n\n<i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.",
+      "en": "He targets a player, learns their role and <i>hacks</i> them for the day (if they are an Innocent). He wakes up first: until dawn, the hacked player counts as a Loner.\n\n<i>Hack:</i> when a hacked player gets <i>chained</i>, the Robot wins the game."
     },
     {
       "fr": "Choisissez un joueur à hacker.",
@@ -1781,8 +1781,8 @@
       "en": "Named by the vote, or by a power. Their role is shown to everyone, they become corrupted and lose their powers. They still talk and vote."
     },
     {
-      "fr": "Un Innocent ciblé par le Robot pour la journée. Si un joueur piraté est enchaîné, le Robot gagne.",
-      "en": "An Innocent targeted by the Robot for the day. If a hacked player is chained, the Robot wins."
+      "fr": "Un Innocent ciblé par le Robot pour la journée. Jusqu'à l'aube, il est considéré comme Solitaire. Si un joueur piraté est enchaîné, le Robot gagne.",
+      "en": "An Innocent targeted by the Robot for the day. Until dawn, they count as a Loner. If a hacked player is chained, the Robot wins."
     },
     {
       "fr": "Un rôle du tableau que personne ne joue dans la partie. Les Anomalies en connaissent autant qu'elles sont nombreuses.",

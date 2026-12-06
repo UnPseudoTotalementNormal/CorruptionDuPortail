@@ -26,7 +26,31 @@ namespace Characters.Powers
         // si la cible n'a pas été votée entre-temps. On s'abonne à onNewDayPassed (serveur) pour l'évaluer.
         private IGameLoop _gameLoop;
 
-        void IHackTargetState.StoreHackTarget(int slot) => hackedCharacterClientId = (ulong)slot;
+        // Buff du Robot (Wouh, board): from the hack until dawn the hacked Innocent is seen as a Solitaire by the roles that
+        // read a camp, and Gloubi, the Dryade and Luma cannot target him. Server only; cleared when the night ends.
+        // Keyed by the day of the hack and read only while the awakening (the night) runs: no subscription to miss, so a
+        // stolen copy of this power (Ugës, Luma) ends at dawn exactly like the Robot's own.
+        private ulong _nightHackTarget = HACKED_CHARACTER_DEFAULT;
+        private int _nightHackDay = -1;
+
+        void IHackTargetState.StoreHackTarget(int slot)
+        {
+            hackedCharacterClientId = (ulong)slot;
+            _nightHackTarget = (ulong)slot;
+            GameManager _gameManager = GameManager.For(NetworkManager);
+            _nightHackDay = _gameManager != null ? _gameManager.currentDay : -1;
+            Diagnostics.Logs.GameLog.Info("power", "power.omni.hack.night", "owner", ownerClientId.Value, "target", slot,
+                "day", _nightHackDay);
+        }
+
+        /// <summary>Server: true for the target of this power's hack while the night it was placed lasts (until dawn).</summary>
+        public bool IsNightHackOn(ulong _slot)
+        {
+            if (_nightHackTarget == HACKED_CHARACTER_DEFAULT || _nightHackTarget != _slot) return false;
+            GameManager _gameManager = GameManager.For(NetworkManager);
+            if (_gameManager == null || _gameManager.currentDay != _nightHackDay) return false;
+            return _gameManager.GetGameState(_gameManager.currentGameStateIndex.Value) is GameLogic.GameStates.AwakeningState;
+        }
 
         public override void OnNetworkSpawn()
         {

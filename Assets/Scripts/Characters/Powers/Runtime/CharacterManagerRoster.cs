@@ -31,6 +31,29 @@ namespace Characters.Powers.Runtime
         public FactionType FactionOf(int slot) =>
             CharacterAt(slot)?.role.factionType ?? default;
 
+        public FactionType PerceivedFactionOf(int slot)
+        {
+            FactionType real = FactionOf(slot);
+            FactionType seen = HackPerception.Seen(real, real == FactionType.chosen && IsHackedTonight(slot));
+            if (seen != real)
+                Diagnostics.Logs.GameLog.Info("power", "power.hack.perceived", "slot", slot, "real", real.ToString(), "seen", seen.ToString());
+            return seen;
+        }
+
+        // Any Robot hack (the Robot's own power, or a copy of it) placed this night on that slot, until dawn.
+        public bool IsHackedTonight(int slot)
+        {
+            foreach (Character c in _characters.GetCharacters(false))
+            {
+                if (c == null || c.role == null || c.role.powers == null) continue;
+                foreach (Power p in c.role.powers)
+                {
+                    if (p is POmniscience omniscience && omniscience.IsNightHackOn((ulong)slot)) return true;
+                }
+            }
+            return false;
+        }
+
         public string PseudoOf(int slot) =>
             _lobby != null ? _lobby.GetPlayerInfo((ulong)slot).playerName.ToString() : string.Empty;
 

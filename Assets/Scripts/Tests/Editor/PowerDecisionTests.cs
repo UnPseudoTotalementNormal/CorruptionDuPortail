@@ -61,6 +61,8 @@ namespace Tests.Editor
             public bool IsEliminated(int slot) => Eliminated.Contains(slot);
             public bool IsFake(int slot) => Fakes.Contains(slot);
             public string RoleNameOf(int slot) => RoleNames.TryGetValue(slot, out var n) ? n : "";
+            public readonly System.Collections.Generic.HashSet<int> HackedTonight = new();
+            public bool IsHackedTonight(int slot) => HackedTonight.Contains(slot);
         }
 
         [Test]
@@ -628,6 +630,55 @@ namespace Tests.Editor
             {
                 new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des innocents.", 2), -1, PowerEffectAudience.Specific(0)),
             }, outcome.Effects);
+        }
+
+        // ---- Buff du Robot (Wouh, board): an Innocent hacked this night is a Solitaire until dawn for camp readers ----
+
+        [Test]
+        public void HackPerception_OnlyAHackedInnocentChangesCamp()
+        {
+            Assert.AreEqual(Characters.FactionType.marginal, HackPerception.Seen(Characters.FactionType.chosen, true));
+            Assert.AreEqual(Characters.FactionType.chosen, HackPerception.Seen(Characters.FactionType.chosen, false));
+            Assert.AreEqual(Characters.FactionType.anomaly, HackPerception.Seen(Characters.FactionType.anomaly, true));
+            Assert.AreEqual(Characters.FactionType.marginal, HackPerception.Seen(Characters.FactionType.marginal, true));
+        }
+
+        [Test]
+        public void CursedVision_HackedInnocent_IsSeenAsNotAnInnocent()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1 } };
+            roster.Factions[1] = Characters.FactionType.chosen; roster.Pseudos[1] = "Alice";
+            roster.HackedTonight.Add(1);
+            var outcome = new CursedVisionDecision { CardEffectId = 2 }.Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, roster: roster));
+
+            Assert.AreEqual(new AddCardEffect(2, 1, true), outcome.Effects[3]);
+            Assert.AreEqual(new ChatLocal(Loc.Token("{0} n'est pas un innocent.", "Alice"), -1), outcome.Effects[4]);
+        }
+
+        [Test]
+        public void Clandestine_HackedInnocent_IsNotCounted()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
+            roster.Factions[1] = Characters.FactionType.chosen;
+            roster.Factions[2] = Characters.FactionType.chosen;
+            roster.HackedTonight.Add(2);
+            var outcome = new ClandestineObservationDecision().Decide(
+                new PowerContext(ownerSlot: 0, roster: roster, targetSlots: new[] { 1, 2 }));
+
+            CollectionAssert.AreEqual(new EffectDescriptor[]
+            {
+                new ChatBroadcast(Loc.Token("Parmi les joueurs observés, {0} sont des innocents.", 1), -1, PowerEffectAudience.Specific(0)),
+            }, outcome.Effects);
+        }
+
+        [Test]
+        public void Omniscience_StillHacksByTheRealCamp()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 5 } };
+            roster.Factions[5] = Characters.FactionType.chosen;
+            roster.HackedTonight.Add(5);
+            var outcome = new OmniscienceDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 5, roster: roster));
+            Assert.AreEqual(PowerVerdict.Correct, outcome.Verdict);
         }
 
         [Test]

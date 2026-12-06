@@ -77,7 +77,7 @@ namespace Characters.Powers
             {
                 return;
             }
-            FactionType _faction = Roster.FactionOf((int)_data.targeterId);
+            FactionType _faction = Roster.PerceivedFactionOf((int)_data.targeterId); // a hacked Innocent is a Solitaire until dawn
             if (_faction != FactionType.chosen)
             {
                 // Non-élu targeters stay hidden from the Orpheline; log it so a missing icon reads as by design.

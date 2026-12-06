@@ -18,7 +18,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
         {
             // Copy the roster out of the `in` parameter — an `in`/`ref` param can't be captured in a lambda.
             IRosterView roster = ctx.Roster;
-            int chosenCount = ctx.TargetSlots.Count(slot => roster.FactionOf(slot) == FactionType.chosen);
+            int chosenCount = ctx.TargetSlots.Count(slot => roster.PerceivedFactionOf(slot) == FactionType.chosen);
             string message = Loc.Token("Parmi les joueurs observés, {0} sont des innocents.", chosenCount);
             return PowerOutcome.Accept(new ChatBroadcast(message, ChatWindows.Server, PowerEffectAudience.Specific(ctx.OwnerSlot)));
         }

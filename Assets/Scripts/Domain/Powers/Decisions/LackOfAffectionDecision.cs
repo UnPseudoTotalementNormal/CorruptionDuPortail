@@ -29,7 +29,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
         public PowerOutcome Decide(in PowerContext ctx)
         {
             var effects = new List<EffectDescriptor>();
-            bool chosen = ctx.Roster.FactionOf(ctx.TargetSlot) == FactionType.chosen;
+            bool chosen = ctx.Roster.PerceivedFactionOf(ctx.TargetSlot) == FactionType.chosen;
             if (chosen)
             {
                 effects.Add(new RevealInfo(ctx.OwnerSlot, RevealField.RoleRevealed, RevealVisibility.Personal, ctx.TargetSlot, false));

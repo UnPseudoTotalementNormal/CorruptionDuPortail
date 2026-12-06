@@ -20,7 +20,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
 
         public PowerOutcome Decide(in PowerContext ctx)
         {
-            bool targetIsChosen = ctx.Roster.FactionOf(ctx.TargetSlot) == FactionType.chosen;
+            bool targetIsChosen = ctx.Roster.PerceivedFactionOf(ctx.TargetSlot) == FactionType.chosen;
             bool cardHidden = !targetIsChosen;
             string verdict = targetIsChosen
                 ? Loc.Token("{0} est un innocent.", ctx.Roster.PseudoOf(ctx.TargetSlot))

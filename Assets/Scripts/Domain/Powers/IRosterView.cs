@@ -13,6 +13,14 @@ namespace CorruptionDuPortail.Domain.Powers
     {
         IReadOnlyList<int> Slots { get; }
         FactionType FactionOf(int slot);
+        /// <summary>
+        /// The camp the roles that READ a camp see (Repenti, Traqueuse, Orpheline): the real faction, except an Innocent
+        /// the Robot hacked this night, seen as a Solitaire until dawn (Wouh, board « Buff du Robot »). The anomalies'
+        /// powers and the win conditions keep <see cref="FactionOf"/>.
+        /// </summary>
+        FactionType PerceivedFactionOf(int slot) => HackPerception.Seen(FactionOf(slot), IsHackedTonight(slot));
+        /// <summary>Whether the slot's character is an Innocent hacked by the Robot this night (until dawn).</summary>
+        bool IsHackedTonight(int slot) => false;
         string PseudoOf(int slot);
         /// <summary>True if the two slots' characters have the same role (role-match powers).</summary>
         bool SameRole(int slotA, int slotB);
@@ -30,5 +38,12 @@ namespace CorruptionDuPortail.Domain.Powers
         bool IsFake(int slot);
         /// <summary>The slot's character's role display name (message composition).</summary>
         string RoleNameOf(int slot);
+    }
+
+    /// <summary>Buff du Robot (Wouh, board): the camp a camp-reading role sees for a player.</summary>
+    public static class HackPerception
+    {
+        public static FactionType Seen(FactionType real, bool hackedTonight) =>
+            real == FactionType.chosen && hackedTonight ? FactionType.marginal : real;
     }
 }

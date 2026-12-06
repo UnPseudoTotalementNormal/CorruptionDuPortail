@@ -28,7 +28,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             var _effects = new List<EffectDescriptor>();
             foreach (int _targeter in _report.TargeterSlots)
             {
-                if (ctx.Roster.FactionOf(_targeter) != FactionType.chosen)
+                if (ctx.Roster.PerceivedFactionOf(_targeter) != FactionType.chosen)
                 {
                     continue;
                 }

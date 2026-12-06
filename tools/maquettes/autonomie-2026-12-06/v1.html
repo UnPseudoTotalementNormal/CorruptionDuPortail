@@ -186,9 +186,9 @@ fin de nuit         power.refused.hacked.cleared targets=[103]</div>
   <h2>Vu en route, sans vote</h2>
   <ul class="au-list">
     <li>Contrôles sur la tête de la branche : tests EditMode 1086 sur 1086 (16 h 28, après A11 à A15 ; A16 vérifié par ses scénarios),
-      balayage des pouvoirs 13 sur 13, 34 scénarios autoplay rejoués sans l'éditeur et réussis. 3 échecs viennent des scénarios eux-mêmes
+      balayage des pouvoirs 13 sur 13, 37 scénarios autoplay rejoués sans l'éditeur et réussis. 3 échecs viennent des scénarios eux-mêmes
       (role-fan-portal : la carte levée de l'éventail garde le survol, règle Z1 ; real-input-menu : la visite du menu est devenue trop longue ;
-      mage-portal-client : Abyss jamais placé sur le seul bot). 26 scénarios n'ont pas été rejoués faute de temps.</li>
+      mage-portal-client : Abyss jamais placé sur le seul bot). 23 scénarios n'ont pas été rejoués faute de temps.</li>
     <li>Les parties autoplay affichent « The message header is corrupted » dès la première nuit. Même graine rejouée sur Dev : l'erreur y est aussi (8 fois), elle ne vient pas de cette branche. Cause trouvée l'après-midi (avec une 2e session) : c'est mon éditeur Unity headless, qui se connecte aux builds de développement. Éditeur arrêté, l'erreur disparaît. Aucun vrai joueur n'est touché ; c'est écrit dans la doc de l'autoplay.</li>
     <li>Journaux des playtests, rien à corriger : refus de vote « déjà voté » (double clic), clics de pouvoir refusés parce que endormi ou pouvoir en cours, salons Unity indisponibles (503, délais) le 01/12. Deux pistes sans pile exploitable laissées : une NetworkVariable écrite avant son apparition au relancement d'une partie (6 fois), une animation DOTween sur un objet détruit (1 fois).</li>
     <li>La vidéo autoplay s'arrête avant que le mot de fin monte : l'écran de fin d'A7 est montré en rendu de l'éditeur.</li>

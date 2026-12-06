@@ -174,11 +174,19 @@ fin de nuit         power.refused.hacked.cleared targets=[103]</div>
 </section>
 
 <section>
+  <h2>Corrections invisibles, tirées des journaux des playtests (28/11 au 05/12), sans vote</h2>
+  <ul class="au-list">
+    <li><b>A11</b> En quittant une partie, le minuteur de réveil de la barre des personnages lançait une erreur à chaque image (22 fois chez un testeur le 05/12). Il attend sans erreur.</li>
+    <li><b>A12</b> En quittant une partie, chaque joueur avait « GameObjects can not be made active when they are being destroyed » (16 fois) : la table du jour se réaffichait pendant que la scène se détruisait. Vérifié en partie réseau avec un client qui quitte en plein vote : l'erreur a disparu.</li>
+    <li><b>A13</b> Deux avertissements sans conséquence qui remplissaient les journaux (135 lignes) : enchaînement sur une carte de rôle, et l'objet des assets qui ne pouvait pas rester d'une scène à l'autre. Comportement inchangé.</li>
+    <li><b>A14</b> Chaque journal commençait par « script manquant sur LobbySelectionPanel » : un composant mort sur l'ancien panneau du menu, retiré (le relier aurait réveillé une vieille liste de salons).</li>
+  </ul>
   <h2>Vu en route, sans vote</h2>
   <ul class="au-list">
     <li>Contrôles sur la tête de la branche : tests EditMode 1086 (les 3 échecs trouvés en route corrigés), balayage des pouvoirs 13 OK sur 13,
       partie réseau complète (hôte + 3 clients, 4 jours) sans désynchronisation.</li>
-    <li>Les parties autoplay affichent « The message header is corrupted » dès la première nuit. Même graine rejouée sur Dev : l'erreur y est aussi (8 fois), elle ne vient pas de cette branche. Pas creusé.</li>
+    <li>Les parties autoplay affichent « The message header is corrupted » dès la première nuit. Même graine rejouée sur Dev : l'erreur y est aussi (8 fois), elle ne vient pas de cette branche. Elle tombe toutes les 15 s et n'apparaît dans aucun journal de vrai joueur : propre aux parties autoplay sur ce PC. Pas creusé.</li>
+    <li>Journaux des playtests, rien à corriger : refus de vote « déjà voté » (double clic), clics de pouvoir refusés parce que endormi ou pouvoir en cours, salons Unity indisponibles (503, délais) le 01/12. Deux pistes sans pile exploitable laissées : une NetworkVariable écrite avant son apparition au relancement d'une partie (6 fois), une animation DOTween sur un objet détruit (1 fois).</li>
     <li>La vidéo autoplay s'arrête avant que le mot de fin monte : l'écran de fin d'A7 est montré en rendu de l'éditeur.</li>
     <li>« Marque corruptrice » dans la bulle de la Bénédiction (Wouh, 28/11 : deux noms pour le pouvoir du Mage) : c'est un autre pouvoir, celui des copies d'Ugës ; rien changé.</li>
   </ul>

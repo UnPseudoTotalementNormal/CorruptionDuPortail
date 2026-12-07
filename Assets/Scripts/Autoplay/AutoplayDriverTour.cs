@@ -479,8 +479,11 @@ namespace Autoplay
             await TourDwell();
         }
 
-        // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab »): the pause menu and the tablet never stay
-        // up together, the last one opened wins. Escape over the tablet puts it away; Tab over the pause menu closes it.
+        // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec TAB »), and Poyo's
+        // rule: the pause menu is above everything, on screen and under the mouse, the game takes no input while it is
+        // open, and the tablet under it stays as it was. Escape over the tablet opens the menu with the tablet still up;
+        // every point of the screen reaches the menu first; Tab and an arrow do nothing; a click on the menu's « Essais »
+        // tab works; Escape closes the menu and the tablet is still there.
         private async UniTask TourPauseOverTablet(SmartphoneController _tablet)
         {
             PanelComponent _panel = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -493,17 +496,67 @@ namespace Autoplay
             try
             {
                 await TourDwell();
-                bool _pauseWon = await PressKeyFor(Key.Escape, "pause-over-tablet", () => _panel.isPanelOpen && !_tablet.IsOpen);
-                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _opened = await PressKeyFor(Key.Escape, "pause-over-tablet", () => _panel.isPanelOpen);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                 capture.Request("tour-pause-over-tablet", 0f);
-                TourStep("pause-over-tablet", _pauseWon && _panel.isPanelOpen && !_tablet.IsOpen,
+                TourStep("pause-over-tablet", _opened && _panel.isPanelOpen && _tablet.IsOpen,
                     $"pause={_panel.isPanelOpen} tablet={_tablet.IsOpen}");
+                if (!_panel.isPanelOpen)
+                {
+                    return;
+                }
 
+                // The mouse: on a grid over the whole screen, the first thing the event system reaches is the menu.
+                int _points = 0, _onMenu = 0;
+                string _firstMiss = null;
+                for (int _x = 1; _x <= 9; _x++)
+                {
+                    for (int _y = 1; _y <= 7; _y++)
+                    {
+                        Vector2 _point = new(Screen.width * _x / 10f, Screen.height * _y / 8f);
+                        GameObject _hit = AutoplayUiLocator.TopHit(_point);
+                        _points++;
+                        if (_hit != null && _hit.transform.IsChildOf(_panel.transform))
+                        {
+                            _onMenu++;
+                        }
+                        else
+                        {
+                            _firstMiss ??= string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0},{1:0}->{2}",
+                                _point.x, _point.y, AutoplayUiLocator.PathOf(_hit));
+                        }
+                    }
+                }
+                TourStep("pause-mouse-on-top", _onMenu == _points, $"onMenu={_onMenu}/{_points} firstMiss={_firstMiss ?? "none"}");
+
+                // The game's keys: Tab and an arrow leave the tablet as it is under the menu.
+                SmartphoneApp _app = _tablet.currentApp;
                 await TourDwell();
-                bool _tabletWon = await PressKeyFor(Key.Tab, "tablet-over-pause", () => _tablet.IsOpen && !_panel.isPanelOpen);
+                bool _tabActed = await PressKeyFor(Key.Tab, "pause-tab-blocked", () => !_tablet.IsOpen || !_panel.isPanelOpen);
+                bool _arrowActed = await PressKeyFor(Key.RightArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-keys-blocked", 0f);
+                TourStep("pause-keys-blocked", !_tabActed && !_arrowActed && _tablet.IsOpen && _panel.isPanelOpen
+                    && _tablet.currentApp == _app, $"tab={_tabActed} arrow={_arrowActed} pause={_panel.isPanelOpen} tablet={_tablet.IsOpen}");
+
+                // A real click on the menu, the tablet behind it.
+                Transform _essais = FindInPause(_panel.transform, "TabEssais");
+                GameObject _trial = FindInPause(_panel.transform, "TrialPanel")?.gameObject;
+                bool _clicked = await ClickTarget(_essais ? _essais.gameObject : null, "pause-click-over-tablet",
+                    () => _trial != null && _trial.activeInHierarchy);
+                TourStep("pause-click-over-tablet", _clicked);
+                if (_clicked)
+                {
+                    Transform _audioTab = FindInPause(_panel.transform, "TabAudio");
+                    await ClickTarget(_audioTab ? _audioTab.gameObject : null, "pause-click-over-tablet-back", () => !_trial.activeInHierarchy);
+                }
+
+                // Escape again: the menu goes, the tablet is still there.
+                await TourDwell();
+                bool _closed = await PressKeyFor(Key.Escape, "pause-close-over-tablet", () => !_panel.isPanelOpen);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                capture.Request("tour-tablet-over-pause", 0f);
-                TourStep("tablet-over-pause", _tabletWon && _tablet.IsOpen && !_panel.isPanelOpen,
+                capture.Request("tour-pause-closed-tablet-kept", 0f);
+                TourStep("pause-close-tablet-kept", _closed && !_panel.isPanelOpen && _tablet.IsOpen,
                     $"pause={_panel.isPanelOpen} tablet={_tablet.IsOpen}");
             }
             finally

@@ -211,22 +211,34 @@ public class InputManager : MonoBehaviour
     
     public void OnArrowUpPressed(InputAction.CallbackContext _context)
     {
+        if (RefusedWhilePaused("up", _context)) return;
         InputActions.InvokeInputAction(arrowUpInputActions, _context);
     }
     
     public void OnArrowDownPressed(InputAction.CallbackContext _context)
     {
+        if (RefusedWhilePaused("down", _context)) return;
         InputActions.InvokeInputAction(arrowDownInputActions, _context);
     }
     
     public void OnArrowLeftPressed(InputAction.CallbackContext _context)
     {
+        if (RefusedWhilePaused("left", _context)) return;
         InputActions.InvokeInputAction(arrowLeftInputActions, _context);
     }
     
     public void OnArrowRightPressed(InputAction.CallbackContext _context)
     {
+        if (RefusedWhilePaused("right", _context)) return;
         InputActions.InvokeInputAction(arrowRightInputActions, _context);
+    }
+
+    // The arrows slide the tablet and move the night view: nothing of the game moves under the pause menu.
+    private static bool RefusedWhilePaused(string _arrow, InputAction.CallbackContext _context)
+    {
+        if (!UI.KeyHints.PauseMenuInput.GamePaused) return false;
+        if (_context.started) Diagnostics.Logs.GameLog.Info("ui", "input.arrow.refused", "arrow", _arrow, "reason", "paused");
+        return true;
     }
     
     public void OnEscapePressed(InputAction.CallbackContext _context)

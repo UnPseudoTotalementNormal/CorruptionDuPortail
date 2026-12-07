@@ -1,0 +1,23 @@
+{
+  "name": "orpheline-visit-mark-night",
+  "goal": "Playtest 2026-12-06 (« l'état ciblé de l'orpheline ne disparaît pas entre les tours »): the host is the Orpheline and visits someone every night; the bear on the visited card only tells about last night, so it is dropped when the next night starts (GameLog night/night.marks.clear, removed=1 from night 2 on) and never more than one card carries it. Checked on the local log and on the night captures.",
+  "mode": "build",
+  "seed": 4601,
+  "seedRetries": 10,
+  "timescale": 3,
+  "timeout": 900,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-force-roles", "Orpheline",
+    "-autoplay-role-holder", "host",
+    "-autoplay-power-use-probability", "1",
+    "-autoplay-max-days", "3",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "power.start", "detail": "Manque d'affection", "min": 2},
+    {"type": "event", "kind": "input.error", "min": 0, "max": 0},
+    {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

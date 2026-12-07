@@ -1,0 +1,81 @@
+{
+  "name": "pause-over-tablet",
+  "goal": "Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec Tab »): on a real client, the real-input tour opens the tablet with Tab, presses Escape (the pause menu opens and the tablet goes away), then Tab (the tablet comes back and the pause menu closes): never both on screen. Captures tour-pause-over-tablet / tour-tablet-over-pause.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 1200,
+  "video": false,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "tour.tablet-over-pause",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-over-tablet",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.tablet-open",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.tablet-close",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-escape-open",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-escape-close",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.error",
+      "process": "any",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization"
+      ]
+    }
+  ]
+}

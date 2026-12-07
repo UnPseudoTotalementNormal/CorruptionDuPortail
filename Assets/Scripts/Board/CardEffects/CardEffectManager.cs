@@ -47,6 +47,34 @@ namespace Board
             boardManager.onCardSpawned += OnCardSpawned;
         }
 
+        // Effects that only say what happened during ONE night: dropped when the next night starts, on every peer
+        // (called by RoleTargetSystem, which resets the night's targets at that moment). The Orpheline's visit mark used
+        // to stay all game, so after three nights three cards carried it and she could not tell tonight's visit apart
+        // (playtest 2026-12-06, report « l'état ciblé ne disparaît pas entre les tours »). The target's side (her icon on
+        // the Orpheline's thumbnail) already cleared at the same moment.
+        private static readonly CardEffectID[] NightOnlyEffects = { CardEffectID.OrphelineVisit };
+
+        /// <summary>Drops every night-only mark (the Orpheline's visits) from this peer's board.</summary>
+        public void ClearNightOnlyEffects()
+        {
+            int _removed = 0;
+            foreach (CardEffectID _effectId in NightOnlyEffects)
+            {
+                List<ulong> _targets = new();
+                foreach (KeyValuePair<ulong, List<CardEffectID>> _entry in cardEffectsByCardId)
+                {
+                    if (_entry.Value.Contains(_effectId)) _targets.Add(_entry.Key);
+                }
+                foreach (ulong _target in _targets)
+                {
+                    RemoveCardEffect(_effectId, _target);
+                    _removed++;
+                }
+            }
+            // "night", not "board": the board category hits its per-minute cap at every phase (card.lotus lines).
+            Diagnostics.Logs.GameLog.Info("night", "night.marks.clear", "removed", _removed);
+        }
+
         private void OnCardSpawned(Card _cardSpawned)
         {
             // T9 (H2): every card gets the bubble listing its marks; it stays silent while there are none.

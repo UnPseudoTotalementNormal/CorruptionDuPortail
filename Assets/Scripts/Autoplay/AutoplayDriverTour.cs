@@ -471,10 +471,48 @@ namespace Autoplay
                 await TourChat(_chat, _tablet);
             }
 
+            await TourPauseOverTablet(_tablet);
+
             await TourDwell();
-            bool _closed = await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
+            bool _closed = _tablet.IsOpen && await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
             TourStep("tablet-close", _closed);
             await TourDwell();
+        }
+
+        // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab »): the pause menu and the tablet never stay
+        // up together, the last one opened wins. Escape over the tablet puts it away; Tab over the pause menu closes it.
+        private async UniTask TourPauseOverTablet(SmartphoneController _tablet)
+        {
+            PanelComponent _panel = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(_p => _p.name == "PausePanel");
+            if (_panel == null || !_tablet.IsOpen)
+            {
+                TourStep("pause-over-tablet", false, _panel == null ? "reason=no-pause-panel" : "reason=tablet-closed");
+                return;
+            }
+            try
+            {
+                await TourDwell();
+                bool _pauseWon = await PressKeyFor(Key.Escape, "pause-over-tablet", () => _panel.isPanelOpen && !_tablet.IsOpen);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-over-tablet", 0f);
+                TourStep("pause-over-tablet", _pauseWon && _panel.isPanelOpen && !_tablet.IsOpen,
+                    $"pause={_panel.isPanelOpen} tablet={_tablet.IsOpen}");
+
+                await TourDwell();
+                bool _tabletWon = await PressKeyFor(Key.Tab, "tablet-over-pause", () => _tablet.IsOpen && !_panel.isPanelOpen);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-tablet-over-pause", 0f);
+                TourStep("tablet-over-pause", _tabletWon && _tablet.IsOpen && !_panel.isPanelOpen,
+                    $"pause={_panel.isPanelOpen} tablet={_tablet.IsOpen}");
+            }
+            finally
+            {
+                if (_panel && _panel.isPanelOpen)
+                {
+                    _panel.ClosePanel(); // never leave the pause menu over the game
+                }
+            }
         }
 
         private async UniTask TourChat(ChatPanel _chat, SmartphoneController _tablet)

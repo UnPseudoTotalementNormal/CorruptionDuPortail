@@ -20,6 +20,7 @@ namespace UI.KeyHints
         [SerializeField] private AvatarCameraArbiter _arbiter;
 
         private bool _otherOverlayLastFrame;
+        private bool _pauseWasOpen;
 
         public Key MenuKey => Key.Escape;
 
@@ -50,7 +51,25 @@ namespace UI.KeyHints
         // Polled, not evented: the menu's own button opens and closes it too.
         private void LateUpdate()
         {
-            _arbiter.SetOverlayOpen(this, _pausePanel.isPanelOpen);
+            // The pause menu and the tablet never stay up together: both took the screen and only the tablet answered
+            // the mouse (playtest 2026-12-06, « le menu pause se superpose avec le menu tab »). The last one opened wins.
+            bool _open = _pausePanel.isPanelOpen;
+            if (_open && _arbiter.IsTabletOpen)
+            {
+                if (!_pauseWasOpen)
+                {
+                    Diagnostics.Logs.GameLog.Info("ui", "ui.pause.over-tablet", "action", "close-tablet");
+                    _arbiter.CloseTablet();
+                }
+                else
+                {
+                    Diagnostics.Logs.GameLog.Info("ui", "ui.pause.over-tablet", "action", "close-pause");
+                    _pausePanel.SwitchPanelOpen();
+                    _open = _pausePanel.isPanelOpen;
+                }
+            }
+            _pauseWasOpen = _open;
+            _arbiter.SetOverlayOpen(this, _open);
             // Kept for the next frame's Escape: an overlay that closes on that same Escape, in an Update that may run
             // before this one, was still up here.
             _otherOverlayLastFrame = _arbiter.IsOverlayOpenBesides(this);

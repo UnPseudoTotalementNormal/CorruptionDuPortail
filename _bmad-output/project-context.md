@@ -207,6 +207,8 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 - Tablet = screen-space UITK → RenderTexture → uGUI `RawImage`. RT panels need `PanelInputConfiguration` on the EventSystem; presenters **clone** `PanelSettings`, never mutate the shared asset.
 - Screen-space overlay over an RT tablet loses input at equal `sortingOrder` → raise the overlay's sorting order.
+- The pause menu is above everything (own canvas, order 950) and freezes the game: a new key or mouse reader of the game
+  returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
 - State-screen roots: `pickingMode = Ignore`; block the world with a scrim child (mapping uGUI `blocksRaycasts` to root `Position` blocks the whole screen).
 - USS transitions don't fire on elements recreated each rebuild → `experimental.animation.Start`.
 - A `Label` used as a cell keeps `.unity-label` margin (~3px "box in a box") → `margin: 0`. Diagnose via resolved styles, not USS theory.

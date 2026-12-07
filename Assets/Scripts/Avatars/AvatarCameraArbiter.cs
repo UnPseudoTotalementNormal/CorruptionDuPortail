@@ -336,6 +336,9 @@ namespace Avatars
         public bool IsOverlayOpenBesides(object _holder) =>
             _overlayHolders.Count > (_overlayHolders.Contains(_holder) ? 1 : 0);
 
+        /// <summary>Whether the tablet is up (mirrored from its open/close events).</summary>
+        public bool IsTabletOpen => _tabletOpen;
+
         private readonly HashSet<object> _overlayHolders = new();
         private bool _overlayOpen => _overlayHolders.Count > 0;
 

@@ -12,12 +12,29 @@ namespace UI.KeyHints
     /// in first person). While the menu is open the camera arbiter frees the cursor and freezes the look, like the tablet.
     /// The key hints show Échap (mockups touches v2 K5). Escape is left alone while another overlay is up (the playtest bug
     /// report window closes on it) and while the player types in the chat.
+    ///
+    /// The pause menu is above everything, on screen and under the mouse, and the game takes no input while it is open
+    /// (playtest 2026-12-06: it sat under the tablet's screens, which kept the clicks). It sits on its own canvas sorted
+    /// above every other one; <see cref="GamePaused"/> is read by the game's own keys (Tab, T, arrows, 1, 2, R, the role
+    /// fan). What was open under it (the tablet) stays as it was and is found again when the menu closes.
     /// </summary>
     public class PauseMenuInput : MonoBehaviour
     {
         // Lane A: wired in GameScene.
         [SerializeField] private PanelComponent _pausePanel;
         [SerializeField] private AvatarCameraArbiter _arbiter;
+
+        /// <summary>Above every canvas and UI Toolkit panel of the game (the tooltips, 1000, stay above it).</summary>
+        public const int SortingOrder = 950;
+
+        /// <summary>
+        /// The pause menu is open: the game's keys and clicks do nothing. A plain flag, not a locator: it is a local
+        /// screen state that the key readers spread across the scene only read.
+        /// </summary>
+        public static bool GamePaused { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => GamePaused = false;
 
         private bool _otherOverlayLastFrame;
 
@@ -29,6 +46,20 @@ namespace UI.KeyHints
         {
             Assert.IsNotNull(_pausePanel, "PauseMenuInput._pausePanel is not wired — wire the PausePanel in GameScene.");
             Assert.IsNotNull(_arbiter, "PauseMenuInput._arbiter is not wired — wire the AvatarCameraArbiter in GameScene.");
+            PutOnTop();
+        }
+
+        // Its own canvas, sorted above the others: at the same order, the tablet's UI Toolkit screens (rendered into a
+        // texture) won the clicks, and the role sheet or the verdict banner drew over it.
+        private void PutOnTop()
+        {
+            GameObject _go = _pausePanel.gameObject;
+            Canvas _canvas = _go.GetComponent<Canvas>();
+            if (_canvas == null) _canvas = _go.AddComponent<Canvas>();
+            _canvas.overrideSorting = true;
+            _canvas.sortingOrder = SortingOrder;
+            if (_go.GetComponent<UnityEngine.UI.GraphicRaycaster>() == null) _go.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            Diagnostics.Logs.GameLog.Info("ui", "ui.pause.canvas", "order", SortingOrder);
         }
 
         private void Update()
@@ -45,12 +76,19 @@ namespace UI.KeyHints
             }
             Diagnostics.Logs.GameLog.Info("ui", "ui.pause.key", "open", !_pausePanel.isPanelOpen);
             _pausePanel.SwitchPanelOpen();
+            GamePaused = _pausePanel.isPanelOpen; // at once: the keys read later this frame already see it
         }
 
         // Polled, not evented: the menu's own button opens and closes it too.
         private void LateUpdate()
         {
-            _arbiter.SetOverlayOpen(this, _pausePanel.isPanelOpen);
+            bool _open = _pausePanel.isPanelOpen;
+            if (_open != GamePaused)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.pause.state", "open", _open, "tablet", _arbiter.IsTabletOpen);
+            }
+            GamePaused = _open;
+            _arbiter.SetOverlayOpen(this, _open);
             // Kept for the next frame's Escape: an overlay that closes on that same Escape, in an Update that may run
             // before this one, was still up here.
             _otherOverlayLastFrame = _arbiter.IsOverlayOpenBesides(this);
@@ -59,6 +97,7 @@ namespace UI.KeyHints
         private void OnDisable()
         {
             if (_arbiter != null) _arbiter.SetOverlayOpen(this, false);
+            GamePaused = false;
         }
 
         private static bool IsTyping()

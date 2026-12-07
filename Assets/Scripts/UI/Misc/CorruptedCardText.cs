@@ -50,6 +50,8 @@ public class CardCorruptedText : MonoBehaviour
     private Sequence bloom;
     private Character boundCharacter;
     private Lotus shownLotus = Lotus.None;
+    private Lotus loggedLotus = Lotus.None;
+    private bool isBackSide;
     private bool hasShown;
     private bool pseudoShown;
 
@@ -57,6 +59,8 @@ public class CardCorruptedText : MonoBehaviour
     {
         tmpText = GetComponent<TMP_Text>();
         card = GetComponentInParent<Card>();
+        // The back of the card carries the same pseudo and lotus: only the front one writes the log line.
+        isBackSide = gameObject.name.StartsWith("Back");
         Assert.IsNotNull(card, "Card component is missing in the parent object");
     }
 
@@ -94,6 +98,8 @@ public class CardCorruptedText : MonoBehaviour
 
     private void Bind(Character _character)
     {
+        // The card sets its info again on every refresh: same player = same lotus, nothing to redraw or log.
+        if (_character != null && _character == boundCharacter) { Refresh(); return; }
         Unbind();
         boundCharacter = _character;
         if (_character == null) return;
@@ -132,14 +138,19 @@ public class CardCorruptedText : MonoBehaviour
 
         Lotus _lotus = CardPseudoMarks.LotusFor(_info.isCorruptRevealed > RevealLevel.False, _character.isCorrupted.Value,
             _trueFaction, _known);
+        // Logged only when what the card tells changes, once per card (front side): not when the card is drawn again nor
+        // when the pseudo is hidden a moment (role shown alone). Those lines flooded the "board" per-minute cap.
+        if (_lotus != loggedLotus && !isBackSide)
+            Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
+                "lotus", _lotus.ToString(), "was", loggedLotus.ToString(), "camp", _known.ToString(),
+                "bloom", hasShown && _lotus == Lotus.Corrupted);
+        loggedLotus = _lotus;
+
         if (!pseudoShown) _lotus = Lotus.None;
         if (hasShown && _lotus == shownLotus) return;
 
         // Bloom only when it turns rotten in front of the viewer, never when the card is first drawn.
         bool _bloom = hasShown && _lotus == Lotus.Corrupted;
-        Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
-            "lotus", _lotus.ToString(), "was", shownLotus.ToString(), "camp", _known.ToString(), "bloom", _bloom,
-            "side", gameObject.name);
         shownLotus = _lotus;
         hasShown = true;
         ShowLotus(_lotus, _bloom);

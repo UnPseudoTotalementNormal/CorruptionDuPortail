@@ -186,6 +186,11 @@ namespace UI.RoleCard
             if (keyboard == null || !keyboard[toggleKey].wasPressedThisFrame) return;
             if (!IsAvailable) return; // by day the key does nothing and no hint shows it
             if (Presentation.DayScreenRows.IsTyping()) return;
+            if (UI.KeyHints.PauseMenuInput.GamePaused)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.nightsheet.refused", "reason", "paused");
+                return;
+            }
             Toggle("key");
         }
 

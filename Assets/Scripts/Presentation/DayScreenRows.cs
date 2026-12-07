@@ -908,6 +908,15 @@ namespace Presentation
             {
                 return;
             }
+            if (UI.KeyHints.PauseMenuInput.GamePaused)
+            {
+                if (_keyboard.digit1Key.wasPressedThisFrame || _keyboard.digit2Key.wasPressedThisFrame
+                    || _keyboard.numpad1Key.wasPressedThisFrame || _keyboard.numpad2Key.wasPressedThisFrame)
+                {
+                    Diagnostics.Logs.GameLog.Info("ui", "day.rows.refused", "reason", "paused");
+                }
+                return;
+            }
             if (_keyboard.digit1Key.wasPressedThisFrame || _keyboard.numpad1Key.wasPressedThisFrame)
             {
                 ToggleCards();

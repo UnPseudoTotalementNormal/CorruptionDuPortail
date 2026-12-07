@@ -308,6 +308,17 @@ namespace UI.BoardUI
             {
                 return;
             }
+            // The fan reads the mouse itself (its cards ignore pointer events): under the pause menu it would still
+            // follow the pointer and take a click meant for the menu.
+            if (UI.KeyHints.PauseMenuInput.GamePaused)
+            {
+                if (_mouse.leftButton.wasPressedThisFrame)
+                {
+                    Diagnostics.Logs.GameLog.Info("picker", "picker.fan.refused", "reason", "paused");
+                }
+                fanPressedCard = null;
+                return;
+            }
             Vector2 _screen = Cursor.lockState == CursorLockMode.Locked
                 ? new Vector2(Screen.width / 2f, Screen.height / 2f) : _mouse.position.ReadValue();
             bool _pressed = _mouse.leftButton.wasPressedThisFrame, _released = _mouse.leftButton.wasReleasedThisFrame;

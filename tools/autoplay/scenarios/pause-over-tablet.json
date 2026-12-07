@@ -1,6 +1,6 @@
 {
   "name": "pause-over-tablet",
-  "goal": "Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec Tab »): on a real client, the real-input tour opens the tablet with Tab, presses Escape (the pause menu opens and the tablet goes away), then Tab (the tablet comes back and the pause menu closes): never both on screen. Captures tour-pause-over-tablet / tour-tablet-over-pause.",
+  "goal": "Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec Tab ») and Poyo's rule of 2026-12-07: the pause menu is above everything, on screen and under the mouse, and the game takes no input while it is open. On a real client, the real-input tour opens the tablet with Tab, presses Escape (the pause menu opens, the tablet stays under it), checks on a 9x7 grid that the event system reaches the menu first everywhere, presses Tab and an arrow (nothing moves), clicks the menu's Essais tab, then Escape (the menu closes, the tablet is still there). Captures tour-pause-over-tablet, tour-pause-keys-blocked, tour-pause-closed-tablet-kept.",
   "mode": "net",
   "clients": 1,
   "seed": 777,
@@ -17,23 +17,44 @@
   ],
   "expect": [
     {
-      "type": "outcome",
-      "value": "Completed",
-      "process": "all"
-    },
-    {
-      "type": "event",
-      "kind": "tour.tablet-over-pause",
-      "detail": "^ok",
-      "process": "clients",
-      "min": 1
-    },
-    {
       "type": "event",
       "kind": "tour.pause-over-tablet",
       "detail": "^ok",
       "process": "clients",
       "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-mouse-on-top",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-keys-blocked",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-click-over-tablet",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.pause-close-tablet-kept",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
     },
     {
       "type": "event",

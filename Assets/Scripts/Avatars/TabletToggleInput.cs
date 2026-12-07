@@ -39,14 +39,15 @@ namespace Avatars
         {
             Keyboard _keyboard = Keyboard.current;
             if (_keyboard == null || !SpreadsheetReachable || !_keyboard[_spreadsheetKey].wasPressedThisFrame
-                || Presentation.DayScreenRows.IsTyping())
+                || Presentation.DayScreenRows.IsTyping() || UI.KeyHints.PauseMenuInput.GamePaused)
             {
                 // Logged on the key press only (never per frame, never while typing: every "t" of a chat message):
                 // why T did not reach the table app.
                 if (_keyboard != null && _keyboard[_spreadsheetKey].wasPressedThisFrame && !Presentation.DayScreenRows.IsTyping())
                 {
                     Diagnostics.Logs.GameLog.Info("ui", "ui.tablet.toggle.refused", "key", _spreadsheetKey,
-                        "reason", _spreadsheetApp == null || _cameraMode == null ? "unwired" : "not-embodied");
+                        "reason", UI.KeyHints.PauseMenuInput.GamePaused ? "paused"
+                            : _spreadsheetApp == null || _cameraMode == null ? "unwired" : "not-embodied");
                 }
                 return;
             }
@@ -104,6 +105,13 @@ namespace Avatars
 
         private void OnTogglePressed(InputAction.CallbackContext _context)
         {
+            // The pause menu is above the game: Tab neither opens nor puts away the tablet under it (playtest 2026-12-06).
+            if (UI.KeyHints.PauseMenuInput.GamePaused)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.tablet.toggle.refused", "key", "ToggleTablet", "reason", "paused",
+                    "open", _smartphone.IsOpen);
+                return;
+            }
             Diagnostics.Logs.GameLog.Info("ui", "ui.tablet.toggle", "key", "ToggleTablet", "open", _smartphone.IsOpen);
             if (_smartphone.IsOpen)
             {

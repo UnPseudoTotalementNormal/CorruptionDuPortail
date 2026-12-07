@@ -339,12 +339,6 @@ namespace Avatars
         /// <summary>Whether the tablet is up (mirrored from its open/close events).</summary>
         public bool IsTabletOpen => _tabletOpen;
 
-        /// <summary>Puts the tablet away (the pause menu opening over it: never both at once, playtest 2026-12-06).</summary>
-        public void CloseTablet()
-        {
-            if (_smartphone != null) _smartphone.TryClosePanel();
-        }
-
         private readonly HashSet<object> _overlayHolders = new();
         private bool _overlayOpen => _overlayHolders.Count > 0;
 

@@ -94,6 +94,8 @@ public class CardCorruptedText : MonoBehaviour
 
     private void Bind(Character _character)
     {
+        // The card sets its info again on every refresh: same player = same lotus, nothing to redraw or log.
+        if (_character != null && _character == boundCharacter) { Refresh(); return; }
         Unbind();
         boundCharacter = _character;
         if (_character == null) return;
@@ -137,7 +139,9 @@ public class CardCorruptedText : MonoBehaviour
 
         // Bloom only when it turns rotten in front of the viewer, never when the card is first drawn.
         bool _bloom = hasShown && _lotus == Lotus.Corrupted;
-        Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
+        // Logged only when the lotus changes: a card drawn with no lotus says nothing (it flooded the "board" cap).
+        if (_lotus != shownLotus)
+            Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
             "lotus", _lotus.ToString(), "was", shownLotus.ToString(), "camp", _known.ToString(), "bloom", _bloom,
             "side", gameObject.name);
         shownLotus = _lotus;

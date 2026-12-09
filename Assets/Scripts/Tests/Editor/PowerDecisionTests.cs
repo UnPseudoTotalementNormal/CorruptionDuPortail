@@ -195,7 +195,7 @@ namespace Tests.Editor
             roster.Roles[1] = 7; roster.Roles[2] = 9;                 // different roles
             var outcome = new ChainedByShadowsDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster));
 
-            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1) }, outcome.Effects);
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new NoteWrongGuess(0, 1, "") }, outcome.Effects);
         }
 
         // ---- Lot B (Abyss): sole-anomaly extra-use bonus ---------------------------------
@@ -305,7 +305,7 @@ namespace Tests.Editor
             var outcome = new ChainedByShadowsDecision().Decide(
                 new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster, state: state));
 
-            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1) }, outcome.Effects);
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new NoteWrongGuess(0, 1, "") }, outcome.Effects);
         }
 
         [Test]
@@ -487,7 +487,7 @@ namespace Tests.Editor
             var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
             roster.Roles[1] = 7; roster.Roles[2] = 9;
             var outcome = new EmbraceOfShadowsDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster));
-            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new CorruptionFailed(1) }, outcome.Effects);
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new CorruptionFailed(1), new NoteWrongGuess(0, 1, "") }, outcome.Effects);
         }
 
         [Test]
@@ -698,6 +698,7 @@ namespace Tests.Editor
                     "\n" + Loc.Token("Le rôle {0} a ciblé ces rôles :", Loc.Token("Sorcier")) +
                     "\n- " + Loc.Token("Robot") + "\n- " + Loc.Token("Élu"),
                     -1, PowerEffectAudience.Specific(0)),
+                new NoteWrongGuess(0, 1, "Sorcier"),
             }, outcome.Effects);
         }
 
@@ -787,6 +788,40 @@ namespace Tests.Editor
             string sent = ((ChatBroadcast)outcome.Effects[1]).Message;
 
             Assert.LessOrEqual(System.Text.Encoding.UTF8.GetByteCount(sent), 509, "FixedString512Bytes holds 509 bytes of text");
+        }
+
+        // Vrac 09/12 T1: a wrong guess is sent to the guesser's grid as (target, guessed role).
+        [Test]
+        public void Blessing_WrongGuess_NotesTheGuessedRoleForTheTarget()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
+            roster.Roles[1] = 7; roster.Roles[2] = 8; roster.RoleNames[2] = "Oracle";
+            var outcome = new BlessingDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster));
+
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new NoteWrongGuess(0, 1, "Oracle") }, outcome.Effects);
+            Assert.AreEqual(PowerVerdict.Incorrect, outcome.Verdict);
+        }
+
+        [Test]
+        public void EveryRoleGuessingPower_NotesItsWrongGuess()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
+            roster.Roles[1] = 7; roster.Roles[2] = 8; roster.RoleNames[2] = "Oracle";
+            var ctx = new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster);
+            var expected = new NoteWrongGuess(0, 1, "Oracle");
+            CollectionAssert.Contains(new DroolyHealingDecision().Decide(ctx).Effects, expected, "Gloubi");
+            CollectionAssert.Contains(new ChainedByShadowsDecision().Decide(ctx).Effects, expected, "Abyss");
+            CollectionAssert.Contains(new EmbraceOfShadowsDecision().Decide(ctx).Effects, expected, "Va'ahl");
+        }
+
+        [Test]
+        public void RightGuess_NotesNothing()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
+            roster.Roles[1] = 7; roster.Roles[2] = 7; roster.RoleNames[2] = "Oracle";
+            var ctx = new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster);
+            Assert.IsFalse(new BlessingDecision().Decide(ctx).Effects.OfType<NoteWrongGuess>().Any());
+            Assert.IsFalse(new EmbraceOfShadowsDecision().Decide(ctx).Effects.OfType<NoteWrongGuess>().Any());
         }
     }
 }

@@ -30,6 +30,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
                 {
                     new NewTargeting(ctx.OwnerSlot, ctx.TargetSlot),
                     new CorruptionFailed(ctx.TargetSlot),
+                    new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot)),
                 },
                 PowerVerdict.Incorrect);
         }

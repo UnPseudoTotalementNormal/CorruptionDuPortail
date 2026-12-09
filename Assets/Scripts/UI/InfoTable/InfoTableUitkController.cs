@@ -132,6 +132,8 @@ namespace UI.InfoTable
         private Label[] _capacityCounts;
         private Label _banner;
         private bool _initialized;
+        // Vrac 09/12 T1: how many of the data source's wrong guesses the current grid has already noted.
+        private int _wrongGuessesNoted;
 
         private void OnEnable()
         {
@@ -220,6 +222,7 @@ namespace UI.InfoTable
             if (_root == null || _data == null) return;
 
             _model.Build(_data.GetPlayers(), _data.GetRoles());
+            _wrongGuessesNoted = 0;
             BuildGrid();
             ScanReveals();
         }
@@ -473,6 +476,26 @@ namespace UI.InfoTable
                 if (_model.IsLocked(pi)) continue;
                 string revealed = _data.GetRevealedRoleName(players[pi].ClientId);
                 if (!string.IsNullOrEmpty(revealed)) _model.LockRowToRole(pi, revealed);
+            }
+            NoteWrongGuesses();
+        }
+
+        // Each wrong guess is noted once: a « Pas lui » the player clears afterwards stays cleared.
+        private void NoteWrongGuesses()
+        {
+            IReadOnlyList<KeyValuePair<ulong, string>> guesses = _data.GetWrongGuesses();
+            var players = _model.Players;
+            for (; _wrongGuessesNoted < guesses.Count; _wrongGuessesNoted++)
+            {
+                KeyValuePair<ulong, string> guess = guesses[_wrongGuessesNoted];
+                int row = -1;
+                for (int pi = 0; pi < players.Count; pi++)
+                {
+                    if (players[pi].ClientId == guess.Key) { row = pi; break; }
+                }
+                bool noted = row >= 0 && _model.NoteWrongGuess(row, guess.Value);
+                Diagnostics.Logs.GameLog.Info("infotable", "infotable.wrongguess", "target", guess.Key, "role", guess.Value,
+                    "noted", noted, "reason", noted ? "empty-cell" : row < 0 ? "no-row" : "cell-filled-or-locked");
             }
         }
 

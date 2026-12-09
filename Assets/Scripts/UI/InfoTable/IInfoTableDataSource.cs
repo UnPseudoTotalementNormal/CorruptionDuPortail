@@ -70,5 +70,9 @@ namespace UI.InfoTable
 
         /// <summary>NET-03: the pseudo currently shown for a client.</summary>
         string GetPseudo(ulong clientId);
+
+        /// <summary>Vrac 09/12 T1: the local player's wrong guesses this game (player, role), oldest first. A new one
+        /// raises <see cref="OnRevealChanged"/>.</summary>
+        IReadOnlyList<KeyValuePair<ulong, string>> GetWrongGuesses();
     }
 }

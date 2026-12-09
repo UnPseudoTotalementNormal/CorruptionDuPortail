@@ -75,6 +75,7 @@ namespace GameLogic
 
         private void OnGameStarted()
         {
+            _wrongGuesses.Clear();
             Query.GetGameStates(typeof(RoleAttributionState)).First().onStateEndClient += OnRolesAttributed;
         }
 
@@ -201,6 +202,49 @@ namespace GameLogic
                 Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal", "target", _clientId, "field", _field, "level", _revealLevel,
                     "observer", "each", "observers", _raisedViewers, "show", _showInfo);
             }
+        }
+
+        // ---- wrong guesses (vrac 09/12 T1) ----------------------------------------------------------------------
+        // A guess a power got wrong, kept on the guesser's peer (the host keeps its simulated bots' too) for the
+        // deduction grid to note « Pas lui ». Not knowledge: nothing is revealed, the grid only saves a click.
+        private readonly List<WrongGuess> _wrongGuesses = new();
+
+        public readonly struct WrongGuess
+        {
+            public readonly ulong Viewer;
+            public readonly ulong Target;
+            public readonly string RoleName;
+            public WrongGuess(ulong _viewer, ulong _target, string _roleName) { Viewer = _viewer; Target = _target; RoleName = _roleName; }
+        }
+
+        /// <summary>Raised on the guesser's peer when a wrong guess arrives.</summary>
+        public event Action onWrongGuessNoted;
+
+        /// <summary>The wrong guesses of <paramref name="_viewer"/> this game, oldest first.</summary>
+        public IReadOnlyList<WrongGuess> WrongGuessesOf(ulong _viewer) => _wrongGuesses.Where(_g => _g.Viewer == _viewer).ToList();
+
+        /// <summary>Server: <paramref name="_owner"/> guessed <paramref name="_roleName"/> for <paramref name="_target"/> and was wrong.</summary>
+        public void NoteWrongGuessServer(ulong _owner, ulong _target, string _roleName)
+        {
+            if (!IsServer || string.IsNullOrEmpty(_roleName)) return;
+            Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.wrongguess", "owner", _owner, "target", _target, "role", _roleName);
+            if (_owner == NetworkManager.ServerClientId)
+            {
+                RecordWrongGuess(_owner, _target, _roleName);
+                return;
+            }
+            // GetSafeRpcTarget: a simulated bot's guess (owner >= 100) stays on the host, under the bot's seat.
+            NoteWrongGuessRpc(_owner, _target, new FixedString64Bytes(_roleName), characterManager.GetSafeRpcTarget(_owner));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void NoteWrongGuessRpc(ulong _owner, ulong _target, FixedString64Bytes _roleName, RpcParams _params = default)
+            => RecordWrongGuess(_owner, _target, _roleName.ToString());
+
+        private void RecordWrongGuess(ulong _owner, ulong _target, string _roleName)
+        {
+            _wrongGuesses.Add(new WrongGuess(_owner, _target, _roleName));
+            onWrongGuessNoted?.Invoke();
         }
 
         /// <summary>

@@ -118,6 +118,8 @@ namespace UI.InfoTable
             return FactionType.chosen;
         }
 
+        public IReadOnlyList<KeyValuePair<ulong, string>> GetWrongGuesses() => Array.Empty<KeyValuePair<ulong, string>>();
+
         public string GetRevealedRoleName(ulong clientId)
             => _revealed.TryGetValue(clientId, out string role) ? role : null;
 

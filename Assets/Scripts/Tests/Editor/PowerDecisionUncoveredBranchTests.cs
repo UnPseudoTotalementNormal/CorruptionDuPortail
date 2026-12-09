@@ -48,7 +48,7 @@ namespace Tests.Editor
             r.Roles[1] = 5; r.Roles[2] = 9;
             var o = new BlessingDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: r));
             Assert.IsTrue(o.Accepted);
-            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1) }, o.Effects);
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new NoteWrongGuess(0, 1, "") }, o.Effects);
         }
 
         // EyeOfTheVoid: the existing test has a non-anomaly owner; this pins that an ANOMALY owner is itself

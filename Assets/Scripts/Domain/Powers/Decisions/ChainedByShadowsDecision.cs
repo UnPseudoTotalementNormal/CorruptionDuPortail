@@ -40,6 +40,10 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
                     effects.Add(new GrantExtraUse(ctx.OwnerSlot));
                 }
             }
+            else
+            {
+                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot)));
+            }
             return PowerOutcome.Accept(effects, roleGuessed ? PowerVerdict.Correct : PowerVerdict.Incorrect);
         }
 

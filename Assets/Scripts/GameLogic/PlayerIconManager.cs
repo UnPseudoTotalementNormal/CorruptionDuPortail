@@ -141,6 +141,7 @@ namespace GameLogic
         private readonly List<AwakeningState> _subscribedAwakeningStates = new();
         private Action _onAwakeningStartHandler;
         private bool _awakeningSubscriptionResolved;
+        private GameManager _boundGameManager;
         private int _gameManagerMisses;
         private bool _loggedGameManagerFailure;
 
@@ -253,7 +254,21 @@ namespace GameLogic
 
             _awakeningSubscriptionResolved = true;
             _onAwakeningStartHandler = ClearTransientMarkers;
-            foreach (var _state in _gameManager.GetGameStates(typeof(AwakeningState)))
+            _boundGameManager = _gameManager;
+            // Never GetGameStates straight away: until the GameManager has cloned its states, it returns the uncloned
+            // assets, whose night start never fires. After a scene reload this manager may spawn first, and then no
+            // ClearAtAwakeningStart marker was ever purged (the Orpheline's eyes piled up all game, playtest 2026-12-06).
+            _gameManager.WhenGameStatesCreated(BindAwakeningStates);
+        }
+
+        private void BindAwakeningStates()
+        {
+            UnbindAwakeningStates();
+            if (_boundGameManager == null || _onAwakeningStartHandler == null)
+            {
+                return;
+            }
+            foreach (var _state in _boundGameManager.GetGameStates(typeof(AwakeningState)))
             {
                 if (_state is AwakeningState _awakening)
                 {
@@ -261,6 +276,22 @@ namespace GameLogic
                     _subscribedAwakeningStates.Add(_awakening);
                 }
             }
+            Diagnostics.Logs.GameLog.Info("game", "icon.purge.bound", "states", _subscribedAwakeningStates.Count);
+        }
+
+        private void UnbindAwakeningStates()
+        {
+            if (_onAwakeningStartHandler != null)
+            {
+                foreach (var _state in _subscribedAwakeningStates)
+                {
+                    if (_state != null)
+                    {
+                        _state.onStateStartServer -= _onAwakeningStartHandler;
+                    }
+                }
+            }
+            _subscribedAwakeningStates.Clear();
         }
 
         public override void OnNetworkDespawn()
@@ -283,18 +314,13 @@ namespace GameLogic
                 NetworkManager.OnClientConnectedCallback -= OnClientConnected;
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
             }
-            if (_onAwakeningStartHandler != null)
+            UnbindAwakeningStates();
+            if (_boundGameManager != null)
             {
-                foreach (var _state in _subscribedAwakeningStates)
-                {
-                    if (_state != null)
-                    {
-                        _state.onStateStartServer -= _onAwakeningStartHandler;
-                    }
-                }
-                _onAwakeningStartHandler = null;
+                _boundGameManager.onGameStatesCreated -= BindAwakeningStates;
+                _boundGameManager = null;
             }
-            _subscribedAwakeningStates.Clear();
+            _onAwakeningStartHandler = null;
             _awakeningSubscriptionResolved = false;
             // Both tables die with the manager. Domain reload is disabled, so a surviving server table
             // would carry a previous session's markers into the next one, and a surviving local slice

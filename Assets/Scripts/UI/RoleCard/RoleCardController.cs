@@ -268,12 +268,12 @@ namespace UI.RoleCard
             BindVictory(role, ink);
 
             List<string> passives = RoleSheet.PassiveLines(role, roleCardTexts);
-            RoleSheet.FillPassives(_passiveList, passives, ink);
+            RoleSheet.FillPassives(_passiveList, passives, ink, RoleSheet.LotusText);
             _passiveLabel.style.color = ink;
             _passiveBlock.EnableInClassList(CollapsedClass, passives.Count == 0);
 
             var powers = RoleSheet.ActivePowers(role);
-            RoleSheet.FillPowers(_powers, powers, ink);
+            RoleSheet.FillPowers(_powers, powers, ink, RoleSheet.LotusText);
             if (_powersLabel != null)
             {
                 _powersLabel.text = Loc.Tr(powers.Count > 1 ? "Pouvoirs" : "Pouvoir");

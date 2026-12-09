@@ -67,6 +67,11 @@ The wrapper `tools/autoplay/unityctl.sh` does all of this: `compile`, `editmode 
 
 ## 3. What a headless editor cannot do
 
+- **A running headless editor pollutes the autoplay runs.** It connects to the dev builds' native PlayerConnection, and
+  every player then logs « The message header is corrupted and for security reasons connection will be terminated »
+  about every 15 s: each scenario's `noErrors` check fails (2026-12-06, almost every scenario of a campaign; gone once
+  the editor stopped, never seen in a real playtest). Build, then **stop the editor before** `play-build`, `play-net`
+  or a campaign, and start it again afterwards.
 - **The end of frame never comes in batchmode** (`WaitForEndOfFrame`, `Awaitable.EndOfFrameAsync`,
   `UniTask.WaitForEndOfFrame()` never resume). This game waits on it (`GameManager.WaitAFrameAndNextGameState`…), so a
   full game stalls in a batchmode editor, and no screenshot can be taken there.

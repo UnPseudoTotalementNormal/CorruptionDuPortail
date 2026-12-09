@@ -17,6 +17,20 @@ namespace UI.RoleBook
     /// game's code, for Wouh to proofread; « La corruption » is her definition word for word (D1). The camps' roles and
     /// the night order come from the game's own data (role pool, AwakeningState), so they follow the game.
     /// </summary>
+    public static class RoleBookNightOrder
+    {
+        /// <summary>The roles of a night step that a game can deal (the role pool): the awakening order still lists
+        /// roles taken out of the game.</summary>
+        public static List<RoleDataObject> InGameMembers(AwakeningLayerObject layer, IReadOnlyList<Role> roles) =>
+            layer.awakeningCharacters
+                .Where(rdo => rdo != null && rdo.role != null && roles.Any(r => r.roleID == rdo.role.roleID))
+                .ToList();
+
+        /// <summary>The night steps that still wake at least one of these roles, in order.</summary>
+        public static List<AwakeningLayerObject> InGameSteps(List<AwakeningLayerObject> order, IReadOnlyList<Role> roles) =>
+            order.Where(l => l != null && InGameMembers(l, roles).Count > 0).ToList();
+    }
+
     internal sealed class RoleBookRules
     {
         public const string VocabularyEntryPrefix = "vocab-";
@@ -88,8 +102,11 @@ namespace UI.RoleBook
             if (order == null || order.Count == 0)
                 Diagnostics.Logs.GameLog.Warn("ui", "ui.rolebook.night-order.missing", "wired", _awakening != null);
             else
-                for (var i = 0; i < order.Count; i++)
-                    page.Add(OrderRow((i + 1) + ".", order[i]));
+            {
+                List<AwakeningLayerObject> steps = InGameSteps(order, "full");
+                for (var i = 0; i < steps.Count; i++)
+                    page.Add(OrderRow((i + 1) + ".", steps[i]));
+            }
             return page;
         }
 
@@ -97,6 +114,7 @@ namespace UI.RoleBook
         {
             ScrollView page = Page();
             List<AwakeningLayerObject> compact = _awakening != null ? _awakening.compactAwakeningOrder : null;
+            if (compact != null) compact = InGameSteps(compact, "compact");
             if (compact != null && compact.Count > 0)
             {
                 page.Add(Title(Loc.Tr("La nuit rapide")));
@@ -243,6 +261,19 @@ namespace UI.RoleBook
         private string RoleNames(FactionType faction) =>
             string.Join(", ", _roles.Where(r => r.factionType == faction).Select(r => Loc.Tr(r.roleName.ToString())));
 
+        // The awakening order still lists roles taken out of the game (ORIGINE, Nara…): the book only names the roles a
+        // game can deal (the pool), and a step left with none of them is not drawn, so the numbers stay in sequence.
+        private List<RoleDataObject> InGameMembers(AwakeningLayerObject layer) => RoleBookNightOrder.InGameMembers(layer, _roles);
+
+        private List<AwakeningLayerObject> InGameSteps(List<AwakeningLayerObject> order, string which)
+        {
+            List<AwakeningLayerObject> steps = RoleBookNightOrder.InGameSteps(order, _roles);
+            if (steps.Count != order.Count)
+                Diagnostics.Logs.GameLog.Info("ui", "ui.rolebook.night-order.filtered", "order", which,
+                    "steps", order.Count, "shown", steps.Count);
+            return steps;
+        }
+
         // One step of the night: its number, then its roles; a role's name opens its page (M2).
         private VisualElement OrderRow(string number, AwakeningLayerObject layer)
         {
@@ -254,7 +285,7 @@ namespace UI.RoleBook
             row.Add(num);
             var names = new VisualElement();
             names.AddToClassList("role-book__order-names");
-            var members = layer.awakeningCharacters.Where(rdo => rdo != null && rdo.role != null).ToList();
+            List<RoleDataObject> members = InGameMembers(layer);
             for (var i = 0; i < members.Count; i++)
             {
                 RoleDataObject rdo = members[i];

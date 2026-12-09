@@ -240,3 +240,35 @@
 .role-sheet .unity-scroll-view__content-container {
     padding-right: 12px;
 }
+
+/* ---- Flowing text (RoleBookTextFlow): one label per word, shared by the book and the in-game sheets ---- */
+.role-book-text {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+}
+.role-book-text__word {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: flex-end;
+}
+.role-book-text__run {
+    padding: 0;
+    margin: 0;
+    white-space: nowrap;
+}
+/* Wouh's list, point 11: the corrupted lotus right after « corrompu ». Size set by code (the text's size). */
+.role-book-text__lotus {
+    margin: 0 0 2px 2px;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Corrompu.png");
+    -unity-background-scale-mode: scale-to-fit;
+    flex-shrink: 0;
+}
+.role-book-text__line {
+    width: 100%;
+    height: 0;
+}
+.role-book-text__paragraph {
+    width: 100%;
+    height: 10px;
+}

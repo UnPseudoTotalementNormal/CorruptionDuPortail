@@ -5,6 +5,7 @@ using CorruptionDuPortail.Domain;
 using GameLogic.GameStates;
 using NUnit.Framework;
 using UI.LobbyRoles;
+using UI.RoleBook;
 using UI.RoleCard;
 using UnityEditor;
 
@@ -108,6 +109,32 @@ namespace Tests.Editor
             var pool = AssetDatabase.LoadAssetAtPath<RoleAttributionState>(PoolPath);
             Assert.IsNotNull(pool, PoolPath);
             return RoleBookPages.Order(pool.roleAttributionDictionary.Keys.Select(LobbyRoleDetail.From), r => r.factionType);
+        }
+
+        [Test]
+        public void NightOrder_NamesOnlyRolesAGameCanDeal()
+        {
+            // Wouh, 2026-12-05: the book named roles that no longer exist (ORIGINE…), read from the awakening order.
+            var awakening = AssetDatabase.LoadAssetAtPath<AwakeningState>("Assets/ScriptableObjects/GameStates/AwakeningState.asset");
+            Assert.IsNotNull(awakening);
+            List<Role> pool = PoolPages();
+            var poolIds = new HashSet<int>(pool.Select(r => (int)r.roleID));
+            foreach (List<AwakeningLayerObject> order in new[] { awakening.awakeningOrder, awakening.compactAwakeningOrder })
+            {
+                if (order == null) continue;
+                List<AwakeningLayerObject> steps = RoleBookNightOrder.InGameSteps(order, pool);
+                Assert.IsNotEmpty(steps);
+                foreach (AwakeningLayerObject step in steps)
+                {
+                    List<RoleDataObject> members = RoleBookNightOrder.InGameMembers(step, pool);
+                    Assert.IsNotEmpty(members);
+                    foreach (RoleDataObject rdo in members)
+                        Assert.IsTrue(poolIds.Contains((int)rdo.role.roleID), rdo.name);
+                }
+                foreach (Role role in pool.Where(r => order.Any(l => l != null && l.awakeningCharacters.Any(c => c != null && c.role != null && c.role.roleID == r.roleID))))
+                    Assert.IsTrue(steps.Any(s => RoleBookNightOrder.InGameMembers(s, pool).Any(c => c.role.roleID == role.roleID)),
+                        role.roleName.ToString());
+            }
         }
 
         [Test]

@@ -18,6 +18,8 @@ MonoBehaviour:
   lightColorOverride: {r: 0.46075112, g: 0.47387514, b: 0.5849056, a: 1}
   awakeningOrder:
   - awakeningCharacters:
+    - {fileID: 11400000, guid: 21c3fac0a2225d44fabab8617a612ff6, type: 2}
+  - awakeningCharacters:
     - {fileID: 11400000, guid: cd93d68563474b548ae99a88a8a7a8c1, type: 2}
   - awakeningCharacters:
     - {fileID: 11400000, guid: 127476a0375d6c2499e2d6abc0179b8f, type: 2}
@@ -40,8 +42,6 @@ MonoBehaviour:
     - {fileID: 11400000, guid: bc1f3ad52516a4548a1ba211bf003439, type: 2}
   - awakeningCharacters:
     - {fileID: 11400000, guid: 7230414b732731648a2124645aa33033, type: 2}
-  - awakeningCharacters:
-    - {fileID: 11400000, guid: 21c3fac0a2225d44fabab8617a612ff6, type: 2}
   - awakeningCharacters:
     - {fileID: 11400000, guid: 34376dc154c7c5644bc6282d6d50380f, type: 2}
   - awakeningCharacters:

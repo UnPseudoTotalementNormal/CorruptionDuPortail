@@ -103,6 +103,14 @@ namespace GameLogic.GameStates
                     Debug.Log("[LEAVE] ChainingState: no longer the current state when its animation ended — not advancing.");
                     return;
                 }
+                // The network stopped while the chains played (Relay allocation lost, host leaving): advancing then ran
+                // the portal's decision on a dead session and threw in GameSnapshotBuilder (autoplay, 2026-12-06).
+                Unity.Netcode.NetworkManager _network = gameManager.NetworkManager;
+                if (_network == null || !_network.IsListening || _network.ShutdownInProgress)
+                {
+                    Diagnostics.Logs.GameLog.Warn("chain", "chain.server.stopped", "reason", "network-stopped");
+                    return;
+                }
                 Debug.Log("ChainingState completed on server, moving to next state.");
                 Diagnostics.Logs.GameLog.Info("chain", "chain.server.done", "seats", _chainingCharactersId);
                 Loop.NextGameState();

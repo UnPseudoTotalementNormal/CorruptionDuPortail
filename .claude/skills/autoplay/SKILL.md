@@ -47,6 +47,9 @@ new forced-composition option), then run. Afterwards, check in the logs that the
   on screen). Use the user's open editor only when they ask for it; when unclear, ask. Recipe + traps:
   `tools/HEADLESS_UNITY.md`.
 - Everything long runs **in the background** (`run_in_background` / Monitor), never in a foreground loop.
+- **Stop your headless editor before playing.** Running, it connects to the dev builds and every player logs « The message
+  header is corrupted » every ~15 s, which fails every `noErrors` check (`tools/HEADLESS_UNITY.md` § 3). Build, stop it,
+  play, start it again.
 - **Watch the watchdog.** Every run is under `AutoplayWatchdog` (per step / phase budgets, see `REFERENCE.md` § Watchdog):
   arm a Monitor on `AutoplayRuns/alerts.log` (`tail -f … | grep --line-buffered -E "WATCHDOG|RUN.FAIL|DIED|ABORT|TIMEOUT|BUSY"`)
   for any long run or campaign. On each alert: read the line (what it waits on) + the folder's `watchdog.json`, look at
@@ -101,6 +104,9 @@ Write `tools/autoplay/scenarios/<name>.json` (goal, mode, levers, expectations �
 `Tools~/run_scenario.py`; an analyzer command reaches package tools with `{tools}`) and run
 `tools/autoplay/autoplay-tool.sh run_scenario.py tools/autoplay/scenarios/<name>.json`.
 A passing scenario stays as a regression test; `tools/autoplay/campaign.sh` replays them all + random games.
+**While a campaign runs, never edit a script under `Assets/`**: the build becomes older than the code, every run after
+that refuses to start and the campaign reports it as `ERROR` with no reason (2026-12-06: 40 of 79 scenarios lost to one
+fix). Note the fix, finish or stop the campaign, then edit, `build`, and replay the scenarios that did not run.
 Coverage of targeted powers: `python -X utf8 tools/autoplay/sweep_powers.py` (one forced-role visual run per role →
 `coverage.md`, OK / FAIL / NOT COVERED per power).
 

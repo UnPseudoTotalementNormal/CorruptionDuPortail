@@ -1669,16 +1669,24 @@
       "en": "Effects"
     },
     {
+      "fr": "Emotes",
+      "en": "Emotes"
+    },
+    {
       "fr": "Dr Gloubi l'a soigné : c'est un innocent.",
       "en": "Dr Gloubi healed them: they are an Innocent."
     },
     {
-      "fr": "Ce joueur a été enchaîné.",
-      "en": "This player has been chained."
+      "fr": "Ce joueur a été enchaîné : il n'a plus de pouvoir, il est corrompu et ne peut plus être soigné. Les Innocents gagnent quand toutes les Anomalies sont enchaînées ; le Robot gagne si lui ou le joueur qu'il a piraté est enchaîné.",
+      "en": "This player has been chained: they have no power left, they are corrupted and can no longer be healed. The Innocents win when every Anomaly is chained; the Robot wins if he or the player he hacked is chained."
     },
     {
       "fr": "Tu as piraté ce joueur : s'il se fait enchaîner aujourd'hui, tu gagnes.",
       "en": "You hacked this player: if they get chained today, you win."
+    },
+    {
+      "fr": "Tu es toujours piraté : si tu te fais enchaîner, tu gagnes.",
+      "en": "You are always hacked: if you get chained, you win."
     },
     {
       "fr": "Audio",

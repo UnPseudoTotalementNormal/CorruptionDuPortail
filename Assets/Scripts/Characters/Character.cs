@@ -249,7 +249,6 @@ namespace Characters
         {
             isAwakened.Value = true;
             GameLog.Info("night", "player.awake", "seat", ownerClientId.Value, "role", role != null ? role.roleID.ToString() : null);
-            hasSentMessageThisTurn.Value = false;
             role.AwakenRole();
             AwakenCharacterClientRpc();
         }

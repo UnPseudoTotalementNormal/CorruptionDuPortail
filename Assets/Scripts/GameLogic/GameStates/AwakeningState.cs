@@ -34,6 +34,11 @@ namespace GameLogic.GameStates
         public const float CompactFakeSleepDelay = 5f;
         public const float CompactFakeSleepRatePerSecond = 1f / 30f;
 
+        // Vrac 09/12 F1: after the last call, a short "end of the evening" before the day, while someone may still send
+        // an anonymous message (the last players had no time left once their power was done). The candle counts it.
+        public const float EveningSeconds = 15f;
+        private bool _evening;
+
         /// <summary>True when this night runs the compact 3-call order (host's lobby option, replicated).</summary>
         public bool IsCompactNight => gameSettingsManager != null && gameSettingsManager.CompactNight
                                       && compactAwakeningOrder != null && compactAwakeningOrder.Count > 0;
@@ -205,6 +210,13 @@ namespace GameLogic.GameStates
         {
             base.OnStartStateServer();
             currentAwakeningIndex = 0;
+            _evening = false;
+            // One message a night: the flag is cleared when the night starts, not at each awakening (the Robot, with
+            // unlimited messages, could send one before his call and a second one after).
+            foreach (var _character in CharacterQuery.GetCharacters(false))
+            {
+                _character.hasSentMessageThisTurn.Value = false;
+            }
             Diagnostics.Logs.GameLog.Info("night", "night.order", "mode", IsCompactNight ? "compact" : "classic", "layers", ActiveOrder.Count);
             AwakeLayer(currentAwakeningIndex);
             
@@ -335,6 +347,19 @@ namespace GameLogic.GameStates
                 updateAwakeningTimer = UpdateAwakeningTimerInterval;
                 gameManager.DoStateMethodRpc(GetType().FullName, nameof(UpdateAwakeningTimerRpc), new NetworkSerializableObject[] {new(currentAwakeningTimer)}, new CustomRpcParams(CustomRpcParams.RpcTargetType.notHost));
             }
+
+            if (_evening)
+            {
+                List<ulong> _writers = PlayersWhoMaySendAMessage();
+                if (currentAwakeningTimer > 0 && _writers.Count > 0)
+                {
+                    return;
+                }
+                Diagnostics.Logs.GameLog.Info("night", "night.evening.end", "reason", _writers.Count > 0 ? "timeout" : "all-sent",
+                    "stillMaySend", _writers);
+                EndNight();
+                return;
+            }
             
             bool _compact = IsCompactNight;
             bool _fakesMayAct = _compact
@@ -398,9 +423,19 @@ namespace GameLogic.GameStates
             
             if (currentAwakeningIndex >= ActiveOrder.Count)
             {
-                Diagnostics.Logs.GameLog.Info("night", "night.end", "layers", ActiveOrder.Count);
                 SleepCurrentlyAwakenedCharacters();
-                Loop.NextGameState();
+                List<ulong> _writers = PlayersWhoMaySendAMessage();
+                if (_writers.Count == 0)
+                {
+                    EndNight();
+                    return;
+                }
+                _evening = true;
+                currentAwakeningMaxTime = currentAwakeningTimer = EveningSeconds;
+                Diagnostics.Logs.GameLog.Info("night", "night.evening.start", "seconds", EveningSeconds, "maySend", _writers);
+                gameManager.DoStateMethodRpc(GetType().FullName, nameof(UpdateAwakeningMaxTimeRpc), new[] {new NetworkSerializableObject(currentAwakeningMaxTime)}, new CustomRpcParams(CustomRpcParams.RpcTargetType.notHost));
+                gameManager.DoStateMethodRpc(GetType().FullName, nameof(UpdateAwakeningIndexRpc), new NetworkSerializableObject[] {new(currentAwakeningIndex)}, new CustomRpcParams(CustomRpcParams.RpcTargetType.notHost));
+                gameManager.DoStateMethodRpc(GetType().FullName, nameof(UpdateAwakeningTimerRpc), new NetworkSerializableObject[] {new(currentAwakeningTimer)}, new CustomRpcParams(CustomRpcParams.RpcTargetType.notHost));
                 return;
             }
             
@@ -410,6 +445,20 @@ namespace GameLogic.GameStates
                 new NetworkSerializableObject[] {new(currentAwakeningTimer)}, 
                 new CustomRpcParams(CustomRpcParams.RpcTargetType.notHost));
         }
+
+        private void EndNight()
+        {
+            _evening = false;
+            Diagnostics.Logs.GameLog.Info("night", "night.end", "layers", ActiveOrder.Count);
+            Loop.NextGameState();
+        }
+
+        /// <summary>Server: the real players still present who could send an anonymous message tonight.</summary>
+        private List<ulong> PlayersWhoMaySendAMessage() => CharacterQuery.GetCharacters(false)
+            .Where(_c => !_c.ownerClientId.Value.IsFakeClientId() && !gameManager.HasClientLeft(_c.ownerClientId.Value)
+                         && MessageSystem.MessageAvailability.CanSend(true, _c.messageLeft.Value, _c.hasSentMessageThisTurn.Value))
+            .Select(_c => _c.ownerClientId.Value)
+            .ToList();
 
         public override void StateUpdateClient()
         {

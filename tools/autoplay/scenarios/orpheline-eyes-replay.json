@@ -1,0 +1,23 @@
+{
+  "name": "orpheline-eyes-replay",
+  "goal": "Playtest 2026-12-06 (« l'état ciblé de l'orpheline ne disparaît pas entre les tours », Wouh 07/12: the eyes of her passive, not the bear): the host is the Orpheline, two games in a row in the same processes (the playtest's eyes piled up in the SECOND game of the session, after GameScene reloaded). In each game the icon purge binds to the cloned night (GameLog game/icon.purge.bound states=1 once per game), every night after the first drops the previous night's eyes (game/icon.purge), and nothing reads the uncloned states (no game/states.read.uncloned). Checked on the host's local log.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 4601,
+  "timescale": 3,
+  "timeout": 2400,
+  "args": [
+    "-autoplay-force-roles", "Orpheline",
+    "-autoplay-role-holder", "host",
+    "-autoplay-power-use-probability", "1",
+    "-autoplay-replay", "1", "-autoplay-linger-end", "4",
+    "-autoplay-fast-fakes", "-autoplay-fast-phases", "Intro|Chaining", "-autoplay-fast-timescale", "12",
+    "-autoplay-no-png"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "round.begin", "process": "all", "min": 1, "max": 1},
+    {"type": "event", "kind": "ending.linger", "process": "host", "min": 2, "max": 2},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

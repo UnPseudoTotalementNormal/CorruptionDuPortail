@@ -103,8 +103,6 @@ namespace RoleTarget
         private void ResetTargetingData()
         {
             currentTargetingDataList.Clear();
-            // The card marks that only tell about last night (the Orpheline's visits) go with last night's targets.
-            if (Board.CardEffectManager.instance != null) Board.CardEffectManager.instance.ClearNightOnlyEffects();
         }
 
         public void NewTargeting(TargetingData _targetingData)

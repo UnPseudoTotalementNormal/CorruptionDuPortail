@@ -81,7 +81,8 @@ The autoplay framework is the package `com.unpseudo.autoplay`, its own repositor
 
 Tester builds (Relay + Steam, Discord announcement, changelog) run on Poyo's PC, not GitHub Actions: every new
 `origin/Main` commit is built by `tools/build/local_ci.py` (watcher started at logon, zips on Google Drive; `status` to follow a
-build, `tools/build/README.md`). `Build.yml` is manual only.
+build, `tools/build/README.md`). `Build.yml` is manual only. The title of a Dev → Main PR shows as is in #dev: it talks
+only about the game, never about how the work was done (autonomy run, sessions, AI, votes, branches).
 
 Playtest bug reports (Wouh on Discord…): read what the game recorded online first, with the `playtest-logs` skill
 (`tools/logs/logs.py`, Firestore project `corruption-du-portail`).

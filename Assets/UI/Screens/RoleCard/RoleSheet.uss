@@ -272,3 +272,60 @@
     width: 100%;
     height: 10px;
 }
+
+/* ==== Vocabulary words, shared by the role book and the in-game role sheets (maquettes mots-livre v1, S1 + C2) ==== */
+/* ---- Vocabulary words of the flowing text (RoleBookTextFlow; the flow itself is in RoleSheet.uss) ---- */
+/* A vocabulary word: the tooltip link colour of the game (TooltipManager LINK_COLOR_HEX), underlined. */
+.role-book-text__keyword {
+    color: rgb(122, 31, 18);
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(122, 31, 18, 0.55);
+}
+.role-book-text__keyword:hover {
+    border-bottom-color: rgb(122, 31, 18);
+    background-color: rgba(200, 150, 70, 0.25);
+}
+
+.role-book__title-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.role-book__entry-icon {
+    width: 26px;
+    height: 26px;
+    margin-left: 8px;
+    -unity-background-scale-mode: scale-to-fit;
+    display: none;
+}
+.role-book__entry-icon--corrompu {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Corrompu.png");
+}
+.role-book__entry-icon--soigne {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Soigne_Feuille.png");
+}
+.role-book__entry-icon--enchaine {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/ChainedOverlay.png");
+}
+.role-book__entry-icon--pirate {
+    display: flex;
+    background-image: url("project://database/Assets/Art/Sprites/T9/Icon_Robot_Solitaire.png");
+}
+
+/* ---- The card of a vocabulary word, over the page (M1: the in-game tooltip's parchment slip) ---- */
+.role-book__keyword-card {
+    position: absolute;
+    width: 380px;
+    padding: 20px 26px 22px 26px;
+    display: none;
+    -unity-slice-scale: 0.3px;
+}
+.role-book__keyword-card-term {
+    font-size: 23px;
+    color: var(--cdp-color-ink-soft);
+    padding: 0;
+    margin: 0 0 4px 0;
+}

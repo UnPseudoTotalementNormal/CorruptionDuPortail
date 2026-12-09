@@ -13,6 +13,8 @@
         <!-- The dark behind the book: it alone fades (the book fades as one picture, see RoleBookController). -->
         <ui:VisualElement name="book-scrim" class="role-book__scrim" picking-mode="Ignore" />
         <ui:Label name="book-hint" text="Flèches ou Q / D : tourner les pages     Échap : fermer" class="role-book__hint" picking-mode="Ignore" />
+        <!-- Opened during the local player's night turn: the time left, in the hint's place (maquettes mots-livre v1, N3). -->
+        <ui:Label name="book-turn-timer" class="role-book__turn-timer" picking-mode="Ignore" />
 
         <ui:VisualElement name="book-stage" class="role-book__stage" picking-mode="Ignore">
             <!-- Ribbons first in the DOM: the book paints over their tops, they hang out of its bottom edge. -->

@@ -1947,6 +1947,10 @@
     {
       "fr": "Impossible de vérifier la version du jeu. Vérifie ta connexion, puis réessaie.",
       "en": "Could not check the game version. Check your connection, then try again."
+    },
+    {
+      "fr": "Ton action : encore {0} s",
+      "en": "Your action: {0} s left"
     }
   ]
 }

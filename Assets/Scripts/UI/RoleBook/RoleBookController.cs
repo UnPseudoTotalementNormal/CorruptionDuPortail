@@ -67,8 +67,6 @@ namespace UI.RoleBook
         private const float PageOverlap = 6f; // .role-book__page--left/right margins: each page dives 6px under the spine
         private const float CastShadowWidth = 170f;
         private const float Lift = 0.05f;     // perspective: a strip standing up looks this much taller (it comes at the eye)
-        private const float KeywordCardWidth = 380f;
-        private const float KeywordCardGap = 10f;
 
         // Rules leather for the two chapters before the roles (no faction colour).
         private static readonly Color RulesRibbon = new Color(0.43f, 0.27f, 0.15f);
@@ -123,6 +121,9 @@ namespace UI.RoleBook
         private VisualElement _ribbonHost;
         private VisualElement _backRibbon;
         private VisualElement _keywordCard;
+        private Label _hint;
+        private Label _turnTimer;
+        private int _turnSecondsShown = -1;
         private string _keywordShown;
         private int _backTarget = -1;
         private string _highlight;
@@ -141,6 +142,14 @@ namespace UI.RoleBook
         private RoleSheetAssets Assets => new RoleSheetAssets(factionDatabase, portraitTable, roleCardTexts);
 
         public bool IsOpen => _open;
+
+        private static int s_lastOpenFrame = -10;
+
+        /// <summary>
+        /// True while a book is open, and on the frame it closes: Échap closes the book alone, not the role overlay it
+        /// was opened over (a word of that sheet, maquettes mots-livre v1), whatever order the two read the key in.
+        /// </summary>
+        public static bool HoldsEscape => Time.frameCount - s_lastOpenFrame <= 1;
 
         /// <summary>Raised when the book opens / closes (the main menu hides its own buttons meanwhile).</summary>
         public event Action Opened;
@@ -194,6 +203,8 @@ namespace UI.RoleBook
             _flipLeft = _root.Q<VisualElement>("book-flip-left");
             _ribbonHost = _root.Q<VisualElement>("book-ribbons");
             _keywordCard = _root.Q<VisualElement>("book-keyword-card");
+            _hint = _root.Q<Label>("book-hint");
+            _turnTimer = _root.Q<Label>("book-turn-timer");
 
             _cornerLeft.RegisterCallback<ClickEvent>(_ => TurnPage(-1));
             _cornerLeft.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
@@ -372,6 +383,7 @@ namespace UI.RoleBook
             LandAllSheets();
             HideKeywordCard();
             ForgetBack();
+            ShowTurnTimer(-1);
             _open = false;
             _root.AddToClassList(HiddenClass);
             _root.pickingMode = PickingMode.Ignore;
@@ -413,6 +425,8 @@ namespace UI.RoleBook
         private void Update()
         {
             if (!_open) return;
+            s_lastOpenFrame = Time.frameCount;
+            UpdateTurnTimer();
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
             // Key = physical position (US layout names): aKey / dKey are Q / D on an AZERTY keyboard.
@@ -507,19 +521,7 @@ namespace UI.RoleBook
             if (entry == null) return;
             if (_keywordShown != entryId)
             {
-                _keywordCard.Clear();
-                var head = new VisualElement();
-                head.AddToClassList("role-book__title-row");
-                var term = new Label(Loc.Tr(entry.Term));
-                term.AddToClassList("role-book__keyword-card-term");
-                term.AddToClassList("role-sheet__sc");
-                head.Add(term);
-                var icon = new VisualElement();
-                icon.AddToClassList("role-book__entry-icon");
-                icon.AddToClassList("role-book__entry-icon--" + entry.Id);
-                head.Add(icon);
-                _keywordCard.Add(head);
-                _keywordCard.Add(RoleBookTextFlow.Build(Loc.Tr(entry.Definition), 18f, null));
+                RoleBookKeywordCard.Fill(_keywordCard, entry);
                 _keywordShown = entryId;
                 GameLog.Info("ui", "ui.rolebook.word.hover", "word", entryId, "page", _spreads[_current].Name);
             }
@@ -532,16 +534,9 @@ namespace UI.RoleBook
         private void PlaceKeywordCard(Rect wordBound)
         {
             if (_keywordShown == null) return;
-            Vector2 topLeft = _root.WorldToLocal(wordBound.position);
-            float width = _root.resolvedStyle.width, height = _root.resolvedStyle.height;
-            float cardHeight = _keywordCard.resolvedStyle.height;
-            if (float.IsNaN(cardHeight)) cardHeight = 200f;
-            float x = Mathf.Clamp(topLeft.x - 40f, 20f, Mathf.Max(20f, width - KeywordCardWidth - 20f));
-            float y = topLeft.y - cardHeight - KeywordCardGap;
-            if (y < 10f) y = topLeft.y + wordBound.height + KeywordCardGap;
-            y = Mathf.Clamp(y, 10f, Mathf.Max(10f, height - cardHeight - 10f));
-            _keywordCard.style.left = x;
-            _keywordCard.style.top = y;
+            Vector2 at = RoleBookKeywordCard.Place(_root, wordBound, null, _keywordCard.resolvedStyle.height);
+            _keywordCard.style.left = at.x;
+            _keywordCard.style.top = at.y;
             _keywordCard.style.visibility = Visibility.Visible;
         }
 
@@ -573,6 +568,42 @@ namespace UI.RoleBook
             if (page < 0) return;
             RememberBack();
             GoTo(page);
+        }
+
+        // ------------------------------------------------------------------------------------------ your turn (N3)
+
+        // Opened while the local player has to act at night, the book says above itself how long is left (maquettes
+        // mots-livre v1, N3): the timer goes on behind it, nothing is paused.
+        private void UpdateTurnTimer()
+        {
+            float left = LocalTurnSecondsLeft();
+            ShowTurnTimer(left < 0f ? -1 : Mathf.CeilToInt(left));
+        }
+
+        private void ShowTurnTimer(int seconds)
+        {
+            if (_turnTimer == null || seconds == _turnSecondsShown) return;
+            bool wasShown = _turnSecondsShown >= 0;
+            _turnSecondsShown = seconds;
+            bool shown = seconds >= 0;
+            _turnTimer.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_hint != null) _hint.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
+            if (shown) _turnTimer.text = Loc.Tr("Ton action : encore {0} s", seconds);
+            if (shown != wasShown) GameLog.Info("ui", "ui.rolebook.turn-timer", "shown", shown, "seconds", seconds);
+        }
+
+        // Seconds left of the local player's night turn, -1 when it is not their turn (main menu, day, asleep).
+        private static float LocalTurnSecondsLeft()
+        {
+            Unity.Netcode.NetworkManager network = Unity.Netcode.NetworkManager.Singleton;
+            if (network == null || !network.IsListening) return -1f;
+            GameLogic.CompositionRoot.Services services = GameLogic.CompositionRoot.For(network);
+            GameLogic.GameManager game = services.GameManager;
+            if (game == null) return -1f;
+            if (game.GetGameState(game.currentGameStateIndex.Value) is not AwakeningState awakening) return -1f;
+            Character local = services.CharacterQuery?.GetLocalCharacter(false);
+            if (local == null || !local.isAwakened.Value) return -1f;
+            return Mathf.Max(0f, awakening.currentAwakeningTimer);
         }
 
         private void HideKeywordCard()

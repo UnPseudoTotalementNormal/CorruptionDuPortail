@@ -43,11 +43,13 @@ namespace UI.RoleBook
         private void OnEnable()
         {
             if (_tooltips != null) _tooltips.BookWordClicked += OnTooltipWord;
+            RoleSheetKeywords.BookWordRequested += OnSheetWord;
         }
 
         private void OnDisable()
         {
             if (_tooltips != null) _tooltips.BookWordClicked -= OnTooltipWord;
+            RoleSheetKeywords.BookWordRequested -= OnSheetWord;
             if (_arbiter != null) _arbiter.SetOverlayOpen(this, false);
         }
 
@@ -84,6 +86,15 @@ namespace UI.RoleBook
         private void OnTooltipWord(string entryId)
         {
             GameLog.Info("ui", "ui.rolebook.tooltip.word", "word", entryId, "pauseOpen", _pausePanel.isPanelOpen);
+            if (_pausePanel.isPanelOpen) _pausePanel.ClosePanel();
+            _book.OpenAtWord(entryId);
+        }
+
+        // A word of a role sheet (the night sheet, the role overlay; maquettes mots-livre v1, C2): the book opens on it,
+        // over the sheet, and the night goes on behind it (N3: the book shows the time left of the player's turn).
+        private void OnSheetWord(string entryId, string sheet)
+        {
+            GameLog.Info("ui", "ui.rolebook.sheet.word", "word", entryId, "sheet", sheet, "pauseOpen", _pausePanel.isPanelOpen);
             if (_pausePanel.isPanelOpen) _pausePanel.ClosePanel();
             _book.OpenAtWord(entryId);
         }

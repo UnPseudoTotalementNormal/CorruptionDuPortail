@@ -42,6 +42,36 @@ namespace Tests.Editor
             Assert.That(texts, Has.Member("Piratage"));
         }
 
+        // Maquettes mots-livre v1 (S1 C2 W1): in game, the sheet's vocabulary words are links, and a click on one asks
+        // the book to open on it.
+        [Test]
+        public void Technomancien_InGameSheet_ItsWordsAreLinks_AndAClickAsksTheBook()
+        {
+            var layer = new VisualElement();
+            var sheet = new VisualElement();
+            layer.Add(sheet);
+            var keywords = new UI.RoleBook.RoleSheetKeywords(layer, sheet, "test-sheet");
+            var kit = new VisualElement();
+            NightRoleSheetController.Fill(LoadRole(RoleID.Technomancien), LoadAssets(), new VisualElement(), kit, keywords.Text);
+
+            List<Label> links = kit.Query<Label>(className: UI.RoleBook.RoleBookTextFlow.KeywordClass).ToList();
+            Assert.That(links, Is.Not.Empty, "the Technomancien's sheet names vocabulary words (balise, corrompu)");
+            Assert.That(links.Select(l => l.text), Has.Some.Contains("corrompu"));
+
+            var asked = new List<(string word, string sheet)>();
+            void Heard(string word, string from) => asked.Add((word, from));
+            UI.RoleBook.RoleSheetKeywords.BookWordRequested += Heard;
+            try
+            {
+                ((UI.RoleBook.IRoleBookKeywordHost)keywords).KeywordClicked(RoleBookGlossary.Corrupted);
+            }
+            finally
+            {
+                UI.RoleBook.RoleSheetKeywords.BookWordRequested -= Heard;
+            }
+            Assert.That(asked, Is.EqualTo(new List<(string, string)> { (RoleBookGlossary.Corrupted, "test-sheet") }));
+        }
+
         [Test]
         public void IsNight_OnlyForTheAwakeningAndItsRecap()
         {
@@ -63,15 +93,22 @@ namespace Tests.Editor
             }
         }
 
-        private static List<string> SheetTexts(RoleID id)
+        private static Role LoadRole(RoleID id)
         {
             var pool = AssetDatabase.LoadAssetAtPath<RoleAttributionState>(PoolPath);
             Assert.IsNotNull(pool, PoolPath);
-            Role role = pool.roleAttributionDictionary.Keys.Select(LobbyRoleDetail.From).Single(r => r.roleID == id);
-            var assets = new RoleSheetAssets(
-                AssetDatabase.LoadAssetAtPath<FactionDatabase>("Assets/ScriptableObjects/FactionDatabase.asset"), null,
-                AssetDatabase.FindAssets("t:RoleCardTexts").Select(AssetDatabase.GUIDToAssetPath)
-                    .Select(AssetDatabase.LoadAssetAtPath<RoleCardTexts>).FirstOrDefault());
+            return pool.roleAttributionDictionary.Keys.Select(LobbyRoleDetail.From).Single(r => r.roleID == id);
+        }
+
+        private static RoleSheetAssets LoadAssets() => new RoleSheetAssets(
+            AssetDatabase.LoadAssetAtPath<FactionDatabase>("Assets/ScriptableObjects/FactionDatabase.asset"), null,
+            AssetDatabase.FindAssets("t:RoleCardTexts").Select(AssetDatabase.GUIDToAssetPath)
+                .Select(AssetDatabase.LoadAssetAtPath<RoleCardTexts>).FirstOrDefault());
+
+        private static List<string> SheetTexts(RoleID id)
+        {
+            Role role = LoadRole(id);
+            RoleSheetAssets assets = LoadAssets();
 
             var identity = new VisualElement();
             var kit = new VisualElement();

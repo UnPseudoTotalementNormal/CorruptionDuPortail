@@ -47,7 +47,8 @@ namespace UI.RoleCard
         public delegate VisualElement TextBuilder(string text, float size, bool centered, bool italic);
 
         /// <summary>The in-game sheets' text (role overlay, night sheet): flowing words with the corrupted lotus right
-        /// after « corrompu », like the book (Wouh's list, point 11), without the book's clickable vocabulary.</summary>
+        /// after « corrompu », like the book (Wouh's list, point 11), its words not clickable (the sheets in game use
+        /// RoleBook.RoleSheetKeywords.Text instead: maquettes mots-livre v1).</summary>
         public static VisualElement LotusText(string text, float size, bool centered, bool italic) =>
             global::UI.RoleBook.RoleBookTextFlow.Build(text, size, null, centered, italic);
 

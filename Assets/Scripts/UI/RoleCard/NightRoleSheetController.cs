@@ -52,6 +52,7 @@ namespace UI.RoleCard
         private VisualElement _identity;
         private VisualElement _divider;
         private VisualElement _kit;
+        private UI.RoleBook.RoleSheetKeywords _keywords;
         private bool _subscribed;
         private bool _night;
         private bool _hidden;
@@ -118,6 +119,8 @@ namespace UI.RoleCard
             _identity = _root.Q<VisualElement>("night-role-identity");
             _divider = _root.Q<VisualElement>("night-role-divider");
             _kit = _root.Q<VisualElement>("night-role-kit");
+            // Its vocabulary words open the book (maquettes mots-livre v1: S1 C2 W1); the card goes on the sheet's left.
+            _keywords = new UI.RoleBook.RoleSheetKeywords(_root, _root.Q<VisualElement>("night-role-sheet"), "night-sheet", () => IsShown);
 
             _hidden = PlayerPrefs.GetInt(HiddenPref, 0) == 1;
             _root.EnableInClassList(HiddenClass, _hidden);
@@ -175,6 +178,7 @@ namespace UI.RoleCard
 
         private void Hide()
         {
+            _keywords?.Hide();
             _root.AddToClassList(OffClass);
             _root.schedule.Execute(() => { if (!_night) _slide.style.display = DisplayStyle.None; }).ExecuteLater(FadeOutMs);
         }
@@ -199,6 +203,7 @@ namespace UI.RoleCard
         {
             if (_root == null) return;
             _hidden = !_hidden;
+            _keywords?.Hide();
             PlayerPrefs.SetInt(HiddenPref, _hidden ? 1 : 0);
             _root.EnableInClassList(HiddenClass, _hidden);
             // Faded out, the sheet would still catch the clicks on the table's edge: invisible once it has slid away.
@@ -211,15 +216,18 @@ namespace UI.RoleCard
         {
             _boundRole = role;
             var assets = new RoleSheetAssets(factionDatabase, portraitTable, roleCardTexts);
-            Fill(role, assets, _identity, _kit);
+            _keywords?.Hide();
+            Fill(role, assets, _identity, _kit, _keywords != null ? _keywords.Text : null);
             _divider.style.unityBackgroundImageTintColor = RoleSheet.InkOf(RoleSheet.FactionColor(assets, role.factionType));
         }
 
         /// <summary>
         /// Writes the role into the two hosts: its portrait, name and camp, then the grimoire's kit (victory condition,
-        /// passives, powers). Static so the EditMode tests read what a player would.
+        /// passives, powers). Static so the EditMode tests read what a player would. <paramref name="text"/> writes the
+        /// sheet's text (in game: its vocabulary words as links); null = <see cref="RoleSheet.LotusText"/>.
         /// </summary>
-        public static void Fill(Role role, RoleSheetAssets assets, VisualElement identity, VisualElement kit)
+        public static void Fill(Role role, RoleSheetAssets assets, VisualElement identity, VisualElement kit,
+            RoleSheet.TextBuilder text = null)
         {
             Color faction = RoleSheet.FactionColor(assets, role.factionType);
             Color ink = RoleSheet.InkOf(faction);
@@ -261,7 +269,7 @@ namespace UI.RoleCard
             identity.Add(names);
 
             kit.Clear();
-            kit.Add(RoleSheet.BuildKit(role, assets, RoleSheet.LotusText));
+            kit.Add(RoleSheet.BuildKit(role, assets, text ?? RoleSheet.LotusText));
         }
     }
 }

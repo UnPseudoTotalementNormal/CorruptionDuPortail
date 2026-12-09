@@ -97,9 +97,11 @@ namespace Board.CardComponents
             Debug.LogWarning("SetUnknown should not be called as this is a role card");
         }
 
+        // A role card has no chains to draw. Card refreshes the overlay of every display it holds whenever a player's
+        // chained state changes, so this is called on every chaining: the warning it used to log filled the playtest
+        // logs (95 lines over 28/11 to 05/12) without pointing at anything wrong.
         public void SetChainedOverlay(bool _isChained, bool _instant = false)
         {
-            Debug.LogWarning("SetChainedOverlay should not be called as this is a role card");
         }
 
         public UniTask SetRolePortrait(Role _role)

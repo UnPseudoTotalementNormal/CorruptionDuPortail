@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomie du 6 décembre : à garder ou à jeter</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .au-img { position: absolute; inset: 0; width: 1600px; height: 900px; object-fit: contain; background: #0d0a08; }
+  .au-tag { position: absolute; top: 14px; padding: 4px 12px; font: 26px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.6); }
+  .au-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .au-col h4 { margin: 0 0 6px; font: 17px "FellSC", serif; color: var(--soft); font-weight: 400; }
+  .au-parch { background: url(../common/parchment.webp) center / 620px; color: rgb(46,29,16); padding: 14px 18px;
+    font: 17px/1.35 "Fell", serif; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .au-parch b { font: 19px "FellSC", serif; font-weight: 400; display: block; margin-bottom: 4px; }
+  .au-parch ol { margin: 0; padding-left: 26px; }
+  .au-parch li { margin: 2px 0; }
+  .au-gone { text-decoration: line-through; color: rgb(140, 60, 40); }
+  .au-new { color: rgb(30, 90, 40); }
+  .au-list { margin: 6px 0 0; padding-left: 20px; color: var(--fg); }
+  .au-list li { margin: 4px 0; }
+  .au-log { font: 13px/1.4 ui-monospace, Consolas, monospace; background: #0f0c0a; color: #cdbb9f; padding: 10px 12px;
+    border: 1px solid var(--line); white-space: pre-wrap; overflow-x: auto; }
+  @media (max-width: 700px) { .au-cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Autonomie du 6 décembre : à garder ou à jeter</h1>
+  <p>Session seule de 9 h 48 à 16 h, sur la branche <code>claude/autonomie-2026-12-06-9a42ab</code> (partie de Dev, rien n'est fusionné).
+    Consigne : suivre les tâches du board et les retours de Wouh, n'inventer rien. Chaque chose est un commit à part :
+    👍 = je la passe sur Dev, 👎 = elle reste sur la branche. Une remarque devient une tâche.</p>
+  <p>Sources : #builds (retours de Wouh du 21/11, du 28/11 et du 05/12), fils « Liste en vrac » et « Buff du Robot » du board.
+    Images : rendus du jeu dans l'éditeur, et parties autoplay de la branche (bots).</p>
+  <p>Pas pris : ce que Poyo code lui-même (se voter soi-même, sensibilité de la souris, annuler une sélection, Chasseuse de Prime),
+    ce qu'une autre session tient (bloc-notes de la tablette, vocal qui sature), et ce qui attend Wouh
+    (« voir les rôles de jour » : elle devait envoyer une capture, l'image a expiré ; « Variante sans Mage Occulte » : plusieurs « à voir »).</p>
+</header>
+
+<section>
+  <h2>A1 · Le livre ne cite plus les rôles retirés</h2>
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span> <span class="vname">Ordre de la nuit filtré</span></div>
+    <div class="vdesc">Wouh, 05/12 : « le livre dit des petites bêtises, avec des rôles comme ORIGINE qui n'existent plus ».
+      Ils venaient de l'ordre de réveil du jeu, qui garde d'anciens rôles. Le livre ne garde que les rôles qu'une partie peut distribuer ;
+      une étape vide disparaît et les numéros se suivent. Même chose pour la nuit rapide.</div>
+    <div class="au-cols">
+      <div class="au-col"><h4>Avant</h4><div class="au-parch"><b>L'ordre de la nuit</b><ol>
+        <li>Ugës, l'Imposteur</li><li>L'Incomplet, Le Messager</li><li>Le Technomancien</li><li>Le Repenti</li>
+        <li>Abyss, L'Extension du Néant</li><li>Va'ahl, Le Mage Occulte</li><li class="au-gone">Geôlier</li>
+        <li><span class="au-gone">Nara, l'oracle brisée</span>, <span class="au-gone">Le Gardien</span>, La Dryade, Dr Gloubi, L'Orpheline</li>
+        <li>La Chasseuse de Primes</li><li>Le Robot</li><li class="au-gone">ORIGINE, l'Omniscient</li><li>Luma, la croupière</li></ol></div></div>
+      <div class="au-col"><h4>Après (avec A8 : le Robot en premier)</h4><div class="au-parch"><b>L'ordre de la nuit</b><ol>
+        <li class="au-new">Le Robot</li><li>Ugës, l'Imposteur</li><li>L'Incomplet, Le Messager</li><li>Le Technomancien</li><li>Le Repenti</li>
+        <li>Abyss, L'Extension du Néant</li><li>Va'ahl, Le Mage Occulte</li><li>La Dryade, Dr Gloubi, L'Orpheline</li>
+        <li>La Chasseuse de Primes</li><li>Luma, la croupière</li></ol></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>A2 · La bulle « Enchaîné » dit ce que ça change</h2>
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span> <span class="vname">Texte de Wouh du 28/11</span></div>
+    <div class="vdesc">Wouh, 28/11 (❌ Enchaînement) : préciser que le joueur n'a plus de pouvoir, qu'il est corrompu et ne peut plus être soigné,
+      et un rappel de qui gagne par les chaînes « si jamais c'est pas trop long ». Bulle au survol d'une carte enchaînée.</div>
+    <div class="au-cols">
+      <div class="au-col"><h4>Avant</h4><div class="au-parch"><b>Enchaîné</b>Ce joueur a été enchaîné.</div></div>
+      <div class="au-col"><h4>Après</h4><div class="au-parch"><b>Enchaîné</b>Ce joueur a été enchaîné : il n'a plus de pouvoir, il est corrompu et ne peut plus être soigné. Les Innocents gagnent quand toutes les Anomalies sont enchaînées ; le Robot gagne si lui ou le joueur qu'il a piraté est enchaîné.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>A3 · « Piratage » aussi sur la carte du Robot</h2>
+  <div class="variant" data-id="A3">
+    <div class="vhead"><span class="vid">A3</span> <span class="vname">« Tu es toujours piraté »</span></div>
+    <div class="vdesc">Wouh, 28/11 (🥲 Piratage) : « je l'aurais quand même mis au Robot également, “Vous êtes toujours piraté” ».
+      Sa propre carte glitchait déjà pour lui depuis le début ; la bulle l'explique maintenant (tutoiement, comme les autres bulles).</div>
+    <div class="au-cols">
+      <div class="au-col"><h4>Avant</h4><div class="au-parch">Pas de bulle sur la carte du Robot.</div></div>
+      <div class="au-col"><h4>Après</h4><div class="au-parch"><b>Piratage</b>Tu es toujours piraté : si tu te fais enchaîner, tu gagnes.</div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>A4 · Le lotus à côté de « corrompu », en jeu aussi</h2>
+  <div class="variant" data-id="A4">
+    <div class="vhead"><span class="vid">A4</span> <span class="vname">Fiche du rôle et fiche de nuit</span></div>
+    <div class="vdesc">Liste en vrac, point 11. Le livre le faisait déjà ; la fiche du rôle et la fiche de nuit à droite écrivaient « corrompu » sans le lotus.
+      Elles reprennent le texte du livre (sans les mots cliquables). Ci-dessous : la fiche du Technomancien, puis la fiche de nuit dans une vraie partie.</div>
+    <div class="screen"><div class="stage"><img class="au-img" src="img/a4_fiche_nuit.jpg" style="object-fit:contain"></div></div>
+    <div class="screen" style="margin-top:8px"><div class="stage"><img class="au-img" src="img/a4_en_jeu.jpg"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>A5 · Un réglage pour le son des emotes</h2>
+  <div class="variant" data-id="A5">
+    <div class="vhead"><span class="vid">A5</span> <span class="vname">Options › Audio › Emotes</span></div>
+    <div class="vdesc">Wouh, 21/11 : sans délai entre deux emotes, les gens vont les spammer ; « un bouton spécial pour régler le son des emotes,
+      qu'on puisse les muter ». Un curseur « Emotes » sous « Effets » : miaulement, sanglot et feulement suivent ce volume, à zéro ils se taisent.
+      Chacun pour soi, gardé d'une partie à l'autre. (Sur l'image, les curseurs sont à gauche : le jeu pose leurs valeurs au lancement.)</div>
+    <div class="screen"><div class="stage"><img class="au-img" src="img/a5_options.jpg"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>A6 · « Moi » écrit à côté de la patte</h2>
+  <div class="variant" data-id="A6">
+    <div class="vhead"><span class="vid">A6</span> <span class="vname">Patte + Moi</span></div>
+    <div class="vdesc">Wouh, 21/11 : la patte à la place de « Moi » est originale mais moins claire, « on pourrait mettre les deux peut-être ? ».
+      Avant à gauche, après à droite (rendu du jeu). En anglais : « Me ».</div>
+    <div class="screen"><div class="stage"><img class="au-img" src="img/a6_moi.jpg"></div></div>
+    <div class="screen" style="margin-top:8px"><div class="stage"><img class="au-img" src="img/a6_en_jeu.jpg"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>A7 · Une ombre sous le texte de fin</h2>
+  <div class="variant" data-id="A7">
+    <div class="vhead"><span class="vid">A7</span> <span class="vname">Ovale sombre derrière « Victoire / Défaite »</span></div>
+    <div class="vdesc">Wouh, 21/11 : le nouvel écran de fin marche, mais le texte est écrit au-dessus des rôles ; « est-ce qu'on met juste une petite ombre ? ».
+      Une fois le mot monté, un ovale sombre et flou passe derrière le mot et la ligne du camp. En haut : avant ; en bas : après
+      (rendu avec des portraits en guise de cartes retournées). L'ombre des lettres de la police a été essayée d'abord : elle dessinait des carrés autour des lettres.</div>
+    <div class="screen"><div class="stage"><img class="au-img" src="img/a7_fin.jpg"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>A8 à A10 · Buff du Robot (règle de Wouh sur le board)</h2>
+  <p class="vdesc">La règle de Wouh, fil « Buff du Robot » du 05/11 : chaque nuit le Robot apprend le rôle d'un joueur ; si c'est un innocent, sous l'effet du piratage
+    il est considéré comme Solitaire jusqu'à l'aube. Les rôles qui lisent le camp le voient comme non-innocent ; Gloubi, la Dryade et Luma ne peuvent pas le cibler,
+    on le découvre avec une petite tête du Robot, on choisit une autre cible et l'action n'est pas consommée ; le Robot joue en premier ; le Mage et Abyss ne sont pas concernés.
+    Codée en trois morceaux qui vont ensemble (A9 et A10 ont besoin d'A8).</p>
+
+  <div class="variant" data-id="A8">
+    <div class="vhead"><span class="vid">A8</span> <span class="vname">Le Robot se réveille en premier</span></div>
+    <div class="vdesc">En tête de l'ordre de la nuit (voir la liste d'A1). La nuit rapide n'a pas changé : elle suit la feuille d'appel du game design
+      (3 appels, le Robot au 2ᵉ avec les Anomalies, après le Repenti et le Technomancien). Dans la nuit rapide, le Repenti et le Technomancien
+      jouent donc avant le piratage. À trancher par Wouh : donner au Robot un appel à lui en premier (4 appels), ou laisser ainsi.</div>
+  </div>
+
+  <div class="variant" data-id="A9">
+    <div class="vhead"><span class="vid">A9</span> <span class="vname">Le piraté compte comme Solitaire jusqu'à l'aube</span></div>
+    <div class="vdesc">Pour les rôles qui lisent un camp : la vision du Repenti (« n'est pas un innocent »), le compte de la Chasseuse de Primes,
+      l'Orpheline (le piraté ne reçoit que la visite, comme Wouh l'a noté) et ses marques des innocents qui l'ont ciblée.
+      Les pouvoirs des Anomalies, le piratage lui-même et les conditions de victoire gardent le vrai camp. Le texte du Robot et le mot « Piraté » du livre le disent.
+      Le Technomancien est laissé tel quel : c'est un des deux points que Wouh demandait de vérifier.</div>
+    <div class="au-cols">
+      <div class="au-col"><h4>Texte du pouvoir du Robot, avant</h4><div class="au-parch"><b>Piratage</b>Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent).<br><br><i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.</div></div>
+      <div class="au-col"><h4>Après</h4><div class="au-parch"><b>Piratage</b>Il cible un joueur, apprend son rôle et le <i>pirate</i> pour la journée (si c'est un innocent). Il se réveille en premier : jusqu'à l'aube, le joueur piraté est considéré comme Solitaire et Dr Gloubi, la Dryade et Luma ne peuvent pas le cibler.<br><br><i>Pirater :</i> lorsqu'un joueur piraté se fait <i>enchaîner</i>, le Robot gagne la partie.</div></div>
+    </div>
+  </div>
+
+  <div class="variant" data-id="A10">
+    <div class="vhead"><span class="vid">A10</span> <span class="vname">Gloubi, la Dryade et Luma refusés sur le piraté</span></div>
+    <div class="vdesc">Le serveur refuse l'action : l'usage n'est pas compté, le joueur reste réveillé, son choix de cible se rouvre. Il découvre le piratage :
+      la tête du Robot dessinée par Wouh sur la carte (jusqu'à l'aube, pour lui seul), la carte glitche quand elle est visible, et une ligne dans le chat serveur.
+      Vérifié en parties autoplay, chaque rôle forcé sur le Technomancien piraté : Gloubi tenu par l'hôte, Gloubi tenu par un vrai client réseau
+      (0 désynchronisation), la Dryade et Luma. Extrait du journal ci-dessous (les bots réessaient la même cible parce qu'on les y force ; un joueur en choisit une autre).</div>
+    <div class="screen" id="au-a10-screen"><div class="stage"><img class="au-img" src="img/a10_refus.jpg"></div></div>
+    <div class="au-cols">
+      <div class="au-col"><h4>Ligne du chat serveur</h4><div class="au-parch">Simulated 3 est piraté par le Robot : vous ne pouvez pas le cibler cette nuit. Choisissez une autre cible.</div></div>
+      <div class="au-col"><h4>Bulle de la tête du Robot</h4><div class="au-parch"><b>Piratage</b>Le Robot a piraté ce joueur : jusqu'à l'aube, il est considéré comme Solitaire et tu ne peux pas le cibler.</div></div>
+    </div>
+    <div class="au-log" style="margin-top:8px">10:45:04 #104 Robot   power.omni.hack.night   target=103 (Technomancien), avant tous les autres
+10:45:26 #0 Gloubi   power.refused.hacked    power="Soin Baveux" target=103
+10:45:26 #0 Gloubi   power.consume.swallowed usesLeft=1
+10:45:26 #0 Gloubi   power.reopen
+fin de nuit         power.refused.hacked.cleared targets=[103]</div>
+  </div>
+</section>
+
+<section>
+  <h2>Corrections invisibles, tirées des journaux des playtests (28/11 au 05/12), sans vote</h2>
+  <ul class="au-list">
+    <li><b>A11</b> En quittant une partie, le minuteur de réveil de la barre des personnages lançait une erreur à chaque image (22 fois chez un testeur le 05/12). Il attend sans erreur.</li>
+    <li><b>A12</b> En quittant une partie, chaque joueur avait « GameObjects can not be made active when they are being destroyed » (16 fois) : la table du jour se réaffichait pendant que la scène se détruisait. Vérifié en partie réseau avec un client qui quitte en plein vote : l'erreur a disparu.</li>
+    <li><b>A13</b> Deux avertissements sans conséquence qui remplissaient les journaux (135 lignes) : enchaînement sur une carte de rôle, et l'objet des assets qui ne pouvait pas rester d'une scène à l'autre. Comportement inchangé.</li>
+    <li><b>A16</b> En choisissant un rôle dans l'éventail, un clic sur une carte du bord gauche cliquait aussi l'enveloppe 3D derrière : le panneau de message anonyme s'ouvrait par-dessus et le rôle était refusé. La sacoche et l'enveloppe ignorent maintenant les clics pendant un choix de cible (la patte montre la croix). Trouvé et vérifié par deux scénarios autoplay, qui repassent.</li>
+    <li><b>A15</b> Quand le Relay lâche pendant l'animation des chaînes, le serveur passait encore à l'étape du portail et plantait (NullReference) : il s'arrête maintenant si le réseau est coupé. Vu dans une partie autoplay.</li>
+    <li><b>A14</b> Chaque journal commençait par « script manquant sur LobbySelectionPanel » : un composant mort sur l'ancien panneau du menu, retiré (le relier aurait réveillé une vieille liste de salons).</li>
+  </ul>
+  <h2>Vu en route, sans vote</h2>
+  <ul class="au-list">
+    <li>Contrôles sur la tête de la branche : tests EditMode 1086 sur 1086 (16 h 28, après A11 à A15 ; A16 vérifié par ses scénarios),
+      balayage des pouvoirs 13 sur 13, 37 scénarios autoplay rejoués sans l'éditeur et réussis. 3 échecs viennent des scénarios eux-mêmes
+      (role-fan-portal : la carte levée de l'éventail garde le survol, règle Z1 ; real-input-menu : la visite du menu est devenue trop longue ;
+      mage-portal-client : Abyss jamais placé sur le seul bot). 23 scénarios n'ont pas été rejoués faute de temps.</li>
+    <li>Les parties autoplay affichent « The message header is corrupted » dès la première nuit. Même graine rejouée sur Dev : l'erreur y est aussi (8 fois), elle ne vient pas de cette branche. Cause trouvée l'après-midi (avec une 2e session) : c'est mon éditeur Unity headless, qui se connecte aux builds de développement. Éditeur arrêté, l'erreur disparaît. Aucun vrai joueur n'est touché ; c'est écrit dans la doc de l'autoplay.</li>
+    <li>Journaux des playtests, rien à corriger : refus de vote « déjà voté » (double clic), clics de pouvoir refusés parce que endormi ou pouvoir en cours, salons Unity indisponibles (503, délais) le 01/12. Deux pistes sans pile exploitable laissées : une NetworkVariable écrite avant son apparition au relancement d'une partie (6 fois), une animation DOTween sur un objet détruit (1 fois).</li>
+    <li>La vidéo autoplay s'arrête avant que le mot de fin monte : l'écran de fin d'A7 est montré en rendu de l'éditeur.</li>
+    <li>« Marque corruptrice » dans la bulle de la Bénédiction (Wouh, 28/11 : deux noms pour le pouvoir du Mage) : c'est un autre pouvoir, celui des copies d'Ugës ; rien changé.</li>
+  </ul>
+</section>
+
+<section>
+  <textarea id="global" placeholder="Remarque libre"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script src="../common/mock.js"></script>
+</body>
+</html>

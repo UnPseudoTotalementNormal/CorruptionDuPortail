@@ -93,6 +93,7 @@ namespace UI.RoleCard
         private VisualElement _powers;
         private bool _initialized;
         private bool _isOpen;
+        private UI.RoleBook.RoleSheetKeywords _keywords;
 
         private RoleSheetAssets Assets => new RoleSheetAssets(factionDatabase, portraitTable, roleCardTexts);
 
@@ -160,6 +161,8 @@ namespace UI.RoleCard
             // so picking is Ignore until Open() (then Position so the scrim catches the dismiss click).
             _root.pickingMode = PickingMode.Ignore;
             _root.RegisterCallback<PointerDownEvent>(OnRootPointerDown);
+            // Its vocabulary words open the book (maquettes mots-livre v1: S1 C2 W1); the card goes above the word.
+            _keywords = new UI.RoleBook.RoleSheetKeywords(_root, null, "role-card", () => _isOpen);
             LocalizedUitk.Localize(_root); // the labels written in RoleCard.uxml
 
             _initialized = true;
@@ -178,6 +181,11 @@ namespace UI.RoleCard
             if (_isOpen && UnityEngine.InputSystem.Keyboard.current != null &&
                 UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
             {
+                if (global::UI.RoleBook.RoleBookController.HoldsEscape)
+                {
+                    Diagnostics.Logs.GameLog.Info("ui", "ui.rolecard.escape.refused", "reason", "book-open");
+                    return;
+                }
                 Diagnostics.Logs.GameLog.Info("ui", "ui.rolecard.escape");
                 Close();
             }
@@ -230,6 +238,7 @@ namespace UI.RoleCard
             _root.AddToClassList(HiddenClass);
             _root.pickingMode = PickingMode.Ignore;
             _isOpen = false;
+            _keywords?.Hide();
             arbiter?.SetOverlayOpen(this, false);
 
             if (frostCanvasGroup != null) frostCanvasGroup.DoHideGroup(frostFadeDuration, false, false);
@@ -268,12 +277,14 @@ namespace UI.RoleCard
             BindVictory(role, ink);
 
             List<string> passives = RoleSheet.PassiveLines(role, roleCardTexts);
-            RoleSheet.FillPassives(_passiveList, passives, ink);
+            RoleSheet.TextBuilder text = _keywords != null ? _keywords.Text : RoleSheet.LotusText;
+            _keywords?.Hide();
+            RoleSheet.FillPassives(_passiveList, passives, ink, text);
             _passiveLabel.style.color = ink;
             _passiveBlock.EnableInClassList(CollapsedClass, passives.Count == 0);
 
             var powers = RoleSheet.ActivePowers(role);
-            RoleSheet.FillPowers(_powers, powers, ink);
+            RoleSheet.FillPowers(_powers, powers, ink, text);
             if (_powersLabel != null)
             {
                 _powersLabel.text = Loc.Tr(powers.Count > 1 ? "Pouvoirs" : "Pouvoir");

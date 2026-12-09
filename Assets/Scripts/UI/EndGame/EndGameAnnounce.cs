@@ -176,11 +176,53 @@ namespace UI.EndGame
             _wordBox.sizeDelta = new Vector2(1920f, 320f);
             _boxGo.GetComponent<CanvasGroup>().blocksRaycasts = false;
 
+            // Wouh, 2026-11-21: once risen, the word and the camp line are written over the turned cards; « une petite
+            // ombre » under them keeps them readable on the cards' art. A soft dark oval behind both lines, scaled and
+            // faded with them (the font's SDF underlay drew squares around the letters: its atlas padding is too thin).
+            var _shade = NewChild<Image>("Shade", _wordBox);
+            var _shadeRect = (RectTransform)_shade.transform;
+            _shadeRect.anchorMin = _shadeRect.anchorMax = new Vector2(0.5f, 1f);
+            _shadeRect.pivot = new Vector2(0.5f, 0.5f);
+            _shadeRect.anchoredPosition = new Vector2(0f, -150f);
+            _shadeRect.sizeDelta = new Vector2(1700f, 520f);
+            _shade.sprite = SoftOval();
+            _shade.color = new Color(0.02f, 0.015f, 0.01f, 0.8f);
+            _shade.raycastTarget = false;
+
             _word = NewText("Word", _wordBox, 204f, new Vector2(0f, 0f), 220f);
             _word.fontStyle = FontStyles.SmallCaps;
             _camp = NewText("Camp", _wordBox, 48f, new Vector2(0f, -230f), 70f);
             _camp.fontStyle = FontStyles.Italic;
             _camp.color = Cream;
+            GameLog.Info("ui", "end.shade.built");
+        }
+
+        private static Sprite s_softOval;
+
+        // A white oval whose alpha falls smoothly from the middle to nothing at its edge (no hard rim on any card).
+        private static Sprite SoftOval()
+        {
+            if (s_softOval != null) return s_softOval;
+            const int _w = 256;
+            const int _h = 128;
+            var _texture = new Texture2D(_w, _h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "EndShade" };
+            var _pixels = new Color32[_w * _h];
+            for (int _y = 0; _y < _h; _y++)
+            {
+                for (int _x = 0; _x < _w; _x++)
+                {
+                    float _dx = (_x + 0.5f) / _w * 2f - 1f;
+                    float _dy = (_y + 0.5f) / _h * 2f - 1f;
+                    float _d = Mathf.Sqrt(_dx * _dx + _dy * _dy);
+                    float _t = Mathf.InverseLerp(0.35f, 1f, _d);
+                    float _a = 1f - _t * _t * (3f - 2f * _t);
+                    _pixels[_y * _w + _x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(_a * 255f));
+                }
+            }
+            _texture.SetPixels32(_pixels);
+            _texture.Apply(false, true);
+            s_softOval = Sprite.Create(_texture, new Rect(0, 0, _w, _h), new Vector2(0.5f, 0.5f), 100f);
+            return s_softOval;
         }
 
         private TMP_Text NewText(string _name, RectTransform _parent, float _size, Vector2 _pos, float _height)

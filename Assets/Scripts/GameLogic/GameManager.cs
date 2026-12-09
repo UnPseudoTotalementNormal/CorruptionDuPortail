@@ -546,6 +546,15 @@ namespace GameLogic
 
         public GameState[] GetGameStates(Type _gameStateType)
         {
+            if (!GameStatesCreated && gameStates.Count > 0)
+            {
+                // Read before SetupGameStates: these are the uncloned assets, their events never fire. Fourth time this
+                // froze something silently (counters 2026-11-22, night targets, the Orpheline's eyes 2026-12-06):
+                // bind through WhenGameStatesCreated instead.
+                Debug.LogWarning($"[GAMESTATES] GetGameStates({_gameStateType?.Name}) before the states are cloned: " +
+                                 "events on what it returns never fire. Use WhenGameStatesCreated.\n" + Environment.StackTrace);
+                GameLog.Warn("game", "states.read.uncloned", "type", _gameStateType?.Name);
+            }
             return gameStates.Keys.Where(_state => _state.GetType() == _gameStateType).ToArray();
         }
         

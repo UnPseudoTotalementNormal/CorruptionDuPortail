@@ -34,18 +34,33 @@ namespace Board.UI.CharacterBar
             awakeningLayerIndex = awakeningState.GetAwakeningLayerIndex(role);
         }
 
+        private bool _loggedTeardown;
+
         public void Update()
         {
-            
+            // Playtest 2026-12-05 (SALUT): leaving a game, the network and the characters go before this bar, and the
+            // reads below threw a NullReferenceException every frame until the scene unloaded.
+            NetworkManager _network = NetworkManager.Singleton;
+            if (awakeningState == null || role == null || _network == null || !_network.IsListening)
+            {
+                HideDuringTeardown("network-or-state-gone");
+                return;
+            }
+
             if (awakeningLayerIndex == awakeningState.currentAwakeningIndex)
             {
                 // Story 12.3: prefab-resident UI leaf (CharacterBarObject prefab) — resolves through the sanctioned
                 // CompositionRoot.For(Singleton) instead of the CharacterManager God-Object façade.
-                ICharacterQuery _characters = CompositionRoot.For(NetworkManager.Singleton).CharacterQuery;
-                Character _characterOwner = _characters.GetCharacters(false)
-                    .First(c => c.ownerClientId.Value == role.ownerClientId);
+                ICharacterQuery _characters = CompositionRoot.For(_network).CharacterQuery;
+                Character _characterOwner = _characters?.GetCharacters(false)?
+                    .FirstOrDefault(c => c != null && c.ownerClientId.Value == role.ownerClientId);
+                if (_characterOwner == null)
+                {
+                    HideDuringTeardown("owner-gone");
+                    return;
+                }
                 bool _isAnySameRoleAwakened = _characters.GetCharacters(false)
-                    .Any(c => c.role.IsTheSameRole(role) && c.isAwakened.Value);
+                    .Any(c => c != null && c.role != null && c.role.IsTheSameRole(role) && c.isAwakened.Value);
                 if ((awakeningTimerType == AwakeningTimerType.SpecificCharacter && _characterOwner.isAwakened.Value) ||
                     (awakeningTimerType == AwakeningTimerType.AnyRole && _isAnySameRoleAwakened))
                 {
@@ -60,6 +75,15 @@ namespace Board.UI.CharacterBar
             {
                 timerImage.gameObject.SetActive(false);
             }
+        }
+
+        // Once per bar: the game is being left, the timer has nothing to show.
+        private void HideDuringTeardown(string _reason)
+        {
+            if (timerImage != null) timerImage.gameObject.SetActive(false);
+            if (_loggedTeardown) return;
+            _loggedTeardown = true;
+            Diagnostics.Logs.GameLog.Info("ui", "ui.awaken-timer.idle", "reason", _reason);
         }
 
         private void UpdateTimer()

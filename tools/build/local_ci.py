@@ -21,6 +21,7 @@ Details: tools/build/README.md.
 import datetime
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -58,7 +59,8 @@ CHANGELOG_ASK = ("Lis changelog_prompt.md : ce sont tes consignes de rédaction.
                  "Rédige le changelog en suivant ces consignes et écris-le, et rien d'autre, dans le fichier changelog.txt.")
 
 MAC_NOTE = ("Connexion par Steam (Steam doit être lancé). Appli non signée : au premier lancement, ouvrir le Terminal, "
-            "taper `xattr -cr ` (avec l'espace), glisser l'appli dans la fenêtre, Entrée.")
+            "taper `xattr -cr ` (avec l'espace), glisser l'appli dans la fenêtre, Entrée. Ou bien : double-cliquer sur "
+            "l'appli, puis Réglages › Confidentialité et sécurité › Ouvrir quand même.")
 # PlayerSettings.productName: the Mac executable inside <name>.app/Contents/MacOS.
 PRODUCT_NAME = "CorruptionDuPortail"
 # Folder Unity's build lands in, per target (the zip keeps it as its top folder, like the workflow's artifact).
@@ -210,6 +212,12 @@ def build_flavor(sha, number, flavor, out_root, version):
             head = f.read(8)
         if head != bytes.fromhex("cffaedfe07000001"):
             raise RuntimeError(f"appli Mac pas en Intel seul ({head.hex()}) : Steam ne démarrerait pas sur puce Apple")
+        # macOS kills an app that opens the microphone without saying why (push-to-talk, Vocal menu): Player Settings ›
+        # Microphone Usage Description must reach the Info.plist (found empty on the first real Mac try, 2026-12-09).
+        with open(os.path.join(exe_path, "Contents", "Info.plist"), "rb") as f:
+            usage = plistlib.load(f).get("NSMicrophoneUsageDescription", "")
+        if not usage.strip():
+            raise RuntimeError("Info.plist sans NSMicrophoneUsageDescription : macOS fermerait le jeu au premier micro ouvert")
     # Same layout as the workflow's artifact (the `build` folder): StandaloneWindows64/<files>.
     zip_path = os.path.join(out_root, name + ".zip")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:

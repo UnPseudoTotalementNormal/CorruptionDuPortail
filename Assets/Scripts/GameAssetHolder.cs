@@ -18,7 +18,10 @@ public class GameAssetHolder : MonoBehaviour
             return;
         }
         instance = this;
-        DontDestroyOnLoad(gameObject);
+        // Unity keeps only a root object across scenes: under a parent the call did nothing but log « DontDestroyOnLoad
+        // only works for root GameObjects » (40 times in the playtest logs, 28/11 to 05/12). Same behaviour, no warning.
+        if (transform.parent == null) DontDestroyOnLoad(gameObject);
+        else Diagnostics.Logs.GameLog.Info("unity", "asset-holder.scene-only", "parent", transform.parent.name);
     }
 
     private void OnDestroy()

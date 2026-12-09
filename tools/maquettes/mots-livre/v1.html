@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mots cliquables qui ouvrent le livre, v1</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .ml-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); padding: 8px 12px;
+    margin: 10px auto 4px; max-width: 1068px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ml-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 15px; cursor: pointer; }
+  .ml-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .ml-bar .ml-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+
+  .ml-bg { position: absolute; inset: 0; background: url(img/eveille.jpg) center / 1600px 900px no-repeat; }
+
+  /* the night role sheet as coded (role-nuit R1 + V1, lotus A4), 1600 x 900 space */
+  .ml-sheet { position: absolute; left: 1284px; top: 292px; width: 306px; box-sizing: border-box; padding: 16px 14px 14px 18px;
+    color: rgb(46, 29, 16); font: 15px/1.3 "Fell", serif; background: url(../common/parchment.webp) center / 620px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.65); height: 526px; overflow: hidden; }
+  .ml-id { display: flex; gap: 12px; align-items: center; }
+  .ml-mini { flex: none; width: 70px; height: 98px; border: 2px solid #5f9e3e; border-radius: 6px; background: #120c08 url(img/p_Technomancien.webp) center 20% / cover; }
+  .ml-name { font: 25px/1.05 "FellSC", serif; color: #4d6b2e; }
+  .ml-fac { font: 15px "FellSC", serif; color: rgb(104, 74, 46); margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .ml-fac img { width: 22px; }
+  .ml-orn { height: 10px; margin: 9px 0 5px; background: url(img/Divider.webp) center / 100% 100%; opacity: .7; }
+  .ml-sec { font: 17px "FellSC", serif; margin: 5px 0 2px; color: #4d6b2e; }
+  .ml-vic-l { font: 14px "FellSC", serif; color: rgb(104, 74, 46); text-align: center; }
+  .ml-vic { text-align: center; font-style: italic; color: #4d6b2e; margin: 2px 0 0; }
+  .ml-pass { margin: 0 0 3px 14px; text-indent: -12px; }
+  .ml-pow { display: grid; grid-template-columns: 22px 1fr; }
+  .ml-pow b, .ml-pow .t { font: 16px "FellSC", serif; font-weight: 400; color: #4d6b2e; }
+  .ml-pow p { margin: 2px 0 6px; }
+  .ml-lotus { width: 17px; vertical-align: -3px; margin-left: 2px; }
+
+  /* the linked word, by style */
+  .mw { cursor: pointer; transition: color .12s, opacity .12s; }
+  .s0 .mw:hover, .s0 .mw.hov { opacity: .62; }
+  .s1 .mw { color: #8a2a1a; border-bottom: 1px solid rgba(138, 42, 26, .55); }
+  .s1 .mw:hover, .s1 .mw.hov { opacity: .7; }
+  .s2 .mw { border-bottom: 1px dotted rgba(70, 44, 22, .8); }
+  .s2 .mw:hover, .s2 .mw.hov { opacity: .62; }
+  .c-none .mw { cursor: default; }
+
+  /* the word's slip (book M1, in game) */
+  .ml-slip { position: absolute; width: 300px; box-sizing: border-box; padding: 12px 16px 14px; color: rgb(46, 29, 16);
+    font: 15px/1.32 "Fell", serif; background: url(../common/parchment.webp) center / 520px; box-shadow: 0 6px 18px rgba(0,0,0,.6);
+    opacity: 0; transform: translateX(6px); transition: opacity .15s, transform .15s; pointer-events: none; }
+  .ml-slip.on { opacity: 1; transform: none; }
+  .ml-slip h4 { margin: 0 0 4px; font: 18px "FellSC", serif; font-weight: 400; color: rgb(104, 74, 46); }
+  .ml-slip p { margin: 0 0 6px; }
+  .ml-slip .ml-refuse { font-style: italic; color: #7a2a1a; margin: 6px 0 0; }
+
+  /* the book over the night */
+  .ml-book { position: absolute; inset: 0; background: url(img/livre_vocabulaire.jpg) center / 1600px 900px; opacity: 0; pointer-events: none;
+    transition: opacity .25s; }
+  .ml-book.on { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .ml-glow { position: absolute; left: 250px; width: 500px; border-radius: 4px; background: rgba(232, 163, 60, .16);
+    box-shadow: 0 0 0 2px rgba(196, 120, 30, .45); opacity: 0; transition: opacity .4s .25s; }
+  .ml-book.on .ml-glow.on { opacity: 1; }
+  .ml-timer { position: absolute; left: 0; right: 0; top: 18px; height: 46px; background: #231d18; display: flex; align-items: center;
+    justify-content: center; font: italic 22px "Fell", serif; color: #e8a33c; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Mots cliquables qui ouvrent le livre, v1</h1>
+  <p><b>Ce qui change.</b> Ta remarque sur A4 (lotus après « corrompu » sur la fiche du rôle et la fiche de nuit) : « on gagnerait à avoir
+    un système de mot cliquable qui ouvre le livre ». Les mots du vocabulaire du livre (balise, corrompu, enchaîné, piraté, soigné, béni,
+    en chaîne, rôle factice) deviendraient des liens sur les fiches de rôle en partie.</p>
+  <p><b>Référence.</b> Crusader Kings III souligne chaque notion du jeu dans ses textes ; au survol, une bulle l'explique, et chaque notion
+    a sa page dans l'encyclopédie (<a href="https://forum.paradoxplaza.com/forum/threads/ck3-dev-diary-16-tutorials-and-tooltips-and-encyclopedias-oh-my.1345581/">journal
+    de dev 16</a>, <a href="https://ck3db.com/concepts">les 1119 notions</a>). Slay the Spire écrit ses mots-clés en jaune sur les cartes
+    et pose une bulle par mot-clé à côté au survol, sans clic (<a href="https://slay-the-spire.fandom.com/wiki/Module:Keywords">wiki</a>).
+    Et dans notre propre livre (M1 + M2 votés le 28/11) : mot à l'encre rouge souligné, petite fiche au survol, clic qui mène au
+    vocabulaire. Les bulles des cartes en partie (A2) mènent déjà au livre d'un clic.</p>
+  <p><b>Aujourd'hui.</b> La fiche de nuit (à droite) et la fiche du rôle ouverte en grand affichent le lotus après « corrompu », mais
+    aucun mot n'est cliquable : A4 a repris le texte du livre sans ses liens. Pour lire une définition, il faut passer par Échap › Livre
+    ou par la bulle d'une carte.</p>
+  <p><b>La scène.</b> Nuit 2, tu es le Technomancien, éveillé, ton minuteur tourne. Tu relis ta fiche à droite et tu veux savoir ce que
+    ta balise détecte vraiment. Survole et clique « balise » ou « corrompu » dans chaque image, ou suis la barre : « Repos », « Survol »,
+    « Clic », « ▶ En boucle ».</p>
+  <p><b>Sans question.</b> La fiche du rôle ouverte en grand fait exactement comme la fiche de nuit (même texte, même code). Le livre
+    s'ouvre sur la page Vocabulaire, le mot en évidence, et un clic ou Échap le referme pour revenir à la nuit. La capture du livre date du
+    28/11 (textes d'avant « Innocent / Solitaire ») ; en jeu, c'est le texte d'aujourd'hui.</p>
+</header>
+
+<div class="ml-bar" id="ml-bar">
+  <button data-st="rest" class="on">Repos</button>
+  <button data-st="hover">Survol de « balise »</button>
+  <button data-st="click">Clic sur « balise »</button>
+  <button id="ml-loop">▶ En boucle</button>
+</div>
+
+<section id="s-style">
+  <h2>S. Comment on voit qu'un mot est cliquable</h2>
+  <div class="stack">
+    <div class="variant" data-id="S0">
+      <div class="vhead"><span class="vid">S0</span><span class="vname">Rien de marqué</span></div>
+      <p class="vdesc">La fiche garde son encre. On le découvre au survol : la patte devient la main, le mot pâlit.</p>
+      <div class="screen"><div class="stage" data-s="0" data-c="2"></div></div>
+    </div>
+    <div class="variant" data-id="S1">
+      <div class="vhead"><span class="vid">S1</span><span class="vname">Comme dans le livre : encre rouge soulignée (par défaut)</span></div>
+      <p class="vdesc">Le même trait que dans le livre : on reconnaît un lien d'un écran à l'autre.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="2"></div></div>
+    </div>
+    <div class="variant" data-id="S2">
+      <div class="vhead"><span class="vid">S2</span><span class="vname">Pointillé discret</span></div>
+      <p class="vdesc">Encre normale, souligné en pointillé. Moins voyant sur une fiche qui reste là toute la nuit.</p>
+      <div class="screen"><div class="stage" data-s="2" data-c="2"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-clic">
+  <h2>C. Ce que font le survol et le clic</h2>
+  <div class="stack">
+    <div class="variant" data-id="C1">
+      <div class="vhead"><span class="vid">C1</span><span class="vname">Clic seulement : le livre au mot</span></div>
+      <p class="vdesc">Rien au survol ; un clic ouvre le livre au mot, comme depuis la bulle d'une carte aujourd'hui.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="1"></div></div>
+    </div>
+    <div class="variant" data-id="C2">
+      <div class="vhead"><span class="vid">C2</span><span class="vname">Comme dans le livre : fiche au survol, livre au clic (par défaut)</span></div>
+      <p class="vdesc">Au survol, la petite fiche du mot à gauche de ta fiche ; un clic ouvre le livre si tu veux tout lire.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="2"></div></div>
+    </div>
+    <div class="variant" data-id="C3">
+      <div class="vhead"><span class="vid">C3</span><span class="vname">Fiche au survol, jamais le livre</span></div>
+      <p class="vdesc">La définition au survol suffit ; le clic ne fait rien, la nuit n'est jamais couverte.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-nuit">
+  <h2>N. Le livre pendant que c'est à toi d'agir (si le clic ouvre le livre)</h2>
+  <div class="stack">
+    <div class="variant" data-id="N1">
+      <div class="vhead"><span class="vid">N1</span><span class="vname">Il s'ouvre, la nuit continue derrière (par défaut)</span></div>
+      <p class="vdesc">Comme depuis une bulle aujourd'hui : le livre couvre la table, ton minuteur continue de tourner. Tu refermes pour agir.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="2" data-n="1"></div></div>
+    </div>
+    <div class="variant" data-id="N2">
+      <div class="vhead"><span class="vid">N2</span><span class="vname">Pas de livre tant que tu dois agir</span></div>
+      <p class="vdesc">Pendant ton action, le clic ne fait que la petite fiche, qui dit pourquoi ; le livre s'ouvre dès que tu as agi ou que tu dors.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="2" data-n="2"></div></div>
+    </div>
+    <div class="variant" data-id="N3">
+      <div class="vhead"><span class="vid">N3</span><span class="vname">Il s'ouvre, avec ton temps en haut</span></div>
+      <p class="vdesc">Le livre s'ouvre, et la ligne des touches en haut devient le temps qu'il te reste pour agir.</p>
+      <div class="screen"><div class="stage" data-s="1" data-c="2" data-n="3"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-ou">
+  <h2>W. Où les mots deviennent cliquables</h2>
+  <div class="stack">
+    <div class="variant" data-id="W1">
+      <div class="vhead"><span class="vid">W1</span><span class="vname">Les fiches du rôle (par défaut)</span></div>
+      <p class="vdesc">La fiche de nuit et la fiche du rôle ouverte en grand, là où ta remarque est née. Les bulles des cartes le font déjà.</p>
+    </div>
+    <div class="variant" data-id="W2">
+      <div class="vhead"><span class="vid">W2</span><span class="vname">Les fiches et les messages du chat</span></div>
+      <p class="vdesc">En plus, les messages que le jeu écrit dans le chat (« Alice n'est pas un innocent. », « Bob est corrompu. ») : les mots du vocabulaire y deviennent des liens aussi.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une remarque ?</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+</section>
+
+<script>
+(() => {
+  const DEF = {
+    balise: { t: "Balise", p: ["Posée chaque soir par le Technomancien sur un joueur. Elle montre si un Innocent est corrompu. Elle ne détecte ni les Anomalies, ni les Solitaires."], y: 200, h: 66 },
+    corrompu: { t: "Corrompu", p: ["Les innocents et les solitaires commencent sains. Les anomalies les rendent malades progressivement avec leurs corruptions. Quand tous les innocents et les solitaires sont corrompus, les anomalies ont gagné.", "Les innocents peuvent être soignés de la corruption une fois par joueur."], y: 364, h: 186 }
+  };
+  const L = '<img class="ml-lotus" src="img/Icon_Corrompu.webp">';
+  const w = (id, txt) => '<span class="mw" data-w="' + id + '">' + txt + '</span>';
+  const SHEET = '<div class="ml-sheet"><div class="ml-id"><div class="ml-mini"></div><div><div class="ml-name">Le Technomancien</div>' +
+    '<div class="ml-fac"><img src="img/LogoElu.webp">Innocent</div></div></div><div class="ml-orn"></div>' +
+    '<div class="ml-vic-l">Condition de victoire</div><p class="ml-vic">Les Innocents gagnent quand toutes les Anomalies sont enchaînées.</p><div class="ml-orn"></div>' +
+    '<div class="ml-sec">Passif</div><p class="ml-pass">• Il commence avec une ' + w("balise", "balise") + ' sur lui-même.</p>' +
+    '<p class="ml-pass">• Il sait quand le <i>Robot</i> est ' + w("corrompu", "corrompu") + L + '.</p>' +
+    '<div class="ml-sec">Pouvoir</div><div class="ml-pow"><b>I.</b><div><span class="t">Balises Personnelles</span>' +
+    '<p>Chaque soir, il pose une <i>' + w("balise", "balise") + '</i> sur un joueur.</p>' +
+    '<p><b>Balise :</b> les ' + w("balise", "balises") + ' détectent les <i>innocents</i> ' + w("corrompu", "corrompus") + L + ' (seulement), permettant de les innocenter.</p>' +
+    '<p>(Attention : ses ' + w("balise", "balises") + ' ne détectent ni les Anomalies, ni les Solitaires.)</p></div></div></div>';
+
+  const stages = [...document.querySelectorAll(".stage[data-s]")];
+  stages.forEach(s => {
+    s.classList.add("s" + s.dataset.s);
+    if (s.dataset.c === "3") s.classList.add("c-none");
+    s.innerHTML = '<div class="ml-bg"></div>' + SHEET + '<div class="ml-slip"></div>' +
+      '<div class="ml-book"><div class="ml-glow"></div>' + (s.dataset.n === "3" ? '<div class="ml-timer">Ton action : encore 14 s</div>' : '') + '</div>';
+    let timer = null;
+    s.querySelectorAll(".mw").forEach(m => {
+      m.addEventListener("pointerenter", () => { if (s.dataset.c !== "1") { clearTimeout(timer); timer = setTimeout(() => slip(s, m, false), 300); } });
+      m.addEventListener("pointerleave", () => { clearTimeout(timer); hideSlip(s); });
+      m.addEventListener("click", e => { e.stopPropagation(); clickWord(s, m); });
+    });
+    s.querySelector(".ml-book").addEventListener("click", () => closeBook(s));
+  });
+  addEventListener("keydown", e => { if (e.key === "Escape") stages.forEach(closeBook); });
+
+  function slip(s, m, refused) {
+    const d = DEF[m.dataset.w], el = s.querySelector(".ml-slip");
+    el.innerHTML = '<h4>' + d.t + '</h4>' + d.p.map(x => '<p>' + x + '</p>').join("") +
+      (refused ? '<p class="ml-refuse">Le livre s\'ouvrira après ton action.</p>' : '');
+    const st = s.getBoundingClientRect(), r = m.getBoundingClientRect(), k = st.width / 1600;
+    const y = (r.top - st.top) / k;
+    el.style.left = (1284 - 300 - 14) + "px";
+    el.style.top = Math.max(20, Math.min(900 - 260, y - 20)) + "px";
+    el.classList.add("on");
+    s.querySelectorAll(".mw").forEach(x => x.classList.toggle("hov", x === m));
+  }
+  function hideSlip(s) { s.querySelector(".ml-slip").classList.remove("on"); s.querySelectorAll(".mw").forEach(x => x.classList.remove("hov")); }
+  function clickWord(s, m) {
+    if (s.dataset.c === "3") return;
+    if (s.dataset.n === "2") { slip(s, m, true); return; }
+    hideSlip(s);
+    const d = DEF[m.dataset.w], g = s.querySelector(".ml-glow");
+    g.style.top = d.y + "px"; g.style.height = d.h + "px"; g.classList.add("on");
+    s.querySelector(".ml-book").classList.add("on");
+  }
+  function closeBook(s) { s.querySelector(".ml-book").classList.remove("on"); }
+
+  // key moments: every frame at the same instant, on the first « balise » of the passive
+  let loop = null;
+  function setState(st) {
+    stages.forEach(s => {
+      closeBook(s); hideSlip(s);
+      const m = s.querySelector('.mw[data-w="balise"]');
+      if (st === "hover" && s.dataset.c !== "1") slip(s, m, false);
+      if (st === "hover" && s.dataset.c === "1") m.classList.add("hov");
+      if (st === "click") { if (s.dataset.c === "3") slip(s, m, false); else clickWord(s, m); }
+    });
+    document.querySelectorAll("#ml-bar [data-st]").forEach(b => b.classList.toggle("on", b.dataset.st === st));
+  }
+  document.getElementById("ml-bar").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.st) { stopLoop(); setState(b.dataset.st); }
+    if (b.id === "ml-loop") {
+      if (loop) { stopLoop(); return; }
+      b.classList.add("on"); const seq = ["rest", "hover", "click"]; let i = 0;
+      setState(seq[i]); loop = setInterval(() => { i = (i + 1) % 3; setState(seq[i]); }, 1800);
+    }
+  });
+  function stopLoop() { clearInterval(loop); loop = null; document.getElementById("ml-loop").classList.remove("on"); }
+  const p = new URLSearchParams(location.search).get("etat");
+  if (p) requestAnimationFrame(() => setTimeout(() => setState(p), 50));
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

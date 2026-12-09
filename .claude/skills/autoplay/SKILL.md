@@ -47,6 +47,9 @@ new forced-composition option), then run. Afterwards, check in the logs that the
   on screen). Use the user's open editor only when they ask for it; when unclear, ask. Recipe + traps:
   `tools/HEADLESS_UNITY.md`.
 - Everything long runs **in the background** (`run_in_background` / Monitor), never in a foreground loop.
+- **Stop your headless editor before playing.** Running, it connects to the dev builds and every player logs « The message
+  header is corrupted » every ~15 s, which fails every `noErrors` check (`tools/HEADLESS_UNITY.md` § 3). Build, stop it,
+  play, start it again.
 - **Watch the watchdog.** Every run is under `AutoplayWatchdog` (per step / phase budgets, see `REFERENCE.md` § Watchdog):
   arm a Monitor on `AutoplayRuns/alerts.log` (`tail -f … | grep --line-buffered -E "WATCHDOG|RUN.FAIL|DIED|ABORT|TIMEOUT|BUSY"`)
   for any long run or campaign. On each alert: read the line (what it waits on) + the folder's `watchdog.json`, look at
@@ -101,6 +104,9 @@ Write `tools/autoplay/scenarios/<name>.json` (goal, mode, levers, expectations �
 `Tools~/run_scenario.py`; an analyzer command reaches package tools with `{tools}`) and run
 `tools/autoplay/autoplay-tool.sh run_scenario.py tools/autoplay/scenarios/<name>.json`.
 A passing scenario stays as a regression test; `tools/autoplay/campaign.sh` replays them all + random games.
+**While a campaign runs, never edit a script under `Assets/`**: the build becomes older than the code, every run after
+that refuses to start and the campaign reports it as `ERROR` with no reason (2026-12-06: 40 of 79 scenarios lost to one
+fix). Note the fix, finish or stop the campaign, then edit, `build`, and replay the scenarios that did not run.
 Coverage of targeted powers: `python -X utf8 tools/autoplay/sweep_powers.py` (one forced-role visual run per role →
 `coverage.md`, OK / FAIL / NOT COVERED per power).
 
@@ -148,7 +154,7 @@ scénario ajoute la sienne. Ce qui est vérifié en détail : `tools/autoplay/RE
 | `orpheline-contact-anomaly` | Manque d'affection sur une anomalie : ligne « Quelqu'un est venu vous voir » (aucun rôle nommé), pas de révélation | réseau, 7 clients | PASS 2026-10-07 (variante 3 clients, RAM) |
 | `healed-mark-dryade` | la Dryade (hôte) bénit le Messager : marque « soigné » provisoire sur sa carte, visible par elle seule (`role-holder host,bot`) | build | PASS 2026-10-07 (pastille vue sur la capture du verdict) ; PASS 2026-11-19 (T9 : feuille de soin et liseré doré de la Bénédiction vus) |
 | `placeholder-marks` | T9 (maquettes placeholders v1) : chez l'hôte (Dryade), téléphone du Messager sur son portrait et sur la carte, ours de l'Orpheline, œil, coche et croix, robot et lotus corrompu, empreinte de « Moi », planche « Fin de tour » qui sort de l'écran hors de son tour ; vu sur les captures | build | PASS 2026-11-19 (graine 4601) |
-| `orpheline-visit-mark-night` | rapport du 06/12 : l'ours de l'Orpheline (hôte) sur la carte visitée part au début de la nuit suivante (`night/night.marks.clear removed=1` dans le journal local) | build | PASS 2026-12-07 (graine 4601) |
+| `orpheline-eyes-replay` | rapport du 06/12 (Wouh 07/12 : les yeux de son passif, pas l'ours, qui reste toute la partie) : l'Orpheline (hôte), deux parties de suite dans les mêmes processus ; à chaque partie la purge des icônes se branche sur la nuit clonée (`game/icon.purge.bound states=1`), les yeux de la nuit d'avant partent (`game/icon.purge`), aucun `game/states.read.uncloned` (journal local de l'hôte) | réseau, 1 client, replay | à rejouer |
 | `pause-over-tablet` | rapport du 06/12 + règle de Poyo du 07/12 : chez un vrai client, Échap tablette ouverte ouvre la pause par-dessus, la tablette reste dessous ; partout à l'écran la souris touche d'abord la pause (grille 9×7) ; Tab et une flèche ne font rien ; un clic sur « Essais » marche ; Échap ferme la pause, la tablette est toujours là (`tour.pause-over-tablet`, `tour.pause-mouse-on-top`, `tour.pause-keys-blocked`, `tour.pause-click-over-tablet`, `tour.pause-close-tablet-kept`) | réseau, 1 client | à rejouer |
 | `marks-tooltip` | T9 (maquettes placeholders v3 H2) : nuit 2, survol réel de la carte la plus marquée et d'un portrait (`tour-day 2`) : une bulle de parchemin liste chaque marque avec son icône, à côté de la carte | build | PASS 2026-11-19 (graine 5150 : Balise + Vision maudite sur la carte, Corrompu sur le portrait) |
 | `heal-public-elu-marks` | fil « Joueur perdu » (PR #227) : Gloubi (bot) devine le rôle du Messager → à la fin de la nuit `power.heal.public eluLogo=true`, logo Élu dans le coin de faction de sa carte cachée chez l'hôte ; nuit 2, après le tour du Robot (hôte), survol de chaque carte marquée (`Card(Clone)*`, `tour-after-turn`, Luma forcée factice) : bulles « Élu », « Piratage » (chez le Robot) et « Enchaîné » | build, vrais clics | PASS 2026-11-26 (graines 6200 et 6300 ; avant : le clic de rôle tombait dans la place au repos du voisin, corrigé dans l'outil : clic dans la bande au repos de la carte) |

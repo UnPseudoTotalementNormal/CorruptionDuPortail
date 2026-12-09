@@ -46,6 +46,12 @@ namespace UI.RoleCard
         /// <summary>Builds a block of page text (size in px, centred, italic).</summary>
         public delegate VisualElement TextBuilder(string text, float size, bool centered, bool italic);
 
+        /// <summary>The in-game sheets' text (role overlay, night sheet): flowing words with the corrupted lotus right
+        /// after « corrompu », like the book (Wouh's list, point 11), its words not clickable (the sheets in game use
+        /// RoleBook.RoleSheetKeywords.Text instead: maquettes mots-livre v1).</summary>
+        public static VisualElement LotusText(string text, float size, bool centered, bool italic) =>
+            global::UI.RoleBook.RoleBookTextFlow.Build(text, size, null, centered, italic);
+
         // The sizes of RoleSheet.uss (.role-sheet__passive-text, .role-sheet__power-desc, .role-sheet__victory-text).
         public const float BodyTextSize = 20f;
         public const float VictoryTextSize = 21f;

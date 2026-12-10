@@ -137,6 +137,21 @@ namespace CorruptionDuPortail.Domain
         }
     }
 
+    /// <summary>Vrac 09/12 T1: the owner guessed <see cref="RoleName"/> for the target and was wrong. The owner's
+    /// deduction grid notes « Pas lui » on that cell (only when the owner left it empty).</summary>
+    public sealed class NoteWrongGuess : EffectDescriptor
+    {
+        public int OwnerSlot { get; }
+        public int TargetSlot { get; }
+        public string RoleName { get; }
+        /// <summary>The power that guessed, for the grid's hover bubble (« Bénédiction : raté… »). Not part of the
+        /// equality: it names the source, the effect is the same.</summary>
+        public Powers.PowerId Power { get; }
+        public NoteWrongGuess(int ownerSlot, int targetSlot, string roleName, Powers.PowerId power = Powers.PowerId.None)
+        { OwnerSlot = ownerSlot; TargetSlot = targetSlot; RoleName = roleName; Power = power; }
+        protected override IEnumerable<object> EqualityComponents { get { yield return OwnerSlot; yield return TargetSlot; yield return RoleName; } }
+    }
+
     // ---- Corruption (Character.CorruptPlayer + ICorrupterPower events) -------------------
     public sealed class CorruptPlayer : EffectDescriptor
     {

@@ -107,7 +107,18 @@ namespace GameLogic
             _character.ChainCharacterServer();
             gameInfoRevealer.SetRevealLevelRpc(_character.ownerClientId.Value, nameof(CharacterInfoReveal.isRoleRevealed), RevealLevel.Public, _showCardReveal);
             
-            if (_character.role.powers.Any(_p => _p.IsTheSamePower(takeDownThePortalPowerDataObject)))
+            bool _carries = _character.role.powers.Any(_p => _p.IsTheSamePower(takeDownThePortalPowerDataObject));
+            // Vrac 09/12 P1: with no Va'ahl in the game, the last Anomaly chained takes the portal down (each chained
+            // Anomaly becomes the carrier in turn; the step plays only once they are all chained).
+            bool _standIn = !_carries && !_character.isFake && _character.role.factionType == FactionType.anomaly
+                            && !Query.GetCharacters(false).Any(_c => !_c.isFake && _c.role != null
+                                                                     && _c.role.powers.Any(_p => _p.IsTheSamePower(takeDownThePortalPowerDataObject)));
+            if (_standIn)
+            {
+                Diagnostics.Logs.GameLog.Info("portal", "portal.carrier.standin", "seat", _character.ownerClientId.Value,
+                    "role", _character.role.roleName.ToString(), "reason", "no-vaahl-in-game");
+            }
+            if (_carries || _standIn)
             {
                 // Records the carrier only: the step plays once every anomaly is chained (TakeDownThePortalState decides).
                 var _portalState = (TakeDownThePortalState)_gameManager.GetGameStates(typeof(TakeDownThePortalState)).First();

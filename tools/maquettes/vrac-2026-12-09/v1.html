@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste en vrac du 9 décembre (points 10 à 17)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .vr-img { position: absolute; inset: 0; width: 1600px; height: 900px; object-fit: cover; background: #0d0a08; }
+  .vr-tag { position: absolute; top: 14px; left: 14px; padding: 4px 12px; font: 26px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.6); }
+  .vr-grid { display: inline-grid; grid-template-columns: 150px repeat(4, 64px); gap: 2px; margin-top: 8px; font: 16px "Fell", serif; }
+  .vr-grid div { background: #2a211a; color: #e9dcc2; padding: 6px 8px; text-align: center; }
+  .vr-grid .vr-h { background: #1a140f; color: #b9a98d; }
+  .vr-grid .vr-auto { outline: 2px solid #c9a15a; }
+  .vr-list { margin: 6px 0 0; padding-left: 20px; }
+  .vr-list li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Liste en vrac du 9 décembre (points 10 à 17)</h1>
+  <p>Ce que Wouh a ajouté le 09/12 au fil « Liste en vrac », dans un sujet et une PR à part (branche <code>claude/vrac-2026-12-09-31c774</code>).
+    Rien n'est codé avant ton vote, sauf l'ajout d'un champ de journal pour le point 12.</p>
+  <p>Images : rendus de la scène dans l'éditeur (lumière de la scène, sans les chats). Livre et tablette dessinés en blocs provisoires : ils montrent la place, pas le modèle.</p>
+  <p>À demander à Wouh, pas de vote : <b>14 « Interface pas très intuitive »</b> (quel écran, quel moment ?), et la question du point 12 ci-dessous si tu préfères qu'elle tranche.</p>
+  <p>Sans question : le livre posé se lit comme celui du menu pause (même livre, même page d'ouverture) ; la tablette posée s'ouvre comme avec Tab, Tab reste.</p>
+</header>
+
+<section>
+  <h2>10 · « Quand on se trompe, ça note automatiquement dans le tableau »</h2>
+  <p>Aujourd'hui : quand un pouvoir qui devine un rôle rate (Bénédiction, soin de Gloubi, Chaînes d'Abyss, Étreinte, Mélange de cartes),
+    le lanceur voit « Raté » et rien n'est noté dans la grille de la tablette. Une devinette juste, elle, remplit déjà la ligne.
+    Scène : la Dryade bénit Wouh en devinant « Oracle », c'est raté.</p>
+  <div class="variant" data-id="T0">
+    <div class="vhead"><span class="vid">T0</span> <span class="vname">Actuel : rien n'est noté</span></div>
+    <div class="vr-grid"><div class="vr-h">Joueur</div><div class="vr-h">Oracle</div><div class="vr-h">Abyss</div><div class="vr-h">Gloubi</div><div class="vr-h">Robot</div>
+      <div>wouh</div><div></div><div></div><div></div><div></div></div>
+  </div>
+  <div class="variant" data-id="T1">
+    <div class="vhead"><span class="vid">T1</span> <span class="vname">✗ noté tout seul, modifiable (par défaut)</span></div>
+    <div class="vdesc">La case wouh × Oracle passe à ✗ si elle était vide ; le joueur peut la changer. Une case déjà remplie par lui n'est pas touchée.</div>
+    <div class="vr-grid"><div class="vr-h">Joueur</div><div class="vr-h">Oracle</div><div class="vr-h">Abyss</div><div class="vr-h">Gloubi</div><div class="vr-h">Robot</div>
+      <div>wouh</div><div class="vr-auto">✗</div><div></div><div></div><div></div></div>
+  </div>
+  <div class="variant" data-id="T2">
+    <div class="vhead"><span class="vid">T2</span> <span class="vname">✗ noté et verrouillé</span></div>
+    <div class="vdesc">Comme une devinette juste : la case est sûre et ne se change plus, même si le joueur l'avait remplie autrement.</div>
+    <div class="vr-grid"><div class="vr-h">Joueur</div><div class="vr-h">Oracle</div><div class="vr-h">Abyss</div><div class="vr-h">Gloubi</div><div class="vr-h">Robot</div>
+      <div>wouh</div><div class="vr-auto">✗ 🔒</div><div></div><div></div><div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>11 · Une carte retournée pour une Anomalie se retourne pour les autres</h2>
+  <p>Aujourd'hui : quand Abyss réussit ses Chaînes ou Va'ahl son Étreinte, la carte de la cible se retourne pour le lanceur seul ; l'autre Anomalie doit l'apprendre par leur chat.</p>
+  <div class="variant" data-id="R0">
+    <div class="vhead"><span class="vid">R0</span> <span class="vname">Actuel : seul le lanceur voit la carte</span></div>
+  </div>
+  <div class="variant" data-id="R1">
+    <div class="vhead"><span class="vid">R1</span> <span class="vname">Toutes les Anomalies la voient (par défaut)</span></div>
+    <div class="vdesc">Tout ce que le pouvoir d'une Anomalie retourne se retourne aussi chez les autres Anomalies encore en jeu. Les révélations des autres camps ne changent pas.</div>
+  </div>
+</section>
+
+<section>
+  <h2>12 · « Abattre le portail ne s'est pas fait à 5 avec Abyss en méchant »</h2>
+  <p>Lu dans les journaux (partie du 06/12, 15 h 24, Wouh hôte, 5 joueurs, Abyss seule Anomalie) : pas de bug. Seul Va'ahl a le pouvoir
+    « Abattre le portail » et il n'était pas dans la partie ; Abyss enchaînée au jour 3, le jeu a sauté le portail (« pas de porteur ») et les Élus ont gagné.
+    Le livre dit la même chose (« Va'ahl a une dernière chance »). C'est une question de règle, pour Wouh.</p>
+  <div class="variant" data-id="P0">
+    <div class="vhead"><span class="vid">P0</span> <span class="vname">Pas de portail sans Va'ahl (actuel, par défaut)</span></div>
+  </div>
+  <div class="variant" data-id="P1">
+    <div class="vhead"><span class="vid">P1</span> <span class="vname">Sans Va'ahl, la dernière Anomalie enchaînée abat le portail</span></div>
+  </div>
+  <div class="variant" data-id="P2">
+    <div class="vhead"><span class="vid">P2</span> <span class="vname">Va'ahl toujours tiré dès qu'il y a une Anomalie</span></div>
+  </div>
+  <div class="variant" data-id="P3">
+    <div class="vhead"><span class="vid">P3</span> <span class="vname">Je pose la question à Wouh</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>16 · 17 · La table de chevet à gauche (sacoche et enveloppe)</h2>
+  <p>Aujourd'hui : elle est posée à hauteur de la table de nuit, à côté de ton siège. Depuis que le sol du jour est descendu de 10 m, ses pieds vont jusqu'au sol (18 m) :
+    c'est la « table aux pieds beaucoup trop longs » de la capture de Wouh, et son plateau à hauteur des yeux cache les joueurs derrière.</p>
+  <div>
+    <p>Capture de Wouh :</p>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/wouh.jpg" alt=""></div></div>
+  </div>
+  <div class="variant" data-id="H0">
+    <div class="vhead"><span class="vid">H0</span> <span class="vname">Actuel</span></div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/H0_jour.jpg" alt=""><span class="vr-tag">Jour</span></div></div>
+  </div>
+  <div class="variant" data-id="H1">
+    <div class="vhead"><span class="vid">H1</span> <span class="vname">Plus basse, mêmes pieds fins</span></div>
+    <div class="vdesc">Plateau 4,5 m plus bas, un peu au-dessus de l'assise : on baisse un peu la tête pour la voir, elle ne cache plus les joueurs.</div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/H1_jour.jpg" alt=""><span class="vr-tag">Jour</span></div></div>
+  </div>
+  <div class="variant" data-id="H2">
+    <div class="vhead"><span class="vid">H2</span> <span class="vname">Plus basse, meuble plein</span></div>
+    <div class="vdesc">Même hauteur que H1, mais un vrai chevet qui descend jusqu'au sol au lieu de quatre baguettes.</div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/H2_jour.jpg" alt=""><span class="vr-tag">Jour</span></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>La nuit, si elle descend</h2>
+  <p>La nuit, la table de chevet est au coin de la grande table, et c'est là qu'on clique l'enveloppe. Plus basse, elle passe sous le bord de la table.</p>
+  <div class="variant" data-id="N1">
+    <div class="vhead"><span class="vid">N1</span> <span class="vname">Elle remonte à hauteur de table la nuit (par défaut)</span></div>
+    <div class="vdesc">Elle glisse vers le haut quand la table arrive et redescend quand elle part, comme le guéridon du vote.</div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/H0_nuit.jpg" alt=""><span class="vr-tag">Nuit</span></div></div>
+  </div>
+  <div class="variant" data-id="N2">
+    <div class="vhead"><span class="vid">N2</span> <span class="vname">Elle reste basse la nuit aussi</span></div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/H1_nuit.jpg" alt=""><span class="vr-tag">Nuit</span></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>13 · Le livre des règles et la tablette posés sur la table de gauche</h2>
+  <p>Aujourd'hui : le livre s'ouvre par « Livre » dans le menu pause, la tablette par Tab. Wouh : « accès au livre de règles en jeu, posé sur la table à gauche, et la tablette également ».
+    Un clic sur l'objet l'ouvre ; le menu pause et Tab restent.</p>
+  <div class="variant" data-id="L1">
+    <div class="vhead"><span class="vid">L1</span> <span class="vname">Empilés à côté de la sacoche, même plateau</span></div>
+    <div class="vdesc">La tablette couchée sur le livre, l'enveloppe posée dessus. Petit plateau : tout se touche.</div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/L1_jour.jpg" alt=""><span class="vr-tag">Jour</span></div></div>
+  </div>
+  <div class="variant" data-id="L2">
+    <div class="vhead"><span class="vid">L2</span> <span class="vname">Côte à côte sur un plateau plus grand</span></div>
+    <div class="vdesc">Le chevet s'élargit : sacoche et enveloppe d'un côté, livre et tablette de l'autre, chacun se vise seul.</div>
+    <div class="screen"><div class="stage"><img class="vr-img" src="img/L2_jour.jpg" alt=""><span class="vr-tag">Jour</span></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>15 · Message anonyme pour ceux qui jouent en dernier la nuit</h2>
+  <p>Aujourd'hui : on peut envoyer son message toute la nuit, mais dès que la dernière couche de réveil a joué, le jour se lève dans la même image.
+    Ceux qui jouent en dernier (Traqueuse, Omniscient, Croupière, ou la dernière couche en nuit rapide) n'ont donc plus le temps d'écrire après leur pouvoir. Wouh : « à réfléchir ».</p>
+  <div class="variant" data-id="F0">
+    <div class="vhead"><span class="vid">F0</span> <span class="vname">Actuel</span></div>
+  </div>
+  <div class="variant" data-id="F1">
+    <div class="vhead"><span class="vid">F1</span> <span class="vname">Fin de soirée : 15 s avant le jour (par défaut)</span></div>
+    <div class="vdesc">Après la dernière couche, 15 s pour écrire, seulement si quelqu'un peut encore envoyer un message ; le jour se lève dès qu'ils ont tous envoyé ou passé.</div>
+  </div>
+  <div class="variant" data-id="F2">
+    <div class="vhead"><span class="vid">F2</span> <span class="vname">La dernière couche reste éveillée</span></div>
+    <div class="vdesc">Ceux du dernier réveil restent debout jusqu'à « Je me rendors » ou la fin de leur temps (60 s). Les autres attendent.</div>
+  </div>
+  <div class="variant" data-id="F3">
+    <div class="vhead"><span class="vid">F3</span> <span class="vname">Message possible au jour, lu à la nuit suivante</span></div>
+    <div class="vdesc">Pas d'attente en plus, mais le message arrive un tour plus tard.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Vu en route, sans vote</h2>
+  <ul class="vr-list">
+    <li>Le Robot (messages illimités) peut envoyer deux messages la même nuit : le « déjà envoyé » se remet à zéro à son réveil, pas au début de la nuit. Pas corrigé ici (hors liste de Wouh) : dis-moi si je le prends.</li>
+    <li>Point 12 : le journal du portail dira désormais quels sièges portent « Abattre le portail » dans la partie, pour voir d'un coup « pas de Va'ahl » contre « Va'ahl pas encore enchaîné ».</li>
+  </ul>
+</section>
+
+<section>
+  <textarea id="global" placeholder="Remarque libre"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script src="../common/mock.js"></script>
+</body>
+</html>

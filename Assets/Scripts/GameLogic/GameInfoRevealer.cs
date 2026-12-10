@@ -75,6 +75,7 @@ namespace GameLogic
 
         private void OnGameStarted()
         {
+            _wrongGuesses.Clear();
             Query.GetGameStates(typeof(RoleAttributionState)).First().onStateEndClient += OnRolesAttributed;
         }
 
@@ -201,6 +202,86 @@ namespace GameLogic
                 Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal", "target", _clientId, "field", _field, "level", _revealLevel,
                     "observer", "each", "observers", _raisedViewers, "show", _showInfo);
             }
+        }
+
+        // ---- a card another Anomaly turned over (vrac 09/12 A1) ------------------------------------------------
+        /// <summary>Server: mark on <paramref name="_viewer"/>'s board the card of <paramref name="_target"/> that the
+        /// Anomaly <paramref name="_byPseudo"/> (<paramref name="_byRole"/>) turned over with a power.</summary>
+        public void MarkRevealedByAnomalyServer(ulong _viewer, ulong _target, string _byPseudo, string _byRole)
+        {
+            if (!IsServer) return;
+            if (_viewer >= 100)
+            {
+                // A simulated bot has no board of its own: the mark would land on the host's.
+                Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal.anomalies.mark", "viewer", _viewer, "target", _target,
+                    "sent", false, "reason", "simulated-viewer");
+                return;
+            }
+            Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal.anomalies.mark", "viewer", _viewer, "target", _target,
+                "sent", true, "byRole", _byRole);
+            MarkRevealedByAnomalyRpc(_target, new FixedString64Bytes(_byPseudo ?? ""), new FixedString64Bytes(_byRole ?? ""),
+                characterManager.GetSafeRpcTarget(_viewer));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void MarkRevealedByAnomalyRpc(ulong _target, FixedString64Bytes _byPseudo, FixedString64Bytes _byRole, RpcParams _params = default)
+        {
+            Board.CardEffectManager _effects = Board.CardEffectManager.instance;
+            Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal.anomalies.mark.received", "target", _target,
+                "byRole", _byRole.ToString(), "shown", _effects != null);
+            if (_effects == null) return;
+            if (_effects.HasCardEffect(Board.CardEffectID.AnomalyReveal, _target))
+            {
+                _effects.RemoveCardEffect(Board.CardEffectID.AnomalyReveal, _target);
+            }
+            _effects.AddCardEffect(Board.CardEffectID.AnomalyReveal, _target, new Board.AnomalyRevealMark(_byPseudo.ToString(), _byRole.ToString()));
+        }
+
+        // ---- wrong guesses (vrac 09/12 T1) ----------------------------------------------------------------------
+        // A guess a power got wrong, kept on the guesser's peer (the host keeps its simulated bots' too) for the
+        // deduction grid to note « Pas lui ». Not knowledge: nothing is revealed, the grid only saves a click.
+        private readonly List<WrongGuess> _wrongGuesses = new();
+
+        public readonly struct WrongGuess
+        {
+            public readonly ulong Viewer;
+            public readonly ulong Target;
+            public readonly string RoleName;
+            /// <summary>The power that guessed (<c>PowerId</c> as an int), named in the grid's hover bubble.</summary>
+            public readonly int Power;
+            public WrongGuess(ulong _viewer, ulong _target, string _roleName, int _power)
+            { Viewer = _viewer; Target = _target; RoleName = _roleName; Power = _power; }
+        }
+
+        /// <summary>Raised on the guesser's peer when a wrong guess arrives.</summary>
+        public event Action onWrongGuessNoted;
+
+        /// <summary>The wrong guesses of <paramref name="_viewer"/> this game, oldest first.</summary>
+        public IReadOnlyList<WrongGuess> WrongGuessesOf(ulong _viewer) => _wrongGuesses.Where(_g => _g.Viewer == _viewer).ToList();
+
+        /// <summary>Server: <paramref name="_owner"/> guessed <paramref name="_roleName"/> for <paramref name="_target"/> and was wrong.</summary>
+        public void NoteWrongGuessServer(ulong _owner, ulong _target, string _roleName, int _power)
+        {
+            if (!IsServer || string.IsNullOrEmpty(_roleName)) return;
+            Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.wrongguess", "owner", _owner, "target", _target, "role", _roleName,
+                "power", _power);
+            if (_owner == NetworkManager.ServerClientId)
+            {
+                RecordWrongGuess(_owner, _target, _roleName, _power);
+                return;
+            }
+            // GetSafeRpcTarget: a simulated bot's guess (owner >= 100) stays on the host, under the bot's seat.
+            NoteWrongGuessRpc(_owner, _target, new FixedString64Bytes(_roleName), _power, characterManager.GetSafeRpcTarget(_owner));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams)]
+        private void NoteWrongGuessRpc(ulong _owner, ulong _target, FixedString64Bytes _roleName, int _power, RpcParams _params = default)
+            => RecordWrongGuess(_owner, _target, _roleName.ToString(), _power);
+
+        private void RecordWrongGuess(ulong _owner, ulong _target, string _roleName, int _power)
+        {
+            _wrongGuesses.Add(new WrongGuess(_owner, _target, _roleName, _power));
+            onWrongGuessNoted?.Invoke();
         }
 
         /// <summary>

@@ -28,6 +28,10 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
                 effects.Add(new ChatBroadcast(
                     Loc.Token("{0} est maintenant béni.", ctx.Roster.PseudoOf(ctx.TargetSlot)), ChatWindows.Server, PowerEffectAudience.Specific(ctx.OwnerSlot)));
             }
+            else
+            {
+                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot), Id));
+            }
             return PowerOutcome.Accept(effects, roleGuessed ? PowerVerdict.Correct : PowerVerdict.Incorrect);
         }
     }

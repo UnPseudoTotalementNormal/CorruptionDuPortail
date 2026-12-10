@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste en vrac du 9 décembre, tour 2</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .vr-img { position: absolute; inset: 0; width: 1600px; height: 900px; object-fit: cover; background: #0d0a08; }
+  .vr-tag { position: absolute; top: 14px; left: 14px; padding: 4px 12px; font: 26px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.6); }
+  .vr-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .vr-trio img { width: 100%; display: block; }
+  @media (max-width: 700px) { .vr-trio { grid-template-columns: 1fr; } }
+
+  /* Deduction grid, drawn with the game's InfoTable colours (InfoTable.uss) and feather marks (T9). */
+  .vr-board { display: inline-block; margin-top: 8px; padding: 10px; background: rgb(18,16,13); border: 2px solid rgb(150,120,64);
+    font: bold 15px "Liberation Sans", Arial, sans-serif; position: relative; }
+  .vr-row { display: grid; grid-template-columns: 110px repeat(4, 112px); }
+  .vr-row > div { border-left: 1px solid rgba(150,120,64,.22); border-top: 1px solid rgba(150,120,64,.22); padding: 6px; }
+  .vr-head > div { background: rgb(40,35,27); color: rgb(214,182,120); text-align: center; }
+  .vr-name { background: rgb(32,29,23); color: rgb(228,219,201); }
+  .vr-cell { background: rgb(26,23,19); display: flex; gap: 4px; justify-content: center; position: relative; }
+  .vr-seg { width: 28px; height: 28px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.04); display: grid; place-items: center; }
+  .vr-seg img { width: 20px; height: 20px; opacity: .3; }
+  .vr-seg.on { background: rgb(190,82,74); border-color: rgb(190,82,74); }
+  .vr-seg.on img { opacity: 1; filter: brightness(0.1); }
+  .vr-seg.ink { background: rgba(190,82,74,.35); border: 1px dashed rgb(224,140,120); }
+  .vr-seg.ink img { opacity: 1; filter: brightness(0.25); }
+  .vr-stamp { position: absolute; right: 3px; top: 2px; width: 16px; height: 16px; }
+  .vr-bubble { position: absolute; left: 230px; top: 92px; background: url(../common/parchment.webp) center / 400px; color: rgb(46,29,16);
+    font: 16px "Fell", serif; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap; }
+  .vr-pulse { animation: vr-pulse 1.6s ease-out infinite; }
+  @keyframes vr-pulse { 0% { box-shadow: 0 0 0 0 rgba(224,96,84,.9); } 100% { box-shadow: 0 0 0 14px rgba(224,96,84,0); } }
+
+  /* Revealed card (crop of Wouh's capture) and its marks. */
+  .vr-card { position: relative; display: inline-block; width: 150px; height: 250px; margin-top: 8px; overflow: hidden;
+    background: url(img/cartes.jpg) 0 0 / 320px 250px; }
+  .vr-eye { position: absolute; left: 8px; bottom: 58px; width: 30px; height: 30px; border-radius: 50%;
+    background: url(img/oeil.jpg) center / 44px; box-shadow: 0 0 0 2px #2a0707; }
+  .vr-cardtip { position: absolute; left: 160px; top: 150px; background: url(../common/parchment.webp) center / 400px; color: rgb(46,29,16);
+    font: 16px "Fell", serif; padding: 8px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap; }
+  .vr-flash { animation: vr-flash 2s ease-out infinite; }
+  @keyframes vr-flash { 0%, 20% { box-shadow: inset 0 0 0 4px rgb(220,40,40), 0 0 24px rgb(220,40,40); } 100% { box-shadow: inset 0 0 0 0 rgba(220,40,40,0), 0 0 0 rgba(220,40,40,0); } }
+  .vr-chat { margin-top: 8px; display: inline-block; vertical-align: top; margin-left: 16px; width: 330px; background: #140d0b;
+    border: 1px solid #5a1d18; color: #e9d6c2; font: 15px "Fell", serif; padding: 8px 10px; }
+  .vr-chat b { color: #e06054; font-weight: 400; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Liste en vrac du 9 décembre, tour 2</h1>
+  <p>Tour 1 voté (T1, R1, P1, N1, L2, F1). Codé depuis, testé (EditMode 1089 sur 1089) : le ✗ noté tout seul, les cartes partagées entre Anomalies,
+    le portail abattu par la dernière Anomalie enchaînée sans Va'ahl (le livre le dit), 15 s de fin de soirée, et le Robot qui ne peut plus envoyer deux messages la même nuit.</p>
+  <p>Reste à choisir ici : comment le joueur voit que la case ou la carte vient du jeu (tes remarques sur T1 et R1), et le meuble (remarque sur H2).</p>
+  <p>Sans question : pendant les 15 s de fin de soirée, la bougie du vote se consume comme pendant un réveil ; aucun texte en plus.</p>
+</header>
+
+<section>
+  <h2>Un ✗ noté par le jeu, pas par un clic</h2>
+  <p>Ta remarque : « faut qu'on trouve un feedback pour dire que ça vient du jeu et pas d'un clic ». Scène : la Dryade bénit wouh en devinant « Oracle », c'est raté ;
+    elle ouvre la tablette. Couleurs et plumes de la vraie grille.</p>
+  <div class="variant" data-id="G0">
+    <div class="vhead"><span class="vid">G0</span> <span class="vname">Codé : le même ✗ qu'un clic</span></div>
+    <div class="vr-board">
+      <div class="vr-row vr-head"><div></div><div>Oracle</div><div>Abyss</div><div>Gloubi</div><div>Robot</div></div>
+      <div class="vr-row"><div class="vr-name">wouh</div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg on"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="variant" data-id="G1">
+    <div class="vhead"><span class="vid">G1</span> <span class="vname">La croix « Raté » dans le coin, la raison au survol (par défaut)</span></div>
+    <div class="vdesc">Le même tampon que le verdict « Raté » du pouvoir, petit, dans le coin de la case. Au survol, la bulle des cartes dit d'où ça vient.
+      Il part si le joueur change la case.</div>
+    <div class="vr-board">
+      <div class="vr-row vr-head"><div></div><div>Oracle</div><div>Abyss</div><div>Gloubi</div><div>Robot</div></div>
+      <div class="vr-row"><div class="vr-name">wouh</div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg on"><img src="img/Plume_Croix.png" alt=""></span><img class="vr-stamp" src="img/Verdict_Faux.png" alt=""></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+      </div>
+      <div class="vr-bubble">Bénédiction ratée : wouh n'est pas Oracle.</div>
+    </div>
+  </div>
+  <div class="variant" data-id="G2">
+    <div class="vhead"><span class="vid">G2</span> <span class="vname">Un ✗ « à l'encre du jeu » : plus pâle, bord pointillé</span></div>
+    <div class="vdesc">Pas d'icône en plus : la case se distingue d'un clic par son trait. Un clic du joueur la remet à son ✗ plein.</div>
+    <div class="vr-board">
+      <div class="vr-row vr-head"><div></div><div>Oracle</div><div>Abyss</div><div>Gloubi</div><div>Robot</div></div>
+      <div class="vr-row"><div class="vr-name">wouh</div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg ink"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="variant" data-id="G3">
+    <div class="vhead"><span class="vid">G3</span> <span class="vname">La case pulse jusqu'à ce qu'on l'ait vue</span></div>
+    <div class="vdesc">Même ✗, la case bat en rouge à l'ouverture de la tablette, puis s'arrête une fois survolée.</div>
+    <div class="vr-board">
+      <div class="vr-row vr-head"><div></div><div>Oracle</div><div>Abyss</div><div>Gloubi</div><div>Robot</div></div>
+      <div class="vr-row"><div class="vr-name">wouh</div>
+        <div class="vr-cell vr-pulse"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg on"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+        <div class="vr-cell"><span class="vr-seg"><img src="img/Plume_Coche.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Point.png" alt=""></span><span class="vr-seg"><img src="img/Plume_Croix.png" alt=""></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une carte retournée par l'autre Anomalie</h2>
+  <p>Ta remarque : « pareil faut un feedback spécifique, peut-être une annotation sur la carte ? ». Scène : lust (Abyss) a réussi ses Chaînes sur qqq ;
+    chez Mexalibur (Va'ahl), la carte de qqq est retournée sans qu'il ait rien fait.</p>
+  <div class="variant" data-id="A0">
+    <div class="vhead"><span class="vid">A0</span> <span class="vname">Codé : la carte retournée, rien de plus</span></div>
+    <div class="vr-card"></div>
+  </div>
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span> <span class="vname">L'œil des Anomalies sur la carte, qui au survol (par défaut)</span></div>
+    <div class="vdesc">L'œil du dos des cartes, en marque dans la carte comme le lotus ou la feuille ; la bulle des marques dit qui l'a retournée.</div>
+    <div style="position:relative"><div class="vr-card"><span class="vr-eye"></span></div><div class="vr-cardtip">Retournée par lust (Abyss).</div></div>
+  </div>
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span> <span class="vname">La carte s'allume en rouge en se retournant, et une ligne dans votre chat</span></div>
+    <div class="vdesc">Rien ne reste sur la carte : le moment se voit, et la trace est dans le chat des Anomalies.</div>
+    <div class="vr-card vr-flash"></div>
+    <div class="vr-chat"><b>lust</b> a retourné la carte de qqq : Va'ahl, Le Mage Occulte.</div>
+  </div>
+  <div class="variant" data-id="A3">
+    <div class="vhead"><span class="vid">A3</span> <span class="vname">A1 et A2 ensemble</span></div>
+    <div style="position:relative"><div class="vr-card vr-flash"><span class="vr-eye"></span></div><div class="vr-chat">
+      <b>lust</b> a retourné la carte de qqq : Va'ahl, Le Mage Occulte.</div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Le meuble de gauche</h2>
+  <p>Ta remarque sur H2 : « fais un meuble plus joli ». Trois meubles dans le bois de la grande table, plateau 4,5 m plus bas le jour et remonté à hauteur de table la nuit (N1),
+    sacoche et enveloppe d'un côté, livre et tablette de l'autre (L2). Livre et tablette restent des blocs provisoires. Chaque fois : le jour depuis ta place, de près, puis la nuit.</p>
+  <div class="variant" data-id="M1">
+    <div class="vhead"><span class="vid">M1</span> <span class="vname">Chevet à deux tiroirs, boutons de laiton</span></div>
+    <div class="vr-trio"><img src="img/M1_jour.jpg" alt=""><img src="img/M1_pres.jpg" alt=""><img src="img/M1_nuit.jpg" alt=""></div>
+  </div>
+  <div class="variant" data-id="M2">
+    <div class="vhead"><span class="vid">M2</span> <span class="vname">Guéridon rond à pied tourné, cousin de la table du vote</span></div>
+    <div class="vr-trio"><img src="img/M2_jour.jpg" alt=""><img src="img/M2_pres.jpg" alt=""><img src="img/M2_nuit.jpg" alt=""></div>
+  </div>
+  <div class="variant" data-id="M3">
+    <div class="vhead"><span class="vid">M3</span> <span class="vname">Petite table à pieds tournés et tablette basse</span></div>
+    <div class="vr-trio"><img src="img/M3_jour.jpg" alt=""><img src="img/M3_pres.jpg" alt=""><img src="img/M3_nuit.jpg" alt=""></div>
+  </div>
+</section>
+
+<section>
+  <textarea id="global" placeholder="Remarque libre"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script src="../common/mock.js"></script>
+</body>
+</html>

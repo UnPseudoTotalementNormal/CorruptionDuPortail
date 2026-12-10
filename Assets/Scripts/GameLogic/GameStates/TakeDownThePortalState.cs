@@ -343,6 +343,19 @@ namespace GameLogic.GameStates
             return _ignoreCharactersList;
         }
         
+        // For the log: the seats whose role carries « Abattre le portail » (empty = no Va'ahl in this game, the step never plays).
+        private string PortalCarriersInGame()
+        {
+            Characters.Powers.Power _portal = CompositionRoot.For(gameManager.NetworkManager).ChainingManager?.takeDownThePortalPowerDataObject;
+            if (_portal == null)
+            {
+                return "unknown";
+            }
+            return string.Join(";", CharacterQuery.GetCharacters()
+                .Where(_c => _c.role != null && _c.role.powers.Any(_p => _p.IsTheSamePower(_portal)))
+                .Select(_c => _c.ownerClientId.Value));
+        }
+
         public override void OnStateCreated()
         { 
             base.OnStateCreated();
@@ -360,7 +373,7 @@ namespace GameLogic.GameStates
             shouldActivate = _decision.Activate;
             Diagnostics.Logs.GameLog.Info("portal", "portal.decision", "activate", _decision.Activate, "reason", _decision.Reason,
                 "mage", mageCharacterOwnerId, "carrierChained", carrierChained, "played", portalPlayed,
-                "freeAnomalies", _decision.FreeAnomalies);
+                "freeAnomalies", _decision.FreeAnomalies, "carrierInGame", PortalCarriersInGame());
             if (!shouldActivate)
             {
                 Debug.Log($"TakeDownThePortalState is not activated ({_decision.Reason})");

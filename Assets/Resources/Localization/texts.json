@@ -1929,8 +1929,8 @@
       "en": "The portal"
     },
     {
-      "fr": "Quand toutes les Anomalies sont enchaînées, Va'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle.",
-      "en": "When every Anomaly is chained, Va'ahl has one last chance: to take down the portal. One by one, he points at the players whose role is still hidden and guesses their role."
+      "fr": "Quand toutes les Anomalies sont enchaînées, Va'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle. Sans Va'ahl dans la partie, c'est la dernière Anomalie enchaînée qui s'en charge.",
+      "en": "When every Anomaly is chained, Va'ahl has one last chance: to take down the portal. One by one, he points at the players whose role is still hidden and guesses their role. Without Va'ahl in the game, the last Anomaly chained does it."
     },
     {
       "fr": "S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Innocents gagnent.",
@@ -1951,6 +1951,18 @@
     {
       "fr": "Ton action : encore {0} s",
       "en": "Your action: {0} s left"
+    },
+    {
+      "fr": "{0} : raté, {1} n'est pas {2}.",
+      "en": "{0}: missed, {1} is not {2}."
+    },
+    {
+      "fr": "Retournée par {0} ({1}).",
+      "en": "Turned over by {0} ({1})."
+    },
+    {
+      "fr": "Retournée par une autre Anomalie.",
+      "en": "Turned over by another Anomaly."
     }
   ]
 }

@@ -28,12 +28,21 @@ namespace UI.InfoTable
         {
             if (gameManager != null) gameManager.onGameStarted += RaiseRebuild;
             if (gameInfoRevealer != null) gameInfoRevealer.onCharacterInfoRevealedChanged += RaiseReveal;
+            if (gameInfoRevealer != null) gameInfoRevealer.onWrongGuessNoted += RaiseReveal;
         }
 
         private void OnDisable()
         {
             if (gameManager != null) gameManager.onGameStarted -= RaiseRebuild;
             if (gameInfoRevealer != null) gameInfoRevealer.onCharacterInfoRevealedChanged -= RaiseReveal;
+            if (gameInfoRevealer != null) gameInfoRevealer.onWrongGuessNoted -= RaiseReveal;
+        }
+
+        public IReadOnlyList<InfoTableWrongGuess> GetWrongGuesses()
+        {
+            if (gameInfoRevealer == null || characterManager == null) return Array.Empty<InfoTableWrongGuess>();
+            return gameInfoRevealer.WrongGuessesOf(characterManager.GetLocalClientId())
+                .Select(g => new InfoTableWrongGuess(g.Target, g.RoleName, g.Power)).ToList();
         }
 
         private void RaiseRebuild() => OnRebuildRequested?.Invoke();

@@ -5037,6 +5037,9 @@ MonoBehaviour:
     - Key: 5
       Value:
         cardEffectPrefab: {fileID: 7796531256758399116, guid: 8908d45f3b3044469013b04ff0da1504, type: 3}
+    - Key: 6
+      Value:
+        cardEffectPrefab: {fileID: 7796531256758399116, guid: df56e65251962724bba9a36813773ee7, type: 3}
 --- !u!1 &552546343
 GameObject:
   m_ObjectHideFlags: 0
@@ -6263,6 +6266,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 690783982}
+  - component: {fileID: 690783983}
   m_Layer: 0
   m_Name: AnonymousMessageStation
   m_TagString: Untagged
@@ -6270,6 +6274,34 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &690783983
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 690783981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45fcca515722faf47861e327da9e68ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::Presentation.MessageStationStand
+  _day: {fileID: 1466880946}
+  _floor: {fileID: 432154199}
+  _oldNightstand: {fileID: 173404428}
+  _bag: {fileID: 815671000}
+  _envelope: {fileID: 1275517638}
+  _book: {fileID: 909936449}
+  _tablet: {fileID: 724818885}
+  _darkMaterial: {fileID: 2100000, guid: d73ff3baeb65b4049ae8ab584326f644, type: 2}
+  _woodMaterial: {fileID: 2100000, guid: a94c49493b3d10644862d556fe157893, type: 2}
+  _bookCoverMaterial: {fileID: 2100000, guid: 8985693056490fb468a22a6792923bcd, type: 2}
+  _bookPagesMaterial: {fileID: 2100000, guid: ff69f0d6a9fa57049a2e6ee4913c162f, type: 2}
+  _tabletBodyMaterial: {fileID: 2100000, guid: f93718d4c3e955ad1ad2707805f88efe, type: 2}
+  _tabletScreenMaterial: {fileID: 2100000, guid: 033f4493ca545c849a421383fa331ee9, type: 2}
+  _topLocalY: 0.69
+  _dayDrop: 4.7
+  _topRadius: 2.8
 --- !u!4 &690783982
 Transform:
   m_ObjectHideFlags: 0

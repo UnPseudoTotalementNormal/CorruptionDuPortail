@@ -4,6 +4,16 @@ using Characters;
 
 namespace UI.InfoTable
 {
+    /// <summary>Vrac 09/12 T1: a power of the local player guessed <see cref="RoleName"/> for <see cref="Target"/> and was
+    /// wrong. <see cref="Power"/> is its <c>PowerId</c> (as an int), named in the cell's hover bubble.</summary>
+    public readonly struct InfoTableWrongGuess
+    {
+        public readonly ulong Target;
+        public readonly string RoleName;
+        public readonly int Power;
+        public InfoTableWrongGuess(ulong target, string roleName, int power) { Target = target; RoleName = roleName; Power = power; }
+    }
+
     /// <summary>One player row in the deduction grid (a non-fake character).</summary>
     public readonly struct InfoTablePlayer
     {
@@ -71,8 +81,8 @@ namespace UI.InfoTable
         /// <summary>NET-03: the pseudo currently shown for a client.</summary>
         string GetPseudo(ulong clientId);
 
-        /// <summary>Vrac 09/12 T1: the local player's wrong guesses this game (player, role), oldest first. A new one
-        /// raises <see cref="OnRevealChanged"/>.</summary>
-        IReadOnlyList<KeyValuePair<ulong, string>> GetWrongGuesses();
+        /// <summary>Vrac 09/12 T1: the local player's wrong guesses this game, oldest first. A new one raises
+        /// <see cref="OnRevealChanged"/>.</summary>
+        IReadOnlyList<InfoTableWrongGuess> GetWrongGuesses();
     }
 }

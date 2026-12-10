@@ -144,7 +144,11 @@ namespace CorruptionDuPortail.Domain
         public int OwnerSlot { get; }
         public int TargetSlot { get; }
         public string RoleName { get; }
-        public NoteWrongGuess(int ownerSlot, int targetSlot, string roleName) { OwnerSlot = ownerSlot; TargetSlot = targetSlot; RoleName = roleName; }
+        /// <summary>The power that guessed, for the grid's hover bubble (« Bénédiction : raté… »). Not part of the
+        /// equality: it names the source, the effect is the same.</summary>
+        public Powers.PowerId Power { get; }
+        public NoteWrongGuess(int ownerSlot, int targetSlot, string roleName, Powers.PowerId power = Powers.PowerId.None)
+        { OwnerSlot = ownerSlot; TargetSlot = targetSlot; RoleName = roleName; Power = power; }
         protected override IEnumerable<object> EqualityComponents { get { yield return OwnerSlot; yield return TargetSlot; yield return RoleName; } }
     }
 

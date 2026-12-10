@@ -30,7 +30,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             }
             else
             {
-                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot)));
+                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot), Id));
             }
             return PowerOutcome.Accept(effects, roleGuessed ? PowerVerdict.Correct : PowerVerdict.Incorrect);
         }

@@ -42,7 +42,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             effects.Add(new ChatBroadcast(message, ChatWindows.Server, PowerEffectAudience.Specific(ctx.OwnerSlot)));
             if (!guess.IsCorrect)
             {
-                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, guess.GuessRoleName));
+                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, guess.GuessRoleName, Id));
             }
             return PowerOutcome.Accept(effects, guess.IsCorrect ? PowerVerdict.Correct : PowerVerdict.Incorrect);
         }

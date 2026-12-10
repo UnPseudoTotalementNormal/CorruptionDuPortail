@@ -19,7 +19,7 @@ namespace Characters.Powers.Runtime.Executors
             {
                 return;
             }
-            CompositionRoot.For(runtime.NetworkManager).GameInfoRevealer?.NoteWrongGuessServer((ulong)e.OwnerSlot, (ulong)e.TargetSlot, e.RoleName);
+            CompositionRoot.For(runtime.NetworkManager).GameInfoRevealer?.NoteWrongGuessServer((ulong)e.OwnerSlot, (ulong)e.TargetSlot, e.RoleName, (int)e.Power);
         }
     }
 }

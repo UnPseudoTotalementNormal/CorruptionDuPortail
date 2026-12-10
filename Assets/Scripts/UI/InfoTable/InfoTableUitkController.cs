@@ -50,6 +50,10 @@ namespace UI.InfoTable
         private const string CellDimmedClass = "info-table__cell--dimmed";
         private const string CellMaybeClass = "info-table__cell--maybe";
         private const string CellNotClass = "info-table__cell--not";
+        // Vrac 09/12 G2: a « Pas lui » the game wrote (a wrong guess): paler ✗, dotted edge, the reason on hover.
+        private const string CellInkClass = "info-table__cell--ink";
+        private const string InkFrameClass = "info-table__ink-frame";
+        private const string InkBubbleClass = "info-table__ink-bubble";
         private const string SegmentClass = "info-table__seg";
         private const string SegSureClass = "info-table__seg--sure";
         private const string SegMaybeClass = "info-table__seg--maybe";
@@ -134,6 +138,9 @@ namespace UI.InfoTable
         private bool _initialized;
         // Vrac 09/12 T1: how many of the data source's wrong guesses the current grid has already noted.
         private int _wrongGuessesNoted;
+        // Vrac 09/12 G1 hover: the guess behind each cell the game noted (row, column) → for the bubble's text.
+        private readonly Dictionary<(int, int), InfoTableWrongGuess> _inkGuesses = new Dictionary<(int, int), InfoTableWrongGuess>();
+        private Label _inkBubble;
 
         private void OnEnable()
         {
@@ -223,6 +230,7 @@ namespace UI.InfoTable
 
             _model.Build(_data.GetPlayers(), _data.GetRoles());
             _wrongGuessesNoted = 0;
+            _inkGuesses.Clear();
             BuildGrid();
             ScanReveals();
         }
@@ -338,6 +346,9 @@ namespace UI.InfoTable
                     AddSegment(cell, pi, ri, CellState.Sure, SegSureClass, GlyphSure);
                     AddSegment(cell, pi, ri, CellState.Maybe, SegMaybeClass, GlyphMaybe);
                     AddSegment(cell, pi, ri, CellState.SurelyNot, SegNotClass, GlyphNot);
+                    int cpi = pi, cri = ri;
+                    cell.RegisterCallback<PointerEnterEvent>(_ => ShowInkBubble(cpi, cri));
+                    cell.RegisterCallback<PointerLeaveEvent>(_ => HideInkBubble());
                     _cellEls[pi][ri] = cell;
                     row.Add(cell);
                 }
@@ -347,6 +358,10 @@ namespace UI.InfoTable
             _root.Add(frame);
 
             BuildFooter(roleCount);
+            _inkBubble = new Label { pickingMode = PickingMode.Ignore };
+            _inkBubble.AddToClassList(InkBubbleClass);
+            _inkBubble.style.display = DisplayStyle.None;
+            _root.Add(_inkBubble);
             Render();
         }
 
@@ -377,6 +392,12 @@ namespace UI.InfoTable
             seg.AddToClassList(SegmentClass);
             seg.AddToClassList(colorClass);
             seg.Add(NewSegmentMark());
+            if (state == CellState.SurelyNot)
+            {
+                var frame = new DashedFrame { pickingMode = PickingMode.Ignore };
+                frame.AddToClassList(InkFrameClass);
+                seg.Add(frame);
+            }
 
             int pi = playerIndex;
             int ri = roleIndex;
@@ -483,19 +504,106 @@ namespace UI.InfoTable
         // Each wrong guess is noted once: a « Pas lui » the player clears afterwards stays cleared.
         private void NoteWrongGuesses()
         {
-            IReadOnlyList<KeyValuePair<ulong, string>> guesses = _data.GetWrongGuesses();
+            IReadOnlyList<InfoTableWrongGuess> guesses = _data.GetWrongGuesses();
             var players = _model.Players;
             for (; _wrongGuessesNoted < guesses.Count; _wrongGuessesNoted++)
             {
-                KeyValuePair<ulong, string> guess = guesses[_wrongGuessesNoted];
+                InfoTableWrongGuess guess = guesses[_wrongGuessesNoted];
                 int row = -1;
                 for (int pi = 0; pi < players.Count; pi++)
                 {
-                    if (players[pi].ClientId == guess.Key) { row = pi; break; }
+                    if (players[pi].ClientId == guess.Target) { row = pi; break; }
                 }
-                bool noted = row >= 0 && _model.NoteWrongGuess(row, guess.Value);
-                Diagnostics.Logs.GameLog.Info("infotable", "infotable.wrongguess", "target", guess.Key, "role", guess.Value,
-                    "noted", noted, "reason", noted ? "empty-cell" : row < 0 ? "no-row" : "cell-filled-or-locked");
+                bool noted = row >= 0 && _model.NoteWrongGuess(row, guess.RoleName);
+                if (noted)
+                {
+                    int col = RoleColumn(guess.RoleName);
+                    if (col >= 0) _inkGuesses[(row, col)] = guess;
+                }
+                Diagnostics.Logs.GameLog.Info("infotable", "infotable.wrongguess", "target", guess.Target, "role", guess.RoleName,
+                    "power", guess.Power, "noted", noted, "reason", noted ? "empty-cell" : row < 0 ? "no-row" : "cell-filled-or-locked");
+            }
+        }
+
+        private int RoleColumn(string roleName)
+        {
+            for (int ri = 0; ri < _model.RoleCount; ri++)
+            {
+                if (_model.Roles[ri].RoleName == roleName) return ri;
+            }
+            return -1;
+        }
+
+        // G1 hover (kept with G2): over a cell the game noted, a parchment bubble says which power missed on whom.
+        private void ShowInkBubble(int pi, int ri)
+        {
+            if (_inkBubble == null || _root == null || !_model.IsNotedByGame(pi, ri)
+                || _model.GetCell(pi, ri) != CellState.SurelyNot || !_inkGuesses.TryGetValue((pi, ri), out InfoTableWrongGuess guess))
+            {
+                return;
+            }
+            _inkBubble.text = Loc.Tr("{0} : raté, {1} n'est pas {2}.", Loc.Tr(PowerName(guess.Power)),
+                _data.GetPseudo(guess.Target), Loc.Tr(guess.RoleName));
+            Rect cell = _root.WorldToLocal(_cellEls[pi][ri].worldBound);
+            bool leftSide = cell.center.x > _root.layout.width * 0.5f;
+            _inkBubble.style.top = cell.yMax + 4f;
+            _inkBubble.style.left = leftSide ? StyleKeyword.Auto : new StyleLength(cell.xMin);
+            _inkBubble.style.right = leftSide ? new StyleLength(_root.layout.width - cell.xMax) : StyleKeyword.Auto;
+            _inkBubble.style.display = DisplayStyle.Flex;
+            _inkBubble.BringToFront();
+            Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.ink.hover", "row", pi, "col", ri, "power", guess.Power);
+        }
+
+        private void HideInkBubble()
+        {
+            if (_inkBubble != null) _inkBubble.style.display = DisplayStyle.None;
+        }
+
+        // The five powers that guess a role (CorruptionDuPortail.Domain.Powers.PowerId), by their in-game name.
+        private static string PowerName(int powerId) => powerId switch
+        {
+            8 => "Bénédiction",
+            24 => "Soin Baveux",
+            6 => "Enchaîné par les Ombres",
+            13 => "Étreintes des ombres",
+            21 => "Mélange des cartes",
+            _ => "Pouvoir",
+        };
+
+        /// <summary>G2: the dotted edge of a « Pas lui » the game wrote. USS has no dashed border, so it is drawn.</summary>
+        private sealed class DashedFrame : VisualElement
+        {
+            private static readonly Color Ink = new Color(224f / 255f, 140f / 255f, 120f / 255f);
+            private const float Dash = 4f;
+            private const float Gap = 3f;
+
+            public DashedFrame() => generateVisualContent += Draw;
+
+            private void Draw(MeshGenerationContext ctx)
+            {
+                Rect r = contentRect;
+                if (r.width < 2f || r.height < 2f) return;
+                Painter2D p = ctx.painter2D;
+                p.strokeColor = Ink;
+                p.lineWidth = 1.5f;
+                float x0 = r.xMin + 0.75f, y0 = r.yMin + 0.75f, x1 = r.xMax - 0.75f, y1 = r.yMax - 0.75f;
+                DashLine(p, new Vector2(x0, y0), new Vector2(x1, y0));
+                DashLine(p, new Vector2(x1, y0), new Vector2(x1, y1));
+                DashLine(p, new Vector2(x1, y1), new Vector2(x0, y1));
+                DashLine(p, new Vector2(x0, y1), new Vector2(x0, y0));
+            }
+
+            private static void DashLine(Painter2D p, Vector2 a, Vector2 b)
+            {
+                float length = Vector2.Distance(a, b);
+                Vector2 dir = (b - a) / length;
+                for (float d = 0f; d < length; d += Dash + Gap)
+                {
+                    p.BeginPath();
+                    p.MoveTo(a + dir * d);
+                    p.LineTo(a + dir * Mathf.Min(d + Dash, length));
+                    p.Stroke();
+                }
             }
         }
 
@@ -530,7 +638,10 @@ namespace UI.InfoTable
                     cell.EnableInClassList(CellDimmedClass, _model.IsCellDimmed(pi, ri));
                     // GD feedback: a ? or ✗ colours the whole cell (its 3 segments), as the ✓ does (USS washes).
                     cell.EnableInClassList(CellMaybeClass, state == CellState.Maybe);
-                    cell.EnableInClassList(CellNotClass, state == CellState.SurelyNot);
+                    // G2: the game's own « Pas lui » keeps its siblings unwashed and draws its ✗ in paler ink.
+                    bool ink = state == CellState.SurelyNot && _model.IsNotedByGame(pi, ri);
+                    cell.EnableInClassList(CellNotClass, state == CellState.SurelyNot && !ink);
+                    cell.EnableInClassList(CellInkClass, ink);
 
                     // A Sûr cell takes the role's faction colour (Option A), painted inline so it overrides the USS
                     // green: the ✓ in full, the two other segments as a soft wash. Cleared back to the USS otherwise.

@@ -56,6 +56,8 @@ namespace Characters.Powers.Runtime.Executors
                     continue;
                 }
                 revealer.SendRevealLevelRpc((ulong)e.TargetSlot, FieldName(e.Field), ToLevel(e.Level), seat, true);
+                // A1: the card carries the Anomalies' logo for them, its bubble says who turned it over.
+                revealer.MarkRevealedByAnomalyServer(seat, (ulong)e.TargetSlot, viewer.GetOwnerPseudo(), viewer.role.roleName.ToString());
                 shared.Add(seat);
             }
             Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.reveal.anomalies", "target", e.TargetSlot, "field", e.Field,

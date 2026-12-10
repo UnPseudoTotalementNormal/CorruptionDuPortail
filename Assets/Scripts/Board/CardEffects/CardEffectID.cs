@@ -11,5 +11,8 @@ namespace Board
         OrphelineVisit = 4,
         // Local to the Messager: he linked this player with Lié par l'encre (T9, the phone).
         MessagerLink = 5,
+        // Vrac 09/12 A1: local to an Anomaly, the card another Anomaly's power turned over (the Anomalies' logo; the
+        // bubble says who). Data: AnomalyRevealMark.
+        AnomalyReveal = 6,
     }
 }

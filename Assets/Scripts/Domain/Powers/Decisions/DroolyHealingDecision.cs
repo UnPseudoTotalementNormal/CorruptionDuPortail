@@ -27,7 +27,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
             bool roleGuessed = ctx.Roster.SameRole(ctx.TargetSlot, ctx.SecondaryTargetSlot);
             if (!roleGuessed)
             {
-                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot)));
+                effects.Add(new NoteWrongGuess(ctx.OwnerSlot, ctx.TargetSlot, ctx.Roster.RoleNameOf(ctx.SecondaryTargetSlot), Id));
                 return PowerOutcome.Accept(effects, PowerVerdict.Incorrect);
             }
 

@@ -1951,6 +1951,18 @@
     {
       "fr": "Ton action : encore {0} s",
       "en": "Your action: {0} s left"
+    },
+    {
+      "fr": "{0} : raté, {1} n'est pas {2}.",
+      "en": "{0}: missed, {1} is not {2}."
+    },
+    {
+      "fr": "Retournée par {0} ({1}).",
+      "en": "Turned over by {0} ({1})."
+    },
+    {
+      "fr": "Retournée par une autre Anomalie.",
+      "en": "Turned over by another Anomaly."
     }
   ]
 }

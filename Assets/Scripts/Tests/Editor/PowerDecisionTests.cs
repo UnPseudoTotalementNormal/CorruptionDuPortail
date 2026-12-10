@@ -815,6 +815,20 @@ namespace Tests.Editor
         }
 
         [Test]
+        public void AWrongGuess_NamesThePowerThatGuessed()
+        {
+            var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };
+            roster.Roles[1] = 7; roster.Roles[2] = 8; roster.RoleNames[2] = "Oracle";
+            var ctx = new PowerContext(ownerSlot: 0, targetSlot: 1, secondaryTargetSlot: 2, roster: roster);
+            IPowerDecision[] guessers = { new BlessingDecision(), new DroolyHealingDecision(), new ChainedByShadowsDecision(), new EmbraceOfShadowsDecision() };
+            foreach (IPowerDecision decision in guessers)
+            {
+                NoteWrongGuess note = decision.Decide(ctx).Effects.OfType<NoteWrongGuess>().Single();
+                Assert.AreEqual(decision.Id, note.Power, decision.GetType().Name);
+            }
+        }
+
+        [Test]
         public void RightGuess_NotesNothing()
         {
             var roster = new FakeRoster { Slots = new[] { 0, 1, 2 } };

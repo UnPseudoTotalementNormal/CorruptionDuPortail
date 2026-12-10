@@ -38,11 +38,11 @@ namespace UI.InfoTable
             if (gameInfoRevealer != null) gameInfoRevealer.onWrongGuessNoted -= RaiseReveal;
         }
 
-        public IReadOnlyList<KeyValuePair<ulong, string>> GetWrongGuesses()
+        public IReadOnlyList<InfoTableWrongGuess> GetWrongGuesses()
         {
-            if (gameInfoRevealer == null || characterManager == null) return Array.Empty<KeyValuePair<ulong, string>>();
+            if (gameInfoRevealer == null || characterManager == null) return Array.Empty<InfoTableWrongGuess>();
             return gameInfoRevealer.WrongGuessesOf(characterManager.GetLocalClientId())
-                .Select(g => new KeyValuePair<ulong, string>(g.Target, g.RoleName)).ToList();
+                .Select(g => new InfoTableWrongGuess(g.Target, g.RoleName, g.Power)).ToList();
         }
 
         private void RaiseRebuild() => OnRebuildRequested?.Invoke();

@@ -6,7 +6,7 @@
 | Workflow (now `workflow_dispatch` only) | Local job |
 |---|---|
 | `Build.yml` | each new `origin/Main` head: Relay + Steam Windows builds and a Steam Mac build, below |
-| `DevPush.yml` | each new `origin/Dev` head: « ⚠️ Push direct sur Dev » (webhook Dev), the pushed commits, compare link |
+| `DevPush.yml` | each new `origin/Dev` head: « ⚠️ Push direct sur Dev » (webhook Dev), the pushed commits, compare link. Their messages (squashed PRs included) follow the same rule as a Dev → Main PR title: only the game, never « autonomy » or how the work was done (Poyo, 2026-12-10) |
 | `DevPROpened.yml` | each new PR into Dev (GitHub API through `gh`): « 📥 Nouvelle PR », its commits |
 | `DevMergeNotif.yml` | each PR into Dev merged: « ✅ PR mergée », author and merger |
 | `fmod-sync.yml` | a Dev push or PR head touching `FMODProject/`, `Assets/FMODBanks/`, `tools/fmod/banks.py`: `banks.py diff` on that commit (`git archive`, no checkout), result as a commit status |

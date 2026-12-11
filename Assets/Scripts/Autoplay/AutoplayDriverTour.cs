@@ -30,6 +30,11 @@ namespace Autoplay
     public sealed partial class AutoplayDriver
     {
         private bool tourDone;
+        // Sections of the night tour already done (tooltip, pause, tablet): a tour cut short by a seat waking up resumes
+        // at the next idle moment from the first section not done, instead of never reaching the tablet.
+        private int tourSectionsDone;
+        private int tourResumes;
+        private const int MaxTourResumes = 6;
         // -autoplay-tour-after-turn: this process's own seat was awake during the current phase.
         private bool controlledWokeThisState;
         private bool emoteTourDone;
@@ -72,7 +77,14 @@ namespace Autoplay
             {
                 return false;
             }
-            TourStep("aborted", false, "reason=seat-awake");
+            if (tourResumes < MaxTourResumes)
+            {
+                tourResumes++;
+                tourDone = false; // picked up again once no seat of this process is awake
+                TourStep("paused", true, $"reason=seat-awake sectionsDone={tourSectionsDone} resume={tourResumes}");
+                return true;
+            }
+            TourStep("aborted", false, $"reason=seat-awake sectionsDone={tourSectionsDone}");
             return true;
         }
 
@@ -88,17 +100,26 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
-                await TourTooltip();
-                if (TourInterrupted())
+                if (tourSectionsDone < 1)
                 {
-                    return;
+                    await TourTooltip();
+                    tourSectionsDone = 1;
+                    if (TourInterrupted())
+                    {
+                        return;
+                    }
                 }
-                await TourPause();
-                if (TourInterrupted())
+                if (tourSectionsDone < 2)
                 {
-                    return;
+                    await TourPause();
+                    tourSectionsDone = 2;
+                    if (TourInterrupted())
+                    {
+                        return;
+                    }
                 }
                 await TourTablet();
+                tourSectionsDone = 3;
             }
             catch (OperationCanceledException)
             {

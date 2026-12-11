@@ -211,7 +211,7 @@ capture. The runner runs every step as its own coroutine, so a failed run stops 
   (`Screen.SetResolution`, as `turn-captures` does).
 - `The message header is corrupted and for security reasons connection will be terminated` (after `DisconnectMsg.Process`)
   on every process at the same instant is the dev player's connection to an editor / profiler, not the game's network:
-  rerun before suspecting a change (seen once, 2026-10-16, absent on the rerun).
+  rerun before suspecting a change (seen 2026-10-16, then often in December 2026 while a headless editor of the same checkout was open: `noErrors` of `real-input-tour`, `marks-tooltip`, `heal-public-elu-marks` ignore it).
 
 ## Scenario checks (`run_scenario.py`)
 

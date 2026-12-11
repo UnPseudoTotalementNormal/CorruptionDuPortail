@@ -219,7 +219,8 @@
       "type": "noErrors",
       "process": "all",
       "ignore": [
-        "ClientLoadedSynchronization"
+        "ClientLoadedSynchronization",
+        "message header is corrupted"
       ]
     }
   ],

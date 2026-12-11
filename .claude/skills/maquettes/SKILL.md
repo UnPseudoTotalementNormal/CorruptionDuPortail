@@ -3,7 +3,7 @@ name: maquettes
 description: Have Poyo pick a game screen on mockups before coding it — an HTML page of numbered variants drawn as real 16:9 game screens (real art, real menu background, interactive when the screen is), opened on his phone through "Aperçu de l'appli" or in a browser, with 👍/👎 votes and remarks sent back to Claude, one capture per variant, then the choice recorded. Use for any new screen or visible UI change of the game ("fais-moi des maquettes", "maquette", "montre-moi avant de coder", "mockups", "propose plusieurs designs"), and before coding any new interface (the ui-slop rule says to show mockups first) — without waiting for him to say « maquettes », also in the middle of another skill or task that leads to a visible change.
 metadata:
   template: maquettes
-  template-version: 1.10.3
+  template-version: 1.11.0
 ---
 
 # Maquettes (Corruption du Portail)
@@ -136,7 +136,11 @@ Mocking up another app than the session's: with that app's maquettes skill, in i
 
 - Server: `curl -s http://127.0.0.1:5198/qui` must print the path of this `tools/maquettes/`. Nothing:
   start `serve.py` detached, from the main checkout (Windows `pythonw tools/maquettes/serve.py`, macOS
-  and Linux `nohup python3 tools/maquettes/serve.py >/dev/null 2>&1 &`) and check again. Another path or
+  and Linux `nohup python3 tools/maquettes/serve.py >/dev/null 2>&1 &`) and check again. It must also come
+  back by itself after the PC restarts (the user reopens old pages outside any session): if it is not registered,
+  register it at login (Windows: value `Maquettes-Corruption du Portail` of
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, `pyw.exe` or `pythonw.exe` followed by the full path of
+  `tools/maquettes/serve.py`; macOS and Linux: `@reboot` in `crontab -e`). Another path or
   another answer: the port is held by another project or another server (Clawd's mockups use 5199),
   take a free port (`PORT` of `serve.py` and this skill). Pages are shown only through this server:
   opened as a file, by a static server, the project's dev server or a preview panel, the votes go

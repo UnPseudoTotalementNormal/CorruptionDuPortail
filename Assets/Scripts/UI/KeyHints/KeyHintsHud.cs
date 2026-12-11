@@ -90,6 +90,8 @@ namespace UI.KeyHints
         [SerializeField] private Sprite _rolesRowIcon;
         [Tooltip("The role sheet's key (R): the roles' drawing, like the day's key 2.")]
         [SerializeField] private Sprite _roleSheetIcon;
+        [Tooltip("The notes' key (N, maquettes bloc-notes v1 A2): a ruled sheet.")]
+        [SerializeField] private Sprite _notesIcon;
 
         private readonly Dictionary<KeyHintAction, Hint> _hints = new();
         private readonly List<KeyHintAction> _shown = new();
@@ -205,7 +207,8 @@ namespace UI.KeyHints
                 menuAvailable: true,
                 bugReportAvailable: _bugReportAvailable,
                 dayRowsAvailable: _dayRows != null && _dayRows.IsActive,
-                roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable);
+                roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable,
+                notesAvailable: _tabletToggle.NotesReachable);
         }
 
         private bool SameAsShown()
@@ -260,6 +263,7 @@ namespace UI.KeyHints
             AddHint(_column, KeyHintAction.CloseTablet, _closeTabletIcon, () => _tabletToggle.ToggleKey);
             AddHint(_column, KeyHintAction.PreviousScreen, _previousScreenIcon, () => Key.LeftArrow);
             AddHint(_column, KeyHintAction.NextScreen, _nextScreenIcon, () => Key.RightArrow);
+            AddHint(_column, KeyHintAction.Notes, _notesIcon, () => _tabletToggle.NotesKey);
             AddHint(_column, KeyHintAction.RoleSheet, _roleSheetIcon != null ? _roleSheetIcon : _rolesRowIcon,
                 () => _nightRoleSheet != null ? _nightRoleSheet.ToggleKey : Key.R);
             AddHint(_column, KeyHintAction.Speak, _speakIcon, () => _voice.PushToTalkKey);

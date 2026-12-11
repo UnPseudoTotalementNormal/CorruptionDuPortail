@@ -28,6 +28,17 @@ namespace Avatars
         [SerializeField] private CameraModeChannel _cameraMode;
         [SerializeField] private Key _spreadsheetKey = Key.T;
 
+        // Maquettes bloc-notes v1 A2: N opens the tablet straight on the notes, day and night; N again puts it away.
+        [Tooltip("The tablet's notes page, opened by the notes key during a game.")]
+        [SerializeField] private SmartphoneApp _notesApp;
+        [SerializeField] private Key _notesKey = Key.N;
+
+        /// <summary>The notes key (N), shown by the key hints.</summary>
+        public Key NotesKey => _notesKey;
+
+        /// <summary>Whether the notes key works right now (in a game: the notes page is reachable).</summary>
+        public bool NotesReachable => _notesApp != null && _notesApp.isActive;
+
         /// <summary>The spreadsheet key (T), shown by the key hints.</summary>
         public Key SpreadsheetKey => _spreadsheetKey;
 
@@ -37,6 +48,7 @@ namespace Avatars
 
         private void Update()
         {
+            UpdateNotesKey();
             Keyboard _keyboard = Keyboard.current;
             if (_keyboard == null || !SpreadsheetReachable || !_keyboard[_spreadsheetKey].wasPressedThisFrame
                 || Presentation.DayScreenRows.IsTyping() || UI.KeyHints.PauseMenuInput.GamePaused)
@@ -61,6 +73,37 @@ namespace Avatars
             else if (_smartphone.currentApp != _spreadsheetApp)
             {
                 _smartphone.GoToApp(_spreadsheetApp);
+            }
+            else
+            {
+                _smartphone.TryClosePanel();
+            }
+        }
+
+        private void UpdateNotesKey()
+        {
+            Keyboard _keyboard = Keyboard.current;
+            // Never while typing: every "n" of the notes or the chat stays in the text, unlogged.
+            if (_keyboard == null || !_keyboard[_notesKey].wasPressedThisFrame || Presentation.DayScreenRows.IsTyping())
+            {
+                return;
+            }
+            if (UI.KeyHints.PauseMenuInput.GamePaused || !NotesReachable)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.notes.key.refused", "key", _notesKey,
+                    "reason", UI.KeyHints.PauseMenuInput.GamePaused ? "paused" : _notesApp == null ? "unwired" : "no-game");
+                return;
+            }
+            Diagnostics.Logs.GameLog.Info("ui", "ui.notes.key", "key", _notesKey, "open", _smartphone.IsOpen,
+                "onNotes", _smartphone.currentApp == _notesApp);
+            if (!_smartphone.IsOpen)
+            {
+                _smartphone.TryOpenPanel();
+                _smartphone.GoToApp(_notesApp, SmartphoneController.SwipeDirection.Left);
+            }
+            else if (_smartphone.currentApp != _notesApp)
+            {
+                _smartphone.GoToApp(_notesApp, SmartphoneController.SwipeDirection.Left);
             }
             else
             {
@@ -109,6 +152,13 @@ namespace Avatars
             if (UI.KeyHints.PauseMenuInput.GamePaused)
             {
                 Diagnostics.Logs.GameLog.Info("ui", "ui.tablet.toggle.refused", "key", "ToggleTablet", "reason", "paused",
+                    "open", _smartphone.IsOpen);
+                return;
+            }
+            // While the player types (the notes, the chat), Tab stays in the text (maquettes bloc-notes v1).
+            if (Presentation.DayScreenRows.IsTyping())
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.tablet.toggle.refused", "key", "ToggleTablet", "reason", "typing",
                     "open", _smartphone.IsOpen);
                 return;
             }

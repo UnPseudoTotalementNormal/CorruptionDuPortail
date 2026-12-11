@@ -473,6 +473,8 @@ namespace Autoplay
 
             await TourPauseOverTablet(_tablet);
 
+            await TourNotes(_tablet);
+
             await TourDwell();
             bool _closed = _tablet.IsOpen && await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
             TourStep("tablet-close", _closed);
@@ -613,6 +615,71 @@ namespace Autoplay
                 {
                     _field.DeactivateInputField(); // typing is a known gap (IMGUI keystrokes): leave the field
                 }
+            }
+        }
+
+        // The tablet's notes (maquettes bloc-notes v1 N1 + L1 + A2): N slides the notes in from the left, the field takes
+        // the keyboard, Tab, N and the arrows then stay in the text (the tablet neither closes nor moves), and N again,
+        // once the field is left, puts the tablet away. Typing itself is the known gap (IMGUI keystrokes): the text is set.
+        private async UniTask TourNotes(SmartphoneController _tablet)
+        {
+            var _notes = FindAnyObjectByType<Smartphone.Apps.Notes.NotesAppPresenter>();
+            SmartphoneApp _app = _notes != null ? _notes.App : null;
+            if (_app == null || !_app.isActive)
+            {
+                TourStep("notes-key", false, _app == null ? "reason=no-notes" : "reason=notes-inactive");
+                return;
+            }
+            bool _onNotes = await PressKeyFor(Key.N, "notes-key", () => _tablet.IsOpen && _tablet.currentApp == _app);
+            TourStep("notes-key", _onNotes, $"app={_tablet.currentApp?.name}");
+            if (!_onNotes)
+            {
+                return;
+            }
+            TMP_InputField _field = _app.GetComponentInChildren<TMP_InputField>();
+            try
+            {
+                if (_field != null && string.IsNullOrEmpty(_field.text))
+                {
+                    _field.text = "Mistigri dit être le Messager. Il a vu Nyx passer chez lui la nuit 1.\n" +
+                                  "Kaelan vote contre Wouh pour la deuxième fois.\n" +
+                                  "pomme2terre ne dit rien depuis hier, à surveiller.";
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-notes", 0f);
+                await TourDwell();
+
+                bool _focused = await ClickTarget(_field ? _field.gameObject : null, "notes-field", () => _field.isFocused);
+                TourStep("notes-field", _focused);
+                if (_focused)
+                {
+                    await VirtualInput.PressKey(Key.Tab).WithCancellation(Cancel);
+                    await VirtualInput.PressKey(Key.N).WithCancellation(Cancel);
+                    await VirtualInput.PressKey(Key.RightArrow).WithCancellation(Cancel);
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    bool _stayed = _tablet.IsOpen && _tablet.currentApp == _app;
+                    TourStep("notes-typing-keys", _stayed,
+                        $"open={_tablet.IsOpen} app={_tablet.currentApp?.name} focused={_field.isFocused}");
+                }
+            }
+            finally
+            {
+                if (_field && _field.isFocused)
+                {
+                    _field.DeactivateInputField();
+                    UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+                }
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            int _length = _field ? _field.text.Length : -1;
+            bool _kept = PlayerPrefs.GetString("cdp.notes.text", string.Empty).Length == _length;
+            TourStep("notes-kept", _kept, $"length={_length}");
+            bool _closed = await PressKeyFor(Key.N, "notes-close", () => !_tablet.IsOpen);
+            TourStep("notes-close", _closed);
+            // Back up for the rest of the tour (its last step puts the tablet away with Tab).
+            if (_closed)
+            {
+                await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
             }
         }
 

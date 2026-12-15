@@ -280,6 +280,13 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **New `.cs` files (tests especially): create via Unity** (`unity command create_script`). A file written from disk can sit in the AssetDatabase yet be excluded from compilation: 0 errors, tests in no suite.
 - 2-NM fixture (`MultiClientGameFixture`): network tests always run on **UTP loopback**, never Steam. `IsOwner` is false on client replicas, so drive owner assertions from the host. `ClientCm.GetCharacter` returns the **host** object; the real client replica is `ClientNm.SpawnManager.SpawnedObjects[netId].GetComponent<Character>()`. The real prod `NetworkBehaviour` can be spawned in both NMs via `BuildExtraNetworkPrefabs`.
 - `TestStaticReset.ResetAll` is opt-in, not automatic (auto-reset broke leak-dependent tests; resetting only at Desingleton teardown gives a false green).
+- **A sound is checked by listening to what the game plays, not by its numbers on the way.** The voice « saturated »
+  for a month and five fixes (2026-11-14 → 2026-12-15) while every log said it was clean: it was measured before
+  `VoicePlayback`, which wrote it one byte off (PCM16 → white noise). Scenario `voice-sound` records the mixer
+  (`-autoplay-voice-record`) and `tools/voice/heard.py` judges the file; replay it after any change to the voice.
+- **A byte count of PCM is counted in samples, never worked out from seconds in `float`**: `(int)(96000 * 0.08f)` is
+  7679 here, an odd offset in a PCM16 buffer. Count samples (`(int)Math.Round(rate * seconds)`) then multiply by the
+  sample size (`VoiceRingCursor.ForSeconds`).
 - A fake of a third-party SDK (Steam, FMOD, Relay) must enforce the real API's contract, not just record: the voice
   fake read nothing and decoded anything, so tests stayed green while every Steam packet failed to decode (several
   `GetVoice` reads glued into one packet, playtest 2026-10-31). Write down the contract on the interface

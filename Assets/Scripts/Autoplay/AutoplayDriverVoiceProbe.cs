@@ -46,11 +46,33 @@ namespace Autoplay
                 // "<side>-steam": the real Steam Voice and microphone (a two-account Steam run with a voice played into
                 // the speaker's microphone), only push to talk is forced.
                 bool _steam = options.voiceProbe.EndsWith("-steam", StringComparison.OrdinalIgnoreCase);
-                if (!_steam)
+                string _wav = ResolveVoiceWav(options.voiceWav);
+                string _mic = options.voiceMic;
+                if (!string.IsNullOrEmpty(_mic))
+                {
+                    // The game's real capture of a real (or virtual) microphone; the gate stands for Steam (its rate).
+                    voiceProbeManager.UseCodec(new VoiceGateCodec(), VoicePlayback.Create,
+                        new OpusMicCodec(() => _mic, VoiceGateCodec.Rate, () => CorruptionDuPortail.Domain.NoiseReduction.Normal));
+                    _wav = null;
+                }
+                else if (_wav != null)
+                {
+                    // A recorded voice through the game's own microphone chain; the gate stands for Steam (its rate).
+                    voiceProbeManager.UseCodec(new VoiceGateCodec(), VoicePlayback.Create,
+                        new WavVoiceCodec(_wav, VoiceGateCodec.Rate));
+                }
+                else if (!_steam)
                 {
                     voiceProbeManager.UseCodec(new SyntheticVoiceCodec(), VoicePlayback.Create);
                 }
-                Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} codec={(_steam ? "steam" : "synthetic")}");
+                Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} codec={(!string.IsNullOrEmpty(_mic) ? "mic" : _wav != null ? "wav" : _steam ? "steam" : "synthetic")}");
+                // FMOD's microphones belong to its real output: the side that talks into a real microphone keeps it.
+                bool _talksIntoMic = !string.IsNullOrEmpty(_mic)
+                    && options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client", StringComparison.OrdinalIgnoreCase);
+                if (options.voiceRecord && !_talksIntoMic)
+                {
+                    RecordFmodOutput();
+                }
             }
 
             bool _talker = options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client",
@@ -189,6 +211,50 @@ namespace Autoplay
             }
         }
 
+        private static string ResolveVoiceWav(string _path)
+        {
+            if (string.IsNullOrEmpty(_path))
+            {
+                return null;
+            }
+            if (File.Exists(_path))
+            {
+                return Path.GetFullPath(_path);
+            }
+            // Builds/Autoplay/<game>_Data, or Assets in the editor: walk up to the project's root.
+            for (DirectoryInfo _dir = new DirectoryInfo(Application.dataPath); _dir != null; _dir = _dir.Parent)
+            {
+                string _candidate = Path.Combine(_dir.FullName, _path);
+                if (File.Exists(_candidate))
+                {
+                    return _candidate;
+                }
+            }
+            return null;
+        }
+
+        // The mixer's output goes to fmodoutput.wav (FMOD's wav writer names it, in the working directory) instead of the
+        // speakers: exactly what this player would hear, and nothing comes out of the PC.
+        private void RecordFmodOutput()
+        {
+            string _previous = Directory.GetCurrentDirectory();
+            try
+            {
+                Directory.SetCurrentDirectory(Journal.OutputDirectory);
+                FMOD.RESULT _result = FMODUnity.RuntimeManager.CoreSystem.setOutput(FMOD.OUTPUTTYPE.WAVWRITER);
+                FMODUnity.RuntimeManager.CoreSystem.getSoftwareFormat(out int _rate, out FMOD.SPEAKERMODE _mode, out _);
+                Journal.Record("voice.record", $"result={_result} rate={_rate} mode={_mode} file={Path.Combine(Journal.OutputDirectory, "fmodoutput.wav")}");
+            }
+            catch (Exception _exception)
+            {
+                Journal.Record("voice.record", $"error={_exception.Message}");
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(_previous);
+            }
+        }
+
         private IEnumerator SaveVoiceProbe(string _name)
         {
             Journal.Record("voice.capture", _name);
@@ -245,6 +311,106 @@ namespace Autoplay
             }
             return SamplesPerPacket * 2;
         }
+    }
+
+    /// <summary>Stands for Steam in a build without it (autoplay only): opens the voice and gives the playback rate.</summary>
+    internal sealed class VoiceGateCodec : IVoiceCodec
+    {
+        public const int Rate = 48000; // Facepunch's SteamUser.SampleRate
+        public bool IsAvailable => true;
+        public int SampleRate => Rate;
+        public bool Recording { get; set; }
+        public int ReadCaptured(MemoryStream into) => 0;
+        public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0) => 0;
+    }
+
+    /// <summary>
+    /// A recorded voice in place of the microphone (autoplay only): the WAV is handed to the game's own
+    /// <see cref="OpusMicCodec"/> at the pace of the clock, as FMOD's recording would, so the voice is cleaned, limited,
+    /// compressed and decoded by the code of a real game. The file loops; it only advances while the microphone is open.
+    /// </summary>
+    internal sealed class WavVoiceCodec : IVoiceCodec
+    {
+        private readonly OpusMicCodec _mic;
+        private readonly short[] _samples;
+        private readonly int _channels;
+        private readonly int _rate;
+        private int _position;
+        private float _fedUntil;
+        private bool _recording;
+
+        public WavVoiceCodec(string _path, int _outputRate)
+        {
+            _mic = new OpusMicCodec(() => null, _outputRate, () => CorruptionDuPortail.Domain.NoiseReduction.Normal);
+            byte[] _file = File.ReadAllBytes(_path);
+            int p = 12;
+            _channels = 1;
+            _rate = 48000;
+            _samples = Array.Empty<short>();
+            while (p + 8 <= _file.Length)
+            {
+                string _id = System.Text.Encoding.ASCII.GetString(_file, p, 4);
+                int _size = BitConverter.ToInt32(_file, p + 4);
+                if (_id == "fmt ")
+                {
+                    _channels = BitConverter.ToInt16(_file, p + 10);
+                    _rate = BitConverter.ToInt32(_file, p + 12);
+                }
+                else if (_id == "data")
+                {
+                    _size = Math.Min(_size, _file.Length - p - 8);
+                    _samples = new short[_size / 2];
+                    Buffer.BlockCopy(_file, p + 8, _samples, 0, _samples.Length * 2);
+                    break;
+                }
+                p += 8 + _size + (_size & 1);
+            }
+        }
+
+        public bool IsAvailable => true;
+        public int SampleRate => _mic.SampleRate;
+
+        public bool Recording
+        {
+            get => _recording;
+            set
+            {
+                if (value && !_recording)
+                {
+                    _mic.StartEncoderForTests(RnNoiseDenoiser.Create()); // a fresh chain, as opening the microphone does
+                    _fedUntil = Time.unscaledTime;
+                }
+                _recording = value;
+            }
+        }
+
+        public int ReadCaptured(MemoryStream into)
+        {
+            int _frames = _samples.Length / _channels;
+            if (!_recording || _frames < 2)
+            {
+                return 0;
+            }
+            int _due = Math.Min((int)((Time.unscaledTime - _fedUntil) * _rate), _rate / 2);
+            if (_due >= 2)
+            {
+                _fedUntil += _due / (float)_rate;
+                var _raw = new short[_due * _channels];
+                for (int i = 0; i < _due; i++)
+                {
+                    for (int c = 0; c < _channels; c++)
+                    {
+                        _raw[i * _channels + c] = _samples[_position * _channels + c];
+                    }
+                    _position = (_position + 1) % _frames;
+                }
+                _mic.Feed(_raw, _channels, _rate);
+            }
+            return _mic.EncodePending(into);
+        }
+
+        public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0) =>
+            _mic.Decode(compressed, length, pcm, stream);
     }
 }
 #endif

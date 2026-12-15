@@ -20,9 +20,10 @@ namespace VoiceSystem
     /// </summary>
     public sealed class VoicePlayback : IDisposable
     {
-        private const float PrebufferSeconds = 0.08f;
-        private const float MaxLeadSeconds = 0.4f;
-        private const float LevelBlockSeconds = 0.02f;
+        private const double PrebufferSeconds = 0.08;
+        private const double MaxLeadSeconds = 0.4;
+        private const double LevelBlockSeconds = 0.02;
+        private const int SampleBytes = sizeof(short); // PCM16 mono
 
         private readonly VoiceRingCursor _cursor;
         private readonly VoiceLevelTrack _levels;
@@ -43,14 +44,19 @@ namespace VoiceSystem
         private VoicePlayback(ulong seat, int sampleRate, Sound sound, Channel channel)
         {
             Seat = seat;
-            _ringBytes = sampleRate * sizeof(short);
-            _cursor = new VoiceRingCursor(_ringBytes, (int)(_ringBytes * PrebufferSeconds), (int)(_ringBytes * MaxLeadSeconds));
+            _ringBytes = sampleRate * SampleBytes;
+            _cursor = NewCursor(sampleRate);
             _silence = new byte[_ringBytes];
-            _levels = new VoiceLevelTrack((int)(_ringBytes * LevelBlockSeconds));
+            _levels = new VoiceLevelTrack((int)Math.Round(sampleRate * LevelBlockSeconds) * SampleBytes);
             _sound = sound;
             _channel = channel;
             Write(0, _silence, _ringBytes); // a user sound starts with undefined memory
         }
+
+        /// <summary>The ring's accounts at this rate, in whole samples: a byte count worked out from seconds in floating
+        /// point came out odd (96000 × 0.08f = 7679), and every voice was written one byte off, so played as noise.</summary>
+        internal static VoiceRingCursor NewCursor(int sampleRate) =>
+            VoiceRingCursor.ForSeconds(sampleRate, SampleBytes, PrebufferSeconds, MaxLeadSeconds);
 
         /// <summary>Creates the FMOD sound and its paused channel. Null when FMOD is not running.</summary>
         public static VoicePlayback Create(ulong seat, int sampleRate)
@@ -81,7 +87,11 @@ namespace VoiceSystem
                     _sound.release();
                     return null;
                 }
-                return new VoicePlayback(seat, sampleRate, _sound, _channel);
+                var _playback = new VoicePlayback(seat, sampleRate, _sound, _channel);
+                // once per voice: an odd prebuffer here is a voice played one byte off, as noise (2026-12-15)
+                Diagnostics.Logs.GameLog.Info("voice", "voice.playback.open", "seat", seat, "rate", sampleRate,
+                    "prebufferBytes", _playback._cursor.PrebufferBytes, "sampleBytes", SampleBytes);
+                return _playback;
             }
             catch (Exception e)
             {
@@ -94,6 +104,7 @@ namespace VoiceSystem
         /// <summary>Queues decoded PCM16 mono samples (bytes 0..<paramref name="count"/>).</summary>
         public void Push(byte[] pcm, int count)
         {
+            count -= count % SampleBytes; // whole samples only: half a sample would shift everything after it
             if (count <= 0)
             {
                 return;

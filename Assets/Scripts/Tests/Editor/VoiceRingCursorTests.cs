@@ -19,6 +19,41 @@ namespace Tests.Editor
         [SetUp]
         public void SetUp() => _cursor = new VoiceRingCursor(Ring, Prebuffer, MaxLead);
 
+        // Playtests 2026-11-14 → 2026-12-15, « ça sature »: at every rate the prebuffer was an odd number of bytes, each
+        // PCM16 voice was written one byte off and played as white noise (scenario voice-sound hears it).
+        [TestCase(48000)]
+        [TestCase(44100)]
+        [TestCase(32000)]
+        [TestCase(24000)]
+        [TestCase(22050)]
+        [TestCase(16000)]
+        [TestCase(11025)]
+        public void ThePlaybackRing_AlwaysWritesOnAWholeSample(int _rate)
+        {
+            VoiceRingCursor _ring = VoiceSystem.VoicePlayback.NewCursor(_rate);
+            int _position = 0;
+            for (int _packet = 0; _packet < 200; _packet++)
+            {
+                // the mixer moves on by whole samples, sometimes past everything written (the speaker paused)
+                _position = (_position + 2 * (_packet % 7 == 0 ? 9001 : 1437)) % (_rate * 2);
+                _ring.Advance(_position, out _, out _);
+                if (_ring.TryPrepareWrite(5760, out int _offset))
+                {
+                    Assert.AreEqual(0, _offset % 2, $"packet {_packet} written at byte {_offset}");
+                    _ring.Commit(5760);
+                }
+            }
+        }
+
+        [Test]
+        public void AFrameSize_RoundsThePrebufferAndTheRestartToWholeFrames()
+        {
+            var _ring = new VoiceRingCursor(1000, 81, 401, 2);
+            _ring.Advance(7, out _, out _); // a reader reported in the middle of a sample
+            Assert.IsTrue(_ring.TryPrepareWrite(100, out int _offset));
+            Assert.AreEqual(6 + 80, _offset);
+        }
+
         [Test]
         public void FirstPacket_IsWrittenOnePrebufferAheadOfTheReader()
         {

@@ -284,6 +284,13 @@ A text written the old way compiles, reads fine in French and stays French for a
   for a month and five fixes (2026-11-14 → 2026-12-15) while every log said it was clean: it was measured before
   `VoicePlayback`, which wrote it one byte off (PCM16 → white noise). Scenario `voice-sound` records the mixer
   (`-autoplay-voice-record`) and `tools/voice/heard.py` judges the file; replay it after any change to the voice.
+- **A proof shown to Poyo (a sound, a video) is judged by a program first, against what went in.** The page of the
+  noise fix cut every 2 s: the probe let go of the key 1 s out of 3 and nothing compared the sentence heard with the
+  sentence sent (« ça coupe », 2026-12-15). `heard.py --source` now follows it on the waveform and fails on one cut
+  of 12 ms; a bench that adds its own defect hides the game's real ones (a hole of 96 ms was under it).
+- A voice lives on three clocks (the microphone, the frames of two PCs, the mixer): anything measured in frames
+  (`Update`) freezes with a frame. Keep a lead on the mixer that follows the cuts (`VoiceRingCursor`), never throw
+  away voice that is only late, and log each cut (`voice.cut`).
 - **A byte count of PCM is counted in samples, never worked out from seconds in `float`**: `(int)(96000 * 0.08f)` is
   7679 here, an odd offset in a PCM16 buffer. Count samples (`(int)Math.Round(rate * seconds)`) then multiply by the
   sample size (`VoiceRingCursor.ForSeconds`).

@@ -15,7 +15,8 @@ namespace Autoplay
     /// Board task T22 (in-game voice + the talking cat's mouth): probe <c>-autoplay-voice-probe host|client</c>. Every
     /// process swaps Steam Voice for <see cref="SyntheticVoiceCodec"/>, so the voice goes through the real path (push
     /// to talk, server routing, unreliable RPC, decoding, levelling, FMOD playback, mouth) without a microphone. The
-    /// named side holds « V » in every day phase (2 s talking, 1 s quiet). Every process journals what it hears,
+    /// named side holds « V » in every day phase (2 s talking, 1 s quiet; held without a break with a recorded voice
+    /// or a real microphone). Every process journals what it hears,
     /// every 0.25 s while a cat talks: <c>voice.probe seat=… level=… open=… shown=…</c>, and saves one clean capture
     /// per day (<c>voice-d&lt;day&gt;</c>) one second into a speech.
     /// </summary>
@@ -29,6 +30,9 @@ namespace Autoplay
         private float voiceProbeNextCloseUp;
         private float voiceProbeNextCardMic;
         private int voiceProbeCardMics;
+        // A recorded voice or a real microphone: the key stays held, so any silence heard in the middle of a sentence is a
+        // cut made by the game, never by the probe (2026-12-15: the 2 s on / 1 s off was heard as a voice that cuts).
+        private bool voiceProbeHoldsKey;
 
         private void UpdateVoiceProbe(GameState _state)
         {
@@ -65,7 +69,8 @@ namespace Autoplay
                 {
                     voiceProbeManager.UseCodec(new SyntheticVoiceCodec(), VoicePlayback.Create);
                 }
-                Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} codec={(!string.IsNullOrEmpty(_mic) ? "mic" : _wav != null ? "wav" : _steam ? "steam" : "synthetic")}");
+                voiceProbeHoldsKey = !string.IsNullOrEmpty(_mic) || _wav != null;
+                Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} hold={voiceProbeHoldsKey} codec={(!string.IsNullOrEmpty(_mic) ? "mic" : _wav != null ? "wav" : _steam ? "steam" : "synthetic")}");
                 // FMOD's microphones belong to its real output: the side that talks into a real microphone keeps it.
                 bool _talksIntoMic = !string.IsNullOrEmpty(_mic)
                     && options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client", StringComparison.OrdinalIgnoreCase);
@@ -78,7 +83,8 @@ namespace Autoplay
             bool _talker = options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client",
                 StringComparison.OrdinalIgnoreCase);
             // Day and night: at night the game itself lets only a private channel speak (VoiceRouting.MaySpeak).
-            voiceProbeManager.ForceTalk = _talker && _state != null && Mathf.Repeat(Time.unscaledTime, 3f) < 2f;
+            voiceProbeManager.ForceTalk = _talker && _state != null
+                && (voiceProbeHoldsKey || Mathf.Repeat(Time.unscaledTime, 3f) < 2f);
             CaptureCardMicAtNight(_state);
 
             if (Time.unscaledTime < voiceProbeNextJournal)
@@ -329,7 +335,7 @@ namespace Autoplay
     /// <see cref="OpusMicCodec"/> at the pace of the clock, as FMOD's recording would, so the voice is cleaned, limited,
     /// compressed and decoded by the code of a real game. The file loops; it only advances while the microphone is open.
     /// </summary>
-    internal sealed class WavVoiceCodec : IVoiceCodec
+    internal sealed class WavVoiceCodec : IVoiceCodec, IVoiceConcealer
     {
         private readonly OpusMicCodec _mic;
         private readonly short[] _samples;
@@ -411,6 +417,10 @@ namespace Autoplay
 
         public int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0) =>
             _mic.Decode(compressed, length, pcm, stream);
+
+        public int UnitsIn(byte[] packet) => _mic.UnitsIn(packet);
+
+        public int Conceal(int units, MemoryStream pcm, ulong stream = 0) => _mic.Conceal(units, pcm, stream);
     }
 }
 #endif

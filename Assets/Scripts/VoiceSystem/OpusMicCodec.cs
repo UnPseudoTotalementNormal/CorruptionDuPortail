@@ -24,13 +24,21 @@ namespace VoiceSystem
     /// limiter only: a rebuilt peak back under full scale; each listener's leveler evens the voices out): everyone hears it cleaned as he chose. Decoding needs
     /// neither Steam nor a microphone. Packet: one byte = frame count, then per frame one byte = its length and its bytes.
     /// </summary>
-    public sealed class OpusMicCodec : IVoiceCodec, IDisposable
+    public sealed class OpusMicCodec : IVoiceCodec, IVoiceConcealer, IDisposable
     {
         public const int OpusRate = 48000;
         private const int FrameSamples = OpusRate / 50; // 20 ms
         private const int Bitrate = 24000;
         private const int MaxFrameBytes = 250;
         private const int MaxFramesPerPacket = 8;
+        // A packet stays under one datagram (VoiceChatManager.MaxPacketBytes): a frame that would pass this waits for
+        // the next packet.
+        internal const int MaxPacketBytes = 900;
+        // The voice waiting to be sent after a frozen frame: all of it goes, over the next packets (it used to be thrown
+        // away past one packet: a piece of the sentence missing for everyone). Past this the oldest is dropped.
+        private const int MaxPendingSamples = OpusRate;
+        // A longer loss is not made up: the decoder only fades what it was doing.
+        private const int MaxConcealedFrames = 10;
         // A sample above this (int16) is sound: a live microphone always hisses a little, a dead one gives exact zeros.
         private const int SoundThreshold = 3;
 
@@ -49,6 +57,9 @@ namespace VoiceSystem
         private readonly short[] _frame = new short[FrameSamples];
         private readonly byte[] _frameBytes = new byte[MaxFrameBytes];
         private readonly short[] _decoded = new short[FrameSamples];
+        // A frame already compressed that did not fit in the last packet (the encoder cannot take it back).
+        private readonly byte[] _carriedFrame = new byte[MaxFrameBytes];
+        private int _carriedBytes;
         private readonly List<short> _decodedAll = new();
 
         private Sound _sound;
@@ -58,6 +69,7 @@ namespace VoiceSystem
         private uint _soundSamples;
         private uint _readPosition;
         private double _resamplePhase;
+        private double _resampleCarry;
         private bool _recording;
 
         /// <param name="_deviceName">The microphone's name; a name no longer plugged in falls back to the default one.</param>
@@ -76,6 +88,9 @@ namespace VoiceSystem
 
         /// <summary>The leveler of the voice sent (logs: how loud the microphone gave it); null like <see cref="Cleaner"/>.</summary>
         public VoiceLeveler Leveler => _leveler;
+
+        /// <summary>Samples of voice (48 kHz) waiting for the next packets (tests).</summary>
+        internal int PendingSamples => _pending.Count;
 
         /// <summary>FMOD sees at least one microphone.</summary>
         public bool IsAvailable => Devices().Count > 0;
@@ -202,6 +217,7 @@ namespace VoiceSystem
                 _soundSamples = (uint)rate;
                 _readPosition = 0;
                 _resamplePhase = 0;
+                _carriedBytes = 0;
                 _pending.Clear();
                 _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
                 _encoder.Bitrate = Bitrate;
@@ -281,10 +297,11 @@ namespace VoiceSystem
             }
             PullFromDevice();
             int _written = EncodePending(into);
-            // A long hitch left more than a packet holds: the oldest voice is dropped, the delay stays short.
-            if (_pending.Count > FrameSamples * MaxFramesPerPacket)
+            if (_pending.Count > MaxPendingSamples)
             {
-                _pending.RemoveRange(0, _pending.Count - FrameSamples * MaxFramesPerPacket);
+                int _dropped = _pending.Count - MaxPendingSamples;
+                _pending.RemoveRange(0, _dropped);
+                Diagnostics.Logs.GameLog.Warn("voice", "voice.capture.overflow", "droppedMs", _dropped * 1000 / OpusRate);
             }
             return _written;
         }
@@ -324,20 +341,34 @@ namespace VoiceSystem
         {
             _driverChannels = _channels;
             int _count = _raw.Length / _channels;
-            if (_count < 2)
+            if (_count < 1)
             {
                 return;
             }
             double _step = (double)_rate / OpusRate;
-            // linear resampling, the phase carried from one read to the next
+            // Linear resampling. The phase and the last sample are carried from one read to the next (a phase under 0 is
+            // between that sample and the first of this read): every sample of the microphone is used once, where the
+            // sample at each seam used to be skipped (about 16 tiny jumps a second in the voice sent).
             for (; _resamplePhase < _count - 1; _resamplePhase += _step)
             {
-                int i = (int)_resamplePhase;
-                double t = _resamplePhase - i;
-                double a = Mono(_raw, i), b = Mono(_raw, i + 1);
+                double a, b, t;
+                if (_resamplePhase < 0)
+                {
+                    a = _resampleCarry;
+                    b = Mono(_raw, 0);
+                    t = _resamplePhase + 1;
+                }
+                else
+                {
+                    int i = (int)_resamplePhase;
+                    a = Mono(_raw, i);
+                    b = Mono(_raw, i + 1);
+                    t = _resamplePhase - i;
+                }
                 _resampled.Add((short)(a + (b - a) * t));
             }
-            _resamplePhase -= _count - 1;
+            _resamplePhase -= _count;
+            _resampleCarry = Mono(_raw, _count - 1);
             Clean();
             bool _heard = false;
             for (int i = 0; i < _raw.Length && !_heard; i++)
@@ -388,6 +419,8 @@ namespace VoiceSystem
         {
             _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
             _encoder.Bitrate = Bitrate;
+            _resamplePhase = 0;
+            _carriedBytes = 0;
             StartCleaning(_model);
             _recording = true;
             _driver = -1;
@@ -395,22 +428,42 @@ namespace VoiceSystem
 
         internal int EncodePending(MemoryStream into)
         {
-            int _frames = Math.Min(_pending.Count / FrameSamples, MaxFramesPerPacket);
-            if (_frames == 0)
+            int _available = _pending.Count / FrameSamples;
+            if (_available == 0 && _carriedBytes == 0)
             {
                 return 0;
             }
             long _start = into.Position;
-            into.WriteByte((byte)_frames);
-            for (int f = 0; f < _frames; f++)
+            into.WriteByte(0); // the frame count, known at the end
+            int _frames = 0, _taken = 0;
+            if (_carriedBytes > 0)
             {
-                _pending.CopyTo(f * FrameSamples, _frame, 0, FrameSamples);
+                into.WriteByte((byte)_carriedBytes);
+                into.Write(_carriedFrame, 0, _carriedBytes);
+                _carriedBytes = 0;
+                _frames++;
+            }
+            while (_frames < MaxFramesPerPacket && _taken < _available)
+            {
+                _pending.CopyTo(_taken * FrameSamples, _frame, 0, FrameSamples);
+                _taken++;
                 int _bytes = _encoder.Encode(_frame, 0, FrameSamples, _frameBytes, 0, MaxFrameBytes);
+                if (into.Position - _start + 1 + _bytes > MaxPacketBytes)
+                {
+                    Buffer.BlockCopy(_frameBytes, 0, _carriedFrame, 0, _bytes);
+                    _carriedBytes = _bytes;
+                    break;
+                }
                 into.WriteByte((byte)_bytes);
                 into.Write(_frameBytes, 0, _bytes);
+                _frames++;
             }
-            _pending.RemoveRange(0, _frames * FrameSamples);
-            return (int)(into.Position - _start);
+            _pending.RemoveRange(0, _taken * FrameSamples);
+            long _end = into.Position;
+            into.Position = _start;
+            into.WriteByte((byte)_frames);
+            into.Position = _end;
+            return (int)(_end - _start);
         }
 
         private double Mono(short[] _raw, int i)
@@ -464,6 +517,37 @@ namespace VoiceSystem
             catch (Exception)
             {
                 return 0; // a corrupt packet: VoiceChatManager logs the failed decode
+            }
+            WriteResampled(pcm);
+            return (int)pcm.Length;
+        }
+
+        public int UnitsIn(byte[] packet) => packet != null && packet.Length > 0 && packet[0] > 0 ? packet[0] : 1;
+
+        public int Conceal(int units, MemoryStream pcm, ulong stream = 0)
+        {
+            pcm.SetLength(0);
+            if (units <= 0 || !_decoders.TryGetValue(stream, out OpusDecoder _decoder))
+            {
+                return 0;
+            }
+            _decodedAll.Clear();
+            try
+            {
+                int _missing = Math.Min(units, MaxConcealedFrames);
+                for (int f = 0; f < _missing; f++)
+                {
+                    // no data: Opus goes on from the frames before (its packet loss concealment)
+                    int _samples = _decoder.Decode(null, 0, 0, _decoded, 0, FrameSamples, false);
+                    for (int i = 0; i < _samples; i++)
+                    {
+                        _decodedAll.Add(_decoded[i]);
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                return 0;
             }
             WriteResampled(pcm);
             return (int)pcm.Length;

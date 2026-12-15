@@ -172,5 +172,79 @@ namespace Tests.Editor
             Assert.That(VoiceGain.FromByte(VoiceGain.ToByte(1f / VoiceOptions.OwnVolumeUnity)), Is.EqualTo(1.43f).Within(0.02f),
                 "the slider's top: +3 dB");
         }
+
+        // ---- « ça coupe » (2026-12-15) ----
+
+        // Each read of the microphone used to skip the sample at its seam: about 16 tiny jumps a second in the voice sent.
+        [TestCase(48000, 0)]
+        [TestCase(44100, 2)]
+        [TestCase(16000, 3)]
+        public void ReadsOfTheMicrophone_AreJoinedWithoutSkippingASample(int deviceRate, int tolerance)
+        {
+            var _codec = new OpusMicCodec(() => null);
+            _codec.StartEncoderForTests();
+            const int Reads = 100;
+            int _perRead = deviceRate / 100; // 10 ms
+            for (int i = 0; i < Reads; i++)
+            {
+                _codec.Feed(Sine(deviceRate, 1, 0.01, 0.2), 1, deviceRate);
+            }
+
+            // everything that came in, less the last sample (kept to be joined to the next read)
+            int _expected = (int)((Reads * _perRead - 1) * (long)OpusMicCodec.OpusRate / deviceRate);
+            Assert.AreEqual(_expected, _codec.PendingSamples, tolerance);
+        }
+
+        // A frozen frame leaves more voice than a packet holds: it used to be thrown away, a piece of the sentence missing.
+        [Test]
+        public void TheVoiceOfAFrozenFrame_AllGoesOut_OverSeveralPackets()
+        {
+            var _codec = new OpusMicCodec(() => null);
+            _codec.StartEncoderForTests();
+            _codec.Feed(Sine(48000, 1, 0.5, 0.2), 1, 48000);
+
+            int _frames = 0, _packets = 0;
+            var _packet = new MemoryStream();
+            var _pcm = new MemoryStream();
+            while (true)
+            {
+                _packet.SetLength(0);
+                int _bytes = _codec.EncodePending(_packet);
+                if (_bytes == 0)
+                {
+                    break;
+                }
+                Assert.LessOrEqual(_bytes, OpusMicCodec.MaxPacketBytes);
+                Assert.LessOrEqual(_bytes, VoiceChatManager.MaxPacketBytes);
+                _packets++;
+                _frames += _codec.Decode(_packet.ToArray(), _bytes, _pcm) / (2 * 960);
+            }
+
+            Assert.AreEqual(24, _frames, "0.5 s less one sample = 24 whole frames of 20 ms");
+            Assert.AreEqual(3, _packets);
+        }
+
+        // The voice is sent unreliable: the place of a lost packet is filled by the decoder, the sentence keeps its pace.
+        [Test]
+        public void ALostPacket_IsFilledWithAsMuchSoundAsItCarried()
+        {
+            var _codec = new OpusMicCodec(() => null);
+            _codec.StartEncoderForTests();
+            var _packet = new MemoryStream();
+            var _pcm = new MemoryStream();
+            Assert.AreEqual(0, _codec.Conceal(3, _pcm, 7), "nothing known of this voice yet");
+
+            _codec.Feed(Sine(48000, 1, 0.0602, 0.2), 1, 48000);
+            int _bytes = _codec.EncodePending(_packet);
+            int _decoded = _codec.Decode(_packet.ToArray(), _bytes, _pcm, 7);
+            Assert.AreEqual(3 * 960 * 2, _decoded);
+
+            Assert.AreEqual(3, _codec.UnitsIn(_packet.ToArray()), "three frames of 20 ms in this packet");
+
+            Assert.AreEqual(_decoded, _codec.Conceal(3, _pcm, 7));
+            Assert.Greater(Rms(_pcm, 0), 0.01, "the filling goes on from the voice, it is not a hole");
+            Assert.AreEqual(4 * 960 * 2, _codec.Conceal(4, _pcm, 7), "a lost packet of four frames is filled with four");
+            Assert.AreEqual(10 * 960 * 2, _codec.Conceal(500, _pcm, 7), "a long loss is not made up");
+        }
     }
 }

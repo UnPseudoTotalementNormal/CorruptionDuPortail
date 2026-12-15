@@ -59,5 +59,15 @@ namespace CorruptionDuPortail.Domain
         /// included) is dropped instead of being played out of order.
         /// </summary>
         public static bool IsNewerSequence(ushort incoming, ushort last) => (short)(incoming - last) > 0;
+
+        /// <summary>How much of a voice was lost on the way: <paramref name="incoming"/> is the number of the packet that
+        /// came, <paramref name="expected"/> the one that had to follow the last packet played (0 when it is that one,
+        /// or an older one). The numbers count what the packets carry (20 ms frames for Opus), so the hole is filled
+        /// with exactly its length.</summary>
+        public static int LostBetween(ushort expected, ushort incoming)
+        {
+            int _ahead = (short)(incoming - expected);
+            return _ahead > 0 ? _ahead : 0;
+        }
     }
 }

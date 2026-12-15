@@ -20,8 +20,11 @@ namespace VoiceSystem
     /// </summary>
     public sealed class VoicePlayback : IDisposable
     {
-        private const double PrebufferSeconds = 0.08;
-        private const double MaxLeadSeconds = 0.4;
+        // The lead on the mixer: 120 ms holds a frame of 100 ms on either PC; a voice that still cuts gets up to 400 ms
+        // (VoiceRingCursor), and a burst that comes after a frozen frame is kept as long as the ring can hold it.
+        private const double PrebufferSeconds = 0.12;
+        private const double MaxPrebufferSeconds = 0.4;
+        private const double MaxLeadSeconds = 0.8;
         private const double LevelBlockSeconds = 0.02;
         private const int SampleBytes = sizeof(short); // PCM16 mono
 
@@ -32,6 +35,7 @@ namespace VoiceSystem
         private Sound _sound;
         private Channel _channel;
         private bool _paused = true;
+        private readonly System.Diagnostics.Stopwatch _sincePush = new();
 
         public ulong Seat { get; }
 
@@ -56,7 +60,16 @@ namespace VoiceSystem
         /// <summary>The ring's accounts at this rate, in whole samples: a byte count worked out from seconds in floating
         /// point came out odd (96000 × 0.08f = 7679), and every voice was written one byte off, so played as noise.</summary>
         internal static VoiceRingCursor NewCursor(int sampleRate) =>
-            VoiceRingCursor.ForSeconds(sampleRate, SampleBytes, PrebufferSeconds, MaxLeadSeconds);
+            VoiceRingCursor.ForSeconds(sampleRate, SampleBytes, PrebufferSeconds, MaxLeadSeconds, MaxPrebufferSeconds);
+
+        /// <summary>Bytes of voice thrown away since the start because they came too late in a burst (logs).</summary>
+        public long DroppedBytes { get; private set; }
+
+        /// <summary>Times this voice ran dry in the middle of a sentence since the start: a hole was heard (logs).</summary>
+        public int Cuts => _cursor.Cuts;
+
+        /// <summary>The lead this voice starts again with now, in milliseconds: longer while it keeps cutting (logs).</summary>
+        public int PrebufferMs => (int)(_cursor.PrebufferBytes * 1000L / _ringBytes);
 
         /// <summary>Creates the FMOD sound and its paused channel. Null when FMOD is not running.</summary>
         public static VoicePlayback Create(ulong seat, int sampleRate)
@@ -110,8 +123,12 @@ namespace VoiceSystem
                 return;
             }
             Tick();
-            if (!_cursor.TryPrepareWrite(count, out int _offset))
+            // the real clock: every packet of a frame that froze carries the time of that frame
+            long _sincePrevious = _sincePush.IsRunning ? (long)(_sincePush.Elapsed.TotalSeconds * _ringBytes) : -1;
+            _sincePush.Restart();
+            if (!_cursor.TryPrepareWrite(count, out int _offset, _sincePrevious))
             {
+                DroppedBytes += count;
                 return; // a late burst: dropping it keeps the delay short
             }
             Write(_offset, pcm, count);

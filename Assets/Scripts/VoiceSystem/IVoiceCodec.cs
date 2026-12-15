@@ -30,4 +30,17 @@ namespace VoiceSystem
         /// the next, so each voice needs its own (Steam keeps one per SteamID by itself).</summary>
         int Decode(byte[] compressed, int length, MemoryStream pcm, ulong stream = 0);
     }
+
+    /// <summary>A codec that can fill the place of what was lost on the way (the voice is sent unreliable) with what the
+    /// voice was most likely doing, so the sentence keeps its pace and no click is heard.</summary>
+    public interface IVoiceConcealer
+    {
+        /// <summary>What one packet carries, in the unit <see cref="Conceal"/> counts (20 ms frames for Opus): the
+        /// packets of a voice are numbered with it, so a listener knows how much is missing.</summary>
+        int UnitsIn(byte[] packet);
+
+        /// <summary>Replaces <paramref name="pcm"/> with the sound standing for <paramref name="units"/> lost units of
+        /// <paramref name="stream"/>. Returns the byte count (0: nothing known of that voice yet).</summary>
+        int Conceal(int units, MemoryStream pcm, ulong stream = 0);
+    }
 }

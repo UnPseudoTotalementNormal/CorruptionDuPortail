@@ -117,5 +117,129 @@ namespace Tests.Editor
             Assert.IsFalse(_cursor.TryPrepareWrite(100, out _), "lead would reach 480 > 400");
             Assert.IsTrue(_cursor.TryPrepareWrite(20, out _), "lead 400 is still fine");
         }
+
+        // ---- The lead follows the cuts (2026-12-15, « ça coupe »: a frame of 90 ms on the listener's PC, the 80 ms of
+        // lead ran dry in the middle of a word and a hole of 96 ms was heard; scenario voice-sound hears it) ----
+
+        private const int Second = 1000; // bytes of one second in these tests
+        private const int MaxPrebuffer = 400;
+
+        private static VoiceRingCursor Adaptive() => new(Ring, 120, 800, 1, MaxPrebuffer, Second);
+
+        // The voice plays everything written and a little more: it ran dry.
+        private static void RunDry(VoiceRingCursor _ring)
+        {
+            int _position = (int)((_ring.Written + 10) % Ring);
+            _ring.Advance(_position, out _, out _);
+            Assert.IsTrue(_ring.Starved);
+        }
+
+        [Test]
+        public void AVoiceCutInTheMiddleOfASentence_StartsAgainWithALeadThatWouldHaveHeld()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+
+            // the next packet of the sentence came 250 ms after the previous one, with 60 ms of voice
+            Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 250));
+
+            Assert.AreEqual(1, _ring.Cuts);
+            Assert.AreEqual(250 - 60 + 40, _ring.PrebufferBytes);
+            Assert.AreEqual(_ring.Played + _ring.PrebufferBytes, _ring.Written);
+        }
+
+        [Test]
+        public void ASpeakerWhoStopped_IsNotACut_AndTheLeadStays()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+
+            Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 2 * Second));
+
+            Assert.AreEqual(0, _ring.Cuts);
+            Assert.AreEqual(120, _ring.PrebufferBytes);
+        }
+
+        [Test]
+        public void AVoiceThatKeepsCutting_NeverGetsALeadOverItsMaximum()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            for (int i = 0; i < 30; i++)
+            {
+                Assert.IsTrue(_ring.TryPrepareWrite(60, out _, i == 0 ? -1 : 290));
+                _ring.Commit(60);
+                RunDry(_ring);
+            }
+
+            Assert.AreEqual(MaxPrebuffer, _ring.PrebufferBytes);
+        }
+
+        [Test]
+        public void ASmallCut_StillMakesTheLeadOneStepLonger()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+
+            _ring.TryPrepareWrite(60, out _, 70); // would have held on paper, and yet it ran dry
+
+            Assert.AreEqual(120 + 20, _ring.PrebufferBytes);
+        }
+
+        [Test]
+        public void AfterALongWhileWithoutACut_TheLeadComesBackDown_OneStepPerPause()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+            _ring.TryPrepareWrite(60, out _, 250); // cut: lead 230
+            _ring.Commit(60);
+            int _raised = _ring.PrebufferBytes;
+
+            // 25 s of voice played without a cut, in sentences of half a second
+            for (int i = 0; i < 50; i++)
+            {
+                RunDry(_ring);
+                Assert.IsTrue(_ring.TryPrepareWrite(500, out _, 2 * Second));
+                _ring.Commit(500);
+            }
+
+            Assert.Less(_ring.PrebufferBytes, _raised);
+            Assert.GreaterOrEqual(_ring.PrebufferBytes, 120);
+            Assert.AreEqual(1, _ring.Cuts);
+        }
+
+        [Test]
+        public void TheLeadThatFollowsTheCuts_StaysOnWholeSamples()
+        {
+            VoiceRingCursor _ring = VoiceSystem.VoicePlayback.NewCursor(48000);
+            _ring.TryPrepareWrite(5760, out _, -1);
+            _ring.Commit(5760);
+            _ring.Advance((int)((_ring.Written + 3334) % 96000), out _, out _);
+
+            Assert.IsTrue(_ring.TryPrepareWrite(5760, out int _offset, 20001)); // an odd wait, 208 ms
+            Assert.AreEqual(1, _ring.Cuts);
+            Assert.AreEqual(0, _ring.PrebufferBytes % 2);
+            Assert.AreEqual(0, _offset % 2);
+        }
+
+        [Test]
+        public void WithoutAMaximum_TheLeadNeverChanges()
+        {
+            _cursor.TryPrepareWrite(60, out _, -1);
+            _cursor.Commit(60);
+            _cursor.Advance(300, out _, out _);
+
+            _cursor.TryPrepareWrite(60, out _, 250);
+
+            Assert.AreEqual(Prebuffer, _cursor.PrebufferBytes);
+            Assert.AreEqual(0, _cursor.Cuts);
+        }
     }
 }

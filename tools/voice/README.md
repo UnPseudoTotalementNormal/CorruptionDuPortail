@@ -39,7 +39,20 @@ host writes what its FMOD mixer plays to `<run>/<host>/fmodoutput.wav`, and `pyt
 roughness, the game's own measure: about 2 for the noise, under 0.1 for a voice). Listen to the file itself when in doubt, and look at it:
 `ffmpeg -i fmodoutput.wav -lavfi showspectrumpic=s=1100x420:stop=16000 spectre.png`.
 
-**A report that the voice sounds bad: replay this scenario and listen to the file before reading any code.**
+With `--source` it also follows the sentence heard along the sentence sent, on the waveform (numpy): the talker holds
+the key and loops the file, so a hole of silence, a piece missing or a piece played twice of 12 ms or more is a **cut**
+made by the game, listed with its time in the file (`CUTS`, exit 1). « Ça coupe » of 2026-12-15, after the noise was
+fixed: the page of the fix itself cut every 2 s because the probe let go of the key 1 s out of 3 (it now holds it with
+a recorded voice), and under it one real hole of 96 ms: the chains being built froze the listener's frame for 90 ms and
+the 80 ms of lead ran dry (`voice.cut kind=dry` in the logs). Since then the lead is 120 ms and grows after a cut
+(`VoiceRingCursor`), the end of a word is kept when the key is let go (150 ms of tail), the voice of a frozen frame is
+all sent, a lost packet is filled by Opus.
+
+`voice-sound-lag.json` is the same game on a bad line (80 ms, 30 ms of jitter, 2 % lost): a few short cuts are accepted
+there (`--max-cuts`, `--max-cut-ms`), the voice must not fall apart.
+
+**A report that the voice sounds bad: replay these scenarios and listen to the file before reading any code.** And a
+sound shown to Poyo as proof goes through `heard.py --source` first: the bench must not add a defect of its own.
 
 ## Noise bench (`bench/`): the game's own cleaning chain, offline
 

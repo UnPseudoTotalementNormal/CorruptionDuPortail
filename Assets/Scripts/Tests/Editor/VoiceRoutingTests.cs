@@ -109,5 +109,14 @@ namespace Tests.Editor
             Assert.IsTrue(VoiceRouting.IsNewerSequence(1, ushort.MaxValue));
             Assert.IsFalse(VoiceRouting.IsNewerSequence(ushort.MaxValue, 1));
         }
+
+        [Test]
+        public void LostBetween_CountsWhatNeverCame()
+        {
+            Assert.AreEqual(0, VoiceRouting.LostBetween(5, 5));
+            Assert.AreEqual(3, VoiceRouting.LostBetween(5, 8));
+            Assert.AreEqual(4, VoiceRouting.LostBetween(ushort.MaxValue, 3));
+            Assert.AreEqual(0, VoiceRouting.LostBetween(5, 2), "an older packet is not a loss");
+        }
     }
 }

@@ -1,0 +1,47 @@
+{
+  "name": "voice-sound",
+  "goal": "What a voice SOUNDS like for the player who hears it (playtests 2026-11-14, 20, 28 and 2026-12: « ça sature »). A real client speaks a recorded French voice (tools/autoplay/voices/phrase.wav) through the game's own microphone chain (-autoplay-voice-wav: cleaning, limiter, Opus), the real network and the host's real FMOD playback; the host writes everything its mixer plays to fmodoutput.wav (-autoplay-voice-record, nothing comes out of the PC). tools/voice/heard.py then compares that file with the voice sent: it must still be that voice, not noise.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-voice-probe",
+    "client",
+    "-autoplay-voice-wav",
+    "tools/autoplay/voices/phrase.wav",
+    "-autoplay-voice-record",
+    "-autoplay-lobby-hold",
+    "40",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.record",
+      "detail": "result=OK",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "shown=True",
+      "process": "host",
+      "min": 4
+    },
+    {
+      "type": "analyzer",
+      "cmd": "python -X utf8 tools/voice/heard.py {run} --source tools/autoplay/voices/phrase.wav"
+    }
+  ]
+}

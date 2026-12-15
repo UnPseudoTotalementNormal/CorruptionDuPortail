@@ -25,6 +25,22 @@ Steam client in the Sandboxie box records nothing (`voice.mic … packets=0`): u
 First run (2026-11-21): Steam's codec adds nothing (levels and crest kept); the leveler brings a hot mic down
 9 dB, output peak -10 dBFS, 0 % clipped, the limiter never reached; spectrograms show no added distortion.
 
+## What a player hears (`heard.py`): the only bench that goes to the end
+
+The two benches below stop before the playback. The « ça sature » of every playtest from 2026-11-14 to 2026-12-15 was
+after them: `VoicePlayback` wrote each PCM16 voice one byte off in its FMOD ring (a prebuffer of 7679 bytes: 96000 ×
+0.08f), which plays loud white noise shaped like the voice. Five fixes missed it because nothing ever listened to the
+game's output; the logs measured the voice just before it.
+
+`tools/autoplay/autoplay-tool.sh run_scenario.py tools/autoplay/scenarios/voice-sound.json` (autoplay build, ~4 min,
+silent): a real client speaks `tools/autoplay/voices/phrase.wav` through the real microphone chain and the network, the
+host writes what its FMOD mixer plays to `<run>/<host>/fmodoutput.wav`, and `python -X utf8 tools/voice/heard.py <run>
+--source tools/autoplay/voices/phrase.wav` says VOICE or NOISE (
+roughness, the game's own measure: about 2 for the noise, under 0.1 for a voice). Listen to the file itself when in doubt, and look at it:
+`ffmpeg -i fmodoutput.wav -lavfi showspectrumpic=s=1100x420:stop=16000 spectre.png`.
+
+**A report that the voice sounds bad: replay this scenario and listen to the file before reading any code.**
+
 ## Noise bench (`bench/`): the game's own cleaning chain, offline
 
 No microphone, no Steam: a French TTS voice with injected noise goes through the real C# chain of a game (speaker

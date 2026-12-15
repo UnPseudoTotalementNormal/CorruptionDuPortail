@@ -159,6 +159,16 @@ namespace Autoplay
                  "synthetic voice sent through the real voice path; the named side talks in the day, every listener " +
                  "journals the speaker's mouth (voice.probe) and captures his cat.")]
         public string voiceProbe;
+        [Tooltip("Voice probe (-autoplay-voice-wav <file.wav>): the synthetic vowel becomes this recorded voice, sent through " +
+                 "the real microphone chain (cleaning, limiter, Opus) instead of a 4-byte stand-in. A relative path is " +
+                 "looked up from the project's root.")]
+        public string voiceWav;
+        [Tooltip("Voice probe (-autoplay-voice-record): this process writes everything its FMOD mixer plays into " +
+                 "fmodoutput.wav in its run folder instead of the speakers, to listen to a voice as a player hears it.")]
+        public bool voiceRecord;
+        [Tooltip("Voice probe (-autoplay-voice-mic <FMOD device name>): the talker opens this real microphone with the " +
+                 "game's own capture (FMOD recording, cleaning, Opus), e.g. a virtual microphone a voice is played into.")]
+        public string voiceMic;
     }
 
     /// <summary>

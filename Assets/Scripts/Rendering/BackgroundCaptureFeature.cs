@@ -50,9 +50,12 @@ public class BackgroundCaptureFeature : ScriptableRendererFeature
             Debug.LogError("[BackgroundCaptureFeature] Shader Hidden/BackgroundBlur introuvable — " +
                            "assigner le champ Blur Shader dans le Renderer (sinon strippé en build).");
 
+        // After everything the scene camera draws, screen UI included (the ScreenUI layer: night role sheet, the day's
+        // cork; Renderer feature "ScreenUI", listed before this one at the same event): what sits behind the veil is
+        // blurred with the table instead of vanishing under it.
         pass = new BackgroundCapturePass
         {
-            renderPassEvent = RenderPassEvent.AfterRenderingTransparents
+            renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing
         };
 
         // Force une texture couleur intermédiaire (sinon backbuffer non échantillonnable

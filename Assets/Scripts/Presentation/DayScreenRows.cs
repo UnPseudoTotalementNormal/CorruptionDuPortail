@@ -77,6 +77,9 @@ namespace Presentation
         private readonly List<Collider> _spotlitColliders = new();
         private readonly List<Graphic> _graphicsBuffer = new();
         private readonly List<SavedPose> _saved = new();
+        // By day the rows (cards, cork, roles, counters) are on the ScreenUI layer, drawn after the whole 3D world: each
+        // object's own layer, given back at nightfall.
+        private readonly Dictionary<GameObject, int> _screenLayerOriginals = new();
         private readonly Dictionary<Collider, bool> _corkColliders = new();
         private readonly List<Graphic> _corkDressing = new();
         private readonly Dictionary<Graphic, float> _corkDressingAlpha = new();
@@ -204,6 +207,8 @@ namespace Presentation
             }
             LowerRoles();
             FadeUiLit(0f);
+            int _restored = Presentation.ScreenUiLayer.Restore(_screenLayerOriginals);
+            Diagnostics.Logs.GameLog.Info("ui", "day.rows.screen-layer", "on", false, "objects", _restored);
         }
 
         // The light eases from the room's to the screen's while the cards fly (no cut when they enter the rows).
@@ -898,7 +903,23 @@ namespace Presentation
                 Relayout(0f);
                 PlaceRoles(0f);
             }
+            KeepOnScreenLayer();
             ReadKeys();
+        }
+
+        // Every frame: a card dealt or an icon added to the bar during the day joins the layer too. What a picker lifts
+        // above the blur (AboveBlur) is left where it is.
+        private void KeepOnScreenLayer()
+        {
+            int _keep = LayerMask.NameToLayer("AboveBlur");
+            bool _first = _screenLayerOriginals.Count == 0;
+            int _changed = Presentation.ScreenUiLayer.Apply(_cardAnchor, _screenLayerOriginals, _keep)
+                + Presentation.ScreenUiLayer.Apply(_rolesCanvas != null ? _rolesCanvas.transform : null, _screenLayerOriginals, _keep);
+            if (_first && _changed > 0)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "day.rows.screen-layer", "on", true, "objects", _changed,
+                    "layer", Presentation.ScreenUiLayer.Index);
+            }
         }
 
         private void ReadKeys()

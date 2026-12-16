@@ -6294,6 +6294,7 @@ MonoBehaviour:
   _envelope: {fileID: 1275517638}
   _book: {fileID: 909936449}
   _tablet: {fileID: 724818885}
+  _messageButton: {fileID: 835881831}
   _darkMaterial: {fileID: 2100000, guid: d73ff3baeb65b4049ae8ab584326f644, type: 2}
   _woodMaterial: {fileID: 2100000, guid: a94c49493b3d10644862d556fe157893, type: 2}
   _bookModel: {fileID: 5207553666592700086, guid: cc3646c4881bc684696618dd9e322f6b, type: 3}

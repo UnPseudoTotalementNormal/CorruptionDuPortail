@@ -1,0 +1,30 @@
+{
+  "name": "day-ui-shadow",
+  "goal": "Material for the mockups ui-jour-ombre (Poyo 2026-12-16: the day UI seems to float): the first vote's seated view, black room with the cat lights, head at rest / left / right / up / down, with the day rows on screen (pov-black-*) then sent under the screen (pov-black-norows-*), same looks, and the black head sweep filmed without the rows, so a mockup can draw the rows over the real room.",
+  "mode": "net",
+  "clients": 3,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 1200,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-pov-tour",
+    "-autoplay-pov-rows-off",
+    "-autoplay-cat-look",
+    "varied",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-record",
+    "pov\\.sweep:10",
+    "-autoplay-record-fps",
+    "30",
+    "-autoplay-record-width",
+    "1600"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "pov.tour", "process": "host", "min": 1, "max": 1},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

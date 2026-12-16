@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'interface du jour qui flotte (tour 2)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .uj-moments { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .uj-moments div { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .uj-moments button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  .uj-moments button.on { border-color: var(--accent); color: var(--accent); }
+  .uj-stage { cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; }
+  .uj-cam { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; pointer-events: none; }
+  .uj-cam > * { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+  .uj-zoom .uj-cam { transform: scale(3.2) translate(-60px, -430px); }
+  .uj-bg { object-fit: cover; }
+  .uj-video { opacity: 0; }
+  .uj-stage.playing .uj-video { opacity: 1; }
+  .uj-hud { background: url(img/hud.png) 0 0 / 1600px 900px no-repeat; }
+  .uj-light { -webkit-mask: url(img/hud.png) 0 0 / 1600px 900px no-repeat; mask: url(img/hud.png) 0 0 / 1600px 900px no-repeat;
+    mix-blend-mode: multiply;
+    background: radial-gradient(ellipse 900px 420px at 800px 640px, rgb(255,236,214) 0%, rgb(222,190,160) 55%, rgb(128,106,92) 100%); }
+  .uj-held { position: absolute; right: 24px; top: 18px; color: #e8e2dc; font: 30px/1 Arial, sans-serif; text-shadow: 0 0 6px #000;
+    opacity: 0; pointer-events: none; }
+  .uj-stage.held .uj-held { opacity: 1; }
+  .uj-zoomlabel { margin: 6px 0 2px; color: var(--soft); font-size: 14px; }
+</style>
+</head>
+<body data-subject="ui-jour-ombre">
+
+<header class="page">
+  <h1>L'interface du jour qui flotte (tour 2)</h1>
+  <p><b>Tour 1</b> : 👍 à O1 (ombre vers le bas) et à O2 (halo tout autour), « je vois pas assez bien pour les départager, c'est
+     noir sur noir » ; 👍 à L1, la lumière de la pièce, « un peu moins orangé » : elle est ici plus pâle, sur toutes les images.
+     Rejetés sans vote : le bas assombri, le rebord de bois, le plateau de cuir.</p>
+  <p><b>Pour les départager</b> : la tête tournée à droite, Autoplayclient3 passe éclairé derrière les premières cartes ; la
+     loupe sous chaque image grossit le bord de la première carte devant lui. Garde le doigt ou le clic appuyé sur une image : elle montre l'interface sans
+     ombre tant que tu tiens.</p>
+  <p><b>La scène</b> : la même qu'au tour 1. 8 joueurs, premier vote du jour, tu regardes Autoplayclient2 puis tu tournes la
+     tête ; « ▶ La tête tourne » joue le vrai balayage, la loupe suit.</p>
+  <p><b>Sans question</b> : l'ombre arrive et repart avec les rangées (touches 1 et 2, vol vers la table à la nuit) ; la carte
+     levée garde la sienne.</p>
+</header>
+
+<nav class="uj-moments"><div>
+  <button data-at="0">1. En face</button>
+  <button data-at="1000">2. Tête à gauche</button>
+  <button data-at="2000">3. Tête à droite</button>
+  <button data-loop>▶ La tête tourne</button>
+</div></nav>
+
+<section>
+  <h2>L'ombre</h2>
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Sans ombre, comme aujourd'hui</span></div>
+    <p class="vdesc">Seule la lumière de la pièce change : la référence pour juger les deux autres.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="X0"></div></div>
+  </div>
+
+  <div class="variant" data-id="O1">
+    <div class="vhead"><span class="vid">O1</span><span class="vname">Une ombre portée vers le bas (par défaut)</span></div>
+    <p class="vdesc">L'ombre tombe sous chaque carte, sous le liège et sous les compteurs, comme éclairés d'en haut : le chat
+       reste visible au-dessus et sur les côtés des cartes.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O1"></div></div>
+  </div>
+
+  <div class="variant" data-id="O2">
+    <div class="vhead"><span class="vid">O2</span><span class="vname">Un halo sombre tout autour</span></div>
+    <p class="vdesc">Le noir déborde de tous les côtés de chaque carte, dessus compris : le chat s'éteint autour d'elles.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O2"></div></div>
+  </div>
+
+  <div class="variant" data-id="O6">
+    <div class="vhead"><span class="vid">O6</span><span class="vname">Les deux : un halo serré et l'ombre vers le bas</span></div>
+    <p class="vdesc">Un liseré sombre tout autour détache le bord des cartes, et l'ombre plus large tombe dessous.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O6"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Remarques</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script src="img/geom.js"></script>
+<script>
+(() => {
+  const BG = ["img/bg_rest.jpg", "img/bg_left.jpg", "img/bg_right.jpg"];
+  const SHADOW = {
+    X0: "none",
+    O1: "drop-shadow(0 16px 12px rgba(0,0,0,.95)) drop-shadow(0 34px 30px rgba(0,0,0,.85))",
+    O2: "drop-shadow(0 0 8px rgba(0,0,0,1)) drop-shadow(0 0 26px rgba(0,0,0,.95)) drop-shadow(0 0 48px rgba(0,0,0,.8))",
+    O6: "drop-shadow(0 0 5px rgba(0,0,0,1)) drop-shadow(0 16px 12px rgba(0,0,0,.95)) drop-shadow(0 34px 30px rgba(0,0,0,.85))",
+  };
+  const params = new URLSearchParams(location.search);
+  const layer = '<img class="uj-bg" alt=""><video class="uj-video" src="img/sweep.mp4" muted playsinline preload="auto"></video>' +
+    '<div class="uj-hud"></div><div class="uj-light"></div>';
+
+  // each frame gets its loupe on the first cards, under it
+  for (const st of [...document.querySelectorAll(".uj-stage")]) {
+    const label = document.createElement("p");
+    label.className = "uj-zoomlabel";
+    label.textContent = "Loupe ×3,2 : le bord de la première carte, devant le chat";
+    const scr = document.createElement("div");
+    scr.className = "screen";
+    scr.innerHTML = `<div class="stage uj-stage uj-zoom" data-o="${st.dataset.o}"></div>`;
+    st.closest(".screen").after(label, scr);
+  }
+  const stages = [...document.querySelectorAll(".uj-stage")];
+  if (params.get("zoom")) stages.forEach(st => st.classList.add("uj-zoom")); // captures of the loupe: ?only=O1&zoom=1
+  stages.forEach(st => {
+    st.innerHTML = `<div class="uj-cam">${layer}</div><div class="uj-held">Sans ombre</div>`;
+  });
+
+  const paint = (st, bare) => { st.querySelector(".uj-hud").style.filter = SHADOW[bare ? "X0" : st.dataset.o]; };
+  stages.forEach(st => paint(st));
+
+  // hold to compare with no shadow: the frame and its loupe together
+  const pair = st => stages.filter(s => s.dataset.o === st.dataset.o);
+  stages.forEach(st => {
+    const hold = on => pair(st).forEach(s => { s.classList.toggle("held", on); paint(s, on); });
+    st.addEventListener("pointerdown", e => { e.preventDefault(); hold(true); });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(t => st.addEventListener(t, () => hold(false)));
+    st.addEventListener("contextmenu", e => e.preventDefault());
+  });
+
+  function setBg(i) {
+    clearInterval(play.sync);
+    stages.forEach(st => {
+      st.classList.remove("playing");
+      st.querySelector(".uj-video").pause();
+      st.querySelector(".uj-bg").src = BG[i];
+    });
+    document.querySelectorAll(".uj-moments button").forEach(b => b.classList.toggle("on", b.dataset.at == String(i * 1000)));
+  }
+  function play() {
+    document.querySelectorAll(".uj-moments button").forEach(b => b.classList.toggle("on", "loop" in b.dataset));
+    const vids = stages.map(st => st.querySelector(".uj-video"));
+    vids.forEach(v => { v.currentTime = 0; v.loop = true; });
+    stages.forEach(st => st.classList.add("playing"));
+    vids.forEach(v => v.play().catch(() => {}));
+    clearInterval(play.sync);
+    play.sync = setInterval(() => { const t = vids[0].currentTime; vids.forEach(v => { if (Math.abs(v.currentTime - t) > .08) v.currentTime = t; }); }, 500);
+  }
+  document.querySelectorAll(".uj-moments button").forEach(b => b.onclick = () => {
+    if ("loop" in b.dataset) return play();
+    setBg(+b.dataset.at / 1000);
+  });
+
+  const at = params.get("at");
+  setBg(at !== null ? Math.min(2, Math.floor(+at / 1000)) : 2);
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

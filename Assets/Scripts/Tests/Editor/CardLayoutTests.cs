@@ -40,7 +40,6 @@ namespace Tests.Editor
 
         [TestCase(1)]
         [TestCase(5)]
-        [TestCase(6)]
         public void OneLine_KeepsFullSize(int count)
         {
             foreach (CardGridPreset _preset in Presets)
@@ -48,6 +47,17 @@ namespace Tests.Editor
                 CardGrid _grid = _layout.GridFor(count, _preset);
                 Assert.AreEqual(1f, _grid.Scale, Tol, $"{_preset}");
                 Assert.AreEqual(1, Lines(count, _grid), $"{_preset}");
+            }
+        }
+
+        [Test]
+        public void SixCards_TakeTwoLinesOfThree_ToStayOnTheTable()
+        {
+            foreach (CardGridPreset _preset in Presets)
+            {
+                CardGrid _grid = _layout.GridFor(6, _preset);
+                Assert.AreEqual(3, _grid.Columns, $"{_preset}");
+                Assert.AreEqual(2, Lines(6, _grid), $"{_preset}");
             }
         }
 
@@ -134,10 +144,8 @@ namespace Tests.Editor
                 Assert.GreaterOrEqual(_grid.LineSpacing - (HalfDepth + HoveredTextBelowCentre) * _s, 0.2f,
                     "a far line's hovered vote text clears the next line");
             }
-            // On the table top, for the two-line grids (7 seats and more). Not checked: RaisedLeft (not shipped, the game is
-            // Centred) hangs on the old board origin; one full-size line of 5-6 cards still sticks out ~0.4 m each side
-            // (seen 2026-12-16, left for Poyo to decide).
-            bool _onTableChecked = preset != CardGridPreset.RaisedLeft && _lines > 1;
+            // On the table top. Not checked: RaisedLeft (not shipped, the game is Centred) hangs on the old board origin.
+            bool _onTableChecked = preset != CardGridPreset.RaisedLeft;
             for (int _i = 0; _i < count && _onTableChecked; _i++)
             {
                 float _x = _layout.Place(_i, count, _grid, OriginX, 0f, 0f, CentreX).X;

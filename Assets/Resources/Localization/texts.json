@@ -1967,6 +1967,14 @@
     {
       "fr": "Mes notes",
       "en": "My notes"
+    },
+    {
+      "fr": "Livre des règles",
+      "en": "Rule book"
+    },
+    {
+      "fr": "Tablette",
+      "en": "Tablet"
     }
   ]
 }

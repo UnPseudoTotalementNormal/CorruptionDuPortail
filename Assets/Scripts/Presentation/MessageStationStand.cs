@@ -1,5 +1,6 @@
 using System;
 using Board.UI;
+using TooltipSystem;
 using Diagnostics.Logs;
 using Smartphone;
 using UI.RoleBook;
@@ -17,12 +18,16 @@ namespace Presentation
     /// être plus basse »); at night it is back at the table's height, at the envelope's usual place (N1). The column grows
     /// or shrinks with it: the foot always rests on the floor.
     /// The rule book and the tablet lie on it beside the bag (L2): a click on the book opens the rule book, a click on the
-    /// tablet opens the tablet (point 13, « accès au livre de règle in game »).
+    /// tablet opens the tablet (point 13, « accès au livre de règle in game »). Their models (maquettes gueridon-objets
+    /// v1: B1 closed grimoire with the five tabs of the rule book, T1 the tablet's cork board in its dark frame, its screen
+    /// off) show what each one opens; on hover the game's bubble also names it (R2).
     /// Local presentation only.
     /// </summary>
     public class MessageStationStand : MonoBehaviour
     {
         private const int PhysicalLayer = 7; // 3DPhysical: the only layer the reticle and the cursor's raycaster see
+        private const string BookTitle = "Livre des règles"; // loc (translated by the tooltip)
+        private const string TabletTitle = "Tablette"; // loc (translated by the tooltip)
 
         /// <summary>The shortest stand the turned shape can make (foot, bulbs and collar touch below that).</summary>
         internal const float MinHeight = 5f;
@@ -42,10 +47,12 @@ namespace Presentation
         [SerializeField] private Material _darkMaterial;
         [Tooltip("Column and top: the skip table's wood (the big table's, made to tile).")]
         [SerializeField] private Material _woodMaterial;
-        [SerializeField] private Material _bookCoverMaterial;
-        [SerializeField] private Material _bookPagesMaterial;
-        [SerializeField] private Material _tabletBodyMaterial;
-        [SerializeField] private Material _tabletScreenMaterial;
+
+        [Header("Props")]
+        [Tooltip("The rule book's model (B1: closed grimoire, brass corners, its five tabs out of the near edge).")]
+        [SerializeField] private GameObject _bookModel;
+        [Tooltip("The tablet's model (T1: the cork board in its dark frame, screen off).")]
+        [SerializeField] private GameObject _tabletModel;
 
         [Header("Shape")]
         [Tooltip("The top's height in this object's space (where the bag and the envelope lie).")]
@@ -67,6 +74,8 @@ namespace Presentation
             Assert.IsNotNull(_floor, "MessageStationStand._floor is not wired — wire the seated floor in GameScene.");
             Assert.IsNotNull(_book, "MessageStationStand._book is not wired — wire the RoleBook in GameScene.");
             Assert.IsNotNull(_tablet, "MessageStationStand._tablet is not wired — wire the Tablet in GameScene.");
+            Assert.IsNotNull(_bookModel, "MessageStationStand._bookModel is not wired — wire Art/Models/MessageStand/RuleBook.prefab.");
+            Assert.IsNotNull(_tabletModel, "MessageStationStand._tabletModel is not wired — wire Art/Models/MessageStand/Tablet.prefab.");
             _nightPosition = transform.position;
             Build();
         }
@@ -108,11 +117,13 @@ namespace Presentation
             _nightMesh = StandMesh(_nightHeight, _topRadius);
             _dayMesh = StandMesh(_nightHeight - _dayDrop, _topRadius);
 
-            // L2: the bag and the envelope on the far side, the book and the tablet on the near side.
+            // L2: the bag and the envelope on the far side, the book and the tablet on the near side. The envelope sits to the
+            // right of the bag, clear of the tablet, so the seated view sees all of it (gueridon-objets v1: « la lettre est
+            // un peu cachée »).
             if (_bag != null) _bag.localPosition = new Vector3(-0.2f, _bag.localPosition.y, 1.2f);
-            if (_envelope != null) _envelope.localPosition = new Vector3(0.6f, _envelope.localPosition.y, 0.25f);
-            AddBook(new Vector3(-0.6f, _topLocalY, -0.5f), 12f);
-            AddTablet(new Vector3(0.9f, _topLocalY, -1.3f), -6f);
+            if (_envelope != null) _envelope.localPosition = new Vector3(1.2f, _envelope.localPosition.y, 0.9f);
+            AddProp("RuleBook", _bookModel, new Vector3(-1.0f, _topLocalY, -0.6f), 190f, BookTitle, OpenBook);
+            AddProp("Tablet", _tabletModel, new Vector3(1.05f, _topLocalY, -1.0f), 172f, TabletTitle, OpenTablet);
         }
 
         /// <summary>
@@ -147,47 +158,40 @@ namespace Presentation
             _builder.AddFrustum(1, _radius, _centreY + _half * 0.2f, 0.42f, _centreY + _half);
         }
 
-        // A closed book: the leather covers around a block of pages, its spine on the left.
-        private void AddBook(Vector3 _localPosition, float _yaw)
-        {
-            Transform _prop = NewProp("RuleBook", _localPosition, _yaw, new Vector3(1.3f, 0.34f, 1.8f), OpenBook);
-            Box(_prop, "Cover", new Vector3(0f, 0.17f, 0f), new Vector3(1.3f, 0.34f, 1.8f), _bookCoverMaterial);
-            Box(_prop, "Pages", new Vector3(0.05f, 0.17f, 0f), new Vector3(1.24f, 0.26f, 1.7f), _bookPagesMaterial);
-        }
-
-        // The tablet lying flat: its body and the cork screen of the deduction grid.
-        private void AddTablet(Vector3 _localPosition, float _yaw)
-        {
-            Transform _prop = NewProp("Tablet", _localPosition, _yaw, new Vector3(1.5f, 0.12f, 2.1f), OpenTablet);
-            Box(_prop, "Body", new Vector3(0f, 0.06f, 0f), new Vector3(1.5f, 0.12f, 2.1f), _tabletBodyMaterial);
-            Box(_prop, "Screen", new Vector3(0f, 0.125f, 0f), new Vector3(1.32f, 0.01f, 1.89f), _tabletScreenMaterial);
-        }
-
-        private Transform NewProp(string _name, Vector3 _localPosition, float _yaw, Vector3 _size, Action _onClick)
+        /// <summary>
+        /// A clickable prop lying on the top: its model, a box collider around it, the hover look of the bag beside it
+        /// (growth, click punch, outline, the cat paw) and the game's bubble naming it.
+        /// </summary>
+        private void AddProp(string _name, GameObject _model, Vector3 _localPosition, float _yaw, string _title, Action _onClick)
         {
             var _prop = new GameObject(_name) { layer = PhysicalLayer };
             _prop.transform.SetParent(transform, false);
             _prop.transform.localPosition = _localPosition;
             _prop.transform.localRotation = Quaternion.Euler(0f, _yaw, 0f);
+            GameObject _visual = Instantiate(_model, _prop.transform, false);
+            _visual.name = "Model";
+            var _bounds = new Bounds();
+            bool _first = true;
+            foreach (MeshFilter _filter in _visual.GetComponentsInChildren<MeshFilter>(true))
+            {
+                _filter.gameObject.layer = PhysicalLayer;
+                Bounds _mesh = _filter.sharedMesh.bounds;
+                Matrix4x4 _toProp = _prop.transform.worldToLocalMatrix * _filter.transform.localToWorldMatrix;
+                for (int _corner = 0; _corner < 8; _corner++)
+                {
+                    Vector3 _point = _toProp.MultiplyPoint3x4(_mesh.center + Vector3.Scale(_mesh.extents,
+                        new Vector3((_corner & 1) == 0 ? -1f : 1f, (_corner & 2) == 0 ? -1f : 1f, (_corner & 4) == 0 ? -1f : 1f)));
+                    if (_first) _bounds = new Bounds(_point, Vector3.zero);
+                    else _bounds.Encapsulate(_point);
+                    _first = false;
+                }
+            }
             var _collider = _prop.AddComponent<BoxCollider>();
-            _collider.center = new Vector3(0f, _size.y * 0.5f, 0f);
-            _collider.size = _size + new Vector3(0.1f, 0.2f, 0.1f);
+            _collider.center = _bounds.center;
+            _collider.size = _bounds.size + new Vector3(0.1f, 0.2f, 0.1f);
             _prop.AddComponent<StandPropClick>().Clicked += _onClick;
-            // Hover growth, click punch, outline and the cat paw, like the bag and the envelope beside it.
             _prop.AddComponent<Board3DButton>();
-            return _prop.transform;
-        }
-
-        private static void Box(Transform _parent, string _name, Vector3 _localPosition, Vector3 _size, Material _material)
-        {
-            var _box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            _box.name = _name;
-            _box.layer = PhysicalLayer;
-            Destroy(_box.GetComponent<Collider>());
-            _box.transform.SetParent(_parent, false);
-            _box.transform.localPosition = _localPosition;
-            _box.transform.localScale = _size;
-            _box.GetComponent<MeshRenderer>().sharedMaterial = _material;
+            _prop.AddComponent<HoverTooltipComponent>().SetTooltipTitle(_title);
         }
 
         private void OpenBook()

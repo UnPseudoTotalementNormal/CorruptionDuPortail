@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le livre et la tablette du guéridon, tour 1</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  .go-img { position: absolute; inset: 0; width: 1600px; height: 900px; display: block; background: #0d0a08; user-select: none; -webkit-user-drag: none; }
+  .go-far { position: absolute; right: 18px; bottom: 18px; width: 520px; height: 292px; border: 3px solid #1b120c;
+    box-shadow: 0 6px 22px rgba(0,0,0,.7); background-size: cover; }
+  .go-far span { position: absolute; left: 0; top: 0; padding: 3px 10px; font: 20px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.6); }
+  .go-hit { position: absolute; cursor: none; }
+  .go-paw { position: absolute; width: 46px; height: 48px; pointer-events: none; display: none; z-index: 6;
+    background: url("../curseur-patte/img/patte_idle.png") center / contain no-repeat; }
+  /* The game's hover bubble (infobulles, PR #192): flat parchment, small caps title. */
+  .go-tip { position: absolute; z-index: 5; pointer-events: none; display: none; padding: 8px 16px 9px;
+    background: #efe2c4; color: #3a2414; border: 1px solid #b89c6c; box-shadow: 0 6px 16px rgba(0,0,0,.55);
+    font: 27px "FellSC", serif; white-space: nowrap; }
+  .go-legend { position: absolute; left: 18px; top: 16px; padding: 4px 12px; font: 22px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.55); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le livre et la tablette du guéridon, tour 1</h1>
+  <p>Ta demande : « faut que ce soit propre et lisible (qu'on puisse cliquer et savoir quel objet est quoi) ».</p>
+  <p><b>Aujourd'hui :</b> sur le guéridon de gauche (M2), le livre des règles est deux pavés (couverture brune, bloc crème) et la tablette deux pavés
+    (boîtier gris, plaque de liège). Au survol ils grossissent, prennent le contour et la patte ; un clic ouvre le livre du menu ou la tablette (comme Tab).
+    Rien ne dit lequel est lequel avant d'avoir cliqué.</p>
+  <p><b>Références</b> (de mémoire, pas revues pour ce tour) : <i>Papers, Please</i> pose le livre de règles sur le bureau avec sa couverture et son titre,
+    reconnaissable de loin à sa silhouette ; <i>Buckshot Roulette</i> et <i>Inscryption</i> laissent les objets de la table parler par leur forme
+    et écrivent leur nom quand on les survole.</p>
+  <p><b>La scène :</b> nuit 2, Mistigri vient d'entendre un rôle qu'il ne connaît pas. Il tourne la tête vers le guéridon pour retrouver le livre des règles
+    sans ouvrir la tablette par erreur. Même éclairage et même place sur chaque image : de près (grand), et de plus loin (en bas à droite).</p>
+  <p>Sans question : les objets sont faits d'après l'interface qu'ils ouvrent (le cuir, le parchemin et les cinq marque-pages du livre ;
+    le cadre sombre, le liège, les onglets et les cartes de la tablette), modélisés dans Blender et posés à la même place qu'aujourd'hui.
+    Le survol reste celui du sac (grossit, contour, patte) ; le clic fait la même chose qu'aujourd'hui.</p>
+</header>
+
+<section>
+  <h2>Le livre des règles</h2>
+  <p>Les cinq marque-pages sont ceux du livre ouvert (Règles, Vocabulaire, Anomalie, Élu, Marginal). La tablette est T1 partout dans cette section.</p>
+  <div class="variant" data-id="B0">
+    <div class="vhead"><span class="vid">B0</span> <span class="vname">Actuel : deux pavés</span></div>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/B0_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/B0_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="B1">
+    <div class="vhead"><span class="vid">B1</span> <span class="vname">Grimoire fermé, coins de laiton, marque-pages qui dépassent (par défaut)</span></div>
+    <p class="vdesc">Un vrai livre relié : dos rond à nervures, filet doré sur la couverture, les cinq rubans de couleur qui tombent vers toi.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/B1_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/B1_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="B2">
+    <div class="vhead"><span class="vid">B2</span> <span class="vname">Livre ouvert à plat, sur la première page des règles</span></div>
+    <p class="vdesc">Ouvert sur la vraie double page « Règles / Un tour de jeu » : on voit tout de suite que c'est un livre à lire. Il prend plus de place.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/B2_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/B2_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="B3">
+    <div class="vhead"><span class="vid">B3</span> <span class="vname">Livre ouvert sur un petit pupitre</span></div>
+    <p class="vdesc">Le même livre ouvert, dressé vers toi sur un pupitre du bois du guéridon : il dépasse du plateau et se voit de loin.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/B3_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/B3_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>La tablette</h2>
+  <p>Le livre est B1 partout dans cette section. L'écran reprend la tablette ouverte : onglets de papier, cartes des camps, page de notes.</p>
+  <div class="variant" data-id="T0">
+    <div class="vhead"><span class="vid">T0</span> <span class="vname">Actuel : boîtier gris et plaque de liège</span></div>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/T0_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/T0_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="T1">
+    <div class="vhead"><span class="vid">T1</span> <span class="vname">Tableau de liège dans un cadre sombre, à plat (par défaut)</span></div>
+    <p class="vdesc">La tablette telle que le jeu la dessine quand on l'ouvre, en miniature : cadre de bois sombre, liège, trois onglets, cartes épinglées.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/T1_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/T1_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="T2">
+    <div class="vhead"><span class="vid">T2</span> <span class="vname">Le même tableau dressé sur un chevalet</span></div>
+    <p class="vdesc">Debout et tourné vers toi : sa face se lit de ta place, et sa silhouette ne ressemble plus du tout au livre couché.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/T2_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/T2_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+  <div class="variant" data-id="T3">
+    <div class="vhead"><span class="vid">T3</span> <span class="vname">Ardoise noire à écran allumé</span></div>
+    <p class="vdesc">Une vraie tablette fine dont l'écran éclaire le même liège : c'est le seul objet lumineux du guéridon dans le noir.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/T3_pres.jpg" alt=""><div class="go-far" style="background-image:url(img/T3_place.jpg)"><span>De plus loin</span></div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Savoir ce qu'on va ouvrir, au survol</h2>
+  <p>Passe la souris (ou le doigt) sur le livre puis sur la tablette. B1 et T1 ici.</p>
+  <div class="variant" data-id="R1">
+    <div class="vhead"><span class="vid">R1</span> <span class="vname">La forme suffit, survol comme le sac (par défaut)</span></div>
+    <p class="vdesc">L'objet grossit, prend le contour et la patte ; rien n'est écrit.</p>
+    <div class="screen"><div class="stage go-hover" data-label="0"></div></div>
+  </div>
+  <div class="variant" data-id="R2">
+    <div class="vhead"><span class="vid">R2</span> <span class="vname">En plus, son nom dans la bulle du jeu</span></div>
+    <p class="vdesc">La bulle des infobulles s'ouvre à côté de la patte : « Livre des règles » ou « Tablette ».</p>
+    <div class="screen"><div class="stage go-hover" data-label="1"></div></div>
+  </div>
+</section>
+
+<section>
+  <textarea id="global" placeholder="Remarque libre"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script>
+(() => {
+  // Hover regions measured on the renders (stage pixels, 1600 x 900).
+  const regions = [
+    { key: 'book', label: 'Livre des règles', img: 'img/R_book_pres.jpg', x: 495, y: 330, w: 295, h: 235 },
+    { key: 'tablet', label: 'Tablette', img: 'img/R_tablet_pres.jpg', x: 735, y: 418, w: 300, h: 258 },
+  ];
+  for (const stage of document.querySelectorAll('.go-hover')) {
+    const withLabel = stage.dataset.label === '1';
+    const img = document.createElement('img');
+    img.className = 'go-img';
+    img.src = 'img/T1_pres.jpg';
+    img.alt = '';
+    stage.appendChild(img);
+    const legend = document.createElement('div');
+    legend.className = 'go-legend';
+    legend.textContent = 'Survole le livre ou la tablette';
+    stage.appendChild(legend);
+    const paw = document.createElement('div');
+    paw.className = 'go-paw';
+    stage.appendChild(paw);
+    const tip = document.createElement('div');
+    tip.className = 'go-tip';
+    stage.appendChild(tip);
+    for (const r of regions) {
+      new Image().src = r.img;
+      const hit = document.createElement('div');
+      hit.className = 'go-hit';
+      Object.assign(hit.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+      stage.appendChild(hit);
+      const local = (e) => {
+        const box = stage.getBoundingClientRect();
+        const k = box.width / 1600;
+        return { x: (e.clientX - box.left) / k, y: (e.clientY - box.top) / k };
+      };
+      hit.addEventListener('pointerenter', () => {
+        img.src = r.img;
+        paw.style.display = 'block';
+        legend.style.display = 'none';
+        if (withLabel) { tip.textContent = r.label; tip.style.display = 'block'; }
+      });
+      hit.addEventListener('pointermove', (e) => {
+        const p = local(e);
+        paw.style.left = (p.x - 14) + 'px';
+        paw.style.top = (p.y - 8) + 'px';
+        tip.style.left = (p.x + 34) + 'px';
+        tip.style.top = (p.y + 30) + 'px';
+      });
+      hit.addEventListener('pointerleave', () => {
+        img.src = 'img/T1_pres.jpg';
+        paw.style.display = 'none';
+        tip.style.display = 'none';
+      });
+    }
+  }
+  // Capture of R2 with the bubble shown: ?only=R2&show=book
+  const show = new URLSearchParams(location.search).get('show');
+  if (show) {
+    const r = regions.find(q => q.key === show);
+    for (const stage of document.querySelectorAll('.go-hover')) {
+      stage.querySelector('.go-img').src = r.img;
+      stage.querySelector('.go-legend').style.display = 'none';
+      const paw = stage.querySelector('.go-paw');
+      paw.style.display = 'block';
+      paw.style.left = (r.x + r.w * 0.45) + 'px';
+      paw.style.top = (r.y + r.h * 0.4) + 'px';
+      if (stage.dataset.label === '1') {
+        const tip = stage.querySelector('.go-tip');
+        tip.textContent = r.label;
+        tip.style.display = 'block';
+        tip.style.left = (r.x + r.w * 0.45 + 48) + 'px';
+        tip.style.top = (r.y + r.h * 0.4 + 38) + 'px';
+      }
+    }
+  }
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

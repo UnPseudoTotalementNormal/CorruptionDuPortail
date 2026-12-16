@@ -6296,10 +6296,8 @@ MonoBehaviour:
   _tablet: {fileID: 724818885}
   _darkMaterial: {fileID: 2100000, guid: d73ff3baeb65b4049ae8ab584326f644, type: 2}
   _woodMaterial: {fileID: 2100000, guid: a94c49493b3d10644862d556fe157893, type: 2}
-  _bookCoverMaterial: {fileID: 2100000, guid: 8985693056490fb468a22a6792923bcd, type: 2}
-  _bookPagesMaterial: {fileID: 2100000, guid: ff69f0d6a9fa57049a2e6ee4913c162f, type: 2}
-  _tabletBodyMaterial: {fileID: 2100000, guid: f93718d4c3e955ad1ad2707805f88efe, type: 2}
-  _tabletScreenMaterial: {fileID: 2100000, guid: 033f4493ca545c849a421383fa331ee9, type: 2}
+  _bookModel: {fileID: 5207553666592700086, guid: cc3646c4881bc684696618dd9e322f6b, type: 3}
+  _tabletModel: {fileID: 950652776793025000, guid: 8bbe9c9b581ec414b8cd1eec5f62a24b, type: 3}
   _topLocalY: 0.69
   _dayDrop: 4.7
   _topRadius: 2.8

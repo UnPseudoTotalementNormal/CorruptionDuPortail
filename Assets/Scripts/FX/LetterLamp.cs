@@ -107,8 +107,11 @@ namespace FX
 
         private void Refresh()
         {
-            SetLit(_localCharacter != null && MessageAvailability.CanSend(_isNight, _localCharacter.messageLeft.Value,
-                _localCharacter.hasSentMessageThisTurn.Value));
+            // Lit all night (Poyo, 16/12: « je veux qu'il reste éclairé »): the stand's book and tablet must stay readable,
+            // and the letter's bubble now tells whether a message is left. Wired without a stand: the old reminder.
+            SetLit(_stand != null ? _isNight && _localCharacter != null
+                : _localCharacter != null && MessageAvailability.CanSend(_isNight, _localCharacter.messageLeft.Value,
+                    _localCharacter.hasSentMessageThisTurn.Value));
         }
     }
 }

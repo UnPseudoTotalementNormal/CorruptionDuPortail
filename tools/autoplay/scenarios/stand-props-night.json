@@ -9,14 +9,14 @@
     "-autoplay-real-input",
     "-autoplay-real-input-tour",
     "-autoplay-tour-day", "0",
-    "-autoplay-tour-tooltip-targets", "RuleBook,Tablet",
+    "-autoplay-tour-tooltip-targets", "RuleBook,Tablet,Envelope3D_Send",
     "-autoplay-tour-dwell", "1",
     "-autoplay-max-days", "1",
     "-autoplay-fast-fakes"
   ],
   "expect": [
     {"type": "outcome", "value": "Completed"},
-    {"type": "event", "kind": "tour.tooltip", "detail": "^ok", "min": 2},
+    {"type": "event", "kind": "tour.tooltip", "detail": "^ok", "min": 3},
     {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
   ]
 }

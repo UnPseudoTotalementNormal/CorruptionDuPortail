@@ -1,4 +1,5 @@
 using Characters;
+using CorruptionDuPortail.Domain.Localization;
 using GameLogic;
 using GameLogic.GameStates;
 using MessageSystem;
@@ -72,6 +73,41 @@ namespace UI.BoardUI
         {
             hasSentMessageThisTurn = _newValue;
             UpdateButtonState();
+        }
+
+        /// <summary>The letter's bubble title (French source, translated by the bubble).</summary>
+        public const string BubbleTitle = "Message anonyme"; // loc (translated by the tooltip)
+
+        /// <summary>
+        /// The letter's bubble text: whether a message can be sent now, was sent tonight, or none is left; « one per
+        /// night » for the Robot's unlimited messages. Read live when the bubble opens.
+        /// </summary>
+        public string StatusText()
+        {
+            Character _character = _subscribedLocalCharacter != null ? _subscribedLocalCharacter : characterManager.GetLocalCharacter(false);
+            if (_character == null)
+            {
+                return string.Empty;
+            }
+            int _left = _character.messageLeft.Value;
+            bool _sent = _character.hasSentMessageThisTurn.Value;
+            bool _night = gameManager.GetGameState(gameManager.currentGameStateIndex.Value) is AwakeningState;
+            bool _unlimited = MessageAvailability.IsUnlimited(_left);
+            MessageStatus _status = MessageAvailability.Status(_night, _left, _sent);
+            Diagnostics.Logs.GameLog.Info("message", "message.status.shown", "status", _status, "unlimited", _unlimited, "left", _left);
+            switch (_status)
+            {
+                case MessageStatus.CanSend:
+                    return _unlimited ? Loc.Tr("Un message par nuit : vous pouvez l'envoyer.")
+                        : _left == 1 ? Loc.Tr("Il vous reste un message à envoyer.")
+                        : Loc.Tr("Il vous reste {0} messages à envoyer.", _left);
+                case MessageStatus.NightOnly:
+                    return _unlimited ? Loc.Tr("Un message par nuit.") : Loc.Tr("Il vous reste un message, à envoyer la nuit.");
+                case MessageStatus.SentTonight:
+                    return _unlimited ? Loc.Tr("Un message par nuit : déjà envoyé cette nuit.") : Loc.Tr("Déjà envoyé cette nuit.");
+                default:
+                    return Loc.Tr("Plus de message à envoyer.");
+            }
         }
 
         private void UpdateButtonState()

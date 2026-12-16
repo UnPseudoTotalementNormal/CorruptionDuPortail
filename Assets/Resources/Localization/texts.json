@@ -1975,6 +1975,38 @@
     {
       "fr": "Tablette",
       "en": "Tablet"
+    },
+    {
+      "fr": "Un message par nuit : vous pouvez l'envoyer.",
+      "en": "One message per night: you can send it."
+    },
+    {
+      "fr": "Il vous reste un message à envoyer.",
+      "en": "You have one message left to send."
+    },
+    {
+      "fr": "Il vous reste {0} messages à envoyer.",
+      "en": "You have {0} messages left to send."
+    },
+    {
+      "fr": "Un message par nuit.",
+      "en": "One message per night."
+    },
+    {
+      "fr": "Il vous reste un message, à envoyer la nuit.",
+      "en": "You have one message left, to send at night."
+    },
+    {
+      "fr": "Un message par nuit : déjà envoyé cette nuit.",
+      "en": "One message per night: already sent tonight."
+    },
+    {
+      "fr": "Déjà envoyé cette nuit.",
+      "en": "Already sent tonight."
+    },
+    {
+      "fr": "Plus de message à envoyer.",
+      "en": "No message left to send."
     }
   ]
 }

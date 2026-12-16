@@ -41,6 +41,8 @@ namespace Presentation
         [SerializeField] private Transform _envelope;
         [SerializeField] private RoleBookController _book;
         [SerializeField] private SmartphoneController _tablet;
+        [Tooltip("The anonymous message's button: the letter's bubble tells its state (a message to send, sent tonight, none left).")]
+        [SerializeField] private UI.BoardUI.AnonymeMessageButton _messageButton;
 
         [Header("Materials")]
         [Tooltip("Foot, collar under the top: the skip table's dark wood.")]
@@ -130,6 +132,13 @@ namespace Presentation
             // un peu cachée »).
             if (_bag != null) _bag.localPosition = new Vector3(-0.2f, _bag.localPosition.y, 1.2f);
             if (_envelope != null) _envelope.localPosition = new Vector3(1.2f, _envelope.localPosition.y, 0.9f);
+            // The letter's bubble: whether a message is left to send (maquettes gueridon-objets R2, extended to the letter).
+            if (_envelope != null && _messageButton != null)
+            {
+                HoverTooltipComponent _letterTip = _envelope.gameObject.AddComponent<HoverTooltipComponent>();
+                _letterTip.SetTooltipTitle(UI.BoardUI.AnonymeMessageButton.BubbleTitle);
+                _letterTip.SetTooltipDescription(_messageButton.StatusText);
+            }
             AddProp("RuleBook", _bookModel, new Vector3(-1.0f, _topLocalY, -0.6f), 190f, BookTitle, OpenBook);
             AddProp("Tablet", _tabletModel, new Vector3(1.05f, _topLocalY, -1.0f), 172f, TabletTitle, OpenTablet);
         }

@@ -134,7 +134,7 @@ namespace Characters.Powers
         {
             base.StartUse();
             selectionFlowService.StartCharacterSelection(targetValidator, OnCharacterPicked,
-                new SelectionFlowOptions { stepDescriptions = new[] { pickerDescription } });
+                new SelectionFlowOptions { backAllowed = true, stepDescriptions = new[] { pickerDescription } });
         }
 
         public override void Cancel()

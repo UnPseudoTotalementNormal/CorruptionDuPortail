@@ -596,6 +596,12 @@ namespace Characters.Powers
         {
             GameLog.Info("power", "power.start", "power", powerName.ToString(), "owner", ownerClientId.Value, "usesLeft", powerUseLeft.Value);
             isCurrentlyUsed = true;
+            // The back out of the first step closes this power unused (maquettes bouton-retour v1 B1).
+            if (selectionFlowService != null)
+            {
+                selectionFlowService.onBackedOut -= OnSelectionBackedOut;
+                selectionFlowService.onBackedOut += OnSelectionBackedOut;
+            }
             GameAudioManager.instance.PlayEventInstance(canalisationSound.GetPath(), CANALISATION_SOUND_KEY);
             onStartUse?.Invoke();
         }
@@ -739,8 +745,23 @@ namespace Characters.Powers
             StopUse();
         }
 
+        private void OnSelectionBackedOut()
+        {
+            if (!isCurrentlyUsed)
+            {
+                return;
+            }
+            GameLog.Info("power", "power.back.out", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "usesLeft", powerUseLeft.Value);
+            Cancel();
+        }
+
         protected virtual void StopUse()
         {
+            if (selectionFlowService != null)
+            {
+                selectionFlowService.onBackedOut -= OnSelectionBackedOut;
+            }
             if (isCurrentlyUsed) //only play if currently being used (avoid double sound effects when stopped by client and then by server)
             {
                 if (!string.IsNullOrEmpty(onUsedSound.GetPath()))

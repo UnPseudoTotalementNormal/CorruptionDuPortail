@@ -262,6 +262,37 @@ namespace Autoplay
             Journal.Record("picker.click", $"#{_opening} {_described} via={_via}");
         }
 
+        // picker-back (maquettes bouton-retour v1): the back as a player gives it, Backspace or a click on its key hint.
+        private async UniTask BackByInput(CardPickerManager _picker, int _opening, bool _byHint)
+        {
+            await AcquireInput();
+            bool _asked = false;
+            void OnAsked(string _) => _asked = true;
+            _picker.onBackRequested += OnAsked;
+            try
+            {
+                if (_byHint)
+                {
+                    UI.KeyHints.BackHintClick _hint = FindAnyObjectByType<UI.KeyHints.BackHintClick>();
+                    if (_hint == null || !await ClickTarget(_hint.gameObject, $"picker back #{_opening}", () => _asked))
+                    {
+                        Journal.Record("picker.back.miss", $"#{_opening} via=hint found={_hint != null}");
+                    }
+                }
+                else
+                {
+                    await VirtualInput.PressKey(UnityEngine.InputSystem.Key.Backspace).WithCancellation(Cancel);
+                    await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+                    if (!_asked) Journal.Record("picker.back.miss", $"#{_opening} via=backspace");
+                }
+            }
+            finally
+            {
+                _picker.onBackRequested -= OnAsked;
+                inputBusy = false;
+            }
+        }
+
         // Vote: hover the target's card (its vote panel slides out in 0.5 s), then click its vote button.
         private async UniTaskVoid VoteByInput(GameManager _gameManager, Character _voter, ulong _targetId)
         {

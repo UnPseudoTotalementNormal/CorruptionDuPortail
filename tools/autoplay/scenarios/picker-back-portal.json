@@ -1,0 +1,19 @@
+{
+  "name": "picker-back-portal",
+  "goal": "Maquettes bouton-retour v1 (B1): the host's Mage, chained with Abyss, takes the portal down; the back of the role guess reopens the player choice on the server too (GameLog portal.back), and the portal step still ends.",
+  "mode": "build",
+  "seed": 4310,
+  "seedRetries": 6,
+  "timescale": 2,
+  "timeout": 1500,
+  "visualPicker": true,
+  "args": ["-autoplay-players", "9", "-autoplay-force-roles", "Mage,Abyss", "-autoplay-role-holder", "host,bot",
+           "-autoplay-vote-focus", "Mage,Abyss", "-autoplay-vote-probability", "1", "-autoplay-picker-back", "2", "-autoplay-picker-back-portal",
+           "-autoplay-real-input", "-autoplay-fast-fakes", "-autoplay-max-days", "4"],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "portal.click", "min": 2},
+    {"type": "event", "kind": "picker.back.done", "min": 1},
+    {"type": "event", "kind": "picker.back.miss", "min": 0, "max": 0}
+  ]
+}

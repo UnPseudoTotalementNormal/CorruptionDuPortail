@@ -25,6 +25,12 @@ namespace UI.BoardUI.Selection
         private bool clearFocusOnFinish = true;
         private bool isFlowActive;
         private bool isSubscribedToPickerCancel;
+        // The back at the current step (maquettes bouton-retour v1 B1): one step back inside the flow, the first step's
+        // closes the power unused. Null = no back at this step.
+        private Action currentBack;
+
+        /// <summary>The back left the first step: the power that opened the selection closes, nothing spent.</summary>
+        public event Action onBackedOut;
 
         private SelectionFlowService()
         {
@@ -61,6 +67,7 @@ namespace UI.BoardUI.Selection
                 CompleteFlow();
                 _onRoleSelected?.Invoke(_role);
             }, _resolvedOptions.GetStepDescription(0), _resolvedOptions);
+            SetBack(FirstStepBack(_resolvedOptions), "role");
         }
 
         public void StartCharacterSelection(Validator<(ulong targetId, TargetType targetType)> _validator,
@@ -89,6 +96,7 @@ namespace UI.BoardUI.Selection
                 CompleteFlow();
                 _onCharacterSelected?.Invoke(_character);
             }, _resolvedOptions.GetStepDescription(0), _resolvedOptions);
+            SetBack(FirstStepBack(_resolvedOptions), "character");
         }
 
         public void StartCharacterThenRoleSelection(
@@ -115,32 +123,40 @@ namespace UI.BoardUI.Selection
             _resolvedOptions.focusType ??= FocusType.Cards;
 
             StartFlow(_resolvedOptions);
-            ApplyFocus(_resolvedOptions.focusType, _validator);
+            ShowStep1();
 
-            CardPickerManager.instance.ShowCharacterPicker(_validator, _character =>
+            void ShowStep1()
             {
-                Card _chosenCard = FindBoardCard(_character);
-                FocusManager.instance?.UnfocusAll();
-                if (_chosenCard)
-                {
-                    FocusManager.instance?.FocusObject(_chosenCard.gameObject);
-                }
+                ApplyFocus(_resolvedOptions.focusType, _validator);
 
-                SelectionFlowOptions _step2Options = new SelectionFlowOptions 
-                { 
-                    focusType = _resolvedOptions.focusType,
-                    stepDescriptions = _resolvedOptions.stepDescriptions,
-                    stepDescriptionArgs = _resolvedOptions.stepDescriptionArgs,
-                    pinnedCharacter = _character
-                };
-                Diagnostics.Logs.GameLog.Info("picker", "picker.step", "step", 2, "of", 2);
-
-                CardPickerManager.instance.ShowRolePicker(_validator, _role =>
+                CardPickerManager.instance.ShowCharacterPicker(_validator, _character =>
                 {
-                    CompleteFlow();
-                    _onComplete?.Invoke(_character, _role);
-                }, _step2Options.GetStepDescription(1) ?? _step2Options.GetStepDescription(0), _step2Options);
-            }, _resolvedOptions.GetStepDescription(0), _resolvedOptions);
+                    Card _chosenCard = FindBoardCard(_character);
+                    FocusManager.instance?.UnfocusAll();
+                    if (_chosenCard)
+                    {
+                        FocusManager.instance?.FocusObject(_chosenCard.gameObject);
+                    }
+
+                    SelectionFlowOptions _step2Options = new SelectionFlowOptions 
+                    { 
+                        focusType = _resolvedOptions.focusType,
+                        stepDescriptions = _resolvedOptions.stepDescriptions,
+                        stepDescriptionArgs = _resolvedOptions.stepDescriptionArgs,
+                        pinnedCharacter = _character
+                    };
+                    Diagnostics.Logs.GameLog.Info("picker", "picker.step", "step", 2, "of", 2);
+
+                    CardPickerManager.instance.ShowRolePicker(_validator, _role =>
+                    {
+                        CompleteFlow();
+                        _onComplete?.Invoke(_character, _role);
+                    }, _step2Options.GetStepDescription(1) ?? _step2Options.GetStepDescription(0), _step2Options);
+                    // Step 2's back: the player choice again (nothing was sent yet, maquettes bouton-retour v1 B1).
+                    SetBack(_resolvedOptions.backAllowed ? ShowStep1 : null, "role", 2);
+                }, _resolvedOptions.GetStepDescription(0), _resolvedOptions);
+                SetBack(FirstStepBack(_resolvedOptions), "character", 1);
+            }
         }
 
         public void StartMultiCharacterSelection(Validator<(ulong targetId, TargetType targetType)> _validator,
@@ -202,6 +218,15 @@ namespace UI.BoardUI.Selection
                     PickNextCharacter(_baseValidator, _count, _picked, _options, _onAllSelected);
                 }
             }, _options.GetStepDescription(_picked.Count), _options);
+            // Back: the last pick is taken back (its step shows again); from the first step, the power closes.
+            Action _back = !_options.backAllowed ? null
+                : _picked.Count == 0 ? FirstStepBack(_options)
+                : () =>
+                {
+                    _picked.RemoveAt(_picked.Count - 1);
+                    PickNextCharacter(_baseValidator, _count, _picked, _options, _onAllSelected);
+                };
+            SetBack(_back, "character", _picked.Count + 1);
         }
 
         // Autopilot twin of PickNextCharacter: one distinct pick per step, the already-picked players excluded.
@@ -222,6 +247,60 @@ namespace UI.BoardUI.Selection
                     AutopilotPickNextCharacter(_pilot, _validator, _count, _picked, _onAllSelected, _onCanceled);
                 }
             }, _onCanceled);
+        }
+
+        /// <summary>Whether the open step offers the back (the key hint shows then).</summary>
+        public bool CanGoBack => isFlowActive && currentBack != null;
+
+        private Action FirstStepBack(SelectionFlowOptions _options)
+        {
+            if (!_options.backAllowed)
+            {
+                return null;
+            }
+            Action _custom = _options.onBack;
+            if (_custom == null)
+            {
+                return BackOut;
+            }
+            // A custom back: this step's picker closes first (the caller opens what comes next, or asks the server).
+            return () =>
+            {
+                ResetCurrentSelection(_invokeCanceled: false, _clearFocus: true);
+                _custom();
+            };
+        }
+
+        private void SetBack(Action _back, string _type, int _step = 1)
+        {
+            if (CardPickerManager.instance == null || !CardPickerManager.instance.IsPickerActive)
+            {
+                return; // the picker had nothing to offer and closed: no step to go back from
+            }
+            currentBack = _back;
+            CardPickerManager.instance.SetBackAvailable(_back != null);
+            Diagnostics.Logs.GameLog.Info("picker", "picker.back.offer", "type", _type, "step", _step, "allowed", _back != null);
+        }
+
+        private void OnPickerBackRequested(string _source)
+        {
+            Action _back = currentBack;
+            if (!isFlowActive || _back == null)
+            {
+                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", _source,
+                    "reason", isFlowActive ? "not-allowed-here" : "no-flow");
+                return;
+            }
+            Diagnostics.Logs.GameLog.Info("picker", "picker.back", "source", _source,
+                "to", _back == BackOut ? "close" : "previous-step");
+            _back();
+        }
+
+        // The first step's back: the selection closes and the power that opened it stops, unused.
+        private void BackOut()
+        {
+            ResetCurrentSelection(_invokeCanceled: true, _clearFocus: true);
+            onBackedOut?.Invoke();
         }
 
         public void CancelSelection(bool _invokeCanceled = false)
@@ -289,6 +368,7 @@ namespace UI.BoardUI.Selection
         {
             UnsubscribeFromPickerCancel();
             onCanceled = null;
+            currentBack = null;
             clearFocusOnFinish = true;
             isFlowActive = false;
         }
@@ -301,6 +381,7 @@ namespace UI.BoardUI.Selection
             }
 
             CardPickerManager.instance.onPickerCanceled += OnPickerCanceled;
+            CardPickerManager.instance.onBackRequested += OnPickerBackRequested;
             isSubscribedToPickerCancel = true;
         }
 
@@ -312,6 +393,7 @@ namespace UI.BoardUI.Selection
             }
 
             CardPickerManager.instance.onPickerCanceled -= OnPickerCanceled;
+            CardPickerManager.instance.onBackRequested -= OnPickerBackRequested;
             isSubscribedToPickerCancel = false;
         }
 

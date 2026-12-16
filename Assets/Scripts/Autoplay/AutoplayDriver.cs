@@ -58,6 +58,15 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
+        [Tooltip("Scenario lever picker-back <n>: the first n picker steps that offer the back are left with it instead " +
+                 "of picked (maquettes bouton-retour v1), alternately with Backspace and a click on its key hint; each step " +
+                 "without a back is journaled picker.back.none. 0 = never.")]
+        public int pickerBack;
+        [Tooltip("Scenario lever picker-back-step2: picker-back only leaves a second step (a card pinned on the right) " +
+                 "and the step its back reopens, so a whole step-back sequence is seen: role -> player -> closed.")]
+        public bool pickerBackStep2;
+        [Tooltip("Scenario lever picker-back-portal: picker-back only leaves a step opened while the portal is taken down.")]
+        public bool pickerBackPortal;
 
         [Tooltip("Scenario lever role-card-dwell: real seconds the lobby's role detail overlay stays open (lobby-ui).")]
         public float roleCardDwell = 0.5f;
@@ -220,6 +229,8 @@ namespace Autoplay
         private readonly Dictionary<Character, float> fakeAwakeSince = new();
         private bool pickerHandling;
         private int pickerOpenCount;
+        private int pickerBacksDone;
+        private bool pickerLastBackWasStep2;
         private GameInfoRevealer revealer;
         private readonly Dictionary<string, string> knownLevels = new();
         private ChatManager chatManager;
@@ -917,6 +928,41 @@ namespace Autoplay
             if (options.pickerHoverTour && _picker.IsRolePicker)
             {
                 yield return HoverTourRolePicker(_picker, _opening);
+            }
+
+            // picker-back: leave this step with the back instead of picking (the next opening, if any, is the step before).
+            if (options.pickerBack > 0)
+            {
+                if (!_picker.BackAvailable)
+                {
+                    Journal.Record("picker.back.none", $"#{_opening} {DescribePicker(_picker)}");
+                }
+                else if (pickerBacksDone < options.pickerBack
+                         && (!options.pickerBackStep2 || _picker.HasPinnedCard || pickerLastBackWasStep2)
+                         && (!options.pickerBackPortal || CurrentState is TakeDownThePortalState))
+                {
+                    pickerLastBackWasStep2 = _picker.HasPinnedCard;
+                    pickerBacksDone++;
+                    bool _byHint = pickerBacksDone % 2 == 0;
+                    capture.Request($"picker{_opening:000}-back-offered", 0f);
+                    yield return new WaitForSeconds(0.2f);
+                    string _before = DescribePicker(_picker);
+                    if (options.realInput != null)
+                    {
+                        yield return BackByInput(_picker, _opening, _byHint).ToCoroutine(_e => InputError($"picker back #{_opening}", _e));
+                    }
+                    else
+                    {
+                        _picker.RequestBack("autoplay");
+                    }
+                    yield return new WaitForSeconds(0.7f);
+                    Journal.Record("picker.back.done", $"#{_opening} via={(_byHint ? "hint" : "backspace")} before=[{_before}] " +
+                        $"after=[{(_picker.IsPickerActive ? DescribePicker(_picker) : "closed")}]");
+                    capture.Request($"picker{_opening:000}-back-after", 0f);
+                    yield return new WaitForSeconds(0.1f);
+                    pickerHandling = false;
+                    yield break;
+                }
             }
 
             Card _card = policy.Choose(autopilot.Focus(_cards, _c => _c.characterInfo), "picker.card");

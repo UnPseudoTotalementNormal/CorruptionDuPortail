@@ -115,7 +115,7 @@ namespace Characters.Powers
         {
             base.StartUse();
             selectionFlowService.StartRoleSelection(targetValidator, OnRolePicked,
-                new SelectionFlowOptions { stepDescriptions = new[] { pickerDescription } });
+                new SelectionFlowOptions { backAllowed = true, stepDescriptions = new[] { pickerDescription } });
         }
 
         private void OnRolePicked(Role _roleClicked)

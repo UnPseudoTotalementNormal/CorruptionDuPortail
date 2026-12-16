@@ -211,8 +211,9 @@ A text written the old way compiles, reads fine in French and stays French for a
   returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
   UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
-  pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). Exception by choice: the night parchment (« Vous vous éveillez / rendormez ») passes in
-  front of everything, the pause included (Poyo, 2026-12-16: « il passe tout devant donc c'est bon »). A screen-space UITK
+  pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the
+  gameplay (blur, cards to pick, tablet) but under the pause menu (Poyo, 2026-12-16: « Devant tout le gameplay… Pas le
+  menu pause »). A screen-space UITK
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.

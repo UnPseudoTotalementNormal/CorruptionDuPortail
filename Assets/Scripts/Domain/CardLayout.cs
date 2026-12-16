@@ -54,7 +54,13 @@ namespace CorruptionDuPortail.Domain
         public CardGrid GridFor(int cardCount, CardGridPreset preset)
         {
             bool _centred = preset != CardGridPreset.RaisedLeft;
-            if (cardCount <= 6)
+            if (cardCount == 6)
+            {
+                // Six full-size cards in one line stuck out of the table about 0.4 m on each side (2026-12-16): two lines
+                // of 3 instead (Poyo: « fais une autre rangée »), at the two-line size, the largest two lines can take.
+                return new CardGrid(3, 0.86f, 10.6f, 3.6f, _centred);
+            }
+            if (cardCount <= 5)
             {
                 // One line, full size. Top = where the first of two lines sits; Centred = lower, but not below 0.8:
                 // closer to the seated player, a hovered card's vote button edge went under its neighbour (UI raycast:

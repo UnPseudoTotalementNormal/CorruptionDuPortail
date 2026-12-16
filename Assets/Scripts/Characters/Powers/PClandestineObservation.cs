@@ -62,7 +62,7 @@ namespace Characters.Powers
             GameLog.Info("power", "power.observe.start", "owner", ownerClientId.Value, "wanted", _nonEluCount.Value,
                 "available", _available, "pick", _pickCount);
             selectionFlowService.StartMultiCharacterSelection(targetValidator, _pickCount,
-                OnAllCharactersPicked, new SelectionFlowOptions { stepDescriptions = pickerStepDescriptions });
+                OnAllCharactersPicked, new SelectionFlowOptions { backAllowed = true, stepDescriptions = pickerStepDescriptions });
         }
 
         private void OnAllCharactersPicked(List<Character> _characters)

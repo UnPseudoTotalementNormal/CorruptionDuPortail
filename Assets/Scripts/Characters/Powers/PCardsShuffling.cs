@@ -22,6 +22,10 @@ namespace Characters.Powers
     {
         public NetworkList<ulong> discoveredClientIds = new(); // List of client id role discovered or if discovered that it's not used
         private ulong currentRoleGuessClientId;
+        // Owner: « who holds it? » is open. Reaching it already told Luma the role is in play, so this step has no back and
+        // leaving it any other way (the power clicked again, the night ending) spends the power (maquettes bouton-retour
+        // v1 C1): otherwise she could find every Chosen role in play without ever using it.
+        private bool awaitingGuess;
 
         // Powers-POCO v2: the guess-resolution logic lives in CardsShufflingDecision (pure). The guess
         // report (read) + the discovered-list write are power-local, exposed via ICardsShufflingGuess /
@@ -154,6 +158,7 @@ namespace Characters.Powers
 
         private void OnGuessCharacterPicked(Character _character)
         {
+            awaitingGuess = false;
             GuessRoleRpc(_character.ownerClientId.Value);
             OnUsed();
         }
@@ -177,9 +182,11 @@ namespace Characters.Powers
         {
             Character _guessCharacter = characterManager.GetCharacter(currentRoleGuessClientId);
 
+            awaitingGuess = true;
             selectionFlowService.StartCharacterSelection(null, OnGuessCharacterPicked,
                 new SelectionFlowOptions
                 {
+                    backAllowed      = false,
                     focusType        = FocusType.Cards,
                     stepDescriptions = new[] { guessCharacterPickerDescription },
                     pinnedRole       = _guessCharacter.role
@@ -267,11 +274,25 @@ namespace Characters.Powers
             chatManager.ReceiveChatMessageRpc(_chat, characterManager.GetSafeRpcTarget(ownerClientId.Value));
         }
 
+        public override void Cancel()
+        {
+            if (awaitingGuess && isCurrentlyUsed)
+            {
+                awaitingGuess = false;
+                GameLog.Info("power", "power.luma.guess.abandoned", "owner", ownerClientId.Value, "roleSeat", currentRoleGuessClientId);
+                OnUsed();
+                return;
+            }
+            awaitingGuess = false;
+            base.Cancel();
+        }
+
         public override void StartUse()
         {
+            awaitingGuess = false;
             base.StartUse();
             selectionFlowService.StartRoleSelection(targetValidator, OnRolePicked,
-                new SelectionFlowOptions { stepDescriptions = new[] { rolePickerDescription } });
+                new SelectionFlowOptions { backAllowed = true, stepDescriptions = new[] { rolePickerDescription } });
         }
 
         protected override void StopUse()

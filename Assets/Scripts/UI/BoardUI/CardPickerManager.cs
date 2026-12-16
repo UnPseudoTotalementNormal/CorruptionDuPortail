@@ -27,6 +27,8 @@ namespace UI.BoardUI
         public event Action<Character> onCharacterSelected;
         public event Action<Role> onRoleSelected;
         public event Action onPickerCanceled;
+        /// <summary>The player asked for the back (right click, Backspace, the key hint); the string says which.</summary>
+        public event Action<string> onBackRequested;
 
         // Story 12.2 lane A: BoardManager + CharacterManager + FocusManager scene-wired, clearing the §4d Board
         // and §4f Focus survivors. SceneWiringGuard is the wiring control.
@@ -107,6 +109,7 @@ namespace UI.BoardUI
         private readonly List<Action<Role>> subscribedRoleCallbacks = new();
         private readonly List<Action<Character>> subscribedCharacterCallbacks = new();
         private bool isPickerActive;
+        private bool backAvailable;
         private Card currentPinnedCardInstance;
         private Card hoveredRoleCard;
         private Vector3 rolePickerFanCenter;
@@ -133,6 +136,51 @@ namespace UI.BoardUI
         public Card HoveredFanCard => hoveredRoleCard;
         public IReadOnlyList<Card> LiftedCharacterCards => liftedCharacterCards;
         public float FrostAlpha => frostCanvasGroup ? frostCanvasGroup.alpha : -1f;
+        /// <summary>A card is pinned on the right (the second step of a choice: the player already chosen).</summary>
+        public bool HasPinnedCard => isPickerActive && currentPinnedCardInstance != null;
+        /// <summary>The open step offers the back (maquettes bouton-retour v1 A1: its key hint shows).</summary>
+        public bool BackAvailable => isPickerActive && backAvailable;
+
+        /// <summary>Set by the selection flow once a step is shown: whether this step has a back.</summary>
+        public void SetBackAvailable(bool _available) => backAvailable = _available;
+
+        /// <summary>The back, asked by an input or the key hint's click. Refused (logged) under the pause menu or where
+        /// the step has none.</summary>
+        public void RequestBack(string _source)
+        {
+            if (!isPickerActive)
+            {
+                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", _source, "reason", "no-picker");
+                return;
+            }
+            if (UI.KeyHints.PauseMenuInput.GamePaused)
+            {
+                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", _source, "reason", "paused");
+                return;
+            }
+            if (!backAvailable)
+            {
+                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", _source, "reason", "not-allowed-here");
+                return;
+            }
+            onBackRequested?.Invoke(_source);
+        }
+
+        // Right click or Backspace while a picker is open (maquettes bouton-retour v1: « Sans question »). Backspace is
+        // left to a text field being typed in (the chat, the notes).
+        private void ReadBackInput()
+        {
+            Mouse _mouse = Mouse.current;
+            Keyboard _keyboard = Keyboard.current;
+            if (_mouse != null && _mouse.rightButton.wasPressedThisFrame)
+            {
+                RequestBack("right-click");
+            }
+            else if (_keyboard != null && _keyboard.backspaceKey.wasPressedThisFrame && !Presentation.DayScreenRows.IsTyping())
+            {
+                RequestBack("backspace");
+            }
+        }
 
         private void Awake()
         {
@@ -299,6 +347,10 @@ namespace UI.BoardUI
         // when the pointer moves or the button changes: a hover set otherwise (autoplay) is not undone by a still mouse.
         private void Update()
         {
+            if (isPickerActive)
+            {
+                ReadBackInput();
+            }
             if (!IsRolePicker)
             {
                 return;
@@ -663,6 +715,7 @@ namespace UI.BoardUI
         {
             bool _wasActive = isPickerActive;
             isPickerActive = false;
+            backAvailable = false;
             HideInstructionPanel(_instantCharacterReset);
 
             foreach (KeyValuePair<Card, Action<Card>> _kvp in cardClickHandlers)

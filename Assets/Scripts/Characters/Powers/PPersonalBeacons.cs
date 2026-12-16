@@ -65,7 +65,7 @@ namespace Characters.Powers
         {
             base.StartUse();
             selectionFlowService.StartCharacterSelection(targetValidator, OnCharacterPicked,
-                new SelectionFlowOptions { stepDescriptions = new[] { pickerDescription } });
+                new SelectionFlowOptions { backAllowed = true, stepDescriptions = new[] { pickerDescription } });
         }
 
         private void OnCharacterPicked(Character _characterClicked)

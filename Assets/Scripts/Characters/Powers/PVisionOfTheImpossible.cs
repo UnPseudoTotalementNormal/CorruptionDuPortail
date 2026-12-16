@@ -104,9 +104,34 @@ namespace Characters.Powers
             selectionFlowService.StartCharacterSelection(targetValidator, OnCharacterPicked,
                 new SelectionFlowOptions
                 {
+                    backAllowed      = true,
                     focusType        = FocusType.Cards,
                     stepDescriptions = new[] { characterPickerDescription },
+                    onBack           = StepBack,
                 });
+        }
+
+        // Maquettes bouton-retour v1 B1: each back takes the last pick back; with nothing picked, the power closes unused.
+        // Every pick stays on this screen until the last one, so nothing has reached the server yet.
+        private void StepBack()
+        {
+            if (clickedRoles.Count > 0)
+            {
+                clickedRoles.RemoveAt(clickedRoles.Count - 1);
+                GameLog.Info("power", "power.vision.back", "owner", ownerClientId.Value, "kind", "role", "left", clickedRoles.Count);
+                StartRoleSelection();
+                return;
+            }
+            if (clickedCharacters.Count > 0)
+            {
+                clickedCharacters.RemoveAt(clickedCharacters.Count - 1);
+                GameLog.Info("power", "power.vision.back", "owner", ownerClientId.Value, "kind", "character", "left", clickedCharacters.Count);
+                StartCharacterSelection();
+                return;
+            }
+            GameLog.Info("power", "power.back.out", "power", powerName.ToString(), "owner", ownerClientId.Value,
+                "usesLeft", powerUseLeft.Value);
+            Cancel();
         }
 
         private void OnRolePicked(Role _roleClicked)
@@ -137,7 +162,7 @@ namespace Characters.Powers
         private void StartRoleSelection()
         {
             selectionFlowService.StartRoleSelection(targetValidator, OnRolePicked,
-                new SelectionFlowOptions { stepDescriptions = new[] { rolePickerDescription } });
+                new SelectionFlowOptions { backAllowed = true, stepDescriptions = new[] { rolePickerDescription }, onBack = StepBack });
         }
 
         [Rpc(SendTo.Server)]

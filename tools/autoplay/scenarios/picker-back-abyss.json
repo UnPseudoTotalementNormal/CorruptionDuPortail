@@ -1,0 +1,19 @@
+{
+  "name": "picker-back-abyss",
+  "goal": "Maquettes bouton-retour v1 (A1 + B1): the host plays Abyss; Enchaîné par les Ombres opens the player choice then the role choice, each with the back (key hint « Clic droit » under Tab and R). Back from the role step reopens the player choice, back from the player step closes the power unused; Backspace and a click on the key hint both reach it.",
+  "mode": "build",
+  "seed": 4311,
+  "seedRetries": 6,
+  "timescale": 2,
+  "timeout": 1500,
+  "visualPicker": true,
+  "args": ["-autoplay-players", "7", "-autoplay-force-roles", "Abyss", "-autoplay-role-holder", "host", "-autoplay-picker-back", "4", "-autoplay-picker-back-step2",
+           "-autoplay-real-input", "-autoplay-fast-fakes", "-autoplay-max-days", "2"],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "picker.back.done", "min": 2},
+    {"type": "event", "kind": "picker.back.done", "detail": "before=.kind=role.*after=.kind=character", "min": 1},
+    {"type": "event", "kind": "picker.back.done", "detail": "before=.kind=character.*after=.closed", "min": 1},
+    {"type": "event", "kind": "picker.back.miss", "min": 0, "max": 0}
+  ]
+}

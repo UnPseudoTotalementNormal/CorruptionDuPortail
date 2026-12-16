@@ -68,9 +68,10 @@ namespace CorruptionDuPortail.Domain
                 // must stay above the bottom HUD (scale), the "Moi" tag under the characters bar (first line z).
                 return new CardGrid(6, 0.86f, 10.6f, 3.6f, _centred);
             }
-            // 13-14 seats: two lines of 7. Beyond (no preset ships it), more columns and smaller cards.
+            // 13-14 seats: two lines of 7, at 0.78 so a line of 7 stays on the table (at 0.84 it stuck out about 0.6 m on
+            // each side, Poyo's capture of 2026-12-16). Beyond (no preset ships it), more columns and smaller cards.
             int _columns = System.Math.Max(7, (cardCount + 1) / 2);
-            return new CardGrid(_columns, 0.84f * 7f / _columns, 10.4f * 7f / _columns, 3.5f, _centred);
+            return new CardGrid(_columns, 0.78f * 7f / _columns, 10.4f * 7f / _columns, 3.5f, _centred);
         }
 
         /// <summary>

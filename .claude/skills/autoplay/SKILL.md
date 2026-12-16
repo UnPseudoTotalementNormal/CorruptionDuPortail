@@ -233,6 +233,8 @@ and then say which extension would cover it (and add it to the backlog table).
 
 ## 5. Answer
 
+- Say which code the captures show: the run's `build.txt` (commit of its build). A run with `BUILD-STALE.txt` replayed an
+  old build: never present its captures as the branch or Dev, nor as a bug of a fix merged after that commit.
 - Verdict per goal (pass / fail / not covered), with the run folder, the key capture paths and numbers. A "not
   covered" names the extension that would cover it.
 - Separate: **game bugs** (with root cause if proven — instrument with a tagged log before theorising),

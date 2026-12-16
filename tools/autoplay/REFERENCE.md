@@ -44,7 +44,7 @@ Python game tools use `tools/autoplay/autoplay_pkg.py`; a scenario's analyzer co
 | `play-net <clients> <seed>` | host + N real UDP clients (separate processes), bots fill to 8 |
 | `last-run` | summary of the newest run (outcome, trace, counters, deduplicated errors) |
 
-`play-build` / `play-net` refuse to start (exit 6) when a script under `Assets/` is newer than the last build (`Builds/Autoplay/build-result.json`): run `build` first. `AUTOPLAY_STALE_OK=1` plays the old build anyway.
+`play-build` / `play-net` refuse to start (exit 6) when a script, scene, prefab, shader or UI file under `Assets/` is newer than the last build (`Builds/Autoplay/build-result.json`; a rebase or a pull counts): run `build` first. `AUTOPLAY_STALE_OK=1` plays the old build anyway and marks the run `BUILD-STALE.txt`: its captures show the old code, never present them as the branch or Dev. Every run gets `build.txt` (commit, branch, uncommitted files of its build): read it before saying what a capture shows.
 
 Environment: `AUTOPLAY_MAX_PARALLEL` (runs allowed at once, 1; give each lane its own port: `run_scenario.py --port`), `AUTOPLAY_ARGS` (every process), `AUTOPLAY_CLIENT_ARGS` (every client), `AUTOPLAY_CLIENT1_ARGS` (client 1
 only), `AUTOPLAY_TIMESCALE`, `AUTOPLAY_TIMEOUT`, `AUTOPLAY_SCENARIO`, `AUTOPLAY_VISUAL_PICKER=1`, `AUTOPLAY_PROJECT`,

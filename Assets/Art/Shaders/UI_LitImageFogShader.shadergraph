@@ -649,7 +649,7 @@
                 "m_Node": {
                     "m_Id": "e4ab482155094a70a5d226f139d81e5a"
                 },
-                "m_SlotId": 2
+                "m_SlotId": 3
             },
             "m_InputSlot": {
                 "m_Node": {
@@ -5621,6 +5621,9 @@
         },
         {
             "m_Id": "2698795bc9c94399867e194f386ef74e"
+        },
+        {
+            "m_Id": "283e7762463340d7b0e61ab8e27994a1"
         }
     ],
     "synonyms": [
@@ -5637,7 +5640,7 @@
     "m_SourceType": 1,
     "m_FunctionName": "CardUiLitByDistance",
     "m_FunctionSource": "",
-    "m_FunctionBody": "// T19: a card far from the eye (gone into the scene, the chained player's card in front of its cat) takes a little of the room's light, enough to read as part of the scene while staying readable; the rows, by the camera, stay lit like UI.\nOut = UiLit * (1.0 - 0.12 * smoothstep(4.0, 14.0, distance(WorldPos, _WorldSpaceCameraPos)));"
+    "m_FunctionBody": "// T19: a card far from the eye (gone into the scene, the chained player's card in front of its cat) takes a little of the room's light, enough to read as part of the scene while staying readable; the rows, by the camera, stay lit like UI.\nOut = UiLit * (1.0 - 0.12 * smoothstep(4.0, 14.0, distance(WorldPos, _WorldSpaceCameraPos)));\n// Mockups ui-jour-ombre L1 (Poyo 2026-12-16, \"a little less orange\"): the screen's UI share takes the room's warm light, brightest low in the middle of the screen (where the rows are) and darker toward its edges. Screen position from the view space (no projection flip), colours in linear space.\nfloat3 V = mul(UNITY_MATRIX_V, float4(WorldPos, 1.0)).xyz;\nfloat2 S = float2(V.x * abs(UNITY_MATRIX_P[0][0]), V.y * abs(UNITY_MATRIX_P[1][1])) / max(-V.z, 0.0001);\nfloat D = length((S - float2(0.0, -0.42)) / float2(1.125, 0.933));\nfloat3 Warm = D < 0.55\n    ? lerp(float3(1.0, 0.838, 0.672), float3(0.730, 0.515, 0.351), D / 0.55)\n    : lerp(float3(0.730, 0.515, 0.351), float3(0.216, 0.144, 0.107), saturate((D - 0.55) / 0.45));\nLit = Out * Warm;"
 }
 
 {
@@ -5693,4 +5696,27 @@
     "m_DefaultValue": 0.0,
     "m_Labels": [],
     "m_LiteralMode": false
+}
+
+{
+    "m_SGVersion": 0,
+    "m_Type": "UnityEditor.ShaderGraph.Vector3MaterialSlot",
+    "m_ObjectId": "283e7762463340d7b0e61ab8e27994a1",
+    "m_Id": 3,
+    "m_DisplayName": "Lit",
+    "m_SlotType": 1,
+    "m_Hidden": false,
+    "m_ShaderOutputName": "Lit",
+    "m_StageCapability": 3,
+    "m_Value": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_DefaultValue": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "m_Labels": []
 }

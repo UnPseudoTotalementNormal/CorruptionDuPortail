@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'interface du jour qui flotte (tour 1)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .uj-moments { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .uj-moments div { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .uj-moments button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  .uj-moments button.on { border-color: var(--accent); color: var(--accent); }
+  .uj-stage > * { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .uj-bg { object-fit: cover; }
+  .uj-video { opacity: 0; transition: opacity .2s; }
+  .uj-stage.playing .uj-video { opacity: 1; }
+  .uj-hud { background: url(img/hud.png) 0 0 / 1600px 900px no-repeat; }
+  .uj-light { -webkit-mask: url(img/hud.png) 0 0 / 1600px 900px no-repeat; mask: url(img/hud.png) 0 0 / 1600px 900px no-repeat;
+    mix-blend-mode: multiply; opacity: 0; }
+  .uj-band, .uj-plate, .uj-ledge, .uj-ledge-shadow { opacity: 0; }
+  .uj-txt { color: var(--soft); }
+</style>
+</head>
+<body data-subject="ui-jour-ombre">
+
+<header class="page">
+  <h1>L'interface du jour qui flotte (tour 1)</h1>
+  <p><b>La demande</b> (Poyo) : « l'UI de jour donne l'impression qu'elle flotte […] peut être faire en sorte qu'il y ait une
+     ombre derrière ? »</p>
+  <p><b>Aujourd'hui</b> : le jour, la rangée des cartes (touche 1) et la bande de liège des rôles avec ses deux compteurs
+     (touche 2) sont accrochées devant la caméra, éclairées à plat, sans rien dessous : ni ombre, ni support. La pièce est
+     presque noire, les cartes aussi ; leurs bords et les textes « N'a pas voté » se posent directement sur les chats et le
+     plancher. Quand la tête tourne, la pièce glisse derrière et l'interface ne bouge pas : c'est là qu'elle flotte le plus.
+     Seul le cadre de bois du liège a une ombre, vers l'intérieur (tour 3 de rangees-jour).</p>
+  <p><b>Ailleurs</b> :
+     <a href="https://balatrowiki.org/w/Settings">Balatro</a> : chaque carte de la main a une ombre douce sous elle, décalée vers
+     le bas ; elle s'éloigne et pâlit quand la carte se lève (<a href="https://github.com/daburns3002-source/quiver/pull/72">une
+     reconstitution</a> en donne les valeurs), réglage « Ombres » allumé par défaut ;
+     <a href="https://media.gdcvault.com/GDC+2022/Speaker+Slides/GDC22_Inscryption_Post-Mortem.pdf">Inscryption</a> : aucune
+     interface, tout est un objet posé sur la table de la cabane, qui prend la lumière de la lampe.</p>
+  <p><b>La scène</b> : 8 joueurs, premier vote du jour, 267 s au compteur. Tu regardes Autoplayclient2 en face, puis tu
+     tournes la tête à gauche et à droite. Le fond est la vraie vue du jeu (pièce noire, lumière par chat), filmée sans
+     l'interface ; l'interface est celle du jeu, découpée sur la même vue.</p>
+  <p><b>Sans question</b> : l'ombre ou le support arrive et repart avec les rangées (touches 1 et 2, vol vers la table à la
+     nuit), comme le cadre du liège ; la carte levée (vote, enchaînement) garde la sienne ; les touches à gauche et le compteur
+     du haut ne changent pas.</p>
+</header>
+
+<nav class="uj-moments"><div>
+  <button data-at="0">1. En face</button>
+  <button data-at="1000">2. Tête à gauche</button>
+  <button data-at="2000">3. Tête à droite</button>
+  <button data-loop>▶ La tête tourne</button>
+</div></nav>
+
+<section data-forme>
+  <h2>Ce qui pose l'interface</h2>
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Actuel</span></div>
+    <p class="vdesc">Rien sous les cartes ni sous le liège.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="X0"></div></div>
+  </div>
+
+  <div class="variant" data-id="O1">
+    <div class="vhead"><span class="vid">O1</span><span class="vname">Une ombre portée vers le bas (par défaut)</span></div>
+    <p class="vdesc">Chaque carte, le liège et les compteurs jettent une ombre douce un peu plus bas, comme éclairés d'en
+       haut : l'interface semble tenue juste devant la pièce.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O1"></div></div>
+  </div>
+
+  <div class="variant" data-id="O2">
+    <div class="vhead"><span class="vid">O2</span><span class="vname">Un halo sombre tout autour</span></div>
+    <p class="vdesc">Pas de direction : un voile noir déborde de chaque élément et le détache de ce qui est derrière, même
+       devant un chat éclairé.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O2"></div></div>
+  </div>
+
+  <div class="variant" data-id="O3">
+    <div class="vhead"><span class="vid">O3</span><span class="vname">Le bas de l'écran assombri</span></div>
+    <p class="vdesc">Une seule ombre, large : le bas de l'écran descend vers le noir derrière les deux rangées, la pièce
+       s'efface sous elles au lieu de passer à travers.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O3"></div></div>
+  </div>
+
+  <div class="variant" data-id="O4">
+    <div class="vhead"><span class="vid">O4</span><span class="vname">Les cartes posées sur un rebord de bois</span></div>
+    <p class="vdesc">Un rebord du bois du cadre du liège court sous les cartes : elles tiennent dessus, avec leur ombre sur le
+       rebord, et le liège a son ombre portée.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O4"></div></div>
+  </div>
+
+  <div class="variant" data-id="O5">
+    <div class="vhead"><span class="vid">O5</span><span class="vname">Un plateau de cuir sous les deux rangées</span></div>
+    <p class="vdesc">Un seul support sombre porte les cartes et le liège, avec son ombre : l'interface devient un objet
+       qu'on tient devant soi.</p>
+    <div class="screen"><div class="stage uj-stage" data-o="O5"></div></div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>La lumière sur l'interface</h2>
+  <p>En plus de ce qui la pose : aujourd'hui les cartes et le liège sont éclairés à plat, sans la lumière de la pièce.</p>
+
+  <div class="variant" data-id="L0">
+    <div class="vhead"><span class="vid">L0</span><span class="vname">Éclairée à plat, comme aujourd'hui (par défaut)</span></div>
+    <p class="vdesc">Les couleurs des cartes restent franches, partout pareilles.</p>
+    <div class="screen"><div class="stage uj-stage" data-l="L0"></div></div>
+  </div>
+
+  <div class="variant" data-id="L1">
+    <div class="vhead"><span class="vid">L1</span><span class="vname">Dans la lumière chaude de la pièce</span></div>
+    <p class="vdesc">Les rangées prennent la teinte des bougies et s'assombrissent vers les bords de l'écran, comme la pièce
+       derrière elles.</p>
+    <div class="screen"><div class="stage uj-stage" data-l="L1"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Remarques</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+
+<script src="img/geom.js"></script>
+<script>
+(() => {
+  // Where the rows are on the 1600 x 900 view (cut out of the game's own capture): filled after the capture.
+  const G = window.UJ_GEOM;
+  const BG = ["img/bg_rest.jpg", "img/bg_left.jpg", "img/bg_right.jpg"];
+  const params = new URLSearchParams(location.search);
+  const stages = [...document.querySelectorAll(".uj-stage")];
+  const formeSec = document.querySelector("section[data-forme]");
+  let forme = "O1";
+
+  const wood = "url(img/wood.jpg) 0 0 / 360px auto repeat";
+  stages.forEach(st => {
+    st.innerHTML =
+      '<img class="uj-bg" alt="">' +
+      '<video class="uj-video" src="img/sweep.mp4" muted playsinline preload="auto"></video>' +
+      '<div class="uj-band"></div><div class="uj-plate"></div><div class="uj-ledge-shadow"></div><div class="uj-ledge"></div>' +
+      '<div class="uj-hud"></div><div class="uj-light"></div>';
+  });
+
+  function paint(st) {
+    const o = st.dataset.o || forme;
+    const l = st.dataset.l || "L0";
+    const hud = st.querySelector(".uj-hud");
+    const band = st.querySelector(".uj-band"), plate = st.querySelector(".uj-plate");
+    const ledge = st.querySelector(".uj-ledge"), ls = st.querySelector(".uj-ledge-shadow");
+    const light = st.querySelector(".uj-light");
+    hud.style.filter = o === "O1" ? "drop-shadow(0 16px 12px rgba(0,0,0,.95)) drop-shadow(0 34px 30px rgba(0,0,0,.85))"
+      : o === "O2" ? "drop-shadow(0 0 8px rgba(0,0,0,1)) drop-shadow(0 0 26px rgba(0,0,0,.95)) drop-shadow(0 0 48px rgba(0,0,0,.8))"
+      : o === "O4" ? "drop-shadow(0 8px 6px rgba(0,0,0,.85))"
+      : o === "O5" ? "drop-shadow(0 6px 6px rgba(0,0,0,.7))" : "none";
+    band.style.opacity = o === "O3" ? 1 : 0;
+    band.style.background = `linear-gradient(to bottom, rgba(0,0,0,0) ${G.bandTop}px, rgba(0,0,0,.86) ${G.cardsTop + 30}px, rgba(0,0,0,.97) 900px)`;
+    plate.style.opacity = o === "O5" ? 1 : 0;
+    Object.assign(plate.style, { left: G.plate.x + "px", top: G.plate.y + "px", width: G.plate.w + "px", height: G.plate.h + "px",
+      background: "linear-gradient(rgba(20,10,6,.3), rgba(0,0,0,.5)), url(../common/leather.webp) center / cover",
+      boxShadow: "0 18px 30px rgba(0,0,0,.9), inset 0 0 0 3px #3a2414, inset 0 0 0 5px #1a0d06, inset 0 0 40px rgba(0,0,0,.7)" });
+    ledge.style.opacity = ls.style.opacity = o === "O4" ? 1 : 0;
+    Object.assign(ledge.style, { left: G.ledge.x + "px", top: G.ledge.y + "px", width: G.ledge.w + "px", height: G.ledge.h + "px",
+      background: "linear-gradient(rgba(255,214,160,.22) 0, rgba(255,214,160,.22) 7px, #341c0c 7px, #341c0c 8px, rgba(0,0,0,.25) 8px, rgba(0,0,0,.55)), " + wood + ", rgb(120,79,48)",
+      backgroundBlendMode: "normal, multiply, normal", boxShadow: "inset 0 -2px 0 #2a160a, 0 0 0 1px #1a0d06" });
+    Object.assign(ls.style, { left: G.ledge.x + 6 + "px", top: G.ledge.y + G.ledge.h + "px", width: G.ledge.w - 12 + "px", height: "34px",
+      background: "linear-gradient(rgba(0,0,0,.9), rgba(0,0,0,0))" });
+    light.style.opacity = l === "L1" ? 1 : 0;
+    light.style.background = "radial-gradient(ellipse 900px 420px at 800px 640px, rgb(255,226,186) 0%, rgb(214,160,112) 55%, rgb(120,80,56) 100%)";
+  }
+
+  let step = 0, looping = false;
+  function setBg(i) {
+    step = i;
+    stages.forEach(st => {
+      st.classList.remove("playing");
+      st.querySelector(".uj-video").pause();
+      st.querySelector(".uj-bg").src = BG[i];
+    });
+    document.querySelectorAll(".uj-moments button").forEach(b => b.classList.toggle("on", b.dataset.at == String(i * 1000)));
+  }
+  function play() {
+    looping = true;
+    document.querySelectorAll(".uj-moments button").forEach(b => b.classList.toggle("on", "loop" in b.dataset));
+    const vids = stages.map(st => st.querySelector(".uj-video"));
+    vids.forEach(v => { v.currentTime = 0; v.loop = true; });
+    stages.forEach(st => st.classList.add("playing"));
+    vids.forEach(v => v.play().catch(() => {}));
+    // keep every frame on the same instant
+    clearInterval(play.sync);
+    play.sync = setInterval(() => { const t = vids[0].currentTime; vids.forEach(v => { if (Math.abs(v.currentTime - t) > .08) v.currentTime = t; }); }, 500);
+  }
+  document.querySelectorAll(".uj-moments button").forEach(b => b.onclick = () => {
+    if ("loop" in b.dataset) return play();
+    looping = false; clearInterval(play.sync); setBg(+b.dataset.at / 1000);
+  });
+
+  addEventListener("mockforme", e => {
+    forme = e.detail.forme;
+    e.detail.section.querySelectorAll(".uj-stage").forEach(paint);
+  });
+  stages.forEach(paint);
+  const at = params.get("at");
+  if (at !== null) setBg(Math.min(2, Math.floor(+at / 1000))); else { setBg(0); }
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

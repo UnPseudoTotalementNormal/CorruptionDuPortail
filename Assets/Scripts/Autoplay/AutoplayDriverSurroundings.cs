@@ -77,6 +77,11 @@ namespace Autoplay
 
         private IEnumerator PovTour()
         {
+            if (options.povRowsOff)
+            {
+                Screen.SetResolution(1600, 900, FullScreenMode.Windowed); // mockup material: full-size captures
+                Debug.developerConsoleEnabled = false; // an editor's connection error would cover the rows
+            }
             yield return new WaitForSecondsRealtime(4f); // cards shown, panels out
             VoteState _vote = CurrentState as VoteState;
             BoardCameraManager _views = BoardCameraManager.instance;
@@ -121,10 +126,29 @@ namespace Autoplay
                     yield return new WaitForSecondsRealtime(0.2f);
                     yield return SaveClean($"pov-{_variant.name}-{_look.name}");
                 }
+                DayScreenRows _rows = options.povRowsOff && _variant.name == "black" ? FindFirstObjectByType<DayScreenRows>() : null;
+                if (_rows != null)
+                {
+                    _rows.SetAway(true);
+                    yield return new WaitForSecondsRealtime(0.8f);
+                    foreach (var _look in _looks)
+                    {
+                        _vote.voteTimer = Mathf.Max(_vote.voteTimer, 60f);
+                        SetEmbodiedLook(_look.yaw, _look.pitch);
+                        yield return WaitStillCamera();
+                        yield return new WaitForSecondsRealtime(0.2f);
+                        yield return SaveClean($"pov-black-norows-{_look.name}");
+                    }
+                }
                 _vote.voteTimer = Mathf.Max(_vote.voteTimer, 60f);
                 Journal.Record("pov.sweep", _variant.name);
                 yield return SweepHead(-_yawClamp, _yawClamp, _rest * 0.5f, _rest * 0.5f, options.povSweepSeconds);
                 yield return SweepHead(_yawClamp, 0f, _rest * 0.5f, _up, options.povSweepSeconds * 0.5f);
+                if (_rows != null)
+                {
+                    _rows.SetAway(false); // the black sweep above was filmed without the rows (-autoplay-pov-rows-off)
+                    yield return new WaitForSecondsRealtime(0.8f);
+                }
                 // Let the recording end first: a capture taken while it still grabs frames comes out fully black.
                 yield return new WaitForSeconds(2f);
             }

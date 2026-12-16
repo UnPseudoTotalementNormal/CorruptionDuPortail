@@ -159,6 +159,9 @@ namespace Autoplay
         [Tooltip("POV tour (-autoplay-pov-fovs 54.5,80,85): after the tour, the rest / left / right looks (black) again at each " +
                  "of these vertical fields, captures pov-fov<value>-<look> (Poyo 2026-11-26: « augmenter le fov en pov »).")]
         public string povFovs;
+        [Tooltip("POV tour (-autoplay-pov-rows-off): after the black looks, the same looks again with the day rows sent " +
+                 "under the screen (pov-black-norows-<look>), the room behind the day UI for a mockup.")]
+        public bool povRowsOff;
         [Tooltip("POV tour: game seconds of the head sweep left to right (then half of it up).")]
         public float povSweepSeconds = 6f;
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +

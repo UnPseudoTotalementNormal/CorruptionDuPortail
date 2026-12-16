@@ -25,7 +25,7 @@ namespace Presentation
             (34f, 30f, 0.85f), // and its wide soft end
         };
         private const float ScreenPixels = 900f;
-        // Under everything the rows draw: the cork's backdrop (-2), the roles' row (-1), the cards, and the card's vote line
+        // Under everything the rows draw on the ScreenUI layer: the cork's backdrop (-2), the roles' row (-1), the cards, and the card's vote line
         // ("N'a pas voté", Card.prefab VoteCanvas at -100), which a shadow drawn after it would cover.
         private const int SortingOrder = -110;
 
@@ -64,6 +64,8 @@ namespace Presentation
                 _canvas = _go.GetComponent<Canvas>();
                 _canvas.renderMode = RenderMode.WorldSpace;
                 _canvas.sortingOrder = SortingOrder;
+                // Drawn with the rows after the whole world (ScreenUI), so no flame, halo or outline crosses the shadow.
+                if (ScreenUiLayer.Index >= 0) _go.layer = ScreenUiLayer.Index;
             }
             _canvas.worldCamera = _cam;
             var _rect = (RectTransform)_canvas.transform;
@@ -167,6 +169,7 @@ namespace Presentation
             {
                 var _go = new GameObject("Shadow", typeof(RectTransform), typeof(CanvasRenderer), typeof(SoftShadowGraphic));
                 _go.transform.SetParent(_canvas.transform, false);
+                _go.layer = _canvas.gameObject.layer;
                 var _g = _go.GetComponent<SoftShadowGraphic>();
                 _g.raycastTarget = false;
                 _g.rectTransform.anchorMin = _g.rectTransform.anchorMax = _g.rectTransform.pivot = new Vector2(0.5f, 0.5f);

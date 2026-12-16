@@ -1825,7 +1825,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
-    FieldOfView: 60
+    FieldOfView: 70
     OrthographicSize: 10
     NearClipPlane: 0.1
     FarClipPlane: 5000
@@ -3587,7 +3587,7 @@ RectTransform:
   m_GameObject: {fileID: 388646662}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2127, y: 1.2127, z: 1.2127}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 959509031}
@@ -3597,7 +3597,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 835.8, y: 253}
+  m_AnchoredPosition: {x: 955, y: 306.8}
   m_SizeDelta: {x: 200, y: 104.5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &388646664
@@ -6637,7 +6637,7 @@ RectTransform:
   m_GameObject: {fileID: 704677504}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2127, y: 1.2127, z: 1.2127}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 353850942}
@@ -6647,7 +6647,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 835.8, y: 371}
+  m_AnchoredPosition: {x: 955, y: 449.9}
   m_SizeDelta: {x: 200, y: 104.5}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &704677506
@@ -24638,6 +24638,7 @@ MonoBehaviour:
   _fadeInDuration: 1.5
   _fadeOutDuration: 1
   _letters: {fileID: 1275517639}
+  _stand: {fileID: 690783983}
   _gameManager: {fileID: 704980999}
   _characterManager: {fileID: 1541735909}
 --- !u!114 &1838410597

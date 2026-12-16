@@ -16,7 +16,7 @@
   ],
   "expect": [
     {"type": "outcome", "value": "Completed"},
-    {"type": "event", "kind": "tour.tooltip", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.tooltip", "detail": "^ok", "min": 2},
     {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
   ]
 }

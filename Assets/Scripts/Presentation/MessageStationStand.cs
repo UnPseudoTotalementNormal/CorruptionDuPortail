@@ -61,6 +61,14 @@ namespace Presentation
         [SerializeField] private float _dayDrop = 4.7f;
         [SerializeField] private float _topRadius = 2.8f;
 
+        /// <summary>
+        /// The top at night, where the props lie: the letter lamp lights all of it, not only the envelope (maquettes
+        /// gueridon-nuit v1), so the book and the tablet do not stay black in the night view.
+        /// </summary>
+        public Bounds NightTopBounds => new Bounds(
+            (_isDayPlaced == true ? _nightPosition : transform.position) + Vector3.up * _topLocalY,
+            new Vector3(_topRadius * 2f, 0.4f, _topRadius * 2f));
+
         private Vector3 _nightPosition;
         private Transform _stand;
         private MeshFilter _standMesh;

@@ -39,5 +39,11 @@ namespace CorruptionDuPortail.Domain
         /// Anomalies show no lotus at all.</summary>
         public static bool LotusInLogo(FactionType knownFaction, Lotus lotus) =>
             (knownFaction == FactionType.chosen || knownFaction == FactionType.marginal) && lotus != Lotus.None;
+
+        /// <summary>A lotus on the card of a player whose camp the viewer does not know: a "?" medallion holds the logo's
+        /// place and the lotus goes beside it, as on a Loner's card (mockups icones-factions v3, D1 with a question mark).
+        /// Without it, a lone green lotus in the logo's corner read as the Innocent logo (v1, I2).</summary>
+        public static bool UnknownCampMedallion(FactionType knownFaction, Lotus lotus) =>
+            knownFaction == FactionType.unknown && lotus != Lotus.None;
     }
 }

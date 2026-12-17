@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le logo du rôle inconnu</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .v4 { position: absolute; inset: 0; background: #1a110c; display: flex; gap: 22px; align-items: center; justify-content: center; }
+  .v4 figure { margin: 0; }
+  .v4 figcaption { font: 24px "Fell", serif; color: #e9dcc4; margin: 0 0 8px; text-align: center; }
+  .v4-logos { display: flex; flex-direction: column; gap: 22px; }
+  .v4-logos img { width: 230px; height: 230px; display: block; }
+  .v4-card img { width: 420px; height: auto; display: block; border: 1px solid #000; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le logo du rôle inconnu</h1>
+  <p><b>Déjà choisi.</b> v3 : ni D0, D1 ni D2. Un logo à lui, sain ou corrompu, au dos d'une carte dont tu connais l'état de
+    corruption sans connaître le camp, à la place du lotus. Rien quand tu ne connais pas la corruption.</p>
+  <p><b>Les dessins</b> sont provisoires : les versions saines sont générées par IA ; le quota d'images étant fini jusqu'à
+    demain, les versions corrompues sont faites par programme (teinte malade, fissures, coulures). Les dos sont rendus avec la
+    vraie carte du jeu et le vrai code du coin.</p>
+</header>
+
+<section id="s-inconnu">
+  <h2>Le logo du rôle inconnu, sain et corrompu</h2>
+  <div class="stack">
+    <div class="variant" data-id="U0"><div class="vhead"><span class="vid">U0</span><span class="vname">L'œil de fumée</span></div>
+      <p class="vdesc">Le médaillon gris de D1, un œil voilé de fumée.</p>
+      <div class="screen"><div class="stage" data-u="U0"></div></div></div>
+    <div class="variant" data-id="U1"><div class="vhead"><span class="vid">U1</span><span class="vname">La capuche vide (par défaut)</span></div>
+      <p class="vdesc">Une capuche sans visage, argent et bleu pâle.</p>
+      <div class="screen"><div class="stage" data-u="U1"></div></div></div>
+    <div class="variant" data-id="U2"><div class="vhead"><span class="vid">U2</span><span class="vname">Le masque blanc</span></div>
+      <p class="vdesc">Un masque de théâtre sans expression ; corrompu, il pleure du sang.</p>
+      <div class="screen"><div class="stage" data-u="U3"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  document.querySelectorAll('.stage[data-u]').forEach(stage => {
+    const u = stage.dataset.u;
+    stage.innerHTML = `<div class="v4">
+      <div class="v4-logos">
+        <figure><img src="img/v4_logo_${u}_sain.png" alt=""><figcaption>Sain</figcaption></figure>
+        <figure><img src="img/v4_logo_${u}_corrompu.png" alt=""><figcaption>Corrompu</figcaption></figure>
+      </div>
+      <figure class="v4-card"><figcaption>Rôle inconnu, sain</figcaption><img src="img/v4_dos_${u}_sain.jpg" alt=""></figure>
+      <figure class="v4-card"><figcaption>Rôle inconnu, corrompu</figcaption><img src="img/v4_dos_${u}_corrompu.jpg" alt=""></figure>
+      <figure class="v4-card"><figcaption>Innocent connu, sain</figcaption><img src="img/v3_dos_inno_sain.jpg" alt=""></figure>
+    </div>`;
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

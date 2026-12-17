@@ -35,6 +35,8 @@ public class CardCorruptedText : MonoBehaviour
     [SerializeField] private Sprite glowSprite;
     [Tooltip("The Loner logo once corrupted (mockups icones-factions v2, R3): the logo itself rusts instead of a lotus beside it.")]
     [SerializeField] private Sprite rustedLonerLogo;
+    [Tooltip("Holds the logo's place when the viewer knows the corruption but not the camp (mockups icones-factions v3, D1 with a question mark): the lotus goes beside it.")]
+    [SerializeField] private Sprite unknownCampLogo;
     [SerializeField] private Color glowColor = new(0.85f, 0.15f, 0.12f, 0.9f);
     [Tooltip("Parent of the lotus (the card side's canvas); its top-right corner is the anchor. Empty: the pseudo's holder.")]
     [SerializeField] private RectTransform lotusCorner;
@@ -50,6 +52,7 @@ public class CardCorruptedText : MonoBehaviour
     private TMP_Text tmpText;
     private Image lotusImage;
     private Image glowImage;
+    private Image unknownCampImage;
     private Sequence bloom;
     private Character boundCharacter;
     private Lotus shownLotus = Lotus.None;
@@ -115,13 +118,17 @@ public class CardCorruptedText : MonoBehaviour
         SyncLogoSprite(_merged);
 
         bool _separate = shownLotus != Lotus.None && !_merged && pseudoShown;
+        // D1: the camp is unknown, so the logo's place is empty; the "?" medallion fills it and the lotus goes beside it.
+        bool _unknownCamp = _separate && !_logo && CardPseudoMarks.UnknownCampMedallion(shownFaction, shownLotus)
+                            && unknownCampLogo != null && factionLogo != null;
+        ShowUnknownCamp(_unknownCamp);
         if (!_separate)
         {
             if (lotusImage != null) lotusImage.enabled = false;
             return;
         }
         EnsureImages();
-        Vector2 _at = _logo ? besideLogoPosition : cornerPosition;
+        Vector2 _at = _logo || _unknownCamp ? besideLogoPosition : cornerPosition;
         if (lotusImage.rectTransform.anchoredPosition != _at)
         {
             lotusImage.rectTransform.anchoredPosition = _at;
@@ -130,6 +137,37 @@ public class CardCorruptedText : MonoBehaviour
         Sprite _sprite = LotusSprite(shownLotus);
         if (lotusImage.sprite != _sprite) lotusImage.sprite = _sprite;
         lotusImage.enabled = true;
+    }
+
+    // The "?" medallion is our own image, a twin of the faction logo (same place, size, scale and lit material), so the
+    // card's updaters that switch the logo on and off never fight with it.
+    private void ShowUnknownCamp(bool _show)
+    {
+        if (!_show)
+        {
+            if (unknownCampImage != null) unknownCampImage.enabled = false;
+            return;
+        }
+        if (unknownCampImage == null)
+        {
+            RectTransform _logo = factionLogo.rectTransform;
+            var _go = new GameObject("UnknownCampLogo", typeof(RectTransform), typeof(Image));
+            var _rect = (RectTransform)_go.transform;
+            _rect.SetParent(_logo.parent, false);
+            _rect.SetSiblingIndex(_logo.GetSiblingIndex() + 1);
+            _rect.anchorMin = _logo.anchorMin;
+            _rect.anchorMax = _logo.anchorMax;
+            _rect.pivot = _logo.pivot;
+            _rect.sizeDelta = _logo.sizeDelta;
+            _rect.anchoredPosition = _logo.anchoredPosition;
+            _rect.localScale = _logo.localScale;
+            unknownCampImage = _go.GetComponent<Image>();
+            unknownCampImage.sprite = unknownCampLogo;
+            unknownCampImage.material = factionLogo.material;
+            unknownCampImage.preserveAspect = true;
+            unknownCampImage.raycastTarget = false;
+        }
+        unknownCampImage.enabled = true;
     }
 
     // The logo shows the lotus while merged, and gets its own sprite back after (the updaters may also rewrite it).
@@ -208,7 +246,7 @@ public class CardCorruptedText : MonoBehaviour
         if ((_lotus != loggedLotus || _inLogo != loggedInLogo) && !isBackSide)
             Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
                 "lotus", _lotus.ToString(), "was", loggedLotus.ToString(), "camp", _known.ToString(),
-                "inLogo", _inLogo, "bloom", hasShown && _lotus == Lotus.Corrupted && loggedLotus != Lotus.Corrupted);
+                "inLogo", _inLogo, "unknownCamp", CardPseudoMarks.UnknownCampMedallion(_known, _lotus), "bloom", hasShown && _lotus == Lotus.Corrupted && loggedLotus != Lotus.Corrupted);
         loggedLotus = _lotus;
         loggedInLogo = _inLogo;
 

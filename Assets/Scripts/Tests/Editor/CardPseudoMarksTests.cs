@@ -49,12 +49,15 @@ namespace Tests.Editor
         }
 
         [Test]
-        public void LotusInLogo_OnlyForAKnownInnocentWithAKnownCorruption()
+        public void LotusInLogo_ForAKnownInnocentOrLonerWithAKnownCorruption()
         {
             Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Healthy));
             Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Corrupted));
             Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.None));
-            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Healthy));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.None));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.anomaly, Lotus.Healthy));
             Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.unknown, Lotus.Healthy));
         }
     }

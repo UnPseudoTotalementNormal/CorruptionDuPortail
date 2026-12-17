@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solitaire rouillé et corruption sans le camp</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .v2 { position: absolute; inset: 0; background: #1a110c; display: flex; gap: 40px; align-items: center; padding: 0 40px; }
+  .v2-logos { display: flex; flex-direction: column; gap: 26px; align-items: center; }
+  .v2-logos img { width: 230px; height: 230px; display: block; }
+  .v2-cards { display: flex; flex-direction: column; gap: 24px; }
+  .v2 figure { margin: 0; }
+  .v2 figcaption { font: 26px "Fell", serif; color: #e9dcc4; margin: 0 0 8px; }
+  .v2-cards img { height: 230px; width: auto; display: block; border: 1px solid #000; }
+  .v2-logos figcaption { text-align: center; }
+  .if-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; }
+  .if-row figure { margin: 0; text-align: center; font-size: 15px; color: var(--muted, #b9a88f); }
+  .if-row img { height: 180px; border: 1px solid var(--line); display: block; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Solitaire rouillé et corruption sans le camp</h1>
+  <p><b>Déjà choisi.</b> v1 : I2. Le lotus vert est le logo des Innocents. Sur la carte d'un Innocent connu, un seul médaillon,
+    le logo lui-même, qui pourrit avec lui. Dans Dev depuis le 17/12.</p>
+  <p><b>Les cartes</b> sont rendues avec la vraie carte du jeu (prefab, vraies polices, vrai code du coin) ; seuls les nouveaux
+    logos sont provisoires.</p>
+</header>
+
+<section id="s-rouille">
+  <h2>1. Le logo Solitaire rouillé</h2>
+  <p>Sur son dessin, Wouh fait passer le logo Solitaire de « sain » à « rouillé » quand le joueur est corrompu : comme le lotus
+    des Innocents, la carte d'un Solitaire connu n'a plus qu'un médaillon, son triangle, qui rouille. Wouh n'a pas dessiné la
+    version rouillée : voici trois provisoires, faites à partir de son triangle.</p>
+  <div class="stack">
+    <div class="variant" data-id="R1"><div class="vhead"><span class="vid">R1</span><span class="vname">Teinte rouille</span></div>
+      <p class="vdesc">Son dessin tel quel, l'orange vif éteint en brun rouille.</p>
+      <div class="screen"><div class="stage" data-r="R1"></div></div></div>
+    <div class="variant" data-id="R2"><div class="vhead"><span class="vid">R2</span><span class="vname">Métal rongé (par défaut)</span></div>
+      <p class="vdesc">Repeint en métal oxydé : rouille écaillée, taches de vert-de-gris, l'orbe éteint.</p>
+      <div class="screen"><div class="stage" data-r="R2"></div></div></div>
+    <div class="variant" data-id="R3"><div class="vhead"><span class="vid">R3</span><span class="vname">Rouillé et coulures, comme le lotus</span></div>
+      <p class="vdesc">Même rouille, plus les coulures rouges du lotus pourri.</p>
+      <div class="screen"><div class="stage" data-r="R3"></div></div></div>
+  </div>
+</section>
+
+<section id="s-inconnu">
+  <h2>2. La corruption d'un joueur dont tu ne connais pas le camp</h2>
+  <p>Aujourd'hui, quand tu connais la corruption d'un joueur sans connaître son camp (balise du Technomancien, Dryade…), le
+    lotus s'affiche seul dans le coin de sa carte, à la place exacte du logo. Depuis I2, un joueur sain de camp inconnu porte
+    donc exactement le logo des Innocents : seul le pseudo (gris au lieu d'or) les distingue, et une Anomalie inconnue, qui
+    paraît toujours saine, semble être un Innocent.</p>
+  <div class="stack">
+    <div class="variant" data-id="C0"><div class="vhead"><span class="vid">C0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Le lotus seul, à la place du logo ; en bas, un Innocent connu sain pour comparer.</p>
+      <div class="screen"><div class="stage" data-c="C0"></div></div></div>
+    <div class="variant" data-id="C1"><div class="vhead"><span class="vid">C1</span><span class="vname">Médaillon « camp inconnu » (par défaut)</span></div>
+      <p class="vdesc">Un médaillon gris (provisoire) tient la place du logo, le lotus se met à côté, comme chez les Solitaires.</p>
+      <div class="screen"><div class="stage" data-c="C1"></div></div></div>
+    <div class="variant" data-id="C2"><div class="vhead"><span class="vid">C2</span><span class="vname">Lotus décalé, coin vide</span></div>
+      <p class="vdesc">Le lotus à la place qu'il a à côté d'un logo, le coin du logo reste vide.</p>
+      <div class="screen"><div class="stage" data-c="C2"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  document.querySelectorAll('.stage[data-r]').forEach(stage => {
+    const r = stage.dataset.r;
+    stage.innerHTML = `<div class="v2">
+      <div class="v2-logos">
+        <figure><img src="img/v2_logo_sol.png" alt=""><figcaption>Sain</figcaption></figure>
+        <figure><img src="img/v2_logo_${r}.png" alt=""><figcaption>Corrompu</figcaption></figure>
+      </div>
+      <div class="v2-cards">
+        <figure><figcaption>Solitaire connu, sain</figcaption><img src="img/v2_carte_sol_sain.jpg" alt=""></figure>
+        <figure><figcaption>Solitaire connu, corrompu</figcaption><img src="img/v2_carte_sol_${r}.jpg" alt=""></figure>
+      </div></div>`;
+  });
+  document.querySelectorAll('.stage[data-c]').forEach(stage => {
+    const c = stage.dataset.c;
+    const third = c === 'C0'
+      ? `<figure><figcaption>Innocent connu, sain</figcaption><img src="img/v2_carte_innocent_sain.jpg" alt=""></figure>`
+      : '';
+    stage.innerHTML = `<div class="v2"><div class="v2-cards">
+        <figure><figcaption>Camp inconnu, sain</figcaption><img src="img/v2_carte_${c}_sain.jpg" alt=""></figure>
+        <figure><figcaption>Camp inconnu, corrompu</figcaption><img src="img/v2_carte_${c}_corrompu.jpg" alt=""></figure>
+        ${third}
+      </div></div>`;
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

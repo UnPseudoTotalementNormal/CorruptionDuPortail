@@ -47,5 +47,15 @@ namespace Tests.Editor
             // Always corrupted, but a missing or rotten lotus would tell its camp.
             Assert.AreEqual(Lotus.Healthy, CardPseudoMarks.LotusFor(true, true, FactionType.anomaly, FactionType.unknown));
         }
+
+        [Test]
+        public void LotusInLogo_OnlyForAKnownInnocentWithAKnownCorruption()
+        {
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Healthy));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.None));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.unknown, Lotus.Healthy));
+        }
     }
 }

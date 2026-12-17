@@ -18,7 +18,8 @@ using Lotus = CorruptionDuPortail.Domain.CardPseudoMarks.Lotus;
 /// C2, S2, A2 without the drop). Its colour tells the camp the viewer knows (red Anomaly, gold Innocent, orange Loner,
 /// pale when unknown); the corruption the viewer knows is a lotus in the card's top-right corner (rotten = corrupted,
 /// green = healthy). It used to turn the pseudo red. The lotus blooms with a red glow when it turns rotten in front of
-/// the viewer. Rules: <see cref="CardPseudoMarks"/>.
+/// the viewer. The Innocent logo is that green lotus (mockups icones-factions v1, I2): on a known Innocent's card the logo
+/// itself turns rotten instead of a second lotus beside it. Rules: <see cref="CardPseudoMarks"/>.
 /// </summary>
 public class CardCorruptedText : MonoBehaviour
 {
@@ -35,7 +36,7 @@ public class CardCorruptedText : MonoBehaviour
     [SerializeField] private Color glowColor = new(0.85f, 0.15f, 0.12f, 0.9f);
     [Tooltip("Parent of the lotus (the card side's canvas); its top-right corner is the anchor. Empty: the pseudo's holder.")]
     [SerializeField] private RectTransform lotusCorner;
-    [Tooltip("The faction logo of this side, in the same corner: the lotus moves to its left while it shows.")]
+    [Tooltip("The faction logo of this side, in the same corner: the lotus moves to its left while it shows, or becomes it on a known Innocent.")]
     [SerializeField] private Image factionLogo;
     [Tooltip("Centre of the lotus from the top-right corner, faction logo hidden.")]
     [SerializeField] private Vector2 cornerPosition = new(-62f, -65f);
@@ -51,6 +52,12 @@ public class CardCorruptedText : MonoBehaviour
     private Character boundCharacter;
     private Lotus shownLotus = Lotus.None;
     private Lotus loggedLotus = Lotus.None;
+    private bool shownInLogo;
+    private bool loggedInLogo;
+    private bool merged;
+    private Sprite logoBeforeSwap;
+    private RectTransform bloomTarget;
+    private Vector3 bloomTargetScale = Vector3.one;
     private bool isBackSide;
     private bool hasShown;
     private bool pseudoShown;
@@ -72,29 +79,76 @@ public class CardCorruptedText : MonoBehaviour
 
     private void OnDestroy()
     {
-        bloom?.Kill();
+        KillBloom();
         if (card == null) return;
         card.onCardSetInfo -= Bind;
         Unbind();
     }
 
     // The pseudo is emptied while the role is shown alone: the lotus goes with it. A string check, no allocation.
+    // The faction logo is set by the card's own updaters at any time: the lotus follows it here, every frame, cheaply.
     private void LateUpdate()
     {
-        if (lotusImage != null && lotusImage.enabled)
-        {
-            Vector2 _at = LogoShown() ? besideLogoPosition : cornerPosition;
-            if (lotusImage.rectTransform.anchoredPosition != _at)
-            {
-                lotusImage.rectTransform.anchoredPosition = _at;
-                glowImage.rectTransform.anchoredPosition = _at;
-            }
-        }
         bool _shown = !string.IsNullOrEmpty(tmpText.text);
-        if (_shown == pseudoShown) return;
-        pseudoShown = _shown;
-        Refresh();
+        if (_shown != pseudoShown)
+        {
+            pseudoShown = _shown;
+            Refresh();
+        }
+        if (hasShown) Apply();
     }
+
+    /// <summary>Puts the lotus where it belongs this frame: inside the Innocent logo (I2), else beside the logo or alone in
+    /// the corner. Idempotent.</summary>
+    private void Apply()
+    {
+        bool _logo = LogoShown();
+        bool _merged = shownInLogo && _logo;
+        if (_merged != merged)
+        {
+            merged = _merged;
+            KillBloom();
+        }
+        SyncLogoSprite(_merged);
+
+        bool _separate = shownLotus != Lotus.None && !_merged && pseudoShown;
+        if (!_separate)
+        {
+            if (lotusImage != null) lotusImage.enabled = false;
+            return;
+        }
+        EnsureImages();
+        Vector2 _at = _logo ? besideLogoPosition : cornerPosition;
+        if (lotusImage.rectTransform.anchoredPosition != _at)
+        {
+            lotusImage.rectTransform.anchoredPosition = _at;
+            glowImage.rectTransform.anchoredPosition = _at;
+        }
+        Sprite _sprite = LotusSprite(shownLotus);
+        if (lotusImage.sprite != _sprite) lotusImage.sprite = _sprite;
+        lotusImage.enabled = true;
+    }
+
+    // The logo shows the lotus while merged, and gets its own sprite back after (the updaters may also rewrite it).
+    private void SyncLogoSprite(bool _merged)
+    {
+        if (factionLogo == null) return;
+        Sprite _current = factionLogo.sprite;
+        bool _ours = _current != null && (_current == healthyLotus || _current == corruptedLotus);
+        if (_merged)
+        {
+            if (!_ours) logoBeforeSwap = _current;
+            Sprite _want = LotusSprite(shownLotus);
+            if (_want != null && _current != _want) factionLogo.sprite = _want;
+        }
+        else if (_ours && logoBeforeSwap != null)
+        {
+            factionLogo.sprite = logoBeforeSwap;
+        }
+    }
+
+    private Sprite LotusSprite(Lotus _lotus) =>
+        _lotus == Lotus.Corrupted ? corruptedLotus : _lotus == Lotus.Healthy ? healthyLotus : null;
 
     private void Bind(Character _character)
     {
@@ -138,22 +192,28 @@ public class CardCorruptedText : MonoBehaviour
 
         Lotus _lotus = CardPseudoMarks.LotusFor(_info.isCorruptRevealed > RevealLevel.False, _character.isCorrupted.Value,
             _trueFaction, _known);
+        bool _inLogo = CardPseudoMarks.LotusInLogo(_known, _lotus);
         // Logged only when what the card tells changes, once per card (front side): not when the card is drawn again nor
         // when the pseudo is hidden a moment (role shown alone). Those lines flooded the "board" per-minute cap.
-        if (_lotus != loggedLotus && !isBackSide)
+        if ((_lotus != loggedLotus || _inLogo != loggedInLogo) && !isBackSide)
             Diagnostics.Logs.GameLog.Info("board", "card.lotus", "player", _character.ownerClientId.Value,
                 "lotus", _lotus.ToString(), "was", loggedLotus.ToString(), "camp", _known.ToString(),
-                "bloom", hasShown && _lotus == Lotus.Corrupted);
+                "inLogo", _inLogo, "bloom", hasShown && _lotus == Lotus.Corrupted && loggedLotus != Lotus.Corrupted);
         loggedLotus = _lotus;
+        loggedInLogo = _inLogo;
 
-        if (!pseudoShown) _lotus = Lotus.None;
-        if (hasShown && _lotus == shownLotus) return;
+        // The lotus inside the Innocent logo stays with the logo while the pseudo hides; the one beside it goes.
+        if (!pseudoShown && !_inLogo) _lotus = Lotus.None;
+        if (hasShown && _lotus == shownLotus && _inLogo == shownInLogo) return;
 
         // Bloom only when it turns rotten in front of the viewer, never when the card is first drawn.
-        bool _bloom = hasShown && _lotus == Lotus.Corrupted;
+        bool _bloom = hasShown && _lotus == Lotus.Corrupted && shownLotus != Lotus.Corrupted;
         shownLotus = _lotus;
+        shownInLogo = _inLogo;
         hasShown = true;
-        ShowLotus(_lotus, _bloom);
+        KillBloom();
+        Apply();
+        if (_bloom) Bloom();
     }
 
     private Color ColorOf(FactionType _faction) => _faction switch
@@ -164,37 +224,51 @@ public class CardCorruptedText : MonoBehaviour
         _ => unknownColor,
     };
 
-    private void ShowLotus(Lotus _lotus, bool _bloom)
+    // A2: grows past its size in 0.35 s, settles in 0.15 s, a red glow rises and fades behind it. No drop (his vote).
+    // The lotus that blooms is the Innocent logo itself when merged (I2), else the lotus image.
+    private void Bloom()
     {
-        bloom?.Kill();
-        Sprite _sprite = _lotus == Lotus.Corrupted ? corruptedLotus : _lotus == Lotus.Healthy ? healthyLotus : null;
-        if (_sprite == null)
-        {
-            if (lotusImage != null) lotusImage.enabled = false;
-            if (glowImage != null) glowImage.enabled = false;
-            return;
-        }
+        RectTransform _target = merged && factionLogo != null ? factionLogo.rectTransform
+            : lotusImage != null && lotusImage.enabled ? lotusImage.rectTransform : null;
+        if (_target == null) return;
         EnsureImages();
-        Vector2 _at = LogoShown() ? besideLogoPosition : cornerPosition;
-        lotusImage.rectTransform.anchoredPosition = _at;
-        glowImage.rectTransform.anchoredPosition = _at;
-        lotusImage.sprite = _sprite;
-        lotusImage.enabled = true;
-        lotusImage.rectTransform.localScale = Vector3.one;
-        glowImage.enabled = false;
-        if (!_bloom) return;
-
-        // A2: grows past its size in 0.35 s, settles in 0.15 s, a red glow rises and fades behind it. No drop (his vote).
-        lotusImage.rectTransform.localScale = Vector3.zero;
+        // The glow rises behind the lotus that blooms: just under the logo when merged, under the lotus image otherwise.
+        RectTransform _glow = glowImage.rectTransform;
+        if (merged)
+        {
+            _glow.SetParent(factionLogo.transform.parent, true);
+            _glow.SetSiblingIndex(factionLogo.transform.GetSiblingIndex());
+            _glow.position = factionLogo.rectTransform.TransformPoint(factionLogo.rectTransform.rect.center);
+        }
+        else
+        {
+            _glow.SetParent(lotusImage.transform.parent, true);
+            _glow.SetSiblingIndex(lotusImage.transform.GetSiblingIndex());
+            _glow.anchoredPosition = lotusImage.rectTransform.anchoredPosition;
+        }
+        // The logo has its own scale in the prefab (1.26): the bloom grows to it, never to 1.
+        bloomTarget = _target;
+        bloomTargetScale = _target.localScale;
+        _target.localScale = Vector3.zero;
         glowImage.enabled = glowSprite != null;
         glowImage.color = new Color(glowColor.r, glowColor.g, glowColor.b, 0f);
         bloom = DOTween.Sequence()
-            .Append(lotusImage.rectTransform.DOScale(1.18f, 0.35f).SetEase(Ease.OutCubic))
-            .Append(lotusImage.rectTransform.DOScale(1f, 0.15f).SetEase(Ease.InOutSine))
+            .Append(_target.DOScale(bloomTargetScale * 1.18f, 0.35f).SetEase(Ease.OutCubic))
+            .Append(_target.DOScale(bloomTargetScale, 0.15f).SetEase(Ease.InOutSine))
             .Insert(0f, glowImage.DOFade(glowColor.a, 0.25f))
             .Insert(0.25f, glowImage.DOFade(0f, 0.6f))
-            .OnComplete(() => { if (glowImage != null) glowImage.enabled = false; })
+            .OnComplete(() => { if (glowImage != null) glowImage.enabled = false; bloomTarget = null; })
             .SetLink(gameObject);
+    }
+
+    // A bloom cut short leaves its target at its own size and the glow out (the logo is not ours to leave shrunk).
+    private void KillBloom()
+    {
+        bloom?.Kill();
+        bloom = null;
+        if (bloomTarget != null) bloomTarget.localScale = bloomTargetScale;
+        bloomTarget = null;
+        if (glowImage != null) glowImage.enabled = false;
     }
 
     private bool LogoShown() => factionLogo != null && factionLogo.isActiveAndEnabled && factionLogo.sprite != null

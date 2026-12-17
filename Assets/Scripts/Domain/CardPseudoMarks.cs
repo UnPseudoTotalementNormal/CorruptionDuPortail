@@ -32,5 +32,11 @@ namespace CorruptionDuPortail.Domain
             if (CorruptionRules.IsAlwaysCorrupted(trueFaction)) return Lotus.Healthy;
             return isCorrupted ? Lotus.Corrupted : Lotus.Healthy;
         }
+
+        /// <summary>The Innocent logo is Wouh's green lotus (mockups icones-factions v1, I2): on the card of an Innocent the
+        /// viewer knows, the lotus is not drawn beside the logo, the logo itself is the lotus, green when healthy and rotten
+        /// when corrupted. One medallion, as on Wouh's card drawings. Other camps keep the lotus beside their logo.</summary>
+        public static bool LotusInLogo(FactionType knownFaction, Lotus lotus) =>
+            knownFaction == FactionType.chosen && lotus != Lotus.None;
     }
 }

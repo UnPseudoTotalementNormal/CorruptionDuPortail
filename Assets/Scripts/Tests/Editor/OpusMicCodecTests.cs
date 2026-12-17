@@ -246,5 +246,188 @@ namespace Tests.Editor
             Assert.AreEqual(4 * 960 * 2, _codec.Conceal(4, _pcm, 7), "a lost packet of four frames is filled with four");
             Assert.AreEqual(10 * 960 * 2, _codec.Conceal(500, _pcm, 7), "a long loss is not made up");
         }
+
+        // ---- The microphone kept open (measured 2026-12-17 on a Realtek card: opening it at each press of the key froze
+        // the game 0.2 to 0.3 s and the first 0.3 s of every sentence was lost) ----
+
+        private sealed class FakeMic : IMicSource
+        {
+            public int Opens, Closes;
+            public bool Dead;
+            /// <summary>Samples the device recorded since the last read.</summary>
+            public int Recorded;
+            private long _n;
+
+            public bool Open(out string name, out int rate, out int channels)
+            {
+                Opens++;
+                name = "fake";
+                rate = 48000;
+                channels = 1;
+                return true;
+            }
+
+            public void Close() => Closes++;
+
+            public short[] Pull()
+            {
+                if (Dead || Recorded == 0)
+                {
+                    return Array.Empty<short>();
+                }
+                var _raw = new short[Recorded];
+                for (int i = 0; i < _raw.Length; i++, _n++)
+                {
+                    _raw[i] = (short)(0.3 * 32767 * Math.Sin(2 * Math.PI * 300 * _n / 48000.0));
+                }
+                Recorded = 0;
+                return _raw;
+            }
+        }
+
+        [Test]
+        public void AMicrophoneKeptOpen_IsOpenedOnce_AndWhatIsSaidStartsWithWhatItJustHeard()
+        {
+            var _mic = new FakeMic();
+            float _now = 0;
+            var _codec = new OpusMicCodec(_mic, 48000, null) { Clock = () => _now };
+            var _packet = new MemoryStream();
+
+            _codec.KeepOpen = true;
+            for (int i = 0; i < 20; i++) // 1.2 s between two things said: read, never sent
+            {
+                _mic.Recorded = 2880;
+                _now += 0.06f;
+                Assert.AreEqual(0, _codec.ReadCaptured(_packet));
+                Assert.LessOrEqual(_codec.PendingSamples, 960, "only the last 20 ms are kept");
+            }
+            Assert.IsFalse(_codec.Recording);
+
+            _mic.Recorded = 480; // the key goes down 10 ms after the last read
+            _codec.Recording = true;
+            Assert.AreEqual(960, _codec.PendingSamples, "the 20 ms before the key: nothing to wait for");
+            _mic.Recorded = 2880;
+            _now += 0.06f;
+            Assert.Greater(_codec.ReadCaptured(_packet), 0);
+            Assert.AreEqual(4, _codec.UnitsIn(_packet.ToArray()), "20 ms before the key and the 60 ms after it");
+
+            _codec.Recording = false;
+            _codec.Recording = true;
+            _codec.Recording = false;
+            Assert.AreEqual(1, _mic.Opens, "one opening for everything said");
+            Assert.AreEqual(0, _mic.Closes);
+
+            _codec.KeepOpen = false;
+            Assert.AreEqual(1, _mic.Closes);
+        }
+
+        // Lab 2026-12-17: each thing said stopped in mid-air on the listener's side (Opus hands a sound out 6.5 ms late)
+        // and what was left in his decoder opened the next one: a click at each release of the key and at each press.
+        [Test]
+        public void WhatIsSaid_EndsInSilenceOnTheListenersSide_AndTheNextStartsFromSilence()
+        {
+            var _mic = new FakeMic();
+            float _now = 0;
+            var _codec = new OpusMicCodec(_mic, 48000, null) { Clock = () => _now, KeepOpen = true };
+            var _packet = new MemoryStream();
+            var _pcm = new MemoryStream();
+
+            for (int _said = 0; _said < 2; _said++)
+            {
+                var _heard = new System.Collections.Generic.List<double>();
+                _codec.Recording = true;
+                for (int i = 0; i < 5; i++)
+                {
+                    _mic.Recorded = 2880 + 100; // never a whole number of frames
+                    _now += 0.06f;
+                    _codec.Ending = i == 4;
+                    _packet.SetLength(0);
+                    int _bytes = _codec.ReadCaptured(_packet);
+                    _codec.Decode(_packet.ToArray(), _bytes, _pcm);
+                    byte[] _decoded = _pcm.ToArray();
+                    for (int k = 0; k + 1 < _decoded.Length; k += 2)
+                    {
+                        _heard.Add(BitConverter.ToInt16(_decoded, k) / 32768.0);
+                    }
+                }
+                _codec.Recording = false;
+
+                Assert.Greater(_heard.Count, 48000 * 0.28, "everything said was heard");
+                double _loudest = 0;
+                for (int k = 0; k < _heard.Count; k++)
+                {
+                    _loudest = Math.Max(_loudest, Math.Abs(_heard[k]));
+                }
+                Assert.Greater(_loudest, 0.2, "the voice is a sine at 0.3");
+                Assert.Less(Math.Abs(_heard[_heard.Count - 1]), 0.005, $"back to silence when it stops (said {_said})");
+                Assert.Less(Math.Abs(_heard[0]), 0.005, $"and starts from it (said {_said})");
+            }
+        }
+
+        [Test]
+        public void AMicrophoneNotKept_ClosesWithWhatIsSaid_AndTheOptionsTestTakesItAtOnce()
+        {
+            var _mic = new FakeMic();
+            var _codec = new OpusMicCodec(_mic, 48000, null) { Clock = () => 0f };
+
+            _codec.Recording = true;
+            _codec.Recording = false;
+            Assert.AreEqual(1, _mic.Opens);
+            Assert.AreEqual(1, _mic.Closes);
+
+            _codec.KeepOpen = true;
+            _codec.Recording = true;
+            _codec.KeepOpen = false; // the options' test asks for the microphone while the player speaks
+            Assert.AreEqual(1, _mic.Closes, "what is being said goes on");
+            _codec.Recording = false;
+            Assert.AreEqual(2, _mic.Closes);
+        }
+
+        [Test]
+        public void ADeviceThatStopsGivingSound_IsOpenedAgain()
+        {
+            var _mic = new FakeMic();
+            float _now = 0;
+            var _codec = new OpusMicCodec(_mic, 48000, null) { Clock = () => _now };
+            var _packet = new MemoryStream();
+            _codec.KeepOpen = true;
+            _mic.Recorded = 2880;
+            _codec.ReadCaptured(_packet);
+
+            _mic.Dead = true; // unplugged
+            _now += 1f;
+            _codec.ReadCaptured(_packet);
+            Assert.AreEqual(0, _mic.Closes, "one silent second is not enough");
+            _now += 1f;
+            _codec.ReadCaptured(_packet);
+            Assert.AreEqual(1, _mic.Closes);
+            Assert.IsNull(_codec.OpenedDevice);
+
+            _mic.Dead = false; // plugged back
+            _codec.ReadCaptured(_packet);
+            Assert.AreEqual(2, _mic.Opens);
+            Assert.AreEqual("fake", _codec.OpenedDevice);
+        }
+
+        // Opening a device freezes the game 0.2 s on a common sound card: one that stays dead must not be opened
+        // every other second for the whole game.
+        [Test]
+        public void ADeviceThatStaysDead_IsTriedLessAndLessOften()
+        {
+            var _mic = new FakeMic { Dead = true };
+            float _now = 0;
+            var _codec = new OpusMicCodec(_mic, 48000, null) { Clock = () => _now };
+            var _packet = new MemoryStream();
+            _codec.KeepOpen = true;
+
+            for (int i = 0; i < 1200; i++) // one minute of frames
+            {
+                _now += 0.05f;
+                _codec.ReadCaptured(_packet);
+            }
+
+            Assert.GreaterOrEqual(_mic.Opens, 3, "it is tried again");
+            Assert.LessOrEqual(_mic.Opens, 6, "but not every other second");
+        }
     }
 }

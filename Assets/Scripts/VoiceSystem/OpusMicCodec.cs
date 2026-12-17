@@ -23,6 +23,8 @@ namespace VoiceSystem
     /// his own setting (<see cref="VoiceCleaner"/>: clipped peaks, rumble, noise), then limited (<see cref="VoiceLeveler"/>
     /// limiter only: a rebuilt peak back under full scale; each listener's leveler evens the voices out): everyone hears it cleaned as he chose. Decoding needs
     /// neither Steam nor a microphone. Packet: one byte = frame count, then per frame one byte = its length and its bytes.
+    /// The device may stay open between two things said (<see cref="KeepOpen"/>): opening one takes 0.2 to 0.3 s on a
+    /// common sound card, during which the game is frozen and the start of the sentence is lost (measured 2026-12-17).
     /// </summary>
     public sealed class OpusMicCodec : IVoiceCodec, IVoiceConcealer, IDisposable
     {
@@ -41,8 +43,17 @@ namespace VoiceSystem
         private const int MaxConcealedFrames = 10;
         // A sample above this (int16) is sound: a live microphone always hisses a little, a dead one gives exact zeros.
         private const int SoundThreshold = 3;
+        // A microphone kept open: what it heard just before the key went down is sent too (the cleaning hands the voice
+        // out ~30 ms late, and a word often starts as the finger moves).
+        private const int PreRollSamples = OpusRate / 50;
+        // What is said starts and ends on a short slope: a wave that starts or stops in mid-air clicks.
+        private const int FadeInSamples = OpusRate / 200;
+        private const int FadeOutSamples = OpusRate / 100;
+        // An open device that hands out nothing for this long was unplugged or taken away: it is opened again.
+        private const float StalledSeconds = 1.5f;
+        private const float RetrySeconds = 5f;
 
-        private readonly Func<string> _deviceName;
+        private readonly IMicSource _source;
         // The speaker's noise reduction (null = the voice is sent as recorded: tests, the menu's dead-microphone watch).
         private readonly Func<NoiseReduction> _strength;
         private VoiceCleaner _cleaner;
@@ -62,22 +73,34 @@ namespace VoiceSystem
         private int _carriedBytes;
         private readonly List<short> _decodedAll = new();
 
-        private Sound _sound;
-        private int _driver = -1;
         private int _driverRate;
         private int _driverChannels;
-        private uint _soundSamples;
-        private uint _readPosition;
         private double _resamplePhase;
         private double _resampleCarry;
+        private bool _open;
         private bool _recording;
+        private bool _keepOpen;
+        private int _fadeIn;
+        private bool _closed;
+        private int _stalls;
+        private float _lastAdvanceAt;
+        private float _retryAt;
+
+        /// <summary>The clock of the stalled-device watch and of <see cref="LastSoundAt"/> (the lab runs on its own).</summary>
+        internal Func<float> Clock = () => Time.unscaledTime;
 
         /// <param name="_deviceName">The microphone's name; a name no longer plugged in falls back to the default one.</param>
         /// <param name="_outputRate">Rate of the PCM <see cref="Decode"/> hands out (the playback's).</param>
         /// <param name="_strength">The noise reduction of the voice sent (null = sent as recorded).</param>
         public OpusMicCodec(Func<string> _deviceName, int _outputRate = OpusRate, Func<NoiseReduction> _strength = null)
+            : this(new FmodMicSource(_deviceName), _outputRate, _strength)
         {
-            this._deviceName = _deviceName;
+        }
+
+        /// <summary>The same codec on another device than FMOD's (the lab, the tests).</summary>
+        internal OpusMicCodec(IMicSource _source, int _outputRate, Func<NoiseReduction> _strength)
+        {
+            this._source = _source;
             this._strength = _strength;
             SampleRate = _outputRate;
         }
@@ -93,7 +116,7 @@ namespace VoiceSystem
         internal int PendingSamples => _pending.Count;
 
         /// <summary>FMOD sees at least one microphone.</summary>
-        public bool IsAvailable => Devices().Count > 0;
+        public bool IsAvailable => FmodMicSource.Devices().Count > 0;
 
         /// <summary>Rate of the PCM <see cref="Decode"/> hands out.</summary>
         public int SampleRate { get; set; }
@@ -104,6 +127,39 @@ namespace VoiceSystem
         /// <summary><see cref="Time.unscaledTime"/> of the last sample that was not silence (opening counts as sound).</summary>
         public float LastSoundAt { get; private set; }
 
+        /// <summary>The device stays open between two things said: nothing is encoded meanwhile, the microphone is only
+        /// read (<see cref="ReadCaptured"/> must still be called) so that the next thing said starts at once, with what
+        /// was heard just before. Opening a device freezes the game 0.2 to 0.3 s on a common sound card and its first
+        /// 0.1 s is silence: opened at each press of the key, every sentence lost its start and every voice being
+        /// heard was cut by the frozen frame (measured 2026-12-17, tools/voice/open_latency.cs).</summary>
+        public bool KeepOpen
+        {
+            get => _keepOpen;
+            set
+            {
+                if (value == _keepOpen)
+                {
+                    return;
+                }
+                _keepOpen = value;
+                if (value)
+                {
+                    if (!_open)
+                    {
+                        Open();
+                    }
+                }
+                else if (!_recording)
+                {
+                    Close();
+                }
+            }
+        }
+
+        /// <summary>The next <see cref="ReadCaptured"/> is the last of what is being said: its end is faded out.</summary>
+        public bool Ending { get; set; }
+
+        /// <summary>The voice is being encoded (the device is open, or being opened again after it stalled).</summary>
         public bool Recording
         {
             get => _recording;
@@ -115,11 +171,27 @@ namespace VoiceSystem
                 }
                 if (value)
                 {
-                    Open();
+                    if (!_open)
+                    {
+                        Open();
+                    }
+                    if (!_open)
+                    {
+                        return;
+                    }
+                    StartSpeaking();
+                    _recording = true;
                 }
                 else
                 {
-                    Close();
+                    _recording = false;
+                    Ending = false;
+                    _closed = false;
+                    _carriedBytes = 0;
+                    if (!_keepOpen)
+                    {
+                        Close();
+                    }
                 }
             }
         }
@@ -128,134 +200,69 @@ namespace VoiceSystem
 
         /// <summary>FMOD's record drivers that are plugged in, loopbacks (what the PC plays) left out. The system's
         /// default microphone comes first.</summary>
-        public static List<string> DeviceNames()
-        {
-            var _names = new List<string>();
-            foreach ((int _, string name, int _, int _) in Devices())
-            {
-                _names.Add(name);
-            }
-            return _names;
-        }
-
-        private static List<(int id, string name, int rate, int channels)> Devices()
-        {
-            var _list = new List<(int, string, int, int)>();
-            try
-            {
-                FMOD.System _core = RuntimeManager.CoreSystem;
-                if (_core.getRecordNumDrivers(out int _count, out _) != RESULT.OK)
-                {
-                    return _list;
-                }
-                for (int i = 0; i < _count; i++)
-                {
-                    if (_core.getRecordDriverInfo(i, out string _name, 256, out _, out int _rate, out _, out int _channels,
-                            out DRIVER_STATE _state) != RESULT.OK)
-                    {
-                        continue;
-                    }
-                    if ((_state & DRIVER_STATE.CONNECTED) == 0 || _name.Contains("[loopback]"))
-                    {
-                        continue;
-                    }
-                    _list.Add((i, _name, _rate, Math.Max(1, _channels)));
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"[VOICE] FMOD record drivers unavailable: {e.Message}");
-            }
-            return _list;
-        }
+        public static List<string> DeviceNames() => FmodMicSource.DeviceNames();
 
         private void Open()
         {
-            List<(int id, string name, int rate, int channels)> _devices = Devices();
-            if (_devices.Count == 0)
+            _retryAt = Clock() + RetrySeconds;
+            if (!_source.Open(out string name, out int rate, out int channels))
             {
-                Diagnostics.Logs.GameLog.Warn("voice", "voice.input.none");
                 return;
             }
-            string _wanted = _deviceName?.Invoke();
-            int _pick = _devices.FindIndex(d => d.name == _wanted);
-            if (_pick < 0)
-            {
-                _pick = 0; // FMOD lists the system's default microphone first
-                if (!string.IsNullOrEmpty(_wanted))
-                {
-                    // the microphone picked in the options is no longer plugged in
-                    Diagnostics.Logs.GameLog.Warn("voice", "voice.input.fallback", "wanted", _wanted, "opened", _devices[0].name);
-                }
-            }
-            (int id, string name, int rate, int channels) = _devices[_pick];
-            try
-            {
-                FMOD.System _core = RuntimeManager.CoreSystem;
-                var _info = new CREATESOUNDEXINFO
-                {
-                    cbsize = Marshal.SizeOf(typeof(CREATESOUNDEXINFO)),
-                    numchannels = channels,
-                    format = SOUND_FORMAT.PCM16,
-                    defaultfrequency = rate,
-                    length = (uint)(rate * channels * sizeof(short)), // one second
-                };
-                RESULT _result = _core.createSound("", MODE.OPENUSER | MODE.LOOP_NORMAL | MODE._2D, ref _info, out _sound);
-                if (_result == RESULT.OK)
-                {
-                    _result = _core.recordStart(id, _sound, true);
-                }
-                if (_result != RESULT.OK)
-                {
-                    Diagnostics.Logs.GameLog.Error("voice", "voice.input.open", "device", name, "result", _result.ToString());
-                    ReleaseSound();
-                    return;
-                }
-                _driver = id;
-                _driverRate = rate;
-                _driverChannels = channels;
-                _soundSamples = (uint)rate;
-                _readPosition = 0;
-                _resamplePhase = 0;
-                _carriedBytes = 0;
-                _pending.Clear();
-                _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
-                _encoder.Bitrate = Bitrate;
-                StartCleaning(_strength != null ? RnNoiseDenoiser.Create() : null);
-                _recording = true;
-                OpenedDevice = name;
-                LastSoundAt = Time.unscaledTime;
-                Diagnostics.Logs.GameLog.Info("voice", "voice.input.open", "device", name, "rate", rate, "channels", channels);
-            }
-            catch (Exception e)
-            {
-                Diagnostics.Logs.GameLog.Error("voice", "voice.input.open", "device", name, "result", e.Message);
-                ReleaseSound();
-            }
+            _driverRate = rate;
+            _driverChannels = channels;
+            _resamplePhase = 0;
+            _carriedBytes = 0;
+            _fadeIn = 0;
+            _pending.Clear();
+            _resampled.Clear();
+            _encoder = OpusEncoder.Create(OpusRate, 1, OpusApplication.OPUS_APPLICATION_VOIP);
+            _encoder.Bitrate = Bitrate;
+            StartCleaning(_strength != null ? RnNoiseDenoiser.Create() : null);
+            _open = true;
+            OpenedDevice = name;
+            LastSoundAt = Clock();
+            _lastAdvanceAt = Clock();
+            Diagnostics.Logs.GameLog.Info("voice", "voice.input.open", "device", name, "rate", rate, "channels", channels,
+                "kept", _keepOpen);
         }
 
         private void Close()
         {
-            if (_driver >= 0)
-            {
-                try
-                {
-                    RuntimeManager.CoreSystem.recordStop(_driver);
-                }
-                catch (Exception)
-                {
-                    // FMOD already gone (quitting)
-                }
-            }
-            ReleaseSound();
-            _driver = -1;
+            CloseDevice();
             _recording = false;
-            OpenedDevice = null;
             _pending.Clear();
             _resampled.Clear();
             _cleaner?.Dispose();
             _cleaner = null;
             _leveler = null;
+        }
+
+        private void CloseDevice()
+        {
+            if (_open)
+            {
+                _source.Close();
+            }
+            _open = false;
+            OpenedDevice = null;
+        }
+
+        // Something starts being said on an open device: from what the microphone heard just before, on a short slope.
+        private void StartSpeaking()
+        {
+            PullFromDevice();
+            if (_pending.Count > PreRollSamples)
+            {
+                _pending.RemoveRange(0, _pending.Count - PreRollSamples);
+            }
+            _carriedBytes = 0;
+            _fadeIn = FadeInSamples;
+            Ending = false;
+            _closed = false;
+            _encoder.ResetState();
+            _cleaner?.ResetBurst();
+            _leveler?.ResetBurst();
         }
 
         private void StartCleaning(IFrameDenoiser _model)
@@ -276,26 +283,37 @@ namespace VoiceSystem
             _leveler = new VoiceLeveler(OpusRate, limitOnly: true);
         }
 
-        private void ReleaseSound()
-        {
-            if (_sound.hasHandle())
-            {
-                _sound.release();
-                _sound.clearHandle();
-            }
-        }
-
         public void Dispose() => Close();
 
         // ---- Capture ----
 
         public int ReadCaptured(MemoryStream into)
         {
-            if (!_recording)
+            if (!_open)
             {
-                return 0;
+                if ((_keepOpen || _recording) && Clock() >= _retryAt)
+                {
+                    Open(); // it stalled, or there was no microphone yet
+                    if (_open && _recording)
+                    {
+                        StartSpeaking();
+                    }
+                }
+                if (!_open)
+                {
+                    return 0;
+                }
             }
             PullFromDevice();
+            if (!_recording)
+            {
+                // kept open, nothing being said: only the last moment is kept, for the start of the next sentence
+                if (_pending.Count > PreRollSamples)
+                {
+                    _pending.RemoveRange(0, _pending.Count - PreRollSamples);
+                }
+                return 0;
+            }
             int _written = EncodePending(into);
             if (_pending.Count > MaxPendingSamples)
             {
@@ -306,32 +324,32 @@ namespace VoiceSystem
             return _written;
         }
 
-        // Copies what FMOD recorded since the last read, mono, resampled to 48 kHz.
+        // Copies what the device recorded since the last read, mono, resampled to 48 kHz.
         private void PullFromDevice()
         {
-            if (RuntimeManager.CoreSystem.getRecordPosition(_driver, out uint _position) != RESULT.OK)
+            if (!_open)
             {
                 return;
             }
-            uint _available = (_position + _soundSamples - _readPosition) % _soundSamples;
-            if (_available == 0)
+            short[] _raw = _source.Pull();
+            float _now = Clock();
+            if (_raw == null || _raw.Length == 0)
             {
+                if (_now - _lastAdvanceAt > StalledSeconds)
+                {
+                    // unplugged, or Windows took it away: without this the microphone stayed dead until the next press
+                    Diagnostics.Logs.GameLog.Warn("voice", "voice.input.stalled", "device", OpenedDevice, "speaking", _recording,
+                        "stalls", _stalls + 1);
+                    CloseDevice();
+                    // opening a device freezes the game: one that stays dead is tried less and less often (at once, then
+                    // after 3 s, 6 s… up to a minute)
+                    _retryAt = _now + Math.Min(60f, StalledSeconds * 2 * ((1 << Math.Min(_stalls, 6)) - 1));
+                    _stalls++;
+                }
                 return;
             }
-            int _bytesPerSample = _driverChannels * sizeof(short);
-            if (_sound.@lock(_readPosition * (uint)_bytesPerSample, _available * (uint)_bytesPerSample, out IntPtr _p1,
-                    out IntPtr _p2, out uint _l1, out uint _l2) != RESULT.OK)
-            {
-                return;
-            }
-            var _raw = new short[(_l1 + _l2) / sizeof(short)];
-            Marshal.Copy(_p1, _raw, 0, (int)(_l1 / sizeof(short)));
-            if (_p2 != IntPtr.Zero && _l2 > 0)
-            {
-                Marshal.Copy(_p2, _raw, (int)(_l1 / sizeof(short)), (int)(_l2 / sizeof(short)));
-            }
-            _sound.unlock(_p1, _p2, _l1, _l2);
-            _readPosition = _position;
+            _lastAdvanceAt = _now;
+            _stalls = 0;
             Feed(_raw, _driverChannels, _driverRate);
         }
 
@@ -377,7 +395,7 @@ namespace VoiceSystem
             }
             if (_heard)
             {
-                LastSoundAt = Time.unscaledTime;
+                LastSoundAt = Clock();
             }
         }
 
@@ -423,11 +441,12 @@ namespace VoiceSystem
             _carriedBytes = 0;
             StartCleaning(_model);
             _recording = true;
-            _driver = -1;
+            _fadeIn = 0;
         }
 
         internal int EncodePending(MemoryStream into)
         {
+            CloseWhatIsSaid();
             int _available = _pending.Count / FrameSamples;
             if (_available == 0 && _carriedBytes == 0)
             {
@@ -447,6 +466,7 @@ namespace VoiceSystem
             {
                 _pending.CopyTo(_taken * FrameSamples, _frame, 0, FrameSamples);
                 _taken++;
+                Slope();
                 int _bytes = _encoder.Encode(_frame, 0, FrameSamples, _frameBytes, 0, MaxFrameBytes);
                 if (into.Position - _start + 1 + _bytes > MaxPacketBytes)
                 {
@@ -464,6 +484,39 @@ namespace VoiceSystem
             into.WriteByte((byte)_frames);
             into.Position = _end;
             return (int)(_end - _start);
+        }
+
+        // The end of what is said falls back to silence on a short slope, then one frame of silence follows it: Opus
+        // hands a sound out 6.5 ms late, so the last packet stopped in mid-air on the listener's side, and what was left
+        // in his decoder came out at the start of the next thing said (a click at each end and each start, lab
+        // 2026-12-17).
+        private void CloseWhatIsSaid()
+        {
+            if (!Ending || _closed)
+            {
+                return;
+            }
+            _closed = true;
+            int _fade = Math.Min(FadeOutSamples, _pending.Count);
+            for (int i = 0; i < _fade; i++)
+            {
+                int _at = _pending.Count - _fade + i;
+                _pending[_at] = (short)(_pending[_at] * (1.0 - (i + 1.0) / _fade));
+            }
+            int _toFullFrame = (FrameSamples - _pending.Count % FrameSamples) % FrameSamples;
+            for (int i = 0; i < _toFullFrame + FrameSamples; i++)
+            {
+                _pending.Add(0);
+            }
+        }
+
+        // The first frame of what is said rises from silence.
+        private void Slope()
+        {
+            for (int i = 0; i < FrameSamples && _fadeIn > 0; i++, _fadeIn--)
+            {
+                _frame[i] = (short)(_frame[i] * (1.0 - (double)_fadeIn / FadeInSamples));
+            }
         }
 
         private double Mono(short[] _raw, int i)
@@ -568,6 +621,212 @@ namespace VoiceSystem
                 short v = (short)(a + (b - a) * t);
                 pcm.WriteByte((byte)(v & 0xFF));
                 pcm.WriteByte((byte)((v >> 8) & 0xFF));
+            }
+        }
+    }
+
+    /// <summary>The device <see cref="OpusMicCodec"/> records from: a microphone of the PC through FMOD in the game, a
+    /// recording on a clock in the lab and the tests.</summary>
+    internal interface IMicSource
+    {
+        /// <summary>Opens the device. False: nothing could be opened (it logs why).</summary>
+        bool Open(out string name, out int rate, out int channels);
+
+        void Close();
+
+        /// <summary>The interleaved PCM16 recorded since the last call (empty: nothing new).</summary>
+        short[] Pull();
+    }
+
+    /// <summary>A microphone of this PC recorded by FMOD into a looping one-second sound.</summary>
+    internal sealed class FmodMicSource : IMicSource
+    {
+        private static readonly short[] Nothing = Array.Empty<short>();
+
+        private readonly Func<string> _deviceName;
+        private Sound _sound;
+        private int _driver = -1;
+        private int _channels;
+        private uint _soundSamples;
+        private uint _readPosition;
+
+        public FmodMicSource(Func<string> _deviceName) => this._deviceName = _deviceName;
+
+        // A microphone kept open is tried again every few seconds while there is none: the same failure is said once.
+        private string _lastFailure;
+
+        private bool Failed(string _why)
+        {
+            bool _new = _why != _lastFailure;
+            _lastFailure = _why;
+            return _new;
+        }
+
+        public static List<string> DeviceNames()
+        {
+            var _names = new List<string>();
+            foreach ((int _, string name, int _, int _) in Devices())
+            {
+                _names.Add(name);
+            }
+            return _names;
+        }
+
+        public static List<(int id, string name, int rate, int channels)> Devices()
+        {
+            var _list = new List<(int, string, int, int)>();
+            try
+            {
+                FMOD.System _core = RuntimeManager.CoreSystem;
+                if (_core.getRecordNumDrivers(out int _count, out _) != RESULT.OK)
+                {
+                    return _list;
+                }
+                for (int i = 0; i < _count; i++)
+                {
+                    if (_core.getRecordDriverInfo(i, out string _name, 256, out _, out int _rate, out _, out int _channels,
+                            out DRIVER_STATE _state) != RESULT.OK)
+                    {
+                        continue;
+                    }
+                    if ((_state & DRIVER_STATE.CONNECTED) == 0 || _name.Contains("[loopback]"))
+                    {
+                        continue;
+                    }
+                    _list.Add((i, _name, _rate, Math.Max(1, _channels)));
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[VOICE] FMOD record drivers unavailable: {e.Message}");
+            }
+            return _list;
+        }
+
+        public bool Open(out string name, out int rate, out int channels)
+        {
+            name = null;
+            rate = 0;
+            channels = 0;
+            List<(int id, string name, int rate, int channels)> _devices = Devices();
+            if (_devices.Count == 0)
+            {
+                if (Failed("none"))
+                {
+                    Diagnostics.Logs.GameLog.Warn("voice", "voice.input.none");
+                }
+                return false;
+            }
+            string _wanted = _deviceName?.Invoke();
+            int _pick = _devices.FindIndex(d => d.name == _wanted);
+            if (_pick < 0)
+            {
+                _pick = 0; // FMOD lists the system's default microphone first
+                if (!string.IsNullOrEmpty(_wanted))
+                {
+                    // the microphone picked in the options is no longer plugged in
+                    Diagnostics.Logs.GameLog.Warn("voice", "voice.input.fallback", "wanted", _wanted, "opened", _devices[0].name);
+                }
+            }
+            int _id;
+            (_id, name, rate, channels) = _devices[_pick];
+            try
+            {
+                FMOD.System _core = RuntimeManager.CoreSystem;
+                var _info = new CREATESOUNDEXINFO
+                {
+                    cbsize = Marshal.SizeOf(typeof(CREATESOUNDEXINFO)),
+                    numchannels = channels,
+                    format = SOUND_FORMAT.PCM16,
+                    defaultfrequency = rate,
+                    length = (uint)(rate * channels * sizeof(short)), // one second
+                };
+                var _watch = System.Diagnostics.Stopwatch.StartNew();
+                RESULT _result = _core.createSound("", MODE.OPENUSER | MODE.LOOP_NORMAL | MODE._2D, ref _info, out _sound);
+                if (_result == RESULT.OK)
+                {
+                    _result = _core.recordStart(_id, _sound, true);
+                }
+                if (_result != RESULT.OK)
+                {
+                    if (Failed(name + _result))
+                    {
+                        Diagnostics.Logs.GameLog.Error("voice", "voice.input.open", "device", name, "result", _result.ToString());
+                    }
+                    ReleaseSound();
+                    return false;
+                }
+                // how long the game was frozen by it: 200 to 300 ms on a Realtek card (2026-12-17)
+                Diagnostics.Logs.GameLog.Info("voice", "voice.input.opening", "device", name, "ms", _watch.ElapsedMilliseconds);
+                _driver = _id;
+                _lastFailure = null;
+                _channels = channels;
+                _soundSamples = (uint)rate;
+                _readPosition = 0;
+                return true;
+            }
+            catch (Exception e)
+            {
+                if (Failed(name + e.Message))
+                {
+                    Diagnostics.Logs.GameLog.Error("voice", "voice.input.open", "device", name, "result", e.Message);
+                }
+                ReleaseSound();
+                return false;
+            }
+        }
+
+        public void Close()
+        {
+            if (_driver >= 0)
+            {
+                try
+                {
+                    RuntimeManager.CoreSystem.recordStop(_driver);
+                }
+                catch (Exception)
+                {
+                    // FMOD already gone (quitting)
+                }
+            }
+            ReleaseSound();
+            _driver = -1;
+        }
+
+        public short[] Pull()
+        {
+            if (_driver < 0 || RuntimeManager.CoreSystem.getRecordPosition(_driver, out uint _position) != RESULT.OK)
+            {
+                return Nothing;
+            }
+            uint _available = (_position + _soundSamples - _readPosition) % _soundSamples;
+            if (_available == 0)
+            {
+                return Nothing;
+            }
+            int _bytesPerSample = _channels * sizeof(short);
+            if (_sound.@lock(_readPosition * (uint)_bytesPerSample, _available * (uint)_bytesPerSample, out IntPtr _p1,
+                    out IntPtr _p2, out uint _l1, out uint _l2) != RESULT.OK)
+            {
+                return Nothing;
+            }
+            var _raw = new short[(_l1 + _l2) / sizeof(short)];
+            Marshal.Copy(_p1, _raw, 0, (int)(_l1 / sizeof(short)));
+            if (_p2 != IntPtr.Zero && _l2 > 0)
+            {
+                Marshal.Copy(_p2, _raw, (int)(_l1 / sizeof(short)), (int)(_l2 / sizeof(short)));
+            }
+            _sound.unlock(_p1, _p2, _l1, _l2);
+            _readPosition = _position;
+            return _raw;
+        }
+
+        private void ReleaseSound()
+        {
+            if (_sound.hasHandle())
+            {
+                _sound.release();
+                _sound.clearHandle();
             }
         }
     }

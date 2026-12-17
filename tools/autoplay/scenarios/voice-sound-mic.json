@@ -1,0 +1,44 @@
+{
+  "name": "voice-sound-mic",
+  "goal": "A real player's whole chain, microphone included, with the key pressed and let go: the client opens the virtual « Microphone (Steam Streaming Microphone) » with the game's real capture (-autoplay-voice-mic: FMOD recording kept open for the whole game, cleaning, Opus) and presses the key 2 s out of 3 (-autoplay-voice-keys); the host writes what its mixer plays to fmodoutput.wav. Needs a voice played into that microphone meanwhile, silent on the PC: pwsh -File tools/voice/speak.ps1 -Seconds 230 -Volume 5. Then tools/voice/heard.py <run> (voice or noise) and the logs: one voice.input.open for the whole game, no voice.cut. Only on a PC that has this virtual microphone (Poyo's).",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-voice-probe",
+    "client",
+    "-autoplay-voice-mic",
+    "Microphone (Steam Streaming Microphone)",
+    "-autoplay-voice-keys",
+    "-autoplay-voice-record",
+    "-autoplay-lobby-hold",
+    "40",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.record",
+      "detail": "result=OK",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "shown=True",
+      "process": "host",
+      "min": 4
+    }
+  ]
+}

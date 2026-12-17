@@ -69,7 +69,7 @@ namespace Autoplay
                 {
                     voiceProbeManager.UseCodec(new SyntheticVoiceCodec(), VoicePlayback.Create);
                 }
-                voiceProbeHoldsKey = !string.IsNullOrEmpty(_mic) || _wav != null;
+                voiceProbeHoldsKey = (!string.IsNullOrEmpty(_mic) || _wav != null) && !options.voiceKeys;
                 Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} hold={voiceProbeHoldsKey} codec={(!string.IsNullOrEmpty(_mic) ? "mic" : _wav != null ? "wav" : _steam ? "steam" : "synthetic")}");
                 // FMOD's microphones belong to its real output: the side that talks into a real microphone keeps it.
                 bool _talksIntoMic = !string.IsNullOrEmpty(_mic)

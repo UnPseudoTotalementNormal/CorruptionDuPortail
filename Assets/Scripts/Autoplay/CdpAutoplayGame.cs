@@ -525,6 +525,7 @@ namespace Autoplay
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
                 voiceMic = _context.Config.Option("voice-mic"),
+                voiceKeys = _context.Config.Flag("voice-keys"),
                 povSweepSeconds = ParseSweepSeconds(_context.Config.Option("pov-sweep-seconds")),
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),
             };
@@ -1818,6 +1819,7 @@ namespace Autoplay
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
                 voiceMic = _context.Config.Option("voice-mic"),
+                voiceKeys = _context.Config.Flag("voice-keys"),
                 povSweepSeconds = ParseSweepSeconds(_context.Config.Option("pov-sweep-seconds")),
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),

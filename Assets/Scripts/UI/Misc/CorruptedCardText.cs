@@ -19,7 +19,7 @@ using Lotus = CorruptionDuPortail.Domain.CardPseudoMarks.Lotus;
 /// pale when unknown); the corruption the viewer knows is a lotus in the card's top-right corner (rotten = corrupted,
 /// green = healthy). It used to turn the pseudo red. The lotus blooms with a red glow when it turns rotten in front of
 /// the viewer. The Innocent logo is that green lotus (mockups icones-factions v1, I2): on a known Innocent's card the logo
-/// itself turns rotten instead of a second lotus beside it. Rules: <see cref="CardPseudoMarks"/>.
+/// itself turns rotten instead of a second lotus beside it; a known Loner's logo rusts the same way (v2, R3). Rules: <see cref="CardPseudoMarks"/>.
 /// </summary>
 public class CardCorruptedText : MonoBehaviour
 {
@@ -33,10 +33,12 @@ public class CardCorruptedText : MonoBehaviour
     [SerializeField] private Sprite healthyLotus;
     [SerializeField] private Sprite corruptedLotus;
     [SerializeField] private Sprite glowSprite;
+    [Tooltip("The Loner logo once corrupted (mockups icones-factions v2, R3): the logo itself rusts instead of a lotus beside it.")]
+    [SerializeField] private Sprite rustedLonerLogo;
     [SerializeField] private Color glowColor = new(0.85f, 0.15f, 0.12f, 0.9f);
     [Tooltip("Parent of the lotus (the card side's canvas); its top-right corner is the anchor. Empty: the pseudo's holder.")]
     [SerializeField] private RectTransform lotusCorner;
-    [Tooltip("The faction logo of this side, in the same corner: the lotus moves to its left while it shows, or becomes it on a known Innocent.")]
+    [Tooltip("The faction logo of this side, in the same corner: the lotus moves to its left while it shows, or the logo itself tells the corruption on a known Innocent or Loner.")]
     [SerializeField] private Image factionLogo;
     [Tooltip("Centre of the lotus from the top-right corner, faction logo hidden.")]
     [SerializeField] private Vector2 cornerPosition = new(-62f, -65f);
@@ -53,6 +55,7 @@ public class CardCorruptedText : MonoBehaviour
     private Lotus shownLotus = Lotus.None;
     private Lotus loggedLotus = Lotus.None;
     private bool shownInLogo;
+    private FactionType shownFaction = FactionType.unknown;
     private bool loggedInLogo;
     private bool merged;
     private Sprite logoBeforeSwap;
@@ -134,11 +137,13 @@ public class CardCorruptedText : MonoBehaviour
     {
         if (factionLogo == null) return;
         Sprite _current = factionLogo.sprite;
-        bool _ours = _current != null && (_current == healthyLotus || _current == corruptedLotus);
+        bool _ours = _current != null && (_current == healthyLotus || _current == corruptedLotus || _current == rustedLonerLogo);
         if (_merged)
         {
             if (!_ours) logoBeforeSwap = _current;
-            Sprite _want = LotusSprite(shownLotus);
+            // A healthy Loner keeps its own logo; every other merged state shows the sprite that tells the corruption.
+            Sprite _want = LogoSprite();
+            if (_want == null) _want = logoBeforeSwap;
             if (_want != null && _current != _want) factionLogo.sprite = _want;
         }
         else if (_ours && logoBeforeSwap != null)
@@ -146,6 +151,11 @@ public class CardCorruptedText : MonoBehaviour
             factionLogo.sprite = logoBeforeSwap;
         }
     }
+
+    // The sprite the merged logo shows: the Innocent logo is the lotus itself, the Loner logo rusts (null = its own).
+    private Sprite LogoSprite() => shownFaction == FactionType.marginal
+        ? (shownLotus == Lotus.Corrupted ? rustedLonerLogo : null)
+        : LotusSprite(shownLotus);
 
     private Sprite LotusSprite(Lotus _lotus) =>
         _lotus == Lotus.Corrupted ? corruptedLotus : _lotus == Lotus.Healthy ? healthyLotus : null;
@@ -204,12 +214,13 @@ public class CardCorruptedText : MonoBehaviour
 
         // The lotus inside the Innocent logo stays with the logo while the pseudo hides; the one beside it goes.
         if (!pseudoShown && !_inLogo) _lotus = Lotus.None;
-        if (hasShown && _lotus == shownLotus && _inLogo == shownInLogo) return;
+        if (hasShown && _lotus == shownLotus && _inLogo == shownInLogo && _known == shownFaction) return;
 
         // Bloom only when it turns rotten in front of the viewer, never when the card is first drawn.
         bool _bloom = hasShown && _lotus == Lotus.Corrupted && shownLotus != Lotus.Corrupted;
         shownLotus = _lotus;
         shownInLogo = _inLogo;
+        shownFaction = _known;
         hasShown = true;
         KillBloom();
         Apply();

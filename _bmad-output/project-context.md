@@ -297,6 +297,10 @@ A text written the old way compiles, reads fine in French and stays French for a
   noise fix cut every 2 s: the probe let go of the key 1 s out of 3 and nothing compared the sentence heard with the
   sentence sent (« ça coupe », 2026-12-15). `heard.py --source` now follows it on the waveform and fails on one cut
   of 12 ms; a bench that adds its own defect hides the game's real ones (a hole of 96 ms was under it).
+- **A voice chain is judged on every situation, against what was said** (`tools/voice/lab.py`, README there): one
+  clean game on one microphone hid a gate that swallowed the soft consonants, a microphone reopened at each press
+  (0.2 s of frozen game on a Realtek card) and a click at each end of sentence (2026-12-17). Run the lab after any
+  change to the voice; a new kind of microphone, line or setting is a new line in its `CASES`.
 - A voice lives on three clocks (the microphone, the frames of two PCs, the mixer): anything measured in frames
   (`Update`) freezes with a frame. Keep a lead on the mixer that follows the cuts (`VoiceRingCursor`), never throw
   away voice that is only late, and log each cut (`voice.cut`).

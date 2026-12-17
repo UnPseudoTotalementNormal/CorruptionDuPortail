@@ -181,6 +181,9 @@ namespace Autoplay
         [Tooltip("Voice probe (-autoplay-voice-mic <FMOD device name>): the talker opens this real microphone with the " +
                  "game's own capture (FMOD recording, cleaning, Opus), e.g. a virtual microphone a voice is played into.")]
         public string voiceMic;
+        /// <summary>With <see cref="voiceWav"/> or <see cref="voiceMic"/>: the talker presses the key 2 s and lets go 1 s
+        /// instead of holding it (each press and each release is a start and an end of sentence).</summary>
+        public bool voiceKeys;
     }
 
     /// <summary>

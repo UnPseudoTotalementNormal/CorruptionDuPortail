@@ -241,5 +241,123 @@ namespace Tests.Editor
             Assert.AreEqual(Prebuffer, _cursor.PrebufferBytes);
             Assert.AreEqual(0, _cursor.Cuts);
         }
+
+        // ---- The delay comes back (lab 2026-12-17: after each frozen frame the voice stayed 0.2 to 0.5 s later for
+        // as long as the speaker went on, and two sentences 0.2 s apart counted as a cut) ----
+
+        [Test]
+        public void TheFirstPacketOfSomethingSaid_IsNeverACut()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+
+            // 200 ms after the previous packet, but the speaker says it opens a new sentence
+            Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 200, startOfSpeech: true));
+
+            Assert.AreEqual(0, _ring.Cuts);
+            Assert.AreEqual(120, _ring.PrebufferBytes);
+        }
+
+        // The reader of these tests: plays `ms` of real time at the speed the cursor asks for.
+        private static void Play(VoiceRingCursor _ring, ref double _position, double _ms)
+        {
+            _position += _ms * _ring.Speed;
+            _ring.Advance((int)_position % Ring, out _, out _);
+        }
+
+        [Test]
+        public void AVoicePlayingLaterThanItsLead_IsPlayedFaster_UntilItIsBack()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            double _position = 0;
+            // a frozen frame's worth of voice comes at once: 400 ms
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.IsTrue(_ring.TryPrepareWrite(100, out _, i == 0 ? -1 : 0));
+                _ring.Commit(100);
+            }
+            double _fastest = 1.0;
+            long _leadAfterBurst = _ring.Written - _ring.Played;
+            for (int i = 0; i < 600; i++) // 36 s of voice, a packet of 60 ms every 60 ms
+            {
+                Play(_ring, ref _position, 60);
+                Assert.IsFalse(_ring.Starved);
+                Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 60));
+                _ring.Commit(60);
+                _fastest = System.Math.Max(_fastest, _ring.Speed);
+            }
+
+            Assert.AreEqual(1.0 + 2 * VoiceRingCursor.CatchUp, _fastest, 0.001, "far behind: twice the catch-up");
+            Assert.AreEqual(1.0, _ring.Speed, "back at its own rate once caught up");
+            Assert.Less(_ring.Written - _ring.Played, _leadAfterBurst - 250, "the delay of the burst is gone");
+            Assert.AreEqual(0, _ring.Cuts);
+        }
+
+        [Test]
+        public void AVoiceRunningShort_IsPlayedSlower_AndNeverRunsDry()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            double _position = 0;
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            double _slowest = 1.0;
+            for (int i = 0; i < 3000; i++) // the listener's sound card plays 2 % faster than the speaker's records
+            {
+                Play(_ring, ref _position, 60 * 1.02);
+                Assert.IsFalse(_ring.Starved, $"ran dry at packet {i}");
+                Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 60));
+                _ring.Commit(60);
+                _slowest = System.Math.Min(_slowest, _ring.Speed);
+            }
+
+            Assert.AreEqual(1.0 - VoiceRingCursor.CatchUp, _slowest, 0.001);
+            Assert.AreEqual(0, _ring.Cuts);
+        }
+
+        [Test]
+        public void AVoiceOnItsLead_KeepsItsOwnRate()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            double _position = 0;
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            for (int i = 0; i < 1000; i++) // packets of 60 and 80 ms, frames that come 10 ms early or late
+            {
+                int _count = i % 3 == 0 ? 80 : 60;
+                Play(_ring, ref _position, _count + (i % 2 == 0 ? 10 : -10));
+                Assert.IsTrue(_ring.TryPrepareWrite(_count, out _, _count));
+                _ring.Commit(_count);
+                Assert.AreEqual(1.0, _ring.Speed, $"packet {i}");
+            }
+        }
+
+        [Test]
+        public void TheLeadComesBackDown_AlsoWhileTheSpeakerGoesOn()
+        {
+            VoiceRingCursor _ring = Adaptive();
+            double _position = 0;
+            _ring.TryPrepareWrite(60, out _, -1);
+            _ring.Commit(60);
+            RunDry(_ring);
+            _position = _ring.Played;
+            _ring.TryPrepareWrite(60, out _, 250); // cut: lead 230
+            _ring.Commit(60);
+            Assert.AreEqual(230, _ring.PrebufferBytes);
+
+            for (int i = 0; i < 1500; i++) // 90 s of an open microphone: the voice never stops
+            {
+                Play(_ring, ref _position, 60);
+                Assert.IsFalse(_ring.Starved);
+                Assert.IsTrue(_ring.TryPrepareWrite(60, out _, 60));
+                _ring.Commit(60);
+            }
+
+            Assert.AreEqual(120, _ring.PrebufferBytes);
+            // (within the 50 ms from which it speeds up)
+            Assert.Less(_ring.Written - _ring.Played, 120 + 60 + 50, "and the reader caught up with the shorter lead");
+            Assert.AreEqual(1, _ring.Cuts);
+        }
     }
 }

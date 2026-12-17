@@ -119,21 +119,23 @@ namespace Tests.Editor
             Assert.AreEqual(Db(VoiceLeveler.TargetRms), Db(Rms(_voice, 0.2, 1.0)), 1.0);
         }
 
+        // Lab 2026-12-17: a gate lowered by 20 dB every block 24 dB under the speech level, and with it the soft
+        // consonants (« s », « f », « ch »): the voice was heard chopped, most of all from a quiet microphone.
         [Test]
-        public void TheHissBetweenWords_IsLoweredMoreThanTheVoice()
+        public void ASoftConsonantAfterAVowel_IsPlayedWithTheGainOfTheVoice()
         {
             var _leveler = new VoiceLeveler(Rate);
-            double _voiceRms = 0.2, _hissRms = 0.008; // hiss 28 dB under the voice, above the absolute noise floor
-            byte[] _voice = Sine(0.5, _voiceRms * Math.Sqrt(2));
-            byte[] _hiss = Noise(0.5, _hissRms);
+            double _vowelRms = 0.03, _consonantRms = 0.002; // a quiet microphone (-30 dBFS), its « s » 23 dB under
+            byte[] _vowel = Sine(0.5, _vowelRms * Math.Sqrt(2));
+            byte[] _consonant = Noise(0.15, _consonantRms);
 
-            Feed(_leveler, _voice);
-            Feed(_leveler, _hiss);
+            Feed(_leveler, _vowel);
+            Feed(_leveler, _consonant);
 
-            double _voiceGain = Rms(_voice, 0.3, 0.5) / _voiceRms;
-            double _hissGain = Rms(_hiss, 0.1, 0.5) / _hissRms;
-            Assert.Less(_hissGain, _voiceGain * VoiceLeveler.GateFloor * 1.5,
-                $"voice gain {Db(_voiceGain):F1} dB, hiss gain {Db(_hissGain):F1} dB");
+            double _vowelGain = Rms(_vowel, 0.3, 0.5) / _vowelRms;
+            double _consonantGain = Rms(_consonant, 0.02, 0.15) / _consonantRms;
+            Assert.AreEqual(Db(_vowelGain), Db(_consonantGain), 1.0,
+                $"vowel gain {Db(_vowelGain):F1} dB, consonant gain {Db(_consonantGain):F1} dB");
         }
 
         // The speaker's side (bench 2026-12-03): a second full leveler before Opus cost a clean voice 0.03 of STOI and
@@ -177,14 +179,14 @@ namespace Tests.Editor
             Feed(_leveler, _quiet);
             Feed(_leveler, _shout);
 
-            // A 220 Hz sine moves at most 2π·220/48000 ≈ 0.029 of its amplitude per sample (×2 while the gain still
-            // carries the quiet voice's boost); dropping that gain in one step would jump by up to ~0.6.
+            // A 220 Hz sine moves at most 2π·220/48000 ≈ 0.029 of its amplitude per sample (×4 while the gain still
+            // carries the quiet voice's boost: 0.12); dropping that gain in one step would jump by up to ~0.6.
             double _maxStep = 0;
             for (int i = 1; i < _shout.Length / 2; i++)
             {
                 _maxStep = Math.Max(_maxStep, Math.Abs(Sample(_shout, i) - Sample(_shout, i - 1)));
             }
-            Assert.Less(_maxStep, 0.1);
+            Assert.Less(_maxStep, 0.15);
         }
 
         [Test]

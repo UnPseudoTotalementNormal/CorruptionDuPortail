@@ -89,11 +89,18 @@ MIN_CUT = 0.012      # a slip of the sentence shorter than this is not a cut
 MIC_CLOSED = 2.0     # a silence this long, the sentence going on after it: the game closed the microphone
 CONFIRM = 5          # pieces in a row that must agree on a new place of the sentence
 RECOGNISED = 0.6     # correlation of the two waveforms from which a piece is placed
+SURE = 0.9           # from this correlation the piece is played at the sentence's own speed: no other speed is tried
+# The game plays a voice that is late a few percent faster, one that runs short as little slower (VoiceRingCursor.CatchUp):
+# a piece is also looked up at these speeds, and the sentence sliding that way is not a cut.
+SPEEDS = (0.97, 0.985, 1.015, 1.03, 1.045, 1.06)
+CLEARLY = 0.05       # how much better a piece must look at another speed to be taken for played at it
 
 
 def follow(heard_x, heard_rate, sent_x, sent_rate):
     """The cuts of the heard voice against the looped sent one, to the sample (needs numpy):
-    ([(seconds in the file, kind, milliseconds)], seconds of the sentence followed)."""
+    ([(seconds in the file, kind, milliseconds)], seconds of the sentence followed, [(heard sample, lead, speed)]): the
+    lead of a piece is how far ahead in the looped sentence it sits, in samples of the heard file; its speed is how
+    fast the game played it (1 = as said)."""
     import numpy as np
     heard = np.asarray(heard_x, dtype=np.float64)
     sent = np.asarray(sent_x, dtype=np.float64)
@@ -103,7 +110,7 @@ def follow(heard_x, heard_rate, sent_x, sent_rate):
     rate, loop = heard_rate, len(sent)
     w, step, near = int(WINDOW * rate), int(STEP * rate), int(NEAR * rate)
     if loop < 2 * w or len(heard) < w:
-        return [], 0.0
+        return [], 0.0, []
     sent2 = np.concatenate([sent, sent[:w + 2 * near]])
     energy2 = np.concatenate([[0.0], np.cumsum(sent2 * sent2)])
     size = 1 << int(loop + 2 * w).bit_length()
@@ -116,10 +123,13 @@ def follow(heard_x, heard_rate, sent_x, sent_rate):
         k = int(np.argmax(r))
         return float(r[k]), int(offsets[k])
 
-    def nearby(piece, expected):
-        offsets = (expected + np.arange(-near, near + 1)) % loop
-        windows = np.lib.stride_tricks.sliding_window_view(sent2, w)
-        return score(piece, offsets, windows[offsets] @ piece)
+    pad = 4 * near
+    sent3 = np.concatenate([sent[-pad:], sent, sent[:w + pad]])
+
+    def nearby(piece, expected, around=near):
+        offsets = (expected + np.arange(-around, around + 1)) % loop
+        first = expected + pad - around  # in sent3, which starts `pad` before the sentence
+        return score(piece, offsets, np.correlate(sent3[first:first + 2 * around + w], piece, "valid"))
 
     def anywhere(piece):
         # every place of the loop at once: the correlation by Fourier transform
@@ -127,21 +137,80 @@ def follow(heard_x, heard_rate, sent_x, sent_rate):
         return score(piece, np.arange(loop), products)
 
     # 1. where each piece of the heard voice sits in the sentence: its lead on the file, in samples (modulo the loop)
-    placed = []  # (heard sample, lead)
-    lead = None
+    def at_speed(start, speed):
+        # the piece as it was said: what the game played `speed` times faster, stretched back
+        if speed == 1.0:
+            return heard[start:start + w]
+        if start + w / speed + 2 > len(heard):
+            return None
+        return np.interp(start + np.arange(w) / speed, np.arange(start, min(len(heard), start + int(w / speed) + 3)),
+                         heard[start:start + int(w / speed) + 3])
+
+    def faster_or_slower(piece_at_1, start, r, at, speed, look):
+        # another speed is believed only when it is clearly the better one: a vowel shifted by one period of its
+        # pitch looks a little like itself at any speed
+        best = (r, at, speed)
+        for other in SPEEDS:
+            stretched = at_speed(start, other)
+            if stretched is None:
+                continue
+            r2, at2 = look(stretched)
+            if r2 > best[0] + (CLEARLY if best[2] == 1.0 else 0.0):
+                best = (r2, at2, other)
+        return best
+
+    placed = []  # (heard sample, lead, speed)
+    lead, last_start, last_speed = None, 0, 1.0
     for start in range(0, len(heard) - w, step):
         piece = heard[start:start + w]
         if np.sqrt(piece @ piece / w) < floor:
             continue  # a pause: nothing to recognise
-        r, at = (0.0, None)
+        r, at, speed = 0.0, None, 1.0
         if lead is not None:
-            r, at = nearby(piece, (lead + start) % loop)
+            # the game went on at the previous piece's speed since then, or (over a pause) came back to its own
+            gap = start - last_start
+            lately = sorted(p[2] for p in placed[-5:])[len(placed[-5:]) // 2]
+            guesses = (last_speed,) if gap <= 2 * step else tuple(dict.fromkeys((lately, last_speed, 1.0)))
+            wide = near if gap <= 2 * step else min(pad, near + int(gap * 0.015))
+            for went_on in guesses:
+                expected = int(lead + last_start + gap * went_on) % loop
+                r2, at2 = nearby(piece, expected, wide)
+                found = (r2, at2, 1.0)
+                if r2 < SURE:
+                    found = faster_or_slower(piece, start, r2, at2, 1.0, lambda v: nearby(v, expected, near // 3))
+                if found[0] > r:
+                    r, at, speed = found
+                if r >= SURE:
+                    break
         if r < RECOGNISED:
             r, at = anywhere(piece)
+            speed = 1.0
+            if r < RECOGNISED and last_speed != 1.0:
+                r, at, speed = faster_or_slower(piece, start, r, at, speed, anywhere)
         if r < RECOGNISED:
             continue  # not recognised (another sound over the voice, a breath): no opinion
         lead = (at - start) % loop
-        placed.append((start, lead))
+        last_start, last_speed = start, speed
+        placed.append((start, lead, speed))
+
+    # one piece alone at another speed than the ones around it was placed wrongly: the speed of a piece is the middle
+    # one of the five around it
+    speeds = [p[2] for p in placed]
+    for k in range(len(placed)):
+        around = [speeds[j] for j in range(max(0, k - 2), min(len(placed), k + 3))
+                  if abs(placed[j][0] - placed[k][0]) <= 3 * step]
+        placed[k] = (placed[k][0], placed[k][1], sorted(around)[len(around) // 2])
+
+    # the sentence sliding because the game plays it faster or slower is taken out: what is left is where it jumps
+    # (over a pause the speed may have changed anywhere in it: that much of a slip is not held against the voice)
+    steady, slack, slid = [], [], 0.0
+    for k, (start, value, speed) in enumerate(placed):
+        gap = start - placed[k - 1][0] if k else 0
+        if k:
+            slid += gap * ((speed + placed[k - 1][2]) / 2 - 1.0)
+        slack.append(gap * abs(speed - placed[k - 1][2]) / 2 if k and gap > 2 * step else 0.0)
+        steady.append((start, int(round(value - slid)) % loop))
+    played, placed = placed, steady
 
     # 2. a cut is a lead that changes and stays changed: one piece placed a pitch period off, or wrongly, is not one
     def off(value, reference):
@@ -165,6 +234,10 @@ def follow(heard_x, heard_rate, sent_x, sent_rate):
         slip = off(value, reference)
         if abs(slip) < MIN_CUT * rate:
             level.append(reference + slip)
+            i += 1
+            continue
+        if abs(slip) < MIN_CUT * rate + slack[i]:
+            level = [reference + slip]
             i += 1
             continue
         ahead = [off(v, reference) for _, v in placed[i:i + CONFIRM]]
@@ -192,7 +265,7 @@ def follow(heard_x, heard_rate, sent_x, sent_rate):
             continue
         kept.append(cuts[k])
         k += 1
-    return kept, len(placed) * STEP
+    return kept, len(placed) * STEP, played
 
 
 def pick(path):
@@ -262,7 +335,7 @@ def main():
         sent_x, sent_rate = read_wav(source)
         sent = measure(sent_x, sent_rate)
         print(f"sent   {sent}  {source}")
-        cuts, followed = follow(heard_x, heard_rate, sent_x, sent_rate)
+        cuts, followed, _ = follow(heard_x, heard_rate, sent_x, sent_rate)
         print(f"followed {round(followed, 1)} s of the sentence, {len(cuts)} cut(s)")
         for seconds, kind, ms in cuts[:40]:
             print(f"  cut at {seconds:8.2f} s  {kind:8s} {ms:6.0f} ms")

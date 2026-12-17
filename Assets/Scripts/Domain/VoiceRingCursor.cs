@@ -13,7 +13,13 @@ namespace CorruptionDuPortail.Domain
     /// The lead follows what the line and the two PCs really do (<c>bytesPerSecond</c> given): a voice that ran dry
     /// between two packets of the same sentence (a frozen frame on either PC, a late packet: a hole of silence in the
     /// middle of a word, the « ça coupe » of 2026-12-15) starts again with a lead long enough for that wait, up to
-    /// <c>maxPrebuffer</c>; after a while without a hole the lead comes back down, one step per pause of the speaker.
+    /// <c>maxPrebuffer</c>; after a while without a hole the lead comes back down, one step at a time.
+    /// A voice that plays later than its lead asks for (the burst that follows a frozen frame, a lead that came back
+    /// down, a speaker whose sound card counts the second a little faster than the listener's) is caught up by playing
+    /// it a few percent faster (<see cref="Speed"/>), and slowed as little when it runs short: the delay of a
+    /// conversation stayed 0.2 to 0.5 s longer after each frozen frame, for as long as the speaker went on (lab
+    /// 2026-12-17). The first packet of something said (<c>startOfSpeech</c>) is never a cut: two sentences 0.2 s apart
+    /// used to count as one, and the lead grew to its maximum in a normal conversation.
     /// </summary>
     public sealed class VoiceRingCursor
     {
@@ -32,7 +38,20 @@ namespace CorruptionDuPortail.Domain
         private const double SameSentenceSeconds = 0.3;
         private const double MarginSeconds = 0.04;
         private const double StepSeconds = 0.02;
-        private const double CalmSeconds = 20;
+        private const double CalmSeconds = 8;
+        // The voice plays this much later than its lead asks for, smoothed over a second: the reader speeds up, until it
+        // is back within BackSeconds. FarSeconds late (a long frozen frame), it speeds up twice as much.
+        private const double LateSeconds = 0.05;
+        private const double BackSeconds = 0.015;
+        private const double FarSeconds = 0.2;
+        private const double ExcessSmoothing = 0.1;
+        /// <summary>How much faster or slower the reader plays to come back to its lead (3 %: half a semitone, not heard
+        /// on a voice).</summary>
+        public const double CatchUp = 0.03;
+        // The speed glides: 3 % in a tenth of a second of sound.
+        private const double SpeedPerSecond = 0.3;
+        private double _excessBytes;
+        private double _speedTarget = 1.0;
 
         /// <param name="frameBytes">Bytes of one sample of every channel (2 for PCM16 mono): the prebuffer, the lead and
         /// every write offset are whole multiples of it.</param>
@@ -83,6 +102,13 @@ namespace CorruptionDuPortail.Domain
         /// <summary>Nothing left to play: the caller may pause the reader.</summary>
         public bool Starved => Written <= Played;
 
+        /// <summary>The speed the reader must play at now (1 = the sound's own rate), gliding to <see cref="CatchUp"/>
+        /// faster or slower while the voice is late or short on its lead.</summary>
+        public double Speed { get; private set; } = 1.0;
+
+        /// <summary>How much later than its lead the voice plays, in bytes, smoothed (under 0: it runs short).</summary>
+        public long ExcessBytes => (long)_excessBytes;
+
         /// <summary>
         /// The reader is at ring <paramref name="position"/>. Returns the region it passed since the last call, to clear.
         /// </summary>
@@ -93,6 +119,11 @@ namespace CorruptionDuPortail.Domain
             clearLength = _delta;
             Played += _delta;
             _lastPosition = position;
+            if (_bytesPerSecond > 0 && Speed != _speedTarget)
+            {
+                double _step = (double)_delta / _bytesPerSecond * SpeedPerSecond;
+                Speed = Speed < _speedTarget ? System.Math.Min(_speedTarget, Speed + _step) : System.Math.Max(_speedTarget, Speed - _step);
+            }
         }
 
         /// <summary>
@@ -100,12 +131,20 @@ namespace CorruptionDuPortail.Domain
         /// </summary>
         /// <param name="sincePreviousBytes">The time since the previous packet came, in bytes of sound (under 0: unknown).
         /// It tells a voice that was cut from a speaker who stopped, and how long a lead would have held.</param>
-        public bool TryPrepareWrite(int count, out int offset, long sincePreviousBytes = -1)
+        /// <param name="startOfSpeech">The speaker says this packet opens something said: the silence before it was his.</param>
+        public bool TryPrepareWrite(int count, out int offset, long sincePreviousBytes = -1, bool startOfSpeech = false)
         {
             if (Starved)
             {
-                AdaptLead(count, sincePreviousBytes);
+                AdaptLead(count, startOfSpeech ? -1 : sincePreviousBytes);
                 Written = Played - Played % _frameBytes + _prebufferBytes;
+                _excessBytes = 0;
+                _speedTarget = 1.0;
+                Speed = 1.0; // a change of speed across a silence is not heard
+            }
+            else if (_prebufferBytes > _basePrebufferBytes && Played - _playedAtLastChange >= (long)(_bytesPerSecond * CalmSeconds))
+            {
+                LowerLead(); // also while the speaker goes on (an open microphone): the reader catches up with it
             }
             offset = (int)(Written % _ringBytes);
             return Written + count - Played <= _maxLeadBytes;
@@ -131,13 +170,45 @@ namespace CorruptionDuPortail.Domain
             }
             else if (_prebufferBytes > _basePrebufferBytes && Played - _playedAtLastChange >= (long)(_bytesPerSecond * CalmSeconds))
             {
-                int _lower = _prebufferBytes - (int)(_bytesPerSecond * StepSeconds);
-                _prebufferBytes = Whole(_lower > _basePrebufferBytes ? _lower : _basePrebufferBytes);
-                _playedAtLastChange = Played;
+                LowerLead();
             }
         }
 
+        private void LowerLead()
+        {
+            int _lower = _prebufferBytes - (int)(_bytesPerSecond * StepSeconds);
+            _prebufferBytes = Whole(_lower > _basePrebufferBytes ? _lower : _basePrebufferBytes);
+            _playedAtLastChange = Played;
+        }
+
         /// <summary>The bytes prepared by <see cref="TryPrepareWrite"/> were written.</summary>
-        public void Commit(int count) => Written += count;
+        public void Commit(int count)
+        {
+            Written += count;
+            if (_bytesPerSecond <= 0)
+            {
+                return;
+            }
+            // right after a packet the voice should be one lead and that packet ahead of the reader
+            double _excess = Written - Played - _prebufferBytes - count;
+            _excessBytes += (_excess - _excessBytes) * ExcessSmoothing;
+            double _late = _excessBytes / _bytesPerSecond;
+            if (_speedTarget > 1.0)
+            {
+                _speedTarget = _late < BackSeconds ? 1.0 : _late > FarSeconds ? 1.0 + 2 * CatchUp : _speedTarget;
+            }
+            else if (_speedTarget < 1.0)
+            {
+                _speedTarget = _late > -BackSeconds ? 1.0 : _speedTarget;
+            }
+            else if (_late > LateSeconds)
+            {
+                _speedTarget = _late > FarSeconds ? 1.0 + 2 * CatchUp : 1.0 + CatchUp;
+            }
+            else if (_late < -LateSeconds)
+            {
+                _speedTarget = 1.0 - CatchUp;
+            }
+        }
     }
 }

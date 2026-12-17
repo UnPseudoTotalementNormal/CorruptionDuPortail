@@ -10,8 +10,6 @@ namespace CorruptionDuPortail.Domain
     /// <list type="bullet">
     /// <item>gain: the speech level is followed (fast down, slow up) and brought to <see cref="TargetRms"/>, between
     /// <see cref="MinGain"/> and <see cref="MaxGain"/>, so a hot microphone comes down and a quiet one comes up a little;</item>
-    /// <item>gate: a block far below the speech level (or under <see cref="NoiseFloorRms"/>) is room noise, the space
-    /// between words: it is lowered to <see cref="GateFloor"/>;</item>
     /// <item>limiter: a peak that would pass <see cref="Ceiling"/> turns the whole voice down for a moment (the gain
     /// falls just before the peak, looking <see cref="LookaheadSeconds"/> ahead, and comes back over
     /// <see cref="ReleaseSeconds"/>): the wave keeps its shape. The first version bent every sample over -9 dBFS
@@ -30,16 +28,20 @@ namespace CorruptionDuPortail.Domain
         /// following the speech level rose in the pauses and lifted the hiss (« Gardé » 0.799 → 0.755 STOI); a slow gain
         /// sized on the peaks keeps the voice-to-hiss ratio (0.810).</summary>
         public const double PeakHoldSeconds = 4.0;
-        /// <summary>A quiet microphone is raised at most this much (+6 dB): enough for a voice, not for its noise.</summary>
-        public const double MaxGain = 2.0;
+        /// <summary>A quiet microphone is raised at most this much (+12 dB). It was +6 dB while the noise came along
+        /// with the voice; the speaker's side cleans it since (<see cref="VoiceCleaner"/>), and the playtests' microphones
+        /// arrive at -30 to -35 dBFS: +6 dB left them 3 to 5 dB under the others (lab 2026-12-17).</summary>
+        public const double MaxGain = 4.0;
         /// <summary>A hot microphone is lowered at most this much (-26 dB).</summary>
         public const double MinGain = 0.05;
         /// <summary>Under this RMS (≈ -46 dBFS) a block is never speech.</summary>
         public const double NoiseFloorRms = 0.005;
-        /// <summary>A block this far under the speech level (-24 dB) is the noise between words.</summary>
-        public const double GateRatio = 0.063;
-        /// <summary>What the gate leaves of the noise (-20 dB): quieter, not a hole.</summary>
-        public const double GateFloor = 0.1;
+        /// <summary>A block this far under the speech level (-24 dB) does not count in it: a pause, a breath, a soft
+        /// consonant. It is played like the rest: a gate used to lower those blocks by 20 dB, and with them every soft
+        /// consonant (« s », « f », « ch » sit 20 to 25 dB under the vowels): 0.4 s of speech swallowed out of 17 s on a
+        /// well set microphone, 1.4 to 1.8 s on the playtests' quiet ones (lab 2026-12-17, the voice that « coupe »).
+        /// The noise between words is the speaker's cleaning's job, at his own setting.</summary>
+        public const double SpeechRatio = 0.063;
         /// <summary>The voice never goes past this (≈ -3 dBFS).</summary>
         public const double Ceiling = 0.7;
         /// <summary>How far ahead the limiter sees a peak coming, so its gain is down before it.</summary>
@@ -54,8 +56,6 @@ namespace CorruptionDuPortail.Domain
         // (~0.5 s), so the gain does not pump between syllables.
         private const double LevelAttack = 0.3;
         private const double LevelRelease = 0.02;
-        // The gate opens at once and closes over ~50 ms.
-        private const double GateClose = 0.2;
         private const short ClippedSample = 32000;
 
         private readonly int _blockSamples;
@@ -69,7 +69,6 @@ namespace CorruptionDuPortail.Domain
         private double _limiterGain = 1.0;
         private double _speechLevel;
         private double _gain = 1.0;
-        private double _gate = 1.0;
         // The last input sample of the previous block (packets follow each other: the step spans them).
         private double _previousInput;
         private readonly bool _limitOnly;
@@ -271,7 +270,7 @@ namespace CorruptionDuPortail.Domain
             }
             double _rms = Math.Sqrt(_sum / _n);
 
-            bool _speech = _rms >= NoiseFloorRms && _rms >= _speechLevel * GateRatio;
+            bool _speech = _rms >= NoiseFloorRms && _rms >= _speechLevel * SpeechRatio;
             if (_speech)
             {
                 _speechLevel = _speechLevel <= 0
@@ -284,7 +283,6 @@ namespace CorruptionDuPortail.Domain
             double _targetGain = _limitOnly ? Clamp(_peakHold > Ceiling ? Ceiling / _peakHold : 1.0, MinGain, 1.0)
                 : _speechLevel <= 0 ? 1.0
                 : Clamp(TargetRms / _speechLevel, MinGain, MaxGain);
-            double _targetGate = _speech || _limitOnly ? 1.0 : Math.Max(GateFloor, _gate + (GateFloor - _gate) * GateClose);
             if (_speech)
             {
                 Burst.GainSum += _targetGain;
@@ -292,8 +290,8 @@ namespace CorruptionDuPortail.Domain
             }
 
             // Glide from the previous block's gains to these ones across the block: no step, no click.
-            double _startGain = _gain * _gate;
-            double _endGain = _targetGain * _targetGate;
+            double _startGain = _gain;
+            double _endGain = _targetGain;
             for (int i = from; i < to; i++)
             {
                 double _t = (i - from + 1) / (double)_n;
@@ -301,7 +299,6 @@ namespace CorruptionDuPortail.Domain
                 _scratch[i] = _input[i] * _g;
             }
             _gain = _targetGain;
-            _gate = _targetGate;
         }
 
         private static double Clamp(double v, double min, double max) => v < min ? min : v > max ? max : v;

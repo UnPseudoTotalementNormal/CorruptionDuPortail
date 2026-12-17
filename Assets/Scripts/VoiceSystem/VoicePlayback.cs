@@ -24,13 +24,15 @@ namespace VoiceSystem
         // (VoiceRingCursor), and a burst that comes after a frozen frame is kept as long as the ring can hold it.
         private const double PrebufferSeconds = 0.12;
         private const double MaxPrebufferSeconds = 0.4;
-        private const double MaxLeadSeconds = 0.8;
+        private const double MaxLeadSeconds = 0.9;
         private const double LevelBlockSeconds = 0.02;
         private const int SampleBytes = sizeof(short); // PCM16 mono
 
         private readonly VoiceRingCursor _cursor;
         private readonly VoiceLevelTrack _levels;
         private readonly int _ringBytes;
+        private readonly int _sampleRate;
+        private double _appliedSpeed = 1.0;
         private readonly byte[] _silence;
         private Sound _sound;
         private Channel _channel;
@@ -49,6 +51,7 @@ namespace VoiceSystem
         {
             Seat = seat;
             _ringBytes = sampleRate * SampleBytes;
+            _sampleRate = sampleRate;
             _cursor = NewCursor(sampleRate);
             _silence = new byte[_ringBytes];
             _levels = new VoiceLevelTrack((int)Math.Round(sampleRate * LevelBlockSeconds) * SampleBytes);
@@ -70,6 +73,9 @@ namespace VoiceSystem
 
         /// <summary>The lead this voice starts again with now, in milliseconds: longer while it keeps cutting (logs).</summary>
         public int PrebufferMs => (int)(_cursor.PrebufferBytes * 1000L / _ringBytes);
+
+        /// <summary>How much later than its lead this voice plays now, in milliseconds, smoothed (logs).</summary>
+        public int LateMs => (int)(_cursor.ExcessBytes * 1000L / _ringBytes);
 
         /// <summary>Creates the FMOD sound and its paused channel. Null when FMOD is not running.</summary>
         public static VoicePlayback Create(ulong seat, int sampleRate)
@@ -115,7 +121,8 @@ namespace VoiceSystem
         }
 
         /// <summary>Queues decoded PCM16 mono samples (bytes 0..<paramref name="count"/>).</summary>
-        public void Push(byte[] pcm, int count)
+        /// <param name="startOfSpeech">This packet opens something said (the silence before it was the speaker's own).</param>
+        public void Push(byte[] pcm, int count, bool startOfSpeech = false)
         {
             count -= count % SampleBytes; // whole samples only: half a sample would shift everything after it
             if (count <= 0)
@@ -126,7 +133,7 @@ namespace VoiceSystem
             // the real clock: every packet of a frame that froze carries the time of that frame
             long _sincePrevious = _sincePush.IsRunning ? (long)(_sincePush.Elapsed.TotalSeconds * _ringBytes) : -1;
             _sincePush.Restart();
-            if (!_cursor.TryPrepareWrite(count, out int _offset, _sincePrevious))
+            if (!_cursor.TryPrepareWrite(count, out int _offset, _sincePrevious, startOfSpeech))
             {
                 DroppedBytes += count;
                 return; // a late burst: dropping it keeps the delay short
@@ -134,6 +141,7 @@ namespace VoiceSystem
             Write(_offset, pcm, count);
             _levels.Add(_cursor.Written, pcm, count);
             _cursor.Commit(count);
+            ApplySpeed();
             if (_paused)
             {
                 _channel.setPaused(false);
@@ -156,12 +164,31 @@ namespace VoiceSystem
             {
                 Write(_clearOffset, _silence, _clearLength);
             }
+            ApplySpeed();
             if (!_paused && _cursor.Starved)
             {
                 _channel.setPaused(true);
                 _paused = true;
             }
             Level = _paused ? 0f : (float)VoiceLevelTrack.Openness(_levels.LevelAt(_cursor.Played));
+        }
+
+        // The reader plays a little faster while the voice is late on its lead, a little slower while it runs short.
+        private void ApplySpeed()
+        {
+            double _speed = _cursor.Speed;
+            if (Math.Abs(_speed - _appliedSpeed) < 0.0005)
+            {
+                return;
+            }
+            if ((_appliedSpeed == 1.0) != (_speed == 1.0))
+            {
+                // edges only: the voice starts catching up, or is back on its lead
+                Diagnostics.Logs.GameLog.Info("voice", "voice.pace", "seat", Seat, "catchingUp", _speed != 1.0,
+                    "faster", _speed > 1.0, "lateMs", LateMs, "leadMs", PrebufferMs);
+            }
+            _appliedSpeed = _speed;
+            _channel.setFrequency((float)(_sampleRate * _speed));
         }
 
         private void Write(int offset, byte[] source, int count)

@@ -54,6 +54,45 @@ there (`--max-cuts`, `--max-cut-ms`), the voice must not fall apart.
 **A report that the voice sounds bad: replay these scenarios and listen to the file before reading any code.** And a
 sound shown to Poyo as proof goes through `heard.py --source` first: the bench must not add a defect of its own.
 
+## The voice lab (`lab.py`): every situation, measured against what was said
+
+One game says little: the voice was « fixed » on one microphone, one frame rate and one line. The lab runs the game's own
+voice chain (`OpusMicCodec` on a fake device, the packets, a line, `VoiceLeveler`, `VoiceRingCursor`, a mixer on its own
+clock: `Tests.Editor.VoiceLab`, in the headless editor of the checkout, about 6 min for everything) in some seventy
+situations and measures each against the sentence said (`quality.py`):
+
+```bash
+PY=~/AppData/Local/Programs/Python/Python314/python.exe   # numpy, scipy, soundfile, pystoi
+$PY tools/voice/lab.py inputs                 # once: the microphones (TEMP/vlab/in)
+$PY tools/voice/lab.py run [--only REGEX]     # the situations, then one line of measures each (TEMP/vlab/out/*.wav)
+$PY tools/voice/lab.py measure [--only REGEX] # the measures again on the files already made
+```
+
+- **Situations** (`CASES`): microphones from 8 to 48 kHz and 1 to 4 channels (the playtests' real ones), levels from -45
+  dBFS to clipped, « Bruit » and « Ma voix » at each setting, the listener's playback rate, 15 to 240 fps on either
+  side, frozen frames of 0.1 to 1.5 s on either side, jitter, loss, two sound cards that drift apart for ten minutes,
+  push to talk (words, a press in the tail, a sound card that takes 0.2 s to open).
+- **Measures**: cuts to the sample (`heard.follow`), delay from mouth to mixer, level and its spread, speech « eaten »
+  (played 12 dB under the rest: a gate, a gain that pumps) or pushed, crest and flat tops (saturation), clicks, bands,
+  intelligibility (STOI), and for push to talk the speech lost after the key goes down and before it comes up.
+- A situation that fails here is replayed in a real game (`voice-sound`) before any fix, and the lab is run again after
+  any change to the voice.
+
+What it found on 2026-12-17, none of it visible in one clean game:
+
+- the listener's gate lowered every soft consonant by 20 dB (0.4 s of speech out of 17 s on a good microphone, 1.4 to
+  1.8 s on the playtests' quiet ones): removed, the noise between words is the speaker's cleaning's job;
+- a quiet microphone (-30 to -35 dBFS, the playtests') came out 3 to 5 dB under the others: the gain goes up to +12 dB;
+- opening the microphone at each press froze the game 0.2 to 0.3 s on a Realtek card and lost 0.3 s of each sentence
+  (`open_latency.cs` measures it on this PC): the device stays open for the whole game (`OpusMicCodec.KeepOpen`);
+- each thing said stopped in mid-air and its end came out at the start of the next one (Opus hands a sound out 6.5 ms
+  late): it now ends on a slope and one frame of silence;
+- after a frozen frame the voice stayed 0.2 to 0.5 s late for as long as the speaker went on: the reader plays 3 % faster
+  until it is back on its lead (`VoiceRingCursor.Speed`), and `heard.follow` follows a voice played faster or slower.
+
+What no setting can remove: a frame frozen longer than the lead (120 ms, up to 400 after a cut) on either PC is a hole
+of that length in the voice, and the first two packets lost in a row are a hole of 50 to 100 ms.
+
 ## Noise bench (`bench/`): the game's own cleaning chain, offline
 
 No microphone, no Steam: a French TTS voice with injected noise goes through the real C# chain of a game (speaker

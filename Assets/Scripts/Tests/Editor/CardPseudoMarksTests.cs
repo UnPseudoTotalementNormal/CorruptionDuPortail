@@ -60,5 +60,16 @@ namespace Tests.Editor
             Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.anomaly, Lotus.Healthy));
             Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.unknown, Lotus.Healthy));
         }
+
+        [Test]
+        public void UnknownCampMedallion_OnlyWhenTheCorruptionIsKnownButNotTheCamp()
+        {
+            Assert.IsTrue(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.Healthy));
+            Assert.IsTrue(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.None));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.chosen, Lotus.Healthy));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.anomaly, Lotus.None));
+        }
     }
 }

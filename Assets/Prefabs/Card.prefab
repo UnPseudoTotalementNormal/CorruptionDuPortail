@@ -2377,6 +2377,7 @@ MonoBehaviour:
   corruptedLotus: {fileID: 21300000, guid: 63e396b10a8a29240806506e13e58d16, type: 3}
   glowSprite: {fileID: 21300000, guid: fa949eb51fd996245ae3c7e323d6dee3, type: 3}
   rustedLonerLogo: {fileID: 21300000, guid: 2a0ef13a88c14ec78ce0661ab1871ef7, type: 3}
+  unknownCampLogo: {fileID: 21300000, guid: 397bdc4a3e48445da30dd40b4eaeb4fc, type: 3}
   glowColor: {r: 0.85, g: 0.15, b: 0.12, a: 0.9}
   lotusCorner: {fileID: 170328732020197592}
   factionLogo: {fileID: 1851783640154181134}
@@ -2691,6 +2692,7 @@ MonoBehaviour:
   corruptedLotus: {fileID: 21300000, guid: 63e396b10a8a29240806506e13e58d16, type: 3}
   glowSprite: {fileID: 21300000, guid: fa949eb51fd996245ae3c7e323d6dee3, type: 3}
   rustedLonerLogo: {fileID: 21300000, guid: 2a0ef13a88c14ec78ce0661ab1871ef7, type: 3}
+  unknownCampLogo: {fileID: 21300000, guid: 397bdc4a3e48445da30dd40b4eaeb4fc, type: 3}
   glowColor: {r: 0.85, g: 0.15, b: 0.12, a: 0.9}
   lotusCorner: {fileID: 5916999231339126252}
   factionLogo: {fileID: 8618780977505519655}

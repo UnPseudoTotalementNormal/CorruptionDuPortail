@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les nouveaux logos des camps</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .if-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 800px 800px; grid-template-rows: 450px 450px; background: #120b08; }
+  .if-q { position: relative; overflow: hidden; cursor: zoom-in; border: 1px solid #000; }
+  .if-q img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .if-q .if-cap { position: absolute; left: 10px; top: 8px; font: 22px "Fell", serif; color: #f0e2c6; background: rgba(10,6,4,.78);
+    padding: 3px 10px; border: 1px solid #3b2e25; }
+  .if-grid.if-one { grid-template-columns: 1600px; grid-template-rows: 900px; }
+  .if-grid.if-one .if-q { display: none; cursor: zoom-out; }
+  .if-grid.if-one .if-q.if-on { display: block; }
+  .if-cards { position: absolute; inset: 0; background: #1a110c; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 50px 28px 0; }
+  .if-cards figure { margin: 0; }
+  .if-cards img { height: 170px; width: auto; display: block; border: 1px solid #000; }
+  .if-cards figcaption { font: 22px "Fell", serif; color: #e9dcc4; margin: 0 0 6px; }
+  .if-row { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; margin-top: 8px; }
+  .if-row figure { margin: 0; text-align: center; font-size: 15px; color: var(--muted, #b9a88f); }
+  .if-row img { height: 180px; border: 1px solid var(--line); display: block; }
+  .if-row img.if-logo { height: 96px; border: 0; background: #2a1e17; padding: 8px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Les nouveaux logos des camps</h1>
+  <p><b>Ce qui change.</b> Wouh a dessiné un logo par camp sur ses cartes du 22/11 (fil « Changement du terme de Corruption ») :
+    le chapeau à l'œil rouge pour les Anomalies, le triangle fendu orange pour les Solitaires, le lotus vert pour les Innocents.
+    Ils remplacent les trois logos actuels partout où le jeu montre le camp.</p>
+  <div class="if-row">
+    <figure><img src="img/wouh_cartes.jpg" alt="Innocent sain et corrompu, dessin de Wouh">Innocent sain / corrompu</figure>
+    <figure><img src="img/wouh_anomalie.jpg" alt="Anomalie, dessin de Wouh">Anomalie</figure>
+    <figure><img src="img/wouh_solitaire.jpg" alt="Solitaire, dessin de Wouh">Solitaire</figure>
+  </div>
+  <div class="if-row">
+    <figure><img class="if-logo" src="img/ancien_anomalie.png" alt="">Anomalie aujourd'hui</figure>
+    <figure><img class="if-logo" src="img/logo_anomalie.png" alt="">Anomalie, Wouh</figure>
+    <figure><img class="if-logo" src="img/ancien_innocent.png" alt="">Innocent aujourd'hui</figure>
+    <figure><img class="if-logo" src="img/logo_innocent.png" alt="">Innocent, Wouh</figure>
+    <figure><img class="if-logo" src="img/ancien_solitaire.png" alt="">Solitaire aujourd'hui</figure>
+    <figure><img class="if-logo" src="img/logo_solitaire.png" alt="">Solitaire, Wouh</figure>
+  </div>
+  <p><b>Référence.</b> Blood on the Clocktower donne à chaque camp un emblème rond qui revient sur les jetons, le grimoire et les
+    feuilles (<a href="https://wiki.bloodontheclocktower.com/Character_Types">wiki Character Types</a>). Town of Salem fait pareil
+    avec une icône par faction sur le rôle et la liste (<a href="https://town-of-salem.fandom.com/wiki/Factions">wiki Factions</a>).
+    Ici, ce sont les dessins de Wouh, découpés de ses cartes.</p>
+  <p><b>Aujourd'hui.</b> Les trois logos (étoile rouge, lotus aux lauriers, triangle orange) viennent d'une seule table
+    (<code>FactionDatabase</code>) et s'affichent sur la planche de liège au-dessus de chaque groupe, dans le coin des cartes
+    révélées, à côté du camp sur la fiche du rôle, sur les rubans du livre, dans la tablette et au choix des rôles. Depuis ton
+    choix lotus-pseudo v1 (L1, S2, le 04/12), le coin d'une carte dont tu connais la corruption porte en plus le médaillon du
+    lotus de Wouh, vert si sain, pourri si corrompu, à gauche du logo du camp.</p>
+  <p><b>La scène.</b> Nuit 1 et nuit 2 de vraies parties : la table de nuit avec la planche des groupes, la Dryade éveillée avec sa
+    fiche à droite, le livre ouvert sur le Vocabulaire, et le coin de carte d'un Innocent connu (sain, puis corrompu). Les logos
+    sont recollés par-dessus les vraies captures.</p>
+  <p><b>Sans question.</b> Anomalies : le chapeau de Wouh. Solitaires : son triangle. Le fichier de chaque logo est remplacé sur
+    place, donc tous les écrans le prennent d'un coup, tablette et choix des rôles compris. Le logo Anomalie est le même que
+    celui de la carte retournée chez les Anomalies (l'autre tâche en cours) : un seul fichier pour les deux.</p>
+</header>
+
+<section id="s-innocent">
+  <h2>1. Le logo des Innocents</h2>
+  <p>Le lotus vert de Wouh est déjà le médaillon « sain » posé dans le coin des cartes. Devenu aussi le logo du camp, il apparaît
+    deux fois sur la carte d'un Innocent sain que tu connais.</p>
+  <div class="stack">
+    <div class="variant" data-id="X0"><div class="vhead"><span class="vid">X0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Les trois logos d'aujourd'hui, rien ne change.</p>
+      <div class="screen"><div class="stage" data-v="X0"></div></div></div>
+    <div class="variant" data-id="I1"><div class="vhead"><span class="vid">I1</span><span class="vname">Lotus vert, à côté du lotus de corruption</span></div>
+      <p class="vdesc">Le lotus vert devient le logo des Innocents partout ; le coin de carte garde ses deux médaillons, donc deux lotus
+        verts côte à côte quand l'Innocent est sain.</p>
+      <div class="screen"><div class="stage" data-v="I1"></div></div></div>
+    <div class="variant" data-id="I2"><div class="vhead"><span class="vid">I2</span><span class="vname">Le logo pourrit avec le joueur (par défaut)</span></div>
+      <p class="vdesc">Comme sur les cartes de Wouh : sur la carte d'un Innocent connu, un seul médaillon, son logo, vert quand il est sain et
+        pourri quand il est corrompu. Ailleurs (planche, fiche, livre) le lotus vert.</p>
+      <div class="screen"><div class="stage" data-v="I2"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const caps = [['nuit', 'Table de nuit'], ['fiche', 'Fiche du rôle'], ['livre', 'Livre des règles'], ['carte', 'Coin de carte']];
+  document.querySelectorAll('.stage[data-v]').forEach(stage => {
+    const v = stage.dataset.v;
+    const grid = document.createElement('div');
+    grid.className = 'if-grid';
+    caps.forEach(([k, label]) => {
+      const q = document.createElement('div');
+      q.className = 'if-q';
+      if (k === 'carte') {
+        const box = document.createElement('div');
+        box.className = 'if-cards';
+        box.innerHTML = `<figure><figcaption>Innocent connu, sain</figcaption><img src="img/carte_${v}_sain.jpg" alt=""></figure>` +
+          `<figure><figcaption>Innocent connu, corrompu</figcaption><img src="img/carte_${v}_corrompu.jpg" alt=""></figure>`;
+        q.appendChild(box);
+      } else {
+        q.innerHTML = `<img src="img/${k}_${v}.jpg" alt="">`;
+      }
+      const c = document.createElement('div');
+      c.className = 'if-cap';
+      c.textContent = label;
+      q.appendChild(c);
+      q.addEventListener('click', () => {
+        const one = grid.classList.toggle('if-one');
+        grid.querySelectorAll('.if-q').forEach(o => o.classList.toggle('if-on', one && o === q));
+      });
+      grid.appendChild(q);
+    });
+    stage.appendChild(grid);
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

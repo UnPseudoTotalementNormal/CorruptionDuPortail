@@ -174,6 +174,31 @@ def drive_link(path):
     return run(["rclone", "link", path]).stdout.strip()
 
 
+DRIVE_BLOCKED = "bloquée par Google Drive (détectée comme malware), invisible des testeurs"
+
+
+def drive_public_ok(link):
+    """True when someone without the owner's account can download the file behind an `rclone link` URL.
+
+    Google Drive scans each upload: a zip it flags as malware stays visible to its owner only, with no error for the
+    uploader (b37 and b38, 2026-12-18: the announcement said all builds succeeded, the testers saw only `logs/`).
+    A flagged file answers 404 to an anonymous download; a clean one 200 (its « can't scan for viruses » page).
+    """
+    m = re.search(r"[?&]id=([\w-]+)", link)
+    if not m:
+        return True
+    url = f"https://drive.usercontent.google.com/download?id={m.group(1)}&export=download"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Range": "bytes=0-3"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return r.status < 400
+    except urllib.error.HTTPError as e:
+        return e.code not in (403, 404)
+    except Exception as e:  # network down: do not fail a good build on it
+        log(f"public check skipped: {e}")
+        return True
+
+
 def build_flavor(sha, number, flavor, out_root, version):
     name = flavor["name"].format(n=number)
     out = os.path.join(out_root, flavor["flavor"])
@@ -338,6 +363,12 @@ def build(sha=None):
             p = os.path.join(STATE_DIR, "logs", f"b{number}-{flavor['flavor']}.log")
             if os.path.exists(p):
                 run(["rclone", "copyto", p, f"{DRIVE_ROOT}/b{number}/logs/{os.path.basename(p)}"], check=False)
+        # Drive flags a zip within a minute of its upload; by now every zip has been scanned.
+        for name, url in list(links.items()):
+            if not drive_public_ok(url):
+                errors[name] = DRIVE_BLOCKED
+                del links[name]
+                log(f"b{number} {name} FAILED: {DRIVE_BLOCKED} ({url})")
         diff = int(time.time() - start)
         duration = f"{diff // 60}m{diff % 60:02d}s"
 
@@ -350,7 +381,12 @@ def build(sha=None):
                       {"name": "Durée", "value": duration, "inline": True}]
             for flavor in FLAVORS:
                 url = links.get(flavor["flavor"])
-                value = f"[Télécharger]({url})\n{flavor['note']}" if url else f"❌ Build échouée, [voir les logs]({folder_url})"
+                if url:
+                    value = f"[Télécharger]({url})\n{flavor['note']}"
+                elif errors.get(flavor["flavor"]) == DRIVE_BLOCKED:
+                    value = f"❌ Build {DRIVE_BLOCKED}"
+                else:
+                    value = f"❌ Build échouée, [voir les logs]({folder_url})"
                 fields.append({"name": flavor["field"], "value": value, "inline": False})
             partial = f"⚠️ {len(links)} builds sur {len(FLAVORS)} réussies"
             embed = {"title": ("✅ Builds réussies" if both else partial) + TITLE_SUFFIX,

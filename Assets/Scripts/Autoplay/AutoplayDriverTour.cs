@@ -335,6 +335,8 @@ namespace Autoplay
                     TourStep("pause-options-audio", _back);
                 }
 
+                await TourVoicePlayers(_panel);
+
                 Transform _exit = FindInPause(_panel.transform, "ExitButton");
                 bool _closed = await ClickTarget(_exit ? _exit.gameObject : null, "pause-close", () => !_panel.isPanelOpen);
                 TourStep("pause-close", _closed);
@@ -400,6 +402,76 @@ namespace Autoplay
         }
 
         // An audio slider moved by a click on its track; the user's own volume (PlayerPrefs) is always put back.
+        // « Voix par joueur » (mockups reglages-vocal v2 S1 + B1 + L1): Vocal by its word, the row under « Voix des autres »
+        // opens the page in place of Vocal's rows, one slider per other real player; Escape goes back to Vocal and the
+        // pause menu stays; « Retour » goes back too. Without another real player the row is not there (step skipped).
+        private async UniTask TourVoicePlayers(PanelComponent _panel)
+        {
+            Transform _vocal = FindInPause(_panel.transform, "TabVocal");
+            Transform _row = FindInPause(_panel.transform, "VoicePlayers");
+            Transform _page = FindInPause(_panel.transform, "VoicePlayersPage");
+            Transform _micro = FindInPause(_panel.transform, "Micro");
+            if (_vocal == null || _row == null || _page == null || _micro == null)
+            {
+                TourStep("pause-voice-players", false, "reason=not-in-panel");
+                return;
+            }
+            bool _onVocal = await ClickTarget(_vocal.gameObject, "pause-options-vocal", () => _micro.gameObject.activeInHierarchy);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.7f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!_onVocal || !_row.gameObject.activeInHierarchy)
+            {
+                TourStep("pause-voice-players-row", false, $"reason={(_onVocal ? "alone" : "no-vocal")}");
+                return;
+            }
+            TourStep("pause-voice-players-row", true);
+            capture.Request("tour-pause-vocal", 0f);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            try
+            {
+                GameObject _word = _row.GetComponentInChildren<Button>(true).gameObject;
+                bool _opened = await ClickTarget(_word, "pause-voice-players-open",
+                    () => _page.gameObject.activeInHierarchy && !_micro.gameObject.activeInHierarchy);
+                int _sliders = _page.GetComponentsInChildren<Slider>().Length;
+                TourStep("pause-voice-players-open", _opened && _sliders > 0, $"players={_sliders}");
+                if (!_opened)
+                {
+                    return;
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-voice-players", 0f);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await TourDwell();
+
+                // Escape: one step back, the pause menu stays open on Vocal.
+                await PressKeyFor(Key.Escape, "pause-voice-players-escape", () => !_page.gameObject.activeInHierarchy);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _escaped = !_page.gameObject.activeInHierarchy && _micro.gameObject.activeInHierarchy && _panel.isPanelOpen;
+                TourStep("pause-voice-players-escape", _escaped, $"pauseOpen={_panel.isPanelOpen} page={_page.gameObject.activeInHierarchy}");
+                if (!_panel.isPanelOpen)
+                {
+                    return;
+                }
+
+                // « Retour » does the same.
+                if (await ClickTarget(_word, "pause-voice-players-reopen", () => _page.gameObject.activeInHierarchy))
+                {
+                    Transform _back = FindInPause(_page, "Back");
+                    GameObject _backWord = _back ? _back.GetComponentInChildren<Button>(true).gameObject : null;
+                    bool _returned = await ClickTarget(_backWord, "pause-voice-players-back",
+                        () => !_page.gameObject.activeInHierarchy && _micro.gameObject.activeInHierarchy);
+                    TourStep("pause-voice-players-back", _returned);
+                }
+            }
+            finally
+            {
+                Transform _audio = FindInPause(_panel.transform, "TabAudio");
+                if (_panel && _panel.isPanelOpen && _audio)
+                {
+                    await ClickTarget(_audio.gameObject, "pause-options-audio-again", () => !_micro.gameObject.activeInHierarchy);
+                }
+            }
+        }
+
         private async UniTask TourSlider(PanelComponent _panel)
         {
             Slider _slider = _panel.GetComponentsInChildren<Slider>().FirstOrDefault(_s => _s.isActiveAndEnabled && _s.interactable);

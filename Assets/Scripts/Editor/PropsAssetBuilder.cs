@@ -91,7 +91,10 @@ namespace Board.UI.PowerBar.EditorTools
             ["PowerObject_ArcaneCube"] = new PowerObject { Model = "ArcaneCube", Size = 2.2f, Euler = new Vector3(0f, 25f, 0f) },
             ["PowerObject_Bell"] = new PowerObject { Model = "Bell", Size = 2f, Euler = new Vector3(0f, 0f, 0f) },
             ["PowerObject_ChainPile"] = new PowerObject { Model = "ChainPile", Size = 2.6f, Euler = new Vector3(0f, 0f, 0f) },
-            ["PowerObject_Corruptor"] = new PowerObject { Model = "Corruptor", Size = 2.2f, Euler = new Vector3(0f, 180f, 0f) },
+            // A creature floating over the table, not an object resting on it: the night camera looks down from above the
+            // table, so it lies back, face (eyes, mouth, teeth) up and the top of its head towards the table's middle, upright
+            // on screen. Level and turned to the middle, only its crown showed (autoplay 2026-12-18).
+            ["PowerObject_Corruptor"] = new PowerObject { Model = "Corruptor", Size = 2.2f, Euler = new Vector3(90f, 0f, 0f) },
             ["PowerObject_CrystalBall"] = new PowerObject { Model = "CrystalBall", Size = 2.2f, Euler = new Vector3(0f, 180f, 0f) },
             ["PowerObject_CrystalSkull"] = new PowerObject { Model = "CrystalSkull", Size = 2.1f, Euler = new Vector3(0f, 180f, 0f) },
             ["PowerObject_LeafHeart"] = new PowerObject { Model = "LeafHeart", Size = 2.3f, Euler = new Vector3(90f, 0f, 0f) },

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le guéridon dans la vue de nuit, tour 1</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .go-img { position: absolute; inset: 0; width: 1600px; height: 900px; display: block; background: #0d0a08; user-select: none; -webkit-user-drag: none; }
+  .go-far { position: absolute; right: 18px; bottom: 18px; width: 480px; height: 270px; border: 3px solid #1b120c;
+    box-shadow: 0 6px 22px rgba(0,0,0,.7); background-size: cover; }
+  .go-far span { position: absolute; left: 0; top: 0; padding: 3px 10px; font: 20px "Fell", serif; color: #f1e2c4; background: rgba(0,0,0,.6); }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le guéridon dans la vue de nuit, tour 1</h1>
+  <p>Ta demande : « vérifie que tout se voit avec la caméra de nuit ».</p>
+  <p><b>Aujourd'hui :</b> la nuit, la caméra regarde la table de haut. Depuis que le guéridon a été écarté de la table (il ne mord plus sur
+    le bord en vue assise), il sort presque entièrement de l'écran à gauche : en partie autoplay, la souris n'atteint pas le livre, le sac et
+    la lettre ne se voient plus. La bande libre à gauche de la table fait 3,5 m, le plateau rond en fait 5,6.</p>
+  <p><b>La scène :</b> nuit 1, partie à 8. Ton tour arrive, tu veux relire une règle dans le livre puis écrire un message anonyme.
+    Chaque image est la vraie capture de nuit de la partie autoplay, avec à gauche le guéridon de la piste rendu dans le jeu, sous le
+    même éclairage. En bas à droite, la même piste vue de ta place, tête tournée vers la gauche.</p>
+  <p>Sans question : la lampe des lettres (qui s'allume quand tu peux envoyer un message) éclaire tout le plateau et non plus la seule
+    lettre, sinon le livre et la tablette restent noirs la nuit. Le livre, la tablette, le sac et la lettre restent ceux de la PR #272.</p>
+</header>
+
+<section>
+  <h2>La place la nuit</h2>
+  <div class="variant" data-id="P0">
+    <div class="vhead"><span class="vid">P0</span> <span class="vname">Actuel : le guéridon coupé par le bord de l'écran</span></div>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/P0_nuit.jpg" alt=""><div class="go-far" style="background-image:url(img/P0_place.jpg)"><span>De ta place</span></div></div></div>
+  </div>
+  <div class="variant" data-id="P1">
+    <div class="vhead"><span class="vid">P1</span> <span class="vname">Guéridon plus petit, dans la bande libre</span></div>
+    <p class="vdesc">Plateau de 3 m au lieu de 5,6, objets aux 6/10 de leur taille, jour et nuit. Tout tient à l'écran, mais petit.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/P1_nuit.jpg" alt=""><div class="go-far" style="background-image:url(img/P1_place.jpg)"><span>De ta place</span></div></div></div>
+  </div>
+  <div class="variant" data-id="P2">
+    <div class="vhead"><span class="vid">P2</span> <span class="vname">La nuit, les objets passent sur la grande table (par défaut)</span></div>
+    <p class="vdesc">À la tombée de la nuit, livre, tablette, sac et lettre glissent du guéridon au coin libre de la table, à gauche de ta carte ; au jour ils y retournent.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/P2_nuit.jpg" alt=""><div class="go-far" style="background-image:url(img/P2_place.jpg)"><span>De ta place</span></div></div></div>
+  </div>
+  <div class="variant" data-id="P3">
+    <div class="vhead"><span class="vid">P3</span> <span class="vname">Cadrage de nuit élargi</span></div>
+    <p class="vdesc">Champ de la caméra 70° au lieu de 60 : tout le guéridon entre, la table et les cartes rapetissent d'un sixième, le haut d'une lampe entre en haut.</p>
+    <div class="screen"><div class="stage"><img class="go-img" src="img/P3_nuit.jpg" alt=""><div class="go-far" style="background-image:url(img/P0_place.jpg)"><span>De ta place</span></div></div></div>
+  </div>
+</section>
+
+<section>
+  <textarea id="global" placeholder="Remarque libre"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</section>
+<script src="../common/mock.js"></script>
+</body>
+</html>

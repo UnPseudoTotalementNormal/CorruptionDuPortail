@@ -20,6 +20,10 @@ namespace CorruptionDuPortail.Domain
         RolesRow,
         // The night's role sheet on the right (maquettes role-nuit v2, B3): R slides it away and back.
         RoleSheet,
+        // The tablet's notes (maquettes bloc-notes v1 A2): N opens them straight away, day and night.
+        Notes,
+        // A player or role choice is open and this step has a back (maquettes bouton-retour v1 A1): right click.
+        Back,
     }
 
     /// <summary>Where a hint sits (mockups touches-jour v1 A2 + C2).</summary>
@@ -48,11 +52,18 @@ namespace CorruptionDuPortail.Domain
         public readonly bool DayRowsAvailable;
         /// <summary>At night: the role sheet on the right answers its key (R).</summary>
         public readonly bool RoleSheetAvailable;
+        /// <summary>In a game: the tablet's notes answer their key (N).</summary>
+        public readonly bool NotesAvailable;
+        /// <summary>A player or role choice is open and its step can go back.</summary>
+        public readonly bool BackAvailable;
 
         public KeyHintContext(bool tabletAvailable, bool tabletOpen, bool hasPreviousScreen, bool hasNextScreen,
             bool canSpeak, bool emotesReachable, bool menuAvailable, bool bugReportAvailable,
-            bool dayRowsAvailable = false, bool roleSheetAvailable = false)
+            bool dayRowsAvailable = false, bool roleSheetAvailable = false, bool notesAvailable = false,
+            bool backAvailable = false)
         {
+            BackAvailable = backAvailable;
+            NotesAvailable = notesAvailable;
             TabletAvailable = tabletAvailable;
             TabletOpen = tabletOpen;
             HasPreviousScreen = hasPreviousScreen;
@@ -98,8 +109,12 @@ namespace CorruptionDuPortail.Domain
                     if (context.HasNextScreen) hints.Add(KeyHintAction.NextScreen);
                 }
             }
+            // Maquettes bloc-notes v1 A2: N with the tablet's keys.
+            if (context.NotesAvailable) hints.Add(KeyHintAction.Notes);
             // Maquettes role-nuit v2 B3: R right under the tablet's key, at night.
             if (context.RoleSheetAvailable) hints.Add(KeyHintAction.RoleSheet);
+            // Maquettes bouton-retour v1 A1: under Tab and R while a choice can go back.
+            if (context.BackAvailable) hints.Add(KeyHintAction.Back);
             if (context.CanSpeak) hints.Add(KeyHintAction.Speak);
             if (context.EmotesReachable) hints.Add(KeyHintAction.Emotes);
             if (context.MenuAvailable) hints.Add(KeyHintAction.Menu);

@@ -22,6 +22,7 @@ namespace VoiceSystem
         private const string InputKey = "Voice.Input";
         private const string OwnVolumeKey = "Voice.OwnVolume";
         private const string NoiseReductionKey = "Voice.NoiseReduction";
+        private const string PlayerVolumesKey = "Voice.PlayerVolumes";
 
         /// <summary>« Ma voix » at this value sends the voice as it is; the slider goes a little above (+3 dB).</summary>
         public const float OwnVolumeUnity = 0.7f;
@@ -50,6 +51,9 @@ namespace VoiceSystem
         /// Never saved.</summary>
         public bool TestRunning { get; private set; }
 
+        // Each other player's own volume (mockups reglages-vocal v1 P3 + R2, v2), by account.
+        private VoicePlayerVolumes _playerVolumes = new();
+
         public event Action OnChanged;
 
         // Domain reload is disabled in this project: reload the saved values whenever the asset is (re)enabled.
@@ -62,6 +66,25 @@ namespace VoiceSystem
             NoiseReduction = (NoiseReduction)Mathf.Clamp(PlayerPrefs.GetInt(NoiseReductionKey, (int)NoiseReduction.Normal),
                 (int)NoiseReduction.Off, (int)NoiseReduction.Strong);
             TestRunning = false;
+            _playerVolumes = VoicePlayerVolumes.Parse(PlayerPrefs.GetString(PlayerVolumesKey, ""));
+        }
+
+        /// <summary>The volume given to one player's voice, 0..<see cref="VoicePlayerVolumes.Max"/> (1 = unchanged), on top of
+        /// <see cref="Volume"/>. <paramref name="_key"/>: <see cref="VoicePlayerVolumes.KeyOf"/>.</summary>
+        public float PlayerVolume(string _key) => _playerVolumes.Get(_key);
+
+        /// <summary>Set one player's volume (see <see cref="SetOpenMic"/> for <paramref name="_persist"/>).</summary>
+        public void SetPlayerVolume(string _key, float _value, bool _persist = true)
+        {
+            if (!_playerVolumes.Set(_key, _value))
+            {
+                return;
+            }
+            if (_persist)
+            {
+                PlayerPrefs.SetString(PlayerVolumesKey, _playerVolumes.Serialize());
+            }
+            OnChanged?.Invoke();
         }
 
         /// <summary>Set the microphone mode. <paramref name="_persist"/> false = this session only (tests, autoplay:

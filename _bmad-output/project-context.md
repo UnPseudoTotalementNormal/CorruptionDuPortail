@@ -209,6 +209,14 @@ A text written the old way compiles, reads fine in French and stays French for a
 - Screen-space overlay over an RT tablet loses input at equal `sortingOrder` → raise the overlay's sorting order.
 - The pause menu is above everything (own canvas, order 950) and freezes the game: a new key or mouse reader of the game
   returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
+- **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
+  UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
+  pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the
+  gameplay (blur, cards to pick, tablet) but under the pause menu (Poyo, 2026-12-16: « Devant tout le gameplay… Pas le
+  menu pause »). A screen-space UITK
+  panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
+  (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
+  (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
 - State-screen roots: `pickingMode = Ignore`; block the world with a scrim child (mapping uGUI `blocksRaycasts` to root `Position` blocks the whole screen).
 - USS transitions don't fire on elements recreated each rebuild → `experimental.animation.Start`.
 - A `Label` used as a cell keeps `.unity-label` margin (~3px "box in a box") → `margin: 0`. Diagnose via resolved styles, not USS theory.
@@ -243,6 +251,7 @@ A text written the old way compiles, reads fine in French and stays French for a
   shows only its glowing parts.
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.
+- **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).
 - **The characters bar's portraits are nested canvases** (`CharacterBarObject`: `overrideSorting`, order −1). A graphic
   added to the bar's own canvas ties with them and may draw OVER them (the day cork backdrop hid every portrait,
   2026-10-28): give anything drawn behind the portraits its own nested canvas at a lower order (`DayScreenRows`: −2).
@@ -280,6 +289,24 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **New `.cs` files (tests especially): create via Unity** (`unity command create_script`). A file written from disk can sit in the AssetDatabase yet be excluded from compilation: 0 errors, tests in no suite.
 - 2-NM fixture (`MultiClientGameFixture`): network tests always run on **UTP loopback**, never Steam. `IsOwner` is false on client replicas, so drive owner assertions from the host. `ClientCm.GetCharacter` returns the **host** object; the real client replica is `ClientNm.SpawnManager.SpawnedObjects[netId].GetComponent<Character>()`. The real prod `NetworkBehaviour` can be spawned in both NMs via `BuildExtraNetworkPrefabs`.
 - `TestStaticReset.ResetAll` is opt-in, not automatic (auto-reset broke leak-dependent tests; resetting only at Desingleton teardown gives a false green).
+- **A sound is checked by listening to what the game plays, not by its numbers on the way.** The voice « saturated »
+  for a month and five fixes (2026-11-14 → 2026-12-15) while every log said it was clean: it was measured before
+  `VoicePlayback`, which wrote it one byte off (PCM16 → white noise). Scenario `voice-sound` records the mixer
+  (`-autoplay-voice-record`) and `tools/voice/heard.py` judges the file; replay it after any change to the voice.
+- **A proof shown to Poyo (a sound, a video) is judged by a program first, against what went in.** The page of the
+  noise fix cut every 2 s: the probe let go of the key 1 s out of 3 and nothing compared the sentence heard with the
+  sentence sent (« ça coupe », 2026-12-15). `heard.py --source` now follows it on the waveform and fails on one cut
+  of 12 ms; a bench that adds its own defect hides the game's real ones (a hole of 96 ms was under it).
+- **A voice chain is judged on every situation, against what was said** (`tools/voice/lab.py`, README there): one
+  clean game on one microphone hid a gate that swallowed the soft consonants, a microphone reopened at each press
+  (0.2 s of frozen game on a Realtek card) and a click at each end of sentence (2026-12-17). Run the lab after any
+  change to the voice; a new kind of microphone, line or setting is a new line in its `CASES`.
+- A voice lives on three clocks (the microphone, the frames of two PCs, the mixer): anything measured in frames
+  (`Update`) freezes with a frame. Keep a lead on the mixer that follows the cuts (`VoiceRingCursor`), never throw
+  away voice that is only late, and log each cut (`voice.cut`).
+- **A byte count of PCM is counted in samples, never worked out from seconds in `float`**: `(int)(96000 * 0.08f)` is
+  7679 here, an odd offset in a PCM16 buffer. Count samples (`(int)Math.Round(rate * seconds)`) then multiply by the
+  sample size (`VoiceRingCursor.ForSeconds`).
 - A fake of a third-party SDK (Steam, FMOD, Relay) must enforce the real API's contract, not just record: the voice
   fake read nothing and decoded anything, so tests stayed green while every Steam packet failed to decode (several
   `GetVoice` reads glued into one packet, playtest 2026-10-31). Write down the contract on the interface
@@ -297,4 +324,5 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 - Wake-up is sequential (`awakeningOrder`), so heal/corrupt never race; there is no victory tie-break.
 - Mage auto-skip after its 2 powers is by design.
+- Every player or role choice has a back, except a step whose mere opening reveals hidden state (Luma's « who holds it? »): each `Start*Selection` call sets `backAllowed` (`.claude/rules/selection-back.md`, `SelectionBackGuardTests`).
 - By day the vote is skipped on the button in the middle of the circle (`DaySkipTable`, T27); at night the board's button is sleep only.

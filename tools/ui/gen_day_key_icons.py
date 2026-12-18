@@ -55,3 +55,12 @@ d.line([(6 * k, 19 * k), (38 * k, 19 * k)], fill=INK, width=round(2.6 * k))
 d.line([(32 * k, 13.5 * k), (38.5 * k, 19 * k), (32 * k, 24.5 * k)], fill=INK, width=round(2.6 * k), joint="curve")
 save(im, "KeyIcon_skipvote.png")
 print("skip ok")
+
+# N: the tablet's notes (maquettes bloc-notes v1 A2), a ruled sheet with its pin
+im, d = canvas()
+box(d, 13, 6, 20, 27, width=2.4, r=1.2)
+for y in (14, 19.5, 25):
+    d.line([(17 * k, y * k), (29 * k, y * k)], fill=INK, width=round(1.6 * k))
+d.ellipse([(21 * k, 3 * k), (25 * k, 7 * k)], fill=INK)
+save(im, "KeyIcon_notes.png")
+print("notes ok")

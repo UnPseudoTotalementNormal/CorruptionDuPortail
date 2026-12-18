@@ -11,24 +11,35 @@ namespace Board
     /// TMP sprite asset Resources/Sprite Assets/Marques (built from Art/Sprites/T9/MarquesAtlas.png).
     /// Texts are a first proposal, to be reread by the game designer.
     /// </summary>
+    /// <summary>Vrac 09/12 A1: who turned this card over for the Anomalies (the other Anomaly's pseudo and role).</summary>
+    public sealed class AnomalyRevealMark
+    {
+        public readonly string Pseudo;
+        public readonly string RoleName;
+        public AnomalyRevealMark(string _pseudo, string _roleName) { Pseudo = _pseudo; RoleName = _roleName; }
+    }
+
     public static class MarksTooltipText
     {
         private const string SpriteAsset = "Marques";
 
         /// <summary>The sprite names of the Marques sprite asset (an enum: no literal shares a "// loc" line).</summary>
-        public enum MarkIcon { balise, ours, telephone, oeil, corrompu, soigne, elu, non_elu, benediction, logo_elu, chaine, robot }
+        public enum MarkIcon { balise, ours, telephone, oeil, corrompu, soigne, elu, non_elu, benediction, logo_elu, chaine, robot, anomalie }
 
         public readonly struct Mark
         {
             public readonly MarkIcon Icon;
             public readonly string Title;
             public readonly string Line;
+            /// <summary>The line is already translated (it carries names): written as is.</summary>
+            public readonly bool LineTranslated;
 
-            public Mark(MarkIcon _icon, string _title, string _line)
+            public Mark(MarkIcon _icon, string _title, string _line, bool _lineTranslated = false)
             {
                 Icon = _icon;
                 Title = _title;
                 Line = _line;
+                LineTranslated = _lineTranslated;
             }
         }
 
@@ -52,6 +63,10 @@ namespace Board
                 case CardEffectID.Blessing:
                     // Both corrupting pickers skip a blessed player (TargetIncludeFlags without Blessed), Wouh's wording.
                     return new Mark(MarkIcon.benediction, "Bénédiction", "La Dryade protège ce joueur : il est immunisé à la Corruption Ciblée et à la Marque corruptrice."); // loc slop-ok: the bubble's content (H2)
+                case CardEffectID.AnomalyReveal:
+                    return _data is AnomalyRevealMark _by
+                        ? new Mark(MarkIcon.anomalie, "Anomalies", Loc.Tr("Retournée par {0} ({1}).", _by.Pseudo, Loc.Tr(_by.RoleName)), true)
+                        : new Mark(MarkIcon.anomalie, "Anomalies", "Retournée par une autre Anomalie."); // loc slop-ok: the bubble's content (A1)
                 case CardEffectID.TechnoBeacon:
                     return new Mark(MarkIcon.balise, "Balise", "Le Technomancien a posé une balise sur ce joueur."); // loc slop-ok: the bubble's content (H2)
                 default:
@@ -105,7 +120,7 @@ namespace Board
                 if (_text.Length > 0) _text.Append("\n<size=40%>\n</size>");
                 _text.Append("<size=160%><voffset=0.05em><sprite=\"").Append(SpriteAsset).Append("\" name=\"").Append(_mark.Icon.ToString()).Append("\"></voffset></size> ")
                     .Append("<size=115%>").Append(Loc.Tr(_mark.Title)).Append("</size>\n")
-                    .Append(Loc.Tr(_mark.Line));
+                    .Append(_mark.LineTranslated ? _mark.Line : Loc.Tr(_mark.Line));
             }
             return _text.ToString();
         }

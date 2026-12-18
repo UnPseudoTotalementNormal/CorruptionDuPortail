@@ -18,6 +18,9 @@ namespace FX
     {
         [Tooltip("The letters (the envelope a message is sent with), lying flat: the pool is framed on its bounds.")]
         [SerializeField] private Renderer _letters;
+        [Tooltip("Optional. The stand the letters lie on: when wired, the pool covers its whole top (the rule book and the " +
+                 "tablet beside the envelope), not only the envelope (maquettes gueridon-nuit v1).")]
+        [SerializeField] private Presentation.MessageStationStand _stand;
         // Lane A (scene-wired), narrowed to the slices read here like AnonymeMessageButton.
         [SerializeField] private GameManager _gameManager;
         [SerializeField] private CharacterManager _characterManager;
@@ -55,8 +58,13 @@ namespace FX
             base.OnDestroy();
         }
 
-        protected override LampFraming.Framing FrameTarget(float _distance, float _spill) =>
-            LampFraming.FrameFromAbove(_letters.bounds, _distance, _spill);
+        protected override LampFraming.Framing FrameTarget(float _distance, float _spill)
+        {
+            Bounds _area = _stand != null ? _stand.NightTopBounds : _letters.bounds;
+            Diagnostics.Logs.GameLog.Info("fx", "fx.letter.lamp.framed", "area", _stand != null ? "stand" : "letters",
+                "centre", _area.center, "size", _area.size);
+            return LampFraming.FrameFromAbove(_area, _distance, _spill);
+        }
 
         protected override LampFraming.Profile DefaultProfile => new LampFraming.Profile
         {
@@ -99,8 +107,11 @@ namespace FX
 
         private void Refresh()
         {
-            SetLit(_localCharacter != null && MessageAvailability.CanSend(_isNight, _localCharacter.messageLeft.Value,
-                _localCharacter.hasSentMessageThisTurn.Value));
+            // Lit all night (Poyo, 16/12: « je veux qu'il reste éclairé »): the stand's book and tablet must stay readable,
+            // and the letter's bubble now tells whether a message is left. Wired without a stand: the old reminder.
+            SetLit(_stand != null ? _isNight && _localCharacter != null
+                : _localCharacter != null && MessageAvailability.CanSend(_isNight, _localCharacter.messageLeft.Value,
+                    _localCharacter.hasSentMessageThisTurn.Value));
         }
     }
 }

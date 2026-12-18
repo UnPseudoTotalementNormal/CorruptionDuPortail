@@ -140,7 +140,7 @@ namespace Tests.Editor
         {
             var outcome = new DroolyHealingDecision().Decide(CharAndRole(MismatchedRoles()));
             Assert.AreEqual(PowerVerdict.Incorrect, outcome.Verdict);
-            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1) }, outcome.Effects);
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1), new NoteWrongGuess(0, 1, "") }, outcome.Effects);
         }
 
         // ---- Faction-bet powers -----------------------------------------------------------------------

@@ -42,6 +42,12 @@ namespace UI.RoleCard
         [SerializeField] private RoleCardTexts roleCardTexts;
         [Tooltip("Slides the sheet away and back (maquettes role-nuit v2 B3).")]
         [SerializeField] private Key toggleKey = Key.R;
+        [Tooltip("The scene camera (CameraBrain): it draws the sheet behind everything, under the selection blur.")]
+        [SerializeField] private Camera sceneCamera;
+        [Tooltip("The shared FrostCanvas CanvasGroup: while the blur is up, the sheet under it takes no pointer.")]
+        [SerializeField] private CanvasGroup frostCanvasGroup;
+        [Tooltip("UI/Premultiplied: shows the sheet's texture without darkening its soft edges.")]
+        [SerializeField] private Shader premultipliedShader;
 
         private IGameStateQuery Query => gameManager;
         private IGameLoop Loop => gameManager;
@@ -53,6 +59,7 @@ namespace UI.RoleCard
         private VisualElement _divider;
         private VisualElement _kit;
         private UI.RoleBook.RoleSheetKeywords _keywords;
+        private NightRoleSheetBackdrop _backdrop;
         private bool _subscribed;
         private bool _night;
         private bool _hidden;
@@ -73,18 +80,26 @@ namespace UI.RoleCard
         /// <summary>The role written on the sheet, null when none (autoplay checks).</summary>
         public Role BoundRole => _boundRole;
 
+        /// <summary>Draws the sheet behind everything (autoplay checks).</summary>
+        public NightRoleSheetBackdrop Backdrop => _backdrop;
+
         /// <summary>Night = the table view: the awakening and its recap.</summary>
         public static bool IsNight(GameState state) => state is AwakeningState || state is AwakeningRecapState;
 
         private void OnEnable()
         {
             Loc.LanguageChanged += OnLanguageChanged;
+            if (document == null) document = GetComponent<UIDocument>();
+            // Before the tree is read: the sheet moves to its own panel, drawn by the scene camera behind everything.
+            _backdrop ??= new NightRoleSheetBackdrop(document, sceneCamera, premultipliedShader, frostCanvasGroup);
+            _backdrop.Install();
             TryInitialize();
         }
 
         private void OnDisable()
         {
             Loc.LanguageChanged -= OnLanguageChanged;
+            _backdrop?.Uninstall();
         }
 
         private void Start()
@@ -186,6 +201,7 @@ namespace UI.RoleCard
         // R, at night only, never while typing (every "r" of a chat message).
         private void Update()
         {
+            _backdrop?.Tick();
             Keyboard keyboard = Keyboard.current;
             if (keyboard == null || !keyboard[toggleKey].wasPressedThisFrame) return;
             if (!IsAvailable) return; // by day the key does nothing and no hint shows it

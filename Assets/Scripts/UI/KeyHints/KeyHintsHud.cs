@@ -90,6 +90,10 @@ namespace UI.KeyHints
         [SerializeField] private Sprite _rolesRowIcon;
         [Tooltip("The role sheet's key (R): the roles' drawing, like the day's key 2.")]
         [SerializeField] private Sprite _roleSheetIcon;
+        [Tooltip("The notes' key (N, maquettes bloc-notes v1 A2): a ruled sheet.")]
+        [SerializeField] private Sprite _notesIcon;
+        [Tooltip("The back of a player or role choice (right click, maquettes bouton-retour v1 A1): an arrow turning back.")]
+        [SerializeField] private Sprite _backIcon;
 
         private readonly Dictionary<KeyHintAction, Hint> _hints = new();
         private readonly List<KeyHintAction> _shown = new();
@@ -107,7 +111,15 @@ namespace UI.KeyHints
             public GameObject Root;
             public Text Label;
             public System.Func<Key> KeyOf;
+            /// <summary>A label that is not a keyboard key (the right click).</summary>
+            public System.Func<string> LabelOf;
         }
+
+        // The back's text under its arrow: a mouse button, not a key.
+        private const string RightClickLabel = "Clic droit"; // loc
+        // The back's hint is the only one that takes a click (maquettes bouton-retour v1 A1: « elle se clique aussi »);
+        // lit a little more under the pointer.
+        private const float BackHoverOpacity = 0.6f;
 
         private void Awake()
         {
@@ -150,7 +162,7 @@ namespace UI.KeyHints
             foreach (KeyValuePair<KeyHintAction, Hint> _pair in _hints)
             {
                 bool _on = _wanted.Contains(_pair.Key);
-                if (_on) _pair.Value.Label.text = LabelOf(_pair.Value.KeyOf());
+                if (_on) _pair.Value.Label.text = _pair.Value.LabelOf != null ? _pair.Value.LabelOf() : LabelOf(_pair.Value.KeyOf());
                 _pair.Value.Root.SetActive(_on);
             }
             _groupGap.SetActive(HasGroup(KeyHintGroup.Vote) && HasGroup(KeyHintGroup.Other));
@@ -205,7 +217,10 @@ namespace UI.KeyHints
                 menuAvailable: true,
                 bugReportAvailable: _bugReportAvailable,
                 dayRowsAvailable: _dayRows != null && _dayRows.IsActive,
-                roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable);
+                roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable,
+                notesAvailable: _tabletToggle.NotesReachable,
+                backAvailable: global::UI.BoardUI.CardPickerManager.instance != null
+                               && global::UI.BoardUI.CardPickerManager.instance.BackAvailable);
         }
 
         private bool SameAsShown()
@@ -230,7 +245,8 @@ namespace UI.KeyHints
 
         private void Build()
         {
-            var _canvasObject = new GameObject("KeyHintsCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup));
+            var _canvasObject = new GameObject("KeyHintsCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(CanvasGroup),
+                typeof(GraphicRaycaster));
             _canvasObject.transform.SetParent(transform, false);
             _canvas = _canvasObject.GetComponent<Canvas>();
             _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -260,8 +276,11 @@ namespace UI.KeyHints
             AddHint(_column, KeyHintAction.CloseTablet, _closeTabletIcon, () => _tabletToggle.ToggleKey);
             AddHint(_column, KeyHintAction.PreviousScreen, _previousScreenIcon, () => Key.LeftArrow);
             AddHint(_column, KeyHintAction.NextScreen, _nextScreenIcon, () => Key.RightArrow);
+            AddHint(_column, KeyHintAction.Notes, _notesIcon, () => _tabletToggle.NotesKey);
             AddHint(_column, KeyHintAction.RoleSheet, _roleSheetIcon != null ? _roleSheetIcon : _rolesRowIcon,
                 () => _nightRoleSheet != null ? _nightRoleSheet.ToggleKey : Key.R);
+            AddHint(_column, KeyHintAction.Back, _backIcon, () => Key.Backspace);
+            MakeBackHintClickable(_hints[KeyHintAction.Back]);
             AddHint(_column, KeyHintAction.Speak, _speakIcon, () => _voice.PushToTalkKey);
             AddHint(_column, KeyHintAction.Emotes, _emotesIcon, () => _emoteWheel.OpenKey);
             AddHint(_corner, KeyHintAction.Menu, _menuIcon, () => _pauseMenu.MenuKey);
@@ -436,6 +455,24 @@ namespace UI.KeyHints
 
             _root.gameObject.SetActive(false);
             _hints[_action] = new Hint { Root = _root.gameObject, Label = _label, KeyOf = _keyOf };
+        }
+
+        // The back's hint alone takes the pointer: its own group lifts the canvas's "no raycast", at the same half light.
+        private void MakeBackHintClickable(Hint _hint)
+        {
+            _hint.LabelOf = () => Loc.Tr(RightClickLabel);
+            // Two short lines under the arrow (« Clic / droit »), the hints' width kept.
+            _hint.Label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var _group = _hint.Root.AddComponent<CanvasGroup>();
+            _group.ignoreParentGroups = true;
+            _group.alpha = _opacity;
+            _group.interactable = true;
+            _group.blocksRaycasts = true;
+            var _hit = _hint.Root.AddComponent<Image>();
+            _hit.color = Color.clear;
+            _hit.raycastTarget = true;
+            var _click = _hint.Root.AddComponent<BackHintClick>();
+            _click.Init(_group, _opacity, BackHoverOpacity);
         }
 
         private static void AddShadow(GameObject _target)

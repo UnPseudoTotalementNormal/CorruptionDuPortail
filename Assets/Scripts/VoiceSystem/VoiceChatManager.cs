@@ -41,6 +41,9 @@ namespace VoiceSystem
         // Under one unreliable datagram (UTP / Steam relay ~1200 bytes of payload after headers).
         public const int MaxPacketBytes = 1000;
         private const float SendInterval = 0.06f;
+        // The key released, the microphone stays open this long and what it gives is still sent: the end of the last word
+        // was cut otherwise (what was recorded since the last packet, and what the cleaning had not handed out yet).
+        private const float TailSeconds = 0.15f;
 
         [SerializeField] private ChatManager _chatManager;
         [SerializeField] private GameManager _gameManager;
@@ -69,9 +72,15 @@ namespace VoiceSystem
         private readonly MemoryStream _captured = new();
         private readonly MemoryStream _pcm = new();
         private float _lastReadAt = float.NegativeInfinity;
+        private float _closeCaptureAt = float.PositiveInfinity;
         private ushort _nextSequence;
+        // The next packet sent opens something said: its listeners must not take the silence before it for a cut.
+        private bool _startOfSpeech;
+        /// <summary>Set on the codec byte of the first packet of something said (<see cref="VoiceCodecId"/> is the rest).</summary>
+        internal const byte StartOfSpeechFlag = 0x80;
 
         private readonly Dictionary<ulong, VoicePlayback> _playbacks = new();
+        private Network.LobbyPlayerInfoHolder _roster;
 
         // The speaker's own cat: his voice is never played back to him (OwnVoiceMeter).
         private readonly MemoryStream _ownPcm = new();
@@ -80,6 +89,7 @@ namespace VoiceSystem
         private readonly Dictionary<ulong, VoiceLeveler> _levelers = new();
         private NoiseReduction _logNoiseReduction = (NoiseReduction)(-1);
         private readonly Dictionary<ulong, ushort> _lastSequence = new();
+        private readonly Dictionary<ulong, ushort> _expectedSequence = new();
 
         /// <summary>The local microphone is open and its voice is being sent.</summary>
         public bool IsTransmitting { get; private set; }
@@ -139,6 +149,8 @@ namespace VoiceSystem
         public override void OnNetworkDespawn()
         {
             SetTransmitting(false);
+            CloseCapture(); // no tail: the session is over
+            KeepMicrophoneOpen(false);
             foreach (VoicePlayback _playback in _playbacks.Values)
             {
                 if (_playback != null)
@@ -148,6 +160,7 @@ namespace VoiceSystem
                 _playback?.Dispose(); // null = FMOD failed for that speaker
             }
             _playbacks.Clear();
+            UnwatchRoster();
             if (_activity != null)
             {
                 _activity.Clear();
@@ -156,9 +169,12 @@ namespace VoiceSystem
             _ownMeter = null;
             _ownLevel = 0f;
             _lastSequence.Clear();
+            _expectedSequence.Clear();
             _logLastListeners.Clear();
             _logDecodeCounts.Clear();
             _logNoPlaybackSpeakers.Clear();
+            _logLastPacketAt.Clear();
+            _logCuts.Clear();
             base.OnNetworkDespawn();
         }
 
@@ -174,8 +190,10 @@ namespace VoiceSystem
             {
                 _activity.SetNight(IsNight());
             }
+            KeepMicrophoneOpen(!_options.TestRunning);
             SetTransmitting(WantsToTransmit());
             Capture();
+            CloseCaptureWhenTailSent();
             TickPlaybacks();
             TickOwnVoice();
         }
@@ -197,6 +215,18 @@ namespace VoiceSystem
                 }
             }
             return VoiceRouting.MaySpeak(IsNight(), HasPrivateChannel());
+        }
+
+        // The microphone stays open for the whole game, read but sent only while the player speaks: opened at each press
+        // of the key, a common sound card froze the game 0.2 to 0.3 s and lost the start of every sentence (measured
+        // 2026-12-17). The options' microphone test takes it meanwhile: two captures of one device fight.
+        private void KeepMicrophoneOpen(bool _keep)
+        {
+            if (_opus is OpusMicCodec _mic && _mic.KeepOpen != _keep)
+            {
+                _mic.KeepOpen = _keep;
+                GameLog.Info("voice", "voice.input.kept", "open", _keep, "device", _mic.OpenedDevice);
+            }
         }
 
         // The push-to-talk key is a letter: typing it in the chat must not open the microphone.
@@ -232,14 +262,20 @@ namespace VoiceSystem
             {
                 if (_transmitting)
                 {
+                    bool _stillOpen = _capture != null && _capture.Recording; // pressed again during the tail
                     _capture = _opus;
                     _capture.Recording = true;
-                    LogCapture();
+                    _closeCaptureAt = float.PositiveInfinity;
+                    if (!_stillOpen)
+                    {
+                        _startOfSpeech = true;
+                        LogCapture();
+                    }
                 }
                 else if (_capture != null)
                 {
-                    LogOwnClean();
-                    _capture.Recording = false;
+                    // the options' microphone test needs the microphone now: two captures of one device fight
+                    _closeCaptureAt = Time.unscaledTime + (_options.TestRunning ? 0f : TailSeconds);
                 }
             }
             if (IsSpawned)
@@ -247,6 +283,32 @@ namespace VoiceSystem
                 (_transmitting ? _micOpenSound : _micCloseSound).TryPlayOneShot();
             }
             onTransmittingChanged?.Invoke(_transmitting);
+        }
+
+        private void CloseCaptureWhenTailSent()
+        {
+            if (IsTransmitting || _capture == null || !_capture.Recording || Time.unscaledTime < _closeCaptureAt)
+            {
+                return;
+            }
+            _lastReadAt = float.NegativeInfinity;
+            if (_capture is OpusMicCodec _mic)
+            {
+                _mic.Ending = true; // the last packet falls back to silence instead of stopping in mid-air
+            }
+            Capture(); // what was recorded since the last packet
+            CloseCapture();
+        }
+
+        private void CloseCapture()
+        {
+            _closeCaptureAt = float.PositiveInfinity;
+            if (_capture == null || !_capture.Recording)
+            {
+                return;
+            }
+            LogOwnClean();
+            _capture.Recording = false;
         }
 
         // One read = one packet: the codec hands out everything captured since the last read as a single packet, and two
@@ -260,6 +322,7 @@ namespace VoiceSystem
             }
             _lastReadAt = Time.unscaledTime;
 
+            // also between two things said: a microphone kept open must be read, or its recording laps itself
             IVoiceCodec _source = _capture ?? _opus;
             if (_source == null)
             {
@@ -287,8 +350,17 @@ namespace VoiceSystem
 
         /// <summary>Sends one packet of compressed voice to the server, which forwards it to the listeners, with the
         /// codec that made it and « Ma voix » (the listeners apply it after their leveler).</summary>
-        internal void SendVoice(byte[] _packet, VoiceCodecId _id = VoiceCodecId.Steam) =>
-            SendVoiceServerRpc(_packet, _nextSequence++, (byte)_id, VoiceGain.ToByte(_options.OwnGain));
+        internal void SendVoice(byte[] _packet, VoiceCodecId _id = VoiceCodecId.Steam)
+        {
+            byte _codecByte = (byte)((byte)_id | (_startOfSpeech ? StartOfSpeechFlag : 0));
+            _startOfSpeech = false;
+            SendVoiceServerRpc(_packet, _nextSequence, _codecByte, VoiceGain.ToByte(_options.OwnGain));
+            // numbered by what they carry: a listener who misses packets knows how much voice to fill
+            _nextSequence += (ushort)UnitsIn(CodecOf(_id), _packet);
+        }
+
+        private static int UnitsIn(IVoiceCodec _codecOfPacket, byte[] _packet) =>
+            _codecOfPacket is IVoiceConcealer _concealer ? _concealer.UnitsIn(_packet) : 1;
 
         // ---- Server routing ----
 
@@ -336,7 +408,8 @@ namespace VoiceSystem
             {
                 return;
             }
-            IVoiceCodec _decoder = DecoderFor((VoiceCodecId)_codecId);
+            bool _start = (_codecId & StartOfSpeechFlag) != 0;
+            IVoiceCodec _decoder = DecoderFor((VoiceCodecId)(_codecId & ~StartOfSpeechFlag));
             if (_decoder == null)
             {
                 return;
@@ -344,12 +417,27 @@ namespace VoiceSystem
 
             VoicePlayback _playback = PlaybackOf(_speaker);
             // A late packet is dropped; after a silence anything goes (the speaker may have rejoined, counting from 0).
-            if (_playback != null && _playback.IsSpeaking && _lastSequence.TryGetValue(_speaker, out ushort _last)
-                && !VoiceRouting.IsNewerSequence(_sequence, _last))
+            int _lost = 0;
+            if (_playback != null && _playback.IsSpeaking && _lastSequence.TryGetValue(_speaker, out ushort _last))
             {
-                return;
+                if (!VoiceRouting.IsNewerSequence(_sequence, _last))
+                {
+                    return;
+                }
+                if (_expectedSequence.TryGetValue(_speaker, out ushort _expected))
+                {
+                    _lost = VoiceRouting.LostBetween(_expected, _sequence);
+                }
             }
             _lastSequence[_speaker] = _sequence;
+            _expectedSequence[_speaker] = (ushort)(_sequence + UnitsIn(_decoder, _voice));
+            int _cutsBefore = _playback != null ? _playback.Cuts : 0;
+            long _droppedBefore = _playback != null ? _playback.DroppedBytes : 0;
+            if (_lost > 0 && _playback != null && _decoder is IVoiceConcealer _concealer)
+            {
+                // The voice is sent unreliable: the place of a lost packet is filled, the sentence keeps its pace.
+                Play(_speaker, _playback, _concealer.Conceal(_lost, _pcm, _speaker), _gain, false);
+            }
 
             int _decoded = _decoder.Decode(_voice, _voice.Length, _pcm, _speaker);
             LogReceiveEdge(_speaker, _voice.Length, _decoded, _playback != null);
@@ -357,12 +445,22 @@ namespace VoiceSystem
             {
                 return;
             }
-            // Already cleaned of its noise by its speaker (OpusMicCodec), then every microphone comes out at the same level,
-            // never clipped (playtest 2026-11-14: « hyper saturé »).
+            Play(_speaker, _playback, _decoded, _gain, _start);
+            LogCut(_speaker, _playback, _cutsBefore, (int)(_playback.DroppedBytes - _droppedBefore), _lost);
+        }
+
+        // Already cleaned of its noise by its speaker (OpusMicCodec), then every microphone comes out at the same level,
+        // never clipped (playtest 2026-11-14: « hyper saturé »).
+        private void Play(ulong _speaker, VoicePlayback _playback, int _decoded, byte _gain, bool _startOfSpeech)
+        {
+            if (_decoded <= 0)
+            {
+                return;
+            }
             LevelerOf(_speaker).Process(_pcm.GetBuffer(), _decoded);
             VoiceGain.Apply(_pcm.GetBuffer(), _decoded, VoiceGain.FromByte(_gain)); // the speaker's « Ma voix »
             bool _wasSpeaking = _playback.IsSpeaking;
-            _playback.Push(_pcm.GetBuffer(), _decoded);
+            _playback.Push(_pcm.GetBuffer(), _decoded, _startOfSpeech);
             if (!_wasSpeaking && _playback.IsSpeaking)
             {
                 onSpeakingChanged?.Invoke(_speaker, true);
@@ -374,7 +472,10 @@ namespace VoiceSystem
             if (!_playbacks.TryGetValue(_speaker, out VoicePlayback _playback))
             {
                 _playback = _createPlayback(_speaker, _codec.SampleRate);
-                _playback?.SetVolume(_options.Volume);
+                float _volume = VolumeOf(_speaker);
+                _playback?.SetVolume(_volume);
+                GameLog.Info("voice", "voice.playback.volume", "seat", _speaker, "volume", Math.Round(_volume, 2),
+                    "others", Math.Round(_options.Volume, 2), "inRoster", _roster != null && _roster.HasPlayerInfo(_speaker));
                 _playbacks[_speaker] = _playback; // null stays cached: FMOD failed once, no retry every packet
             }
             return _playback;
@@ -404,16 +505,57 @@ namespace VoiceSystem
         // A voice option changed: the others' volume, the noise reduction (the codec reads it on every packet).
         private void OnOptionsChanged()
         {
+            if (_options.TestRunning)
+            {
+                // the options' test opens the microphone right after this: it must be free now, not next frame
+                SetTransmitting(false);
+                CloseCapture();
+                KeepMicrophoneOpen(false);
+            }
             ApplyVolume();
             LogNoiseReduction();
         }
 
         private void ApplyVolume()
         {
-            foreach (VoicePlayback _playback in _playbacks.Values)
+            foreach (KeyValuePair<ulong, VoicePlayback> _entry in _playbacks)
             {
-                _playback?.SetVolume(_options.Volume);
+                _entry.Value?.SetVolume(VolumeOf(_entry.Key));
             }
+        }
+
+        // « Voix des autres » times that player's own volume (mockups reglages-vocal v1 R2: muted to twice as loud),
+        // found by his account in the roster. Not in the roster yet: his own volume counts once his row arrives.
+        internal float VolumeOf(ulong _speaker)
+        {
+            WatchRoster();
+            string _key = _roster != null && _roster.TryGetPlayerInfo(_speaker, out Network.Player.PlayerInfo _info)
+                ? VoicePlayerVolumes.KeyOf(_info.playerSteamId, _info.playerName.ToString())
+                : "";
+            return _options.Volume * _options.PlayerVolume(_key);
+        }
+
+        // The roster is a peer NetworkObject: it may spawn after this manager, so it is looked up when first needed.
+        private void WatchRoster()
+        {
+            if (_roster != null || !IsSpawned)
+            {
+                return;
+            }
+            _roster = CompositionRoot.For(NetworkManager).LobbyPlayerInfoHolder;
+            if (_roster != null)
+            {
+                _roster.onRosterChanged += ApplyVolume;
+            }
+        }
+
+        private void UnwatchRoster()
+        {
+            if (_roster != null)
+            {
+                _roster.onRosterChanged -= ApplyVolume;
+            }
+            _roster = null;
         }
 
         // ---- Playtest logs (edges only: the voice runs every frame / every packet) ----
@@ -560,6 +702,41 @@ namespace VoiceSystem
             if (!_hasPlayback && _logNoPlaybackSpeakers.Add(_speaker))
             {
                 GameLog.Warn("voice", "voice.playback.failed", "speaker", _speaker);
+            }
+        }
+
+        // A voice that cuts while its speaker keeps talking: the playback ran dry between two packets of the same
+        // sentence (a hole of silence is heard; the lead it starts again with is in the line), a packet came too late
+        // in a burst and was thrown away (a piece of the sentence is missing), or packets were lost on the way (filled
+        // by the decoder). The first of each speaker, then one line every LogCutEvery.
+        private readonly Dictionary<ulong, float> _logLastPacketAt = new();
+        private readonly Dictionary<ulong, (int dry, int dropped, int lost)> _logCuts = new();
+        private const int LogCutEvery = 20;
+
+        [System.Diagnostics.Conditional(GameLog.Define)]
+        private void LogCut(ulong _speaker, VoicePlayback _playback, int _cutsBefore, int _droppedBytes, int _lostPackets)
+        {
+            float _now = Time.unscaledTime;
+            float _gap = _logLastPacketAt.TryGetValue(_speaker, out float _last) ? _now - _last : -1f;
+            _logLastPacketAt[_speaker] = _now;
+            bool _dry = _playback.Cuts > _cutsBefore;
+            if (!_dry && _droppedBytes <= 0 && _lostPackets <= 0)
+            {
+                return;
+            }
+            _logCuts.TryGetValue(_speaker, out (int dry, int dropped, int lost) _cuts);
+            if (_dry) _cuts.dry++;
+            if (_droppedBytes > 0) _cuts.dropped++;
+            if (_lostPackets > 0) _cuts.lost++;
+            _logCuts[_speaker] = _cuts;
+            int _count = _cuts.dry + _cuts.dropped + _cuts.lost;
+            if (_count <= 3 || _count % LogCutEvery == 0)
+            {
+                GameLog.Warn("voice", "voice.cut", "speaker", _speaker,
+                    "kind", _dry ? "dry" : _droppedBytes > 0 ? "dropped" : "lost",
+                    "gapMs", Math.Round(_gap * 1000), "droppedBytes", _droppedBytes, "lostUnits", _lostPackets,
+                    "leadMs", _playback.PrebufferMs, "lateMs", _playback.LateMs, "dry", _cuts.dry, "dropped", _cuts.dropped,
+                    "lost", _cuts.lost);
             }
         }
 

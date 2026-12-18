@@ -43,6 +43,8 @@ namespace GameLogic.GameStates
         
         private List<ulong> ignoreCharacters;
         private Character clickedCharacter;
+        // Server: the Mage's player is chosen, his role guess is awaited (the back may return to the player choice).
+        [System.NonSerialized] private bool awaitingRoleGuess;
         
         public EventReference takeDownThePortalMusic;
         
@@ -165,6 +167,7 @@ namespace GameLogic.GameStates
                 return;
             }
 
+            awaitingRoleGuess = false;
             var _clickedRole = _clickedRoleCharacter.role;
 
             gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(UnsubscribeToRoleClick),
@@ -216,8 +219,38 @@ namespace GameLogic.GameStates
                 // French elision: « d'Isa1708 », « de Wouh ».
                 stepDescriptions = new[] { StartsWithVowel(_pseudo) ? "Devinez le rôle d'{0}." : "Devinez le rôle de {0}." }, // loc
                 stepDescriptionArgs = new object[] { _pseudo },
+                // Maquettes bouton-retour v1 B1: back to the player choice. The roles offered do not depend on the
+                // player chosen, so going back tells nothing; the server knows the player, it is told too.
+                backAllowed = true,
+                onBack = AskBackToCharacterClient,
             };
             selectionFlowService.StartRoleSelection(_validator, OnRoleClickClient, _options);
+        }
+
+        private void AskBackToCharacterClient()
+        {
+            gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(OnBackToCharacterServer),
+                new CustomRpcParams(CustomRpcParams.RpcTargetType.server));
+        }
+
+        private void OnBackToCharacterServer()
+        {
+            ulong _sender = gameManager.CurrentStateRpcSenderId;
+            // The host acts for a simulated Mage (bot debug): its RPCs come from the server's own id.
+            if (_sender != mageCharacterOwnerId && _sender != NetworkManager.ServerClientId)
+            {
+                Diagnostics.Logs.GameLog.Info("portal", "portal.back.refused", "sender", _sender, "mage", mageCharacterOwnerId, "reason", "not-mage");
+                return;
+            }
+            if (!awaitingRoleGuess || clickedCharacter == null)
+            {
+                Diagnostics.Logs.GameLog.Info("portal", "portal.back.refused", "sender", _sender, "mage", mageCharacterOwnerId, "reason", "no-role-step");
+                return;
+            }
+            Diagnostics.Logs.GameLog.Info("portal", "portal.back", "mage", mageCharacterOwnerId, "from", clickedCharacter.ownerClientId.Value);
+            awaitingRoleGuess = false;
+            clickedCharacter = null;
+            WaitForCharacterClickServer();
         }
 
         private bool IsRoleFound(ulong _ownerId) =>
@@ -235,6 +268,7 @@ namespace GameLogic.GameStates
         private void WaitForCharacterClickServer()
         {
             Assert.IsTrue(gameManager.NetworkManager.IsServer);
+            awaitingRoleGuess = false;
             
             gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(UnHighlightAll), 
                 new CustomRpcParams(CustomRpcParams.RpcTargetType.all));
@@ -285,6 +319,7 @@ namespace GameLogic.GameStates
         private void WaitForRoleClickServer()
         {
             Assert.IsTrue(gameManager.NetworkManager.IsServer);
+            awaitingRoleGuess = true;
             
             gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(HighlightRolesRpc), 
                 new NetworkSerializableObject[] {new(clickedCharacter.ownerClientId.Value)} ,new CustomRpcParams(CustomRpcParams.RpcTargetType.all));
@@ -343,12 +378,26 @@ namespace GameLogic.GameStates
             return _ignoreCharactersList;
         }
         
+        // For the log: the seats whose role carries « Abattre le portail » (empty = no Va'ahl in this game, the step never plays).
+        private string PortalCarriersInGame()
+        {
+            Characters.Powers.Power _portal = CompositionRoot.For(gameManager.NetworkManager).ChainingManager?.takeDownThePortalPowerDataObject;
+            if (_portal == null)
+            {
+                return "unknown";
+            }
+            return string.Join(";", CharacterQuery.GetCharacters()
+                .Where(_c => _c.role != null && _c.role.powers.Any(_p => _p.IsTheSamePower(_portal)))
+                .Select(_c => _c.ownerClientId.Value));
+        }
+
         public override void OnStateCreated()
         { 
             base.OnStateCreated();
             shouldActivate = false;
             carrierChained = false;
             portalPlayed = false;
+            awaitingRoleGuess = false;
         }
 
         public override void OnStartStateServer()
@@ -360,7 +409,7 @@ namespace GameLogic.GameStates
             shouldActivate = _decision.Activate;
             Diagnostics.Logs.GameLog.Info("portal", "portal.decision", "activate", _decision.Activate, "reason", _decision.Reason,
                 "mage", mageCharacterOwnerId, "carrierChained", carrierChained, "played", portalPlayed,
-                "freeAnomalies", _decision.FreeAnomalies);
+                "freeAnomalies", _decision.FreeAnomalies, "carrierInGame", PortalCarriersInGame());
             if (!shouldActivate)
             {
                 Debug.Log($"TakeDownThePortalState is not activated ({_decision.Reason})");

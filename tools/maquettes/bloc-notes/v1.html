@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloc-notes dans la tablette</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "EBG"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  @font-face { font-family: "LibSans"; src: url("../fonts/LiberationSans.ttf"); }
+
+  .bn-shot { position: absolute; inset: 0; background: url(img/tableur.jpg) 0 0 / 1600px 900px; }
+  /* The tablet's screen: the apps slide inside it (0.5 s, OutQuint, as SmartphoneController.MoveApp). */
+  .bn-clip { position: absolute; left: 247px; top: 104px; width: 1106px; height: 689px; overflow: hidden; }
+  .bn-track { position: absolute; inset: 0; transition: transform .5s cubic-bezier(.22,1,.36,1); }
+  .bn-app { position: absolute; top: 0; width: 1106px; height: 689px; }
+  .bn-table { background: url(img/tableur.jpg) -247px -104px / 1600px 900px; }
+  .bn-blank { background: #19181a; }
+  .bn-arrow { position: absolute; top: 429px; width: 43px; height: 43px; background: #3a3a3c; border: 2px solid #1d1d1f; cursor: pointer; z-index: 5; }
+  .bn-arrow.l { left: 248px; } .bn-arrow.r { left: 1304px; }
+  .bn-arrow.off { background: #2a2a2b; cursor: default; }
+
+  .bn-name { position: absolute; left: 364px; width: 196px; display: flex; align-items: center; justify-content: center; font: 22px "LibSans", sans-serif; color: #e9e3d6; cursor: pointer; }
+  .bn-name.me { color: #7fd06a; font-weight: 700; }
+  .bn-name.has::after { content: ""; position: absolute; right: 8px; top: 8px; width: 14px; height: 17px; background: repeating-linear-gradient(#f0e5cb 0 3px, #9b8a6e 3px 4px); box-shadow: 0 1px 2px #000; }
+  .bn-dark .bn-name.has::after { background: repeating-linear-gradient(#3a3226 0 3px, #c9a35a 3px 4px); outline: 1px solid #c9a35a; }
+
+  /* Paper: L1 cream ruled sheet pinned like the role cards; L2 the tableur's own dark and gold. */
+  .bn-sheet { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; }
+  .bn-sheet h3 { margin: 0; font-weight: normal; }
+  .bn-sheet textarea { flex: 1; width: 100%; border: 0; outline: 0; resize: none; background: transparent; padding: 0; margin: 0; overflow: hidden; }
+  .bn-paper { background: rgb(240,229,203); box-shadow: 0 4px 5px rgba(0,0,0,.6); padding: 22px 34px 20px 46px; }
+  .bn-paper::before { content: ""; position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d5504a, #7c1216); }
+  .bn-paper h3 { font: 30px "FellSC", serif; color: #2e1d10; margin-bottom: 6px; }
+  .bn-paper textarea { font: 25px/38px "EBG", serif; color: #2e1d10; background: repeating-linear-gradient(transparent 0 37px, rgba(120,95,60,.35) 37px 38px); background-attachment: local; }
+  .bn-dark { }
+  .bn-darksheet { background: #221e17; border: 2px solid #6e5a35; padding: 20px 30px; }
+  .bn-darksheet h3 { font: 28px "FellSC", serif; color: #d9b874; margin-bottom: 8px; border-bottom: 1px solid #6e5a35; padding-bottom: 6px; }
+  .bn-darksheet textarea { font: 25px/38px "EBG", serif; color: #ece2cc; }
+
+  .bn-slip { position: absolute; left: 566px; width: 520px; z-index: 6; padding: 12px 22px 10px 26px; }
+  .bn-slip.bn-paper { padding-top: 14px; }
+  .bn-slip h3 { font-size: 22px !important; margin-bottom: 2px !important; }
+  .bn-slip textarea { height: 76px; flex: none; }
+
+  .bn-tab { position: absolute; z-index: 6; cursor: pointer; writing-mode: vertical-rl; padding: 16px 7px; font: 24px "FellSC", serif; box-shadow: 0 3px 3px rgba(0,0,0,.5); }
+  .bn-tab.paper { background: rgb(240,229,203); color: #2e1d10; }
+  .bn-tab.dark { background: #221e17; color: #d9b874; border: 2px solid #6e5a35; }
+  .bn-drawer { position: absolute; top: 0; bottom: 0; width: 470px; transition: transform .45s cubic-bezier(.22,1,.36,1); z-index: 6; }
+
+  .bn-say { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font: 22px "LibSans", sans-serif; color: #cfc6b4; }
+</style>
+</head>
+<body data-subject="bloc-notes">
+<header class="page">
+  <h1>Bloc-notes dans la tablette</h1>
+  <p><b>Ce qui change.</b> Liste en vrac de Wouh, point 9 : « Un petit espace texte bloc note dans la tablette ». Un endroit
+    où chaque joueur écrit ce qu'il veut retenir pendant la partie, que lui seul voit.</p>
+  <p><b>Référence.</b> Town of Salem 2 : un bloc-notes privé (900 caractères, jamais montré aux autres, même à la mort),
+    et dedans un second panneau avec une case par joueur pour noter son rôle supposé
+    (<a href="https://town-of-salem.fandom.com/wiki/Notes_(ToS_2)">wiki</a>). Des joueurs trouvent ce panneau par joueur
+    pénible et préfèrent tout écrire dans la note libre en numérotant les joueurs
+    (<a href="https://steamcommunity.com/app/2140510/discussions/1/3935643263196762419/">discussion Steam</a>). Vu dans le
+    wiki et les discussions, pas en jeu.</p>
+  <p><b>Aujourd'hui.</b> En partie, la tablette (Tab, ou T le jour) ouvre le tableur : une ligne par joueur, des ✓ ? ✗ par
+    rôle. Les flèches ← → passent au chat. Rien pour écrire librement : la seule zone de texte est le chat, que les autres
+    lisent. Les maquettes partent du vrai rendu du tableur (build du 19/11), noms des joueurs remplacés.</p>
+  <p><b>La scène.</b> Jour 2, huit joueurs. Au vote, Mistigri a dit être le Messager et avoir vu Nyx passer chez lui la
+    nuit 1 ; Kaelan a encore voté contre Wouh. Tu veux t'en souvenir pour demain.</p>
+  <p><b>Sans question.</b> Personne d'autre ne voit tes notes, elles ne passent pas par le réseau. Elles restent toute la
+    partie (jour, nuit, une fois enchaîné, après une reconnexion : gardées sur ton PC) et s'effacent à la partie suivante.
+    Pendant que tu écris, T, E, Tab et les flèches restent dans le texte, comme dans le chat. Environ 1000 caractères.
+    Les noms (« Mes notes », « Notes ») sont provisoires.</p>
+</header>
+
+<section data-forme="N1 N2 N3">
+  <h2>1. Où est le bloc-notes</h2>
+  <p>Écris dans les notes, clique les flèches, les noms ou l'onglet. Dessiné ici en papier crème (question 2).</p>
+
+  <div class="variant" data-id="N1">
+    <div class="vhead"><span class="vid">N1</span><span class="vname">Une page de plus dans la tablette (par défaut)</span></div>
+    <p class="vdesc">À côté du tableur, comme le chat : la flèche ← y mène. Une grande feuille libre.</p>
+    <div class="screen"><div class="stage" data-build="N1" data-look="L1"></div></div>
+  </div>
+
+  <div class="variant" data-id="N2">
+    <div class="vhead"><span class="vid">N2</span><span class="vname">Une note par joueur, dans le tableur</span></div>
+    <p class="vdesc">Clic sur un nom : une fiche s'ouvre sur sa ligne. Un petit papier dans la case montre qui a une note.
+      Pas de note libre.</p>
+    <div class="screen"><div class="stage" data-build="N2" data-look="L1"></div></div>
+  </div>
+
+  <div class="variant" data-id="N3">
+    <div class="vhead"><span class="vid">N3</span><span class="vname">Un volet qu'on tire sur le tableur</span></div>
+    <p class="vdesc">Un onglet « Notes » au bord droit : la feuille glisse sur la droite du tableur, les noms restent
+      visibles pendant qu'on écrit. Re-clic pour la ranger.</p>
+    <div class="screen"><div class="stage" data-build="N3" data-look="L1"></div></div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>2. Le papier</h2>
+  <p>Même texte, même moment.</p>
+
+  <div class="variant" data-id="L1">
+    <div class="vhead"><span class="vid">L1</span><span class="vname">Papier crème ligné, épinglé (par défaut)</span></div>
+    <p class="vdesc">Le papier des cartes de rôles et des onglets du liège, avec des lignes.</p>
+    <div class="screen" data-dans="N1"><div class="stage" data-build="N1" data-look="L1"></div></div>
+    <div class="screen" data-dans="N2"><div class="stage" data-build="N2" data-look="L1"></div></div>
+    <div class="screen" data-dans="N3"><div class="stage" data-build="N3" data-look="L1"></div></div>
+  </div>
+
+  <div class="variant" data-id="L2">
+    <div class="vhead"><span class="vid">L2</span><span class="vname">Sombre et doré, comme le tableur</span></div>
+    <p class="vdesc">Le fond et le filet d'or du tableur : la feuille fait partie de la tablette.</p>
+    <div class="screen" data-dans="N1"><div class="stage" data-build="N1" data-look="L2"></div></div>
+    <div class="screen" data-dans="N2"><div class="stage" data-build="N2" data-look="L2"></div></div>
+    <div class="screen" data-dans="N3"><div class="stage" data-build="N3" data-look="L2"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>3. Une touche pour l'ouvrir ?</h2>
+  <p>Le jour, T ouvre la tablette sur le tableur.</p>
+
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span><span class="vname">Pas de touche à lui (par défaut)</span></div>
+    <p class="vdesc">On passe par la tablette : Tab ou T, puis la flèche, le nom ou l'onglet.</p>
+  </div>
+
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span><span class="vname">N ouvre directement les notes</span></div>
+    <p class="vdesc">Comme T pour le tableur, de jour comme de nuit ; « N » s'ajoute aux touches en bas à gauche. Re-N
+      referme.</p>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const FREE = "Mistigri dit être le Messager. Il a vu Nyx passer chez lui la nuit 1.\n" +
+    "Kaelan vote contre Wouh pour la deuxième fois.\n" +
+    "pomme2terre ne dit rien depuis hier, à surveiller.\n";
+  const PLAYERS = ["UPTNButButter", "Wouh", "Mistigri", "CapitaineCroqu…", "Nyx", "pomme2terre", "Kaelan", "Mamie Ronron"];
+  const PER = { "Mistigri": "Dit être le Messager. A vu Nyx chez lui la nuit 1.", "Nyx": "Passé chez Mistigri la nuit 1 ?",
+    "Kaelan": "Vote contre Wouh, deux fois." };
+  const ROW_TOP = [213, 276, 337, 400, 464, 528, 592, 656], ROW_H = 63;
+  const ROW_BG = (k) => k === 0 ? "#2c3a20" : (k % 2 ? "#24211a" : "#201d16");
+  const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // One text per frame kind, shared by every frame: what he types in one shows in the others.
+  const shared = { free: FREE, per: { ...PER } };
+  const sync = (key, ta) => { ta.addEventListener("input", () => {
+    shared[key] = ta.value;
+    document.querySelectorAll('textarea[data-k="' + key + '"]').forEach(o => { if (o !== ta) o.value = ta.value; });
+  }); };
+
+  function sheet(look, title, cls) {
+    const s = h("div", "bn-sheet " + (look === "L1" ? "bn-paper" : "bn-darksheet") + (cls ? " " + cls : ""));
+    s.append(h("h3", "", title));
+    const ta = h("textarea"); ta.spellcheck = false; s.append(ta);
+    return [s, ta];
+  }
+
+  function names(stage, look, clickable, onPick) {
+    PLAYERS.forEach((n, k) => {
+      const c = h("div", "bn-name" + (k === 0 ? " me" : ""), n);
+      Object.assign(c.style, { top: ROW_TOP[k] + "px", height: ROW_H - 2 + "px", background: ROW_BG(k) });
+      if (clickable && shared.per[n]) c.classList.add("has");
+      if (clickable) c.onclick = (e) => { e.stopPropagation(); onPick(n, k); };
+      c.dataset.n = n;
+      stage.append(c);
+    });
+  }
+
+  function buildN1(stage, look) {
+    stage.append(h("div", "bn-shot"));
+    names(stage, look, false);
+    const clip = h("div", "bn-clip"), track = h("div", "bn-track");
+    const notes = h("div", "bn-app bn-blank"), table = h("div", "bn-app bn-table");
+    notes.style.left = "-1106px"; table.style.left = "0";
+    // the names are drawn on the stage, so the table page carries its own copy to slide with it
+    const tableNames = h("div"); tableNames.style.cssText = "position:absolute;left:-247px;top:-104px";
+    names(tableNames, look, false); table.append(tableNames);
+    const [s, ta] = sheet(look, "Mes notes");
+    Object.assign(s.style, { left: "150px", top: "40px", width: "806px", height: "600px" });
+    ta.value = shared.free; ta.dataset.k = "free"; sync("free", ta);
+    notes.append(s); track.append(notes, table); clip.append(track); stage.append(clip);
+    let onNotes = true;
+    const l = h("div", "bn-arrow l"), r = h("div", "bn-arrow r");
+    const go = (v) => { onNotes = v; track.style.transform = "translateX(" + (v ? 1106 : 0) + "px)"; l.classList.toggle("off", v); };
+    l.onclick = () => go(true); r.onclick = () => go(false);
+    stage.append(l, r);
+    track.style.transition = "none"; go(true); requestAnimationFrame(() => track.style.transition = "");
+  }
+
+  function buildN2(stage, look) {
+    stage.append(h("div", "bn-shot"));
+    let slip = null;
+    const close = () => { if (slip) { slip.remove(); slip = null; } stage.querySelectorAll(".bn-name").forEach(c => c.classList.toggle("has", !!shared.per[c.dataset.n])); };
+    const pick = (n, k) => {
+      close();
+      const [s, ta] = sheet(look, n, "bn-slip");
+      s.style.top = Math.min(ROW_TOP[k] + 4, 900 - 200) + "px";
+      ta.value = shared.per[n] || ""; ta.dataset.k = "per-" + n;
+      ta.addEventListener("input", () => { shared.per[n] = ta.value; });
+      s.onclick = (e) => e.stopPropagation();
+      ta.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); close(); } });
+      stage.append(s); slip = s; setTimeout(() => ta.focus({ preventScroll: true }), 0);
+    };
+    names(stage, look, true, pick);
+    stage.addEventListener("click", close);
+    pick("Mistigri", 2);
+    stage.querySelector('.bn-slip textarea')?.blur();
+  }
+
+  function buildN3(stage, look) {
+    stage.append(h("div", "bn-shot"));
+    names(stage, look, false);
+    const clip = h("div", "bn-clip"); clip.style.zIndex = 4;
+    const drawer = h("div", "bn-drawer"); drawer.style.left = (1106 - 470) + "px";
+    const [s, ta] = sheet(look, "Notes");
+    Object.assign(s.style, { left: "0", top: "36px", right: "0", bottom: "50px" });
+    ta.value = shared.free; ta.dataset.k = "free"; sync("free", ta);
+    drawer.append(s); clip.append(drawer); stage.append(clip);
+    const tab = h("div", "bn-tab " + (look === "L1" ? "paper" : "dark"), "Notes");
+    stage.append(tab);
+    let open = true;
+    const place = () => {
+      drawer.style.transform = "translateX(" + (open ? 0 : 490) + "px)";
+      tab.style.left = (open ? 247 + 1106 - 470 - 40 : 1353 - 40) + "px"; tab.style.top = "300px";
+      tab.style.transition = "left .45s cubic-bezier(.22,1,.36,1)";
+    };
+    tab.onclick = () => { open = !open; place(); };
+    place();
+  }
+
+  const BUILD = { N1: buildN1, N2: buildN2, N3: buildN3 };
+  document.querySelectorAll(".stage[data-build]").forEach(st => {
+    if (st.dataset.look === "L2") st.classList.add("bn-dark");
+    BUILD[st.dataset.build](st, st.dataset.look);
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

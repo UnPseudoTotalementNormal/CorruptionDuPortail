@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réglages du vocal : volume par joueur, touche du micro (tour 1)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "EBG"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  @font-face { font-family: "LibSans"; src: url("../fonts/LiberationSans.ttf"); }
+  .rv-bg { position: absolute; inset: 0; background-size: 1600px 900px; background-repeat: no-repeat; }
+  .rv-stage { --ink: #efe3c8; --gold: #f0b85a; user-select: none; }
+
+  /* the pause menu's Options (real sizes read on a 1600 x 900 capture) */
+  .rv-tabs { position: absolute; left: 780px; top: 188px; display: flex; gap: 34px; font: 36px "FellSC", serif; color: var(--ink); white-space: nowrap; }
+  .rv-tabs .on { color: var(--gold); }
+  .rv-row { position: absolute; left: 780px; width: 640px; height: 60px; display: flex; align-items: center; justify-content: space-between; }
+  .rv-lab { font: 34px "Fell", serif; color: var(--ink); white-space: nowrap; }
+  .rv-lab.rv-name { font: 32px "EBG", serif; } /* a pseudo: Fell's digits read badly */
+  .rv-val { width: 340px; text-align: center; font: 27px "Fell", serif; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rv-pick { cursor: pointer; }
+  .rv-pick:hover, .rv-pick.listen { color: var(--gold); }
+  .rv-pick.no { color: #e0705a; }
+  .rv-off { opacity: .35; }
+  .rv-key { cursor: pointer; border-bottom: 2px solid transparent; }
+  .rv-key:hover, .rv-key.listen { color: var(--gold); border-bottom-color: var(--gold); }
+  .rv-test { width: 340px; display: flex; align-items: center; gap: 14px; font: 24px "Fell", serif; color: var(--ink); }
+  .rv-test i { display: block; flex: 1; height: 2px; background: var(--ink); opacity: .5; }
+
+  /* a slider: the game's line and paw */
+  .rv-sl { position: relative; width: 300px; height: 48px; margin-right: 20px; flex: none; cursor: pointer; touch-action: none; }
+  .rv-sl b { position: absolute; display: block; }
+  .rv-tr { left: 0; right: 0; top: 23px; height: 2px; background: var(--ink); opacity: .35; }
+  .rv-fi { left: 0; top: 22px; height: 4px; background: var(--ink); }
+  .rv-kn { top: 0; width: 46px; height: 48px; margin-left: -23px; background: url(../placeholders/img/icons/patte_repos.webp) center / contain no-repeat; transform: rotate(-10deg); }
+  .rv-no { left: 50%; top: 14px; width: 2px; height: 20px; margin-left: -1px; background: var(--ink); opacity: .7; }
+
+  /* P1: on a card of the day */
+  .rv-card { position: absolute; top: 540px; width: 132px; height: 184px; }
+  .rv-band { position: absolute; left: 0; right: 0; top: 20px; height: 34px; background: rgba(0,0,0,.86); display: none; align-items: center; gap: 4px; padding: 0 8px 0 5px; box-sizing: border-box; }
+  .rv-card:hover .rv-band, .rv-card.show .rv-band { display: flex; }
+  .rv-band img { width: 13px; height: 17px; flex: none; }
+  .rv-band .rv-sl { width: 92px; height: 30px; margin: 0 0 0 8px; }
+  .rv-band .rv-tr { top: 14px; } .rv-band .rv-fi { top: 13px; height: 3px; } .rv-band .rv-no { top: 8px; height: 14px; }
+  .rv-band .rv-kn { width: 26px; height: 28px; margin-left: -13px; top: 1px; }
+  .rv-band .rv-val { width: 100px; font: 15px "Fell", serif; }
+
+  /* P2: a page of the tablet (the notes' cream sheet, bloc-notes v1 L1) */
+  .rv-tab { position: absolute; left: 247px; top: 104px; width: 1106px; height: 689px; background: #19181a; }
+  .rv-arrow { position: absolute; top: 429px; width: 43px; height: 43px; background: #3a3a3c; border: 2px solid #1d1d1f; box-sizing: border-box; }
+  .rv-paper { position: absolute; left: 397px; top: 144px; width: 806px; height: 600px; box-sizing: border-box; background: rgb(240,229,203); box-shadow: 0 4px 5px rgba(0,0,0,.6); padding: 22px 34px 20px 46px; --ink: #2e1d10; }
+  .rv-paper::before { content: ""; position: absolute; left: 50%; top: -6px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d5504a, #7c1216); }
+  .rv-paper h3 { margin: 0 0 6px; font: 30px "FellSC", serif; color: var(--ink); font-weight: normal; }
+  .rv-lines { height: 494px; background: repeating-linear-gradient(transparent 0 37px, rgba(120,95,60,.35) 37px 38px); }
+  .rv-prow { height: 38px; display: flex; align-items: center; justify-content: space-between; }
+  .rv-prow span.rv-n { font: 25px "EBG", serif; color: var(--ink); }
+  .rv-paper .rv-sl { width: 300px; height: 36px; margin-right: 8px; }
+  .rv-paper .rv-tr { top: 17px; } .rv-paper .rv-fi { top: 16px; } .rv-paper .rv-no { top: 9px; height: 18px; }
+  .rv-paper .rv-kn { width: 34px; height: 36px; margin-left: -17px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.7)); }
+  .rv-paper .rv-val { width: 300px; margin-right: 8px; font: 24px "EBG", serif; color: var(--ink); }
+  .rv-paper .rv-pick:hover { color: #8a2a1a; }
+
+  .rv-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+  .rv-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  .rv-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .rv-words { font-size: 16px; line-height: 1.5; }
+</style>
+</head>
+<body data-subject="reglages-vocal">
+
+<header class="page">
+  <h1>Réglages du vocal : volume par joueur, touche du micro (tour 1)</h1>
+  <p><b>Ta demande.</b> « Vérifie et sois sûr à 30000 % que le micro est parfait, pas de coupure ni de saturation, tout est
+     réglable ». Tout ce qui existe se règle. Deux réglages n'existent pas : le volume de chaque joueur, et la touche du micro.</p>
+  <p><b>Référence.</b> <a href="https://support.discord.com/hc/en-us/articles/211376518">Discord</a> : la touche du micro
+     s'enregistre en appuyant dessus, clavier ou bouton de souris ; le volume d'une personne se règle sur elle (clic droit, un
+     curseur de 0 à 200 %). <a href="https://store.steampowered.com/app/1966720/Lethal_Company/">Lethal Company</a> : le menu
+     pause liste les joueurs, un curseur chacun.</p>
+  <p><b>Aujourd'hui.</b> Le micro se tient avec V, écrit en dur. « Voix des autres » règle tout le monde d'un coup. Tes choix,
+     qui restent : les menus en haut des Options (micro v2, O1, le 28/11), les curseurs « Voix des autres » et « Ma voix »
+     (micro v2, ta remarque du 28/11), « Bruit » à trois choix (bruit-vocal v1, B1, le 03/12), le dessin et la touche dans le
+     coin de l'écran (touches v2, le 21/10).</p>
+  <p><b>La scène.</b> Jour 2, pendant le vote à huit. Autoplayclient3 parle trop fort et couvre les autres. Ta souris a un
+     bouton sur le côté, tu voudrais parler avec lui plutôt qu'avec V.</p>
+  <p><b>Sans question.</b> Le volume d'un joueur ne change que ce que toi tu entends. Il est gardé d'une partie à l'autre,
+     reconnu par son compte. Il s'ajoute à « Voix des autres ». La touche choisie s'affiche dans le coin de l'écran à la place
+     de V, et dans « ‹ Maintenir … › ». Échap annule le choix d'une touche. Écrire dans le chat n'ouvre jamais le micro.</p>
+</header>
+
+<section id="s-ou" data-forme="P1 P2 P3">
+  <h2>1. Où régler le volume d'un joueur</h2>
+  <p>Fais glisser la patte. Le petit trait au milieu est le volume normal.</p>
+  <div class="variant" data-id="P1">
+    <div class="vhead"><span class="vid">P1</span><span class="vname">Sur sa carte</span></div>
+    <p class="vdesc">Le curseur apparaît sur la carte du joueur quand la souris passe dessus. Rien à ouvrir, mais les cartes
+       sont petites à 12 joueurs et plus.</p>
+    <div class="screen"><div class="stage rv-stage" data-f="P1" data-r="R2"></div></div>
+  </div>
+  <div class="variant" data-id="P2">
+    <div class="vhead"><span class="vid">P2</span><span class="vname">Une page « Voix » dans la tablette (par défaut)</span></div>
+    <p class="vdesc">Une feuille de plus après les notes, la liste des joueurs. Tab puis une flèche, sans mettre le jeu en
+       pause.</p>
+    <div class="screen"><div class="stage rv-stage" data-f="P2" data-r="R2"></div></div>
+  </div>
+  <div class="variant" data-id="P3">
+    <div class="vhead"><span class="vid">P3</span><span class="vname">Un menu « Joueurs » dans les Options</span></div>
+    <p class="vdesc">Avec les autres réglages du son, dans le menu pause. Le menu n'existe qu'en partie.</p>
+    <div class="screen"><div class="stage rv-stage" data-f="P3" data-r="R2"></div></div>
+  </div>
+</section>
+
+<section id="s-combien" data-suit>
+  <h2>2. Jusqu'où va le volume d'un joueur</h2>
+  <div class="variant" data-id="R1">
+    <div class="vhead"><span class="vid">R1</span><span class="vname">Seulement baisser</span></div>
+    <p class="vdesc">De muet à normal. La patte tout à droite est le volume normal.</p>
+    <div class="screen" data-dans="P1"><div class="stage rv-stage" data-f="P1" data-r="R1"></div></div>
+    <div class="screen" data-dans="P2"><div class="stage rv-stage" data-f="P2" data-r="R1"></div></div>
+    <div class="screen" data-dans="P3"><div class="stage rv-stage" data-f="P3" data-r="R1"></div></div>
+  </div>
+  <div class="variant" data-id="R2">
+    <div class="vhead"><span class="vid">R2</span><span class="vname">Baisser et monter (par défaut)</span></div>
+    <p class="vdesc">De muet au double, comme Discord. Monter sert pour quelqu'un qui parle loin de son micro.</p>
+    <div class="screen" data-dans="P1"><div class="stage rv-stage" data-f="P1" data-r="R2"></div></div>
+    <div class="screen" data-dans="P2"><div class="stage rv-stage" data-f="P2" data-r="R2"></div></div>
+    <div class="screen" data-dans="P3"><div class="stage rv-stage" data-f="P3" data-r="R2"></div></div>
+  </div>
+  <div class="variant" data-id="R3">
+    <div class="vhead"><span class="vid">R3</span><span class="vname">Quatre crans</span></div>
+    <p class="vdesc">Un clic passe de Normal à Fort, Muet, Faible. Pas de curseur, comme « Bruit ».</p>
+    <div class="screen" data-dans="P1"><div class="stage rv-stage" data-f="P1" data-r="R3"></div></div>
+    <div class="screen" data-dans="P2"><div class="stage rv-stage" data-f="P2" data-r="R3"></div></div>
+    <div class="screen" data-dans="P3"><div class="stage rv-stage" data-f="P3" data-r="R3"></div></div>
+  </div>
+</section>
+
+<section id="s-touche">
+  <h2>3. Choisir la touche du micro</h2>
+  <p>Sur un PC : clique sur la touche puis appuie sur celle que tu veux (ou un bouton du côté de ta souris). Sur le téléphone,
+     les boutons ci-dessous jouent la scène.</p>
+  <div class="rv-bar" id="rv-steps">
+    <button data-step="rest" class="on">Au repos</button>
+    <button data-step="listen">Clic sur la touche</button>
+    <button data-step="set">Appui sur G</button>
+    <button data-step="mouse">Bouton de la souris</button>
+    <button data-step="refus">Appui sur Tab</button>
+  </div>
+  <div class="variant" data-id="T0">
+    <div class="vhead"><span class="vid">T0</span><span class="vname">Actuel</span></div>
+    <p class="vdesc">V, sans réglage.</p>
+    <div class="screen"><div class="stage rv-stage" data-t="T0"></div></div>
+  </div>
+  <div class="variant" data-id="T1">
+    <div class="vhead"><span class="vid">T1</span><span class="vname">Une ligne « Touche » sous Micro (par défaut)</span></div>
+    <p class="vdesc">Une ligne de plus dans Vocal. Elle s'éteint quand le micro est « Toujours ouvert ».</p>
+    <div class="screen"><div class="stage rv-stage" data-t="T1"></div></div>
+  </div>
+  <div class="variant" data-id="T2">
+    <div class="vhead"><span class="vid">T2</span><span class="vname">Dans la ligne Micro</span></div>
+    <p class="vdesc">Pas de ligne en plus : un clic sur la lettre change la touche, un clic sur « Maintenir » change le mode.</p>
+    <div class="screen"><div class="stage rv-stage" data-t="T2"></div></div>
+  </div>
+  <div class="variant" data-id="T3">
+    <div class="vhead"><span class="vid">T3</span><span class="vname">Un menu « Touches », toutes les touches du jeu</span></div>
+    <p class="vdesc">Le micro et les autres : tablette, notes, fiche du rôle, signaler un bug. Plus de travail, et Échap reste
+       fixe.</p>
+    <div class="screen"><div class="stage rv-stage" data-t="T3"></div></div>
+  </div>
+</section>
+
+<section id="s-lesquelles">
+  <h2>4. Quelles touches pour le micro</h2>
+  <div class="variant" data-id="K1">
+    <div class="vhead"><span class="vid">K1</span><span class="vname">Le clavier seulement</span></div>
+    <p class="vdesc rv-words">Une lettre, un chiffre, Maj, Ctrl, Alt, Espace. Les boutons de la souris ne comptent pas.</p>
+  </div>
+  <div class="variant" data-id="K2">
+    <div class="vhead"><span class="vid">K2</span><span class="vname">Le clavier et les boutons de côté de la souris (par défaut)</span></div>
+    <p class="vdesc rv-words">Comme Discord. Le clic gauche, le clic droit et la molette restent au jeu.</p>
+  </div>
+</section>
+
+<section id="s-prise">
+  <h2>5. Une touche que le jeu utilise déjà</h2>
+  <p>Le bouton « Appui sur Tab » de la section 3 montre le refus.</p>
+  <div class="variant" data-id="C1">
+    <div class="vhead"><span class="vid">C1</span><span class="vname">Refusée, avec la raison (par défaut)</span></div>
+    <p class="vdesc rv-words">Tab, N, R, Échap, F8, Entrée et les flèches ne se prennent pas. La ligne dit pourquoi deux
+       secondes (« Tab ouvre la tablette »), puis revient à l'ancienne touche.</p>
+  </div>
+  <div class="variant" data-id="C2">
+    <div class="vhead"><span class="vid">C2</span><span class="vname">Acceptée, les deux se font</span></div>
+    <p class="vdesc rv-words">Tu prends Tab : tenir Tab ouvre le micro et la tablette en même temps. Seule Échap est refusée.</p>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose (un réglage du vocal qui te manque encore) ?</label>
+  <textarea id="global" placeholder="Ta réponse"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const params = new URLSearchParams(location.search);
+
+  // ---- the players of the scene (the cards of the capture, the first one is you) ----
+  const OTHERS = ['Autoplayclient1', 'Autoplayclient3', 'Autoplayclient2', 'Simulated 1', 'Simulated 2', 'Simulated 3', 'Simulated 4'];
+  const CARD_X = [368, 514, 660, 806, 952, 1100, 1246];
+  const LOUD = 1; // Autoplayclient3, turned down
+  const STEPS4 = ['Muet', 'Faible', 'Normal', 'Fort'];
+
+  // range R1: 0..1 of normal, R2: 0..2 (normal in the middle)
+  function slider(range, value, onMove) {
+    const s = h('div', 'rv-sl', '<b class="rv-tr"></b><b class="rv-fi"></b>' + (range === 'R2' ? '<b class="rv-no"></b>' : '') + '<b class="rv-kn"></b>');
+    const max = range === 'R2' ? 2 : 1;
+    const set = x => { s.querySelector('.rv-fi').style.width = (x * 100) + '%'; s.querySelector('.rv-kn').style.left = (x * 100) + '%'; };
+    set(Math.min(1, value / max));
+    const at = e => {
+      const r = s.getBoundingClientRect();
+      let x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      if (range === 'R2' && Math.abs(x - 0.5) < 0.04) x = 0.5; // the paw catches on normal
+      set(x); if (onMove) onMove(x * max);
+    };
+    s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); at(e); e.stopPropagation(); });
+    s.addEventListener('pointermove', e => { if (e.buttons) at(e); });
+    return s;
+  }
+  function steps(i) {
+    const v = h('span', 'rv-val rv-pick');
+    const show = () => { v.textContent = '‹ ' + STEPS4[i] + ' ›'; };
+    v.onclick = () => { i = (i + 1) % 4; show(); };
+    show(); return v;
+  }
+  const control = (range, k) => range === 'R3' ? steps(k === LOUD ? 1 : 2) : slider(range, k === LOUD ? 0.4 : 1);
+
+  function tabs(st, names, on) {
+    st.appendChild(h('div', 'rv-tabs', names.map(n => '<span' + (n === on ? ' class="on"' : '') + '>' + n + '</span>').join('')));
+  }
+  function row(st, i, label, right) {
+    const r = h('div', 'rv-row'); r.style.top = (240 + i * 65) + 'px';
+    r.appendChild(h('span', 'rv-lab', label)); if (right) r.appendChild(right); st.appendChild(r); return r;
+  }
+  const bg = (st, img) => { const b = h('div', 'rv-bg'); b.style.backgroundImage = 'url(img/' + img + ')'; st.appendChild(b); };
+
+  document.querySelectorAll('.stage[data-f]').forEach(st => {
+    const f = st.dataset.f, range = st.dataset.r;
+    if (f === 'P1') {
+      bg(st, 'jour.jpg');
+      CARD_X.forEach((x, k) => {
+        const c = h('div', 'rv-card' + (k === LOUD ? ' show' : '')); c.style.left = x + 'px';
+        const band = h('div', 'rv-band', '<img src="img/micro.png" alt="">');
+        band.appendChild(control(range, k)); c.appendChild(band); st.appendChild(c);
+      });
+    } else if (f === 'P2') {
+      bg(st, 'tableur.jpg');
+      st.appendChild(h('div', 'rv-tab'));
+      const l = h('div', 'rv-arrow'), r = h('div', 'rv-arrow'); l.style.left = '248px'; r.style.left = '1304px'; st.appendChild(l); st.appendChild(r);
+      const p = h('div', 'rv-paper', '<h3>Voix</h3>'); const lines = h('div', 'rv-lines');
+      OTHERS.forEach((n, k) => { const pr = h('div', 'rv-prow', '<span class="rv-n">' + n + '</span>'); pr.appendChild(control(range, k)); lines.appendChild(pr); });
+      p.appendChild(lines); st.appendChild(p);
+    } else {
+      bg(st, 'pause.jpg');
+      tabs(st, ['Audio', 'Vocal', 'Joueurs', 'Affichage', 'Essais'], 'Joueurs');
+      OTHERS.forEach((n, k) => row(st, k, n, control(range, k)).querySelector('.rv-lab').classList.add('rv-name'));
+    }
+  });
+
+  // ---- section 3: the key ----
+  const TAKEN = { Tab: 'Tab ouvre la tablette', n: 'N ouvre les notes', r: 'R montre la fiche du rôle', F8: 'F8 signale un bug', Enter: 'Entrée ouvre le chat', // slop-ok: the reason of a refusal, where the value is
+    ArrowLeft: 'Les flèches tournent les pages', ArrowRight: 'Les flèches tournent les pages', ArrowUp: 'Les flèches tournent les pages', ArrowDown: 'Les flèches tournent les pages' }; // slop-ok
+  const NAMES = { ' ': 'Espace', Shift: 'Maj', Control: 'Ctrl', Alt: 'Alt', CapsLock: 'Verr. maj' };
+  const keyName = k => NAMES[k] || (k.length === 1 ? k.toUpperCase() : k);
+  const frames = [];
+  let listening = null;
+
+  document.querySelectorAll('.stage[data-t]').forEach(st => {
+    const t = st.dataset.t;
+    const fr = { key: 'V', open: false, state: 'rest', why: '', timer: 0 };
+    frames.push(fr);
+    function draw() {
+      st.innerHTML = ''; bg(st, 'pause.jpg');
+      const heard = fr.state === 'listen', no = fr.state === 'no';
+      const keyText = heard ? 'Appuie sur une touche' : no ? fr.why : fr.key;
+      if (t === 'T3') {
+        tabs(st, ['Audio', 'Vocal', 'Touches', 'Affichage', 'Essais'], 'Touches');
+        const v = h('span', 'rv-val rv-pick' + (heard ? ' listen' : no ? ' no' : ''), '‹ ' + keyText + ' ›');
+        v.onclick = () => listen(fr); row(st, 0, 'Parler', v);
+        [['Tablette', 'Tab'], ['Notes', 'N'], ['Fiche du rôle', 'R'], ['Signaler un bug', 'F8']].forEach(([a, b], i) =>
+          row(st, i + 1, a, h('span', 'rv-val rv-pick', '‹ ' + b + ' ›')));
+        row(st, 5, 'Menu', h('span', 'rv-val rv-off', 'Échap'));
+        return;
+      }
+      tabs(st, ['Audio', 'Vocal', 'Affichage', 'Essais'], 'Vocal');
+      let i = 0;
+      row(st, i++, 'Voix des autres', slider('R1', 1));
+      row(st, i++, 'Ma voix', slider('R1', 0.7));
+      if (t === 'T2') {
+        const v = h('span', 'rv-val');
+        if (fr.open) { v.className = 'rv-val rv-pick'; v.textContent = '‹ Toujours ouvert ›'; v.onclick = () => { fr.open = false; draw(); }; }
+        else if (heard || no) { v.className = 'rv-val rv-pick ' + (heard ? 'listen' : 'no'); v.textContent = '‹ ' + keyText + ' ›'; }
+        else {
+          const m = h('span', 'rv-pick', '‹ Maintenir '); m.onclick = () => { fr.open = true; draw(); };
+          const k = h('span', 'rv-key', fr.key); k.onclick = e => { e.stopPropagation(); listen(fr); };
+          v.appendChild(m); v.appendChild(k); v.appendChild(h('span', '', ' ›'));
+        }
+        row(st, i++, 'Micro', v);
+      } else {
+        const m = h('span', 'rv-val rv-pick', fr.open ? '‹ Toujours ouvert ›' : '‹ Maintenir ' + fr.key + ' ›');
+        if (t === 'T1') m.onclick = () => { fr.open = !fr.open; draw(); };
+        row(st, i++, 'Micro', m);
+        if (t === 'T1') {
+          const v = h('span', 'rv-val rv-pick' + (heard ? ' listen' : no ? ' no' : ''), '‹ ' + keyText + ' ›');
+          v.onclick = () => { if (!fr.open) listen(fr); };
+          const r = row(st, i++, 'Touche', v); if (fr.open) r.classList.add('rv-off');
+        }
+      }
+      row(st, i++, 'Entrée', h('span', 'rv-val', '‹ Microphone (Realtek… ›'));
+      row(st, i++, 'Test', h('span', 'rv-test', 'Tester le micro<i></i>'));
+      row(st, i++, 'Bruit', h('span', 'rv-val', '‹ Réduit ›'));
+    }
+    fr.draw = draw; fr.t = t; draw();
+  });
+
+  function listen(fr) { frames.forEach(x => { if (x.state === 'listen') { x.state = 'rest'; x.draw(); } }); clearTimeout(fr.timer); fr.state = 'listen'; listening = fr; fr.draw(); }
+  function take(fr, key, label) {
+    listening = null;
+    if (key === 'Escape') { fr.state = 'rest'; fr.draw(); return; }
+    if (TAKEN[key]) { fr.state = 'no'; fr.why = TAKEN[key]; fr.draw(); fr.timer = setTimeout(() => { fr.state = 'rest'; fr.draw(); }, 2000); return; }
+    fr.key = label; fr.state = 'rest'; fr.draw();
+  }
+  addEventListener('keydown', e => { if (!listening) return; e.preventDefault(); take(listening, e.key, keyName(e.key)); }, true);
+  addEventListener('mousedown', e => { if (listening && (e.button === 3 || e.button === 4)) { e.preventDefault(); take(listening, 'mouse', e.button === 3 ? 'Souris 4' : 'Souris 5'); } }, true);
+
+  // the scene, one step at a time, for every frame at once
+  function step(name) {
+    document.querySelectorAll('#rv-steps button').forEach(b => b.classList.toggle('on', b.dataset.step === name));
+    listening = null;
+    frames.forEach(fr => {
+      clearTimeout(fr.timer);
+      if (fr.t === 'T0') return;
+      fr.open = false; fr.state = 'rest'; fr.key = 'V';
+      if (name === 'listen') fr.state = 'listen';
+      if (name === 'set') fr.key = 'G';
+      if (name === 'mouse') fr.key = 'Souris 4';
+      if (name === 'refus') { fr.state = 'no'; fr.why = TAKEN.Tab; }
+      fr.draw();
+    });
+  }
+  document.querySelectorAll('#rv-steps button').forEach(b => { b.onclick = () => step(b.dataset.step); });
+  if (params.get('step')) step(params.get('step'));
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

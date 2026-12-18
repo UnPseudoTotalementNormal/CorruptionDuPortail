@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le dos des cartes : camp inconnu ou Innocent</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .v3 { position: absolute; inset: 0; background: #1a110c; display: flex; gap: 24px; align-items: flex-end; justify-content: center; padding-bottom: 30px; }
+  .v3 figure { margin: 0; }
+  .v3 figcaption { font: 26px "Fell", serif; color: #e9dcc4; margin: 0 0 8px; text-align: center; }
+  .v3 img { width: 500px; height: auto; display: block; border: 1px solid #000; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le dos des cartes : camp inconnu ou Innocent</h1>
+  <p><b>Déjà choisi.</b> v1 : I2, le lotus vert est le logo des Innocents. v2 : R3, le logo Solitaire rouille. Tu as rappelé
+    qu'une carte dont tu ne connais pas le rôle est retournée : tout se joue au dos.</p>
+  <p><b>Le problème.</b> Au dos, un joueur sain dont tu ne connais pas le camp a le lotus vert au coin, au même endroit que le
+    logo d'un Innocent connu (carte de droite, inchangée). Seule la couleur du pseudo les distingue.</p>
+  <p><b>Les cartes</b> sont rendues avec la vraie carte du jeu et le vrai code du coin ; le médaillon gris de D1 est provisoire.</p>
+</header>
+
+<section id="s-dos">
+  <h2>Le dos d'un joueur dont tu connais la corruption, pas le camp</h2>
+  <div class="stack">
+    <div class="variant" data-id="D0"><div class="vhead"><span class="vid">D0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Le lotus seul, à la place du logo.</p>
+      <div class="screen"><div class="stage" data-d="D0"></div></div></div>
+    <div class="variant" data-id="D1"><div class="vhead"><span class="vid">D1</span><span class="vname">Médaillon « camp inconnu » (par défaut)</span></div>
+      <p class="vdesc">Un médaillon gris tient la place du logo, le lotus se met à côté, comme chez un Solitaire.</p>
+      <div class="screen"><div class="stage" data-d="D1"></div></div></div>
+    <div class="variant" data-id="D2"><div class="vhead"><span class="vid">D2</span><span class="vname">Lotus décalé, coin vide</span></div>
+      <p class="vdesc">Le lotus à la place qu'il a à côté d'un logo ; le coin du logo reste vide.</p>
+      <div class="screen"><div class="stage" data-d="D2"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  document.querySelectorAll('.stage[data-d]').forEach(stage => {
+    const d = stage.dataset.d;
+    stage.innerHTML = `<div class="v3">
+      <figure><figcaption>Camp inconnu, sain</figcaption><img src="img/v3_dos_${d}_sain.jpg" alt=""></figure>
+      <figure><figcaption>Camp inconnu, corrompu</figcaption><img src="img/v3_dos_${d}_corrompu.jpg" alt=""></figure>
+      <figure><figcaption>Innocent connu, sain</figcaption><img src="img/v3_dos_inno_sain.jpg" alt=""></figure>
+    </div>`;
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

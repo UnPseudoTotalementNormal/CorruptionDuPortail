@@ -77,6 +77,9 @@ namespace Presentation
         private readonly List<Collider> _spotlitColliders = new();
         private readonly List<Graphic> _graphicsBuffer = new();
         private readonly List<SavedPose> _saved = new();
+        // By day the rows (cards, cork, roles, counters) are on the ScreenUI layer, drawn after the whole 3D world: each
+        // object's own layer, given back at nightfall.
+        private readonly Dictionary<GameObject, int> _screenLayerOriginals = new();
         private readonly Dictionary<Collider, bool> _corkColliders = new();
         private readonly List<Graphic> _corkDressing = new();
         private readonly Dictionary<Graphic, float> _corkDressingAlpha = new();
@@ -101,6 +104,7 @@ namespace Presentation
         private Card _spotlit;
         private float _uiLit;
         private Tween _uiLitTween;
+        private DayRowShadows _shadows;
 
         /// <summary>Whether the day rows are up (between <see cref="Enter"/> and <see cref="Exit"/>).</summary>
         public bool IsActive { get; private set; }
@@ -131,6 +135,7 @@ namespace Presentation
             Assert.IsNotNull(_rolesBar, "DayScreenRows._rolesBar is not wired — wire the cork's CharactersBar in GameScene.");
             Assert.IsNotNull(_corkWall, "DayScreenRows._corkWall is not wired — wire the DetectiveWall renderer in GameScene.");
             Assert.IsNotNull(_corkBackdropMaterial, "DayScreenRows._corkBackdropMaterial is not wired — wire UI_LitImageShader_Transparent.");
+            _shadows = gameObject.AddComponent<DayRowShadows>();
         }
 
         /// <summary>The day starts: both rows open, the cards and the roles fly from the table to the screen.</summary>
@@ -155,6 +160,7 @@ namespace Presentation
             _boardManager.cardLayoutOverride = this;
             PlaceCards(_boardManager.visibleCards);
             LiftRoles();
+            RefreshShadows();
             FadeUiLit(1f);
             Diagnostics.Logs.GameLog.Info("ui", "day.rows.enter", "cards", _boardManager.visibleCards.Count);
         }
@@ -204,6 +210,8 @@ namespace Presentation
             }
             LowerRoles();
             FadeUiLit(0f);
+            int _restored = Presentation.ScreenUiLayer.Restore(_screenLayerOriginals);
+            Diagnostics.Logs.GameLog.Info("ui", "day.rows.screen-layer", "on", false, "objects", _restored);
         }
 
         // The light eases from the room's to the screen's while the cards fly (no cut when they enter the rows).
@@ -217,6 +225,14 @@ namespace Presentation
         {
             _uiLit = _value;
             Shader.SetGlobalFloat(CardUiLitId, _value);
+            if (_shadows != null) _shadows.Fade = _value; // the rows' shadows come and go with their screen light
+        }
+
+        // Mockups ui-jour-ombre v2 O6: what casts a shadow on the room, the cards of the row, the framed cork, the counters.
+        private void RefreshShadows()
+        {
+            if (_shadows == null) return;
+            _shadows.SetTargets(_cards, CorkShown ? _corkRoot : _rolesBar, _counters);
         }
 
         /// <summary>Keys 1 / 2: open or close a row.</summary>
@@ -456,6 +472,7 @@ namespace Presentation
                 SetLitSeat(_lit);
             }
             Relayout(_flySeconds);
+            RefreshShadows();
             return true;
         }
 
@@ -869,6 +886,7 @@ namespace Presentation
                 _canvasRect.localRotation = Quaternion.identity;
                 _canvasRect.sizeDelta = Vector2.zero;
                 _aspect = _camera.aspect;
+                if (_shadows != null) _shadows.Attach(_camera, _distance);
             }
             ScaleAnchors();
             return true;
@@ -898,7 +916,23 @@ namespace Presentation
                 Relayout(0f);
                 PlaceRoles(0f);
             }
+            KeepOnScreenLayer();
             ReadKeys();
+        }
+
+        // Every frame: a card dealt or an icon added to the bar during the day joins the layer too. What a picker lifts
+        // above the blur (AboveBlur) is left where it is.
+        private void KeepOnScreenLayer()
+        {
+            int _keep = LayerMask.NameToLayer("AboveBlur");
+            bool _first = _screenLayerOriginals.Count == 0;
+            int _changed = Presentation.ScreenUiLayer.Apply(_cardAnchor, _screenLayerOriginals, _keep)
+                + Presentation.ScreenUiLayer.Apply(_rolesCanvas != null ? _rolesCanvas.transform : null, _screenLayerOriginals, _keep);
+            if (_first && _changed > 0)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "day.rows.screen-layer", "on", true, "objects", _changed,
+                    "layer", Presentation.ScreenUiLayer.Index);
+            }
         }
 
         private void ReadKeys()

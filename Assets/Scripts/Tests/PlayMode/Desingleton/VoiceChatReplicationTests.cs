@@ -182,5 +182,28 @@ namespace Tests.PlayMode.Desingleton
                     "A voice packet must carry exactly one read of the microphone, never several glued together.");
             }
         }
+
+        // « Ça coupe » (2026-12-15): the microphone closed the instant the key was let go, and what it had recorded since
+        // the last packet was never sent: the end of the last word was missing for everyone.
+        [UnityTest]
+        public IEnumerator KeyLetGo_TheMicrophoneStaysOpenForTheEndOfTheWord_ThenCloses()
+        {
+            // The key pressed then let go at the next frame (no key is held in this fixture, and it has no game phase to
+            // ask whether one may speak: the microphone is opened the way the key does it).
+            ReflectionHelper.InvokePrivateMethod(_clientVoice, "SetTransmitting", true);
+            Assert.IsTrue(_clientCodec.Recording, "The client's microphone never opened.");
+            _clientCodec.Emitting = true;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(_clientVoice.IsTransmitting, "The key is let go: the player no longer shows as talking.");
+            Assert.IsTrue(_clientCodec.Recording, "The microphone must stay open for the end of the word.");
+            int _before = _hostCodec.Decoded.Count;
+
+            yield return NetworkTestHelper.WaitUntilOrTimeout(() => !_clientCodec.Recording, 5f,
+                "The microphone never closed after the tail.");
+            yield return NetworkTestHelper.WaitUntilOrTimeout(() => _hostCodec.Decoded.Count > _before, 5f,
+                "What the microphone gave after the key was let go never reached the host.");
+            _clientCodec.Emitting = false;
+        }
     }
 }

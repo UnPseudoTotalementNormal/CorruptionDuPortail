@@ -276,5 +276,44 @@ namespace Tests.Editor
             m.Build(players, roles);
             Assert.AreEqual(FactionType.anomaly, m.Roles[0].Faction);
         }
+
+        // Vrac 09/12 T1: a wrong guess fills an empty cell with « Pas lui », marked as written by the game.
+        [Test]
+        public void NoteWrongGuess_FillsAnEmptyCell_AsTheGames()
+        {
+            var m = Build(2, 1, 1);
+            Assert.IsTrue(m.NoteWrongGuess(1, "R0"));
+            Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
+            Assert.IsTrue(m.IsNotedByGame(1, 0));
+            Assert.IsFalse(m.IsLocked(1), "the player can still change it");
+        }
+
+        [Test]
+        public void NoteWrongGuess_NeverOverwritesThePlayersMark()
+        {
+            var m = Build(2, 1, 1);
+            m.SetCell(1, 0, CellState.Maybe);
+            Assert.IsFalse(m.NoteWrongGuess(1, "R0"));
+            Assert.AreEqual(CellState.Maybe, m.GetCell(1, 0));
+        }
+
+        [Test]
+        public void NoteWrongGuess_ThePlayersClickTakesTheCellBack()
+        {
+            var m = Build(2, 1, 1);
+            m.NoteWrongGuess(1, "R0");
+            m.SetCell(1, 0, CellState.SurelyNot);
+            Assert.AreEqual(CellState.None, m.GetCell(1, 0));
+            Assert.IsFalse(m.IsNotedByGame(1, 0));
+        }
+
+        [Test]
+        public void NoteWrongGuess_IgnoresLockedRowsAndUnknownRoles()
+        {
+            var m = Build(2, 1, 1);
+            m.LockRowToRole(0, "R1");
+            Assert.IsFalse(m.NoteWrongGuess(0, "R0"));
+            Assert.IsFalse(m.NoteWrongGuess(1, "Nope"));
+        }
     }
 }

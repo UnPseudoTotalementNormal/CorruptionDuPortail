@@ -32,7 +32,7 @@ import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 FREE = [".claude/", "CLAUDE.md"]
-COMMIT = re.compile(r"\bgit\b(\s+-C\s+\S+)?(\s+-c\s+\S+)*\s+commit\b")
+COMMIT = re.compile(r"""\bgit\b(\s+-C\s+("[^"]+"|'[^']+'|\S+))?(\s+-c\s+\S+)*\s+commit\b""")
 
 
 def _plain(p: str) -> str:
@@ -87,12 +87,71 @@ def guarded_file(path: str, repos: list[pathlib.Path], free: list[str]) -> str:
 
 
 def _commit_dir(cmd: str, cwd: str) -> str:
+    """Rough reading, the fallback of _commit_dirs: the first `git -C`, else the first cd of the whole command."""
     m = re.search(r"\bgit\s+-C\s+(\"([^\"]+)\"|'([^']+)'|(\S+))", cmd)
     if not m:
         m = re.search(r"(?:^|[;&|]\s*)(?:cd|Set-Location)\s+(\"([^\"]+)\"|'([^']+)'|([^\s;&|]+))", cmd)
-    d = next(g for g in m.groups()[1:] if g) if m else cwd
+    return _join(cwd, next(g for g in m.groups()[1:] if g) if m else cwd)
+
+
+def _join(cur: str, d: str) -> str:
     d = _plain(d)
-    return d if os.path.isabs(d) else os.path.join(cwd, d)
+    return os.path.normpath(d if os.path.isabs(d) else os.path.join(cur, d))
+
+
+def _pieces(cmd: str) -> list[str]:
+    """[cmd] cut into simple commands and "(" / ")" marks, quotes kept whole (bash and PowerShell)."""
+    out, buf, q = [], [], ""
+    def flush():
+        s = "".join(buf).strip()
+        if s:
+            out.append(s)
+        buf.clear()
+    for c in cmd:
+        if q:
+            buf.append(c)
+            if c == q:
+                q = ""
+        elif c in "\"'":
+            q = c
+            buf.append(c)
+        elif c in ";|&\n":
+            flush()
+        elif c in "()":
+            flush()
+            out.append(c)
+        else:
+            buf.append(c)
+    flush()
+    return out
+
+
+ARG = r"(\"([^\"]+)\"|'([^']+)'|(\S+))"
+CD = re.compile(r"^(?:cd|chdir|Set-Location|sl|pushd|Push-Location)\s+(?:-(?:Path|LiteralPath)\s+)?" + ARG, re.I)
+POP = re.compile(r"^(?:popd|Pop-Location)\s*$", re.I)
+GIT_C = re.compile(r"\bgit\s+-C\s+" + ARG)
+
+
+def _commit_dirs(cmd: str, cwd: str) -> list[str]:
+    """The folder each `git commit` of [cmd] runs in: the cds before it, in order (a subshell's undone at its ")", pushd and
+    popd), then its own `git -C`. The first cd of the command does not count for every commit: `cd app && … && cd .. &&
+    git commit` commits in the project, not in app/."""
+    cur, stack, pushed, dirs = cwd, [], [], []
+    for p in _pieces(cmd):
+        if p == "(":
+            stack.append(cur)
+        elif p == ")":
+            cur = stack.pop() if stack else cur
+        elif m := CD.match(p):
+            if p.lower().startswith(("pushd", "push-location")):
+                pushed.append(cur)
+            cur = _join(cur, next(g for g in m.groups()[1:] if g))
+        elif POP.match(p):
+            cur = pushed.pop() if pushed else cur
+        elif COMMIT.search(p):
+            m = GIT_C.search(p)
+            dirs.append(_join(cur, next(g for g in m.groups()[1:] if g)) if m else cur)
+    return dirs or [_commit_dir(cmd, cwd)]
 
 
 def _how(root: pathlib.Path) -> str:
@@ -135,14 +194,16 @@ def check(payload: dict, root: pathlib.Path) -> str:
         cmd = str(args.get("command") or "")
         if not COMMIT.search(cmd):
             return ""
-        code, top = _git(_commit_dir(cmd, str(payload.get("cwd") or os.getcwd())), "rev-parse", "--show-toplevel")
-        repo = next((r for r in repos if code == 0 and _norm(r) == _norm(top.strip())), None)
-        if repo is None or not armed(repos):
-            return ""
-        staged = [f for f in _git(repo, "diff", "--cached", "--name-only")[1].split("\n") if f]
-        if staged and all(_is_free(f, free) for f in staged):
-            return ""
-        return f"Worktree guard : pas de commit dans le dossier principal {repo.name}/ (les sessions s'y mélangent).\n" + _how(root)
+        for d in _commit_dirs(cmd, str(payload.get("cwd") or os.getcwd())):
+            code, top = _git(d, "rev-parse", "--show-toplevel")
+            repo = next((r for r in repos if code == 0 and _norm(r) == _norm(top.strip())), None)
+            if repo is None or not armed(repos):
+                continue
+            staged = [f for f in _git(repo, "diff", "--cached", "--name-only")[1].split("\n") if f]
+            if staged and all(_is_free(f, free) for f in staged):
+                continue
+            return f"Worktree guard : pas de commit dans le dossier principal {repo.name}/ (les sessions s'y mélangent).\n" + _how(root)
+        return ""
     path = str(args.get("file_path") or args.get("notebook_path") or "")
     wdir = root / ".claude" / "worktrees"
     marks = root / ".git" / "session-worktrees"
@@ -198,9 +259,30 @@ def _test() -> int:
         assert check(edit(root / "build" / "x.bin"), root) == ""  # ignored by git
         assert check(edit(root.parent / "ailleurs.py"), root) == ""
         assert "pas de commit" in check(commit(root / "app"), root)
+
+        # each commit is judged where the cds before it lead, not at the command's first cd
+        def bash(cmd):
+            return {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": str(root)}
+        n = lambda *ds: [os.path.normcase(os.path.normpath(str(d))) for d in ds]  # noqa: E731
+        dirs = lambda cmd, cwd=root: n(*_commit_dirs(cmd, str(cwd)))  # noqa: E731
+        assert dirs('cd app && git status && cd .. && git commit -m x') == n(root)
+        assert dirs(f'cd "{root / "app"}"; ls; Set-Location "{root}"; git commit -m x') == n(root)
+        assert dirs('(cd app && ls) && git commit -m x') == n(root)  # a subshell's cd stays inside it
+        assert dirs('pushd app && ls && popd && git commit -m x') == n(root)
+        assert dirs(f'cd app && git -C "{root}" commit -m x') == n(root)
+        assert dirs('git -C app status && git commit -m x') == n(root)  # another git's -C is not the commit's
+        assert dirs("git commit -m x\ngit -C app status") == n(root)
+        assert dirs('git -C "app" commit -m x') == n(root / "app")
+        assert dirs('cd app 2>/dev/null && git commit -m x') == n(root / "app")
+        assert dirs('Set-Location -Path app; git commit -m x') == n(root / "app")
+        assert dirs('git commit -m x && cd app && git commit -m y') == n(root, root / "app")  # every commit checked
+        assert dirs('(cd app && git commit -m x)') == n(root / "app")
+        assert "pas de commit" in check(bash('cd app && git add src && git commit -m x'), root)
+        assert "pas de commit" in check(bash('git commit -m x && cd app && git commit -m y'), root)
         (root / "CLAUDE.md").write_text("d\n")
         run(root, "add", "CLAUDE.md")
         assert check(commit(root), root) == ""  # only what is free is staged
+        assert check(bash('cd app && git status && cd .. && git commit -m x'), root) == ""  # was refused (2026-12-15)
         assert check({"tool_name": "Bash", "tool_input": {"command": "git status"}, "cwd": str(root)}, root) == ""
 
         # a worktree is free, and its commits too

@@ -151,7 +151,7 @@ namespace UI.RoleBook
         {
             ScrollView page = Page();
             page.Add(Title(Loc.Tr("Le portail")));
-            page.Add(Text(Loc.Tr("Quand toutes les Anomalies sont enchaînées, Va'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle.")));
+            page.Add(Text(Loc.Tr("Quand toutes les Anomalies sont enchaînées, Va'ahl a une dernière chance : abattre le portail. Il désigne un à un les joueurs dont le rôle est encore caché et devine leur rôle. Sans Va'ahl dans la partie, c'est la dernière Anomalie enchaînée qui s'en charge.")));
             page.Add(Text(Loc.Tr("S'il les devine tous, les Anomalies gagnent. À la première erreur, c'est fini : les Innocents gagnent.")));
             return page;
         }

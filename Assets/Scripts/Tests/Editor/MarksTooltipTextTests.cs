@@ -23,6 +23,16 @@ namespace Tests.Editor
             }
         }
 
+        // Vrac 09/12 A1: a card another Anomaly turned over carries the Anomalies' logo, the bubble says who.
+        [Test]
+        public void AnomalyReveal_NamesTheAnomalyWhoTurnedItOver()
+        {
+            MarksTooltipText.Mark? _mark = MarksTooltipText.ForCardEffect(CardEffectID.AnomalyReveal, new AnomalyRevealMark("lust", "Abyss"));
+            Assert.AreEqual(MarksTooltipText.MarkIcon.anomalie, _mark?.Icon);
+            StringAssert.Contains("lust", MarksTooltipText.Rows(new[] { _mark.Value }));
+            StringAssert.Contains("<sprite=\"Marques\" name=\"anomalie\">", MarksTooltipText.Rows(new[] { _mark.Value }));
+        }
+
         [Test]
         public void Rows_OneSpriteTagPerMark_EmptyWhenNone()
         {

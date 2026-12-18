@@ -47,5 +47,29 @@ namespace Tests.Editor
             // Always corrupted, but a missing or rotten lotus would tell its camp.
             Assert.AreEqual(Lotus.Healthy, CardPseudoMarks.LotusFor(true, true, FactionType.anomaly, FactionType.unknown));
         }
+
+        [Test]
+        public void LotusInLogo_ForAKnownInnocentOrLonerWithAKnownCorruption()
+        {
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Healthy));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.chosen, Lotus.None));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsTrue(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.Healthy));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.marginal, Lotus.None));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.anomaly, Lotus.Healthy));
+            Assert.IsFalse(CardPseudoMarks.LotusInLogo(FactionType.unknown, Lotus.Healthy));
+        }
+
+        [Test]
+        public void UnknownCampMedallion_OnlyWhenTheCorruptionIsKnownButNotTheCamp()
+        {
+            Assert.IsTrue(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.Healthy));
+            Assert.IsTrue(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.unknown, Lotus.None));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.chosen, Lotus.Healthy));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.marginal, Lotus.Corrupted));
+            Assert.IsFalse(CardPseudoMarks.UnknownCampMedallion(FactionType.anomaly, Lotus.None));
+        }
     }
 }

@@ -30,6 +30,11 @@ namespace Autoplay
     public sealed partial class AutoplayDriver
     {
         private bool tourDone;
+        // Sections of the night tour already done (tooltip, pause, tablet): a tour cut short by a seat waking up resumes
+        // at the next idle moment from the first section not done, instead of never reaching the tablet.
+        private int tourSectionsDone;
+        private int tourResumes;
+        private const int MaxTourResumes = 6;
         // -autoplay-tour-after-turn: this process's own seat was awake during the current phase.
         private bool controlledWokeThisState;
         private bool emoteTourDone;
@@ -72,7 +77,14 @@ namespace Autoplay
             {
                 return false;
             }
-            TourStep("aborted", false, "reason=seat-awake");
+            if (tourResumes < MaxTourResumes)
+            {
+                tourResumes++;
+                tourDone = false; // picked up again once no seat of this process is awake
+                TourStep("paused", true, $"reason=seat-awake sectionsDone={tourSectionsDone} resume={tourResumes}");
+                return true;
+            }
+            TourStep("aborted", false, $"reason=seat-awake sectionsDone={tourSectionsDone}");
             return true;
         }
 
@@ -88,17 +100,26 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
-                await TourTooltip();
-                if (TourInterrupted())
+                if (tourSectionsDone < 1)
                 {
-                    return;
+                    await TourTooltip();
+                    tourSectionsDone = 1;
+                    if (TourInterrupted())
+                    {
+                        return;
+                    }
                 }
-                await TourPause();
-                if (TourInterrupted())
+                if (tourSectionsDone < 2)
                 {
-                    return;
+                    await TourPause();
+                    tourSectionsDone = 2;
+                    if (TourInterrupted())
+                    {
+                        return;
+                    }
                 }
                 await TourTablet();
+                tourSectionsDone = 3;
             }
             catch (OperationCanceledException)
             {
@@ -314,6 +335,8 @@ namespace Autoplay
                     TourStep("pause-options-audio", _back);
                 }
 
+                await TourVoicePlayers(_panel);
+
                 Transform _exit = FindInPause(_panel.transform, "ExitButton");
                 bool _closed = await ClickTarget(_exit ? _exit.gameObject : null, "pause-close", () => !_panel.isPanelOpen);
                 TourStep("pause-close", _closed);
@@ -379,6 +402,76 @@ namespace Autoplay
         }
 
         // An audio slider moved by a click on its track; the user's own volume (PlayerPrefs) is always put back.
+        // « Voix par joueur » (mockups reglages-vocal v2 S1 + B1 + L1): Vocal by its word, the row under « Voix des autres »
+        // opens the page in place of Vocal's rows, one slider per other real player; Escape goes back to Vocal and the
+        // pause menu stays; « Retour » goes back too. Without another real player the row is not there (step skipped).
+        private async UniTask TourVoicePlayers(PanelComponent _panel)
+        {
+            Transform _vocal = FindInPause(_panel.transform, "TabVocal");
+            Transform _row = FindInPause(_panel.transform, "VoicePlayers");
+            Transform _page = FindInPause(_panel.transform, "VoicePlayersPage");
+            Transform _micro = FindInPause(_panel.transform, "Micro");
+            if (_vocal == null || _row == null || _page == null || _micro == null)
+            {
+                TourStep("pause-voice-players", false, "reason=not-in-panel");
+                return;
+            }
+            bool _onVocal = await ClickTarget(_vocal.gameObject, "pause-options-vocal", () => _micro.gameObject.activeInHierarchy);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.7f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!_onVocal || !_row.gameObject.activeInHierarchy)
+            {
+                TourStep("pause-voice-players-row", false, $"reason={(_onVocal ? "alone" : "no-vocal")}");
+                return;
+            }
+            TourStep("pause-voice-players-row", true);
+            capture.Request("tour-pause-vocal", 0f);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            try
+            {
+                GameObject _word = _row.GetComponentInChildren<Button>(true).gameObject;
+                bool _opened = await ClickTarget(_word, "pause-voice-players-open",
+                    () => _page.gameObject.activeInHierarchy && !_micro.gameObject.activeInHierarchy);
+                int _sliders = _page.GetComponentsInChildren<Slider>().Length;
+                TourStep("pause-voice-players-open", _opened && _sliders > 0, $"players={_sliders}");
+                if (!_opened)
+                {
+                    return;
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-voice-players", 0f);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await TourDwell();
+
+                // Escape: one step back, the pause menu stays open on Vocal.
+                await PressKeyFor(Key.Escape, "pause-voice-players-escape", () => !_page.gameObject.activeInHierarchy);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _escaped = !_page.gameObject.activeInHierarchy && _micro.gameObject.activeInHierarchy && _panel.isPanelOpen;
+                TourStep("pause-voice-players-escape", _escaped, $"pauseOpen={_panel.isPanelOpen} page={_page.gameObject.activeInHierarchy}");
+                if (!_panel.isPanelOpen)
+                {
+                    return;
+                }
+
+                // « Retour » does the same.
+                if (await ClickTarget(_word, "pause-voice-players-reopen", () => _page.gameObject.activeInHierarchy))
+                {
+                    Transform _back = FindInPause(_page, "Back");
+                    GameObject _backWord = _back ? _back.GetComponentInChildren<Button>(true).gameObject : null;
+                    bool _returned = await ClickTarget(_backWord, "pause-voice-players-back",
+                        () => !_page.gameObject.activeInHierarchy && _micro.gameObject.activeInHierarchy);
+                    TourStep("pause-voice-players-back", _returned);
+                }
+            }
+            finally
+            {
+                Transform _audio = FindInPause(_panel.transform, "TabAudio");
+                if (_panel && _panel.isPanelOpen && _audio)
+                {
+                    await ClickTarget(_audio.gameObject, "pause-options-audio-again", () => !_micro.gameObject.activeInHierarchy);
+                }
+            }
+        }
+
         private async UniTask TourSlider(PanelComponent _panel)
         {
             Slider _slider = _panel.GetComponentsInChildren<Slider>().FirstOrDefault(_s => _s.isActiveAndEnabled && _s.interactable);
@@ -472,6 +565,8 @@ namespace Autoplay
             }
 
             await TourPauseOverTablet(_tablet);
+
+            await TourNotes(_tablet);
 
             await TourDwell();
             bool _closed = _tablet.IsOpen && await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
@@ -613,6 +708,71 @@ namespace Autoplay
                 {
                     _field.DeactivateInputField(); // typing is a known gap (IMGUI keystrokes): leave the field
                 }
+            }
+        }
+
+        // The tablet's notes (maquettes bloc-notes v1 N1 + L1 + A2): N slides the notes in from the left, the field takes
+        // the keyboard, Tab, N and the arrows then stay in the text (the tablet neither closes nor moves), and N again,
+        // once the field is left, puts the tablet away. Typing itself is the known gap (IMGUI keystrokes): the text is set.
+        private async UniTask TourNotes(SmartphoneController _tablet)
+        {
+            var _notes = FindAnyObjectByType<Smartphone.Apps.Notes.NotesAppPresenter>();
+            SmartphoneApp _app = _notes != null ? _notes.App : null;
+            if (_app == null || !_app.isActive)
+            {
+                TourStep("notes-key", false, _app == null ? "reason=no-notes" : "reason=notes-inactive");
+                return;
+            }
+            bool _onNotes = await PressKeyFor(Key.N, "notes-key", () => _tablet.IsOpen && _tablet.currentApp == _app);
+            TourStep("notes-key", _onNotes, $"app={_tablet.currentApp?.name}");
+            if (!_onNotes)
+            {
+                return;
+            }
+            TMP_InputField _field = _app.GetComponentInChildren<TMP_InputField>();
+            try
+            {
+                if (_field != null && string.IsNullOrEmpty(_field.text))
+                {
+                    _field.text = "Mistigri dit être le Messager. Il a vu Nyx passer chez lui la nuit 1.\n" +
+                                  "Kaelan vote contre Wouh pour la deuxième fois.\n" +
+                                  "pomme2terre ne dit rien depuis hier, à surveiller.";
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-notes", 0f);
+                await TourDwell();
+
+                bool _focused = await ClickTarget(_field ? _field.gameObject : null, "notes-field", () => _field.isFocused);
+                TourStep("notes-field", _focused);
+                if (_focused)
+                {
+                    await VirtualInput.PressKey(Key.Tab).WithCancellation(Cancel);
+                    await VirtualInput.PressKey(Key.N).WithCancellation(Cancel);
+                    await VirtualInput.PressKey(Key.RightArrow).WithCancellation(Cancel);
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    bool _stayed = _tablet.IsOpen && _tablet.currentApp == _app;
+                    TourStep("notes-typing-keys", _stayed,
+                        $"open={_tablet.IsOpen} app={_tablet.currentApp?.name} focused={_field.isFocused}");
+                }
+            }
+            finally
+            {
+                if (_field && _field.isFocused)
+                {
+                    _field.DeactivateInputField();
+                    UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+                }
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            int _length = _field ? _field.text.Length : -1;
+            bool _kept = PlayerPrefs.GetString("cdp.notes.text", string.Empty).Length == _length;
+            TourStep("notes-kept", _kept, $"length={_length}");
+            bool _closed = await PressKeyFor(Key.N, "notes-close", () => !_tablet.IsOpen);
+            TourStep("notes-close", _closed);
+            // Back up for the rest of the tour (its last step puts the tablet away with Tab).
+            if (_closed)
+            {
+                await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
             }
         }
 

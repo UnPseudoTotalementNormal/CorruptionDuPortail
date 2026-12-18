@@ -32,5 +32,18 @@ namespace CorruptionDuPortail.Domain
             if (CorruptionRules.IsAlwaysCorrupted(trueFaction)) return Lotus.Healthy;
             return isCorrupted ? Lotus.Corrupted : Lotus.Healthy;
         }
+
+        /// <summary>On the card of a camp whose logo tells the corruption, the lotus is not drawn beside the logo: the logo
+        /// itself tells it, one medallion as on Wouh's card drawings. Innocent (mockups icones-factions v1, I2): the logo is
+        /// the lotus, green when healthy, rotten when corrupted. Loner (v2, R3): its triangle, rusted when corrupted.
+        /// Anomalies show no lotus at all.</summary>
+        public static bool LotusInLogo(FactionType knownFaction, Lotus lotus) =>
+            (knownFaction == FactionType.chosen || knownFaction == FactionType.marginal) && lotus != Lotus.None;
+
+        /// <summary>A lotus on the card of a player whose camp the viewer does not know: a "?" medallion holds the logo's
+        /// place and the lotus goes beside it, as on a Loner's card (mockups icones-factions v3, D1 with a question mark).
+        /// Without it, a lone green lotus in the logo's corner read as the Innocent logo (v1, I2).</summary>
+        public static bool UnknownCampMedallion(FactionType knownFaction, Lotus lotus) =>
+            knownFaction == FactionType.unknown && lotus != Lotus.None;
     }
 }

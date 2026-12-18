@@ -1,0 +1,22 @@
+{
+  "name": "stand-props-night",
+  "goal": "Maquettes gueridon-objets v1 (B1, T1 screen off, R2): on the first night, with the night camera, the real pointer reaches the rule book then the tablet lying on the stand at the player's left; each opens the game's bubble naming it (« Livre des règles », « Tablette »). A prop out of the night view is reported unreachable by the locator. Checked on the tour-tooltip-RuleBook / tour-tooltip-Tablet captures and the ui.tooltip.open GameLog lines.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 3,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-tour-day", "0",
+    "-autoplay-tour-tooltip-targets", "RuleBook,Tablet,Envelope3D_Send",
+    "-autoplay-tour-dwell", "1",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "tour.tooltip", "detail": "^ok", "min": 3},
+    {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

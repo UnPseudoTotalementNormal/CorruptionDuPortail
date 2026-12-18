@@ -31,6 +31,7 @@ namespace UI.InfoTable
         private bool[] _locked = Array.Empty<bool>();
         private ConflictType[] _conflict = Array.Empty<ConflictType>();
         private FactionType[] _campGuess = Array.Empty<FactionType>();
+        private bool[,] _byGame = new bool[0, 0];
 
         // Camp-guess cycle order (feedback item 1): Inconnu → Élu → Marginal → Anomalie → Inconnu. Note the enum's
         // default (0) is anomaly, NOT unknown — Build must fill explicitly, and this array fixes the click order.
@@ -54,11 +55,34 @@ namespace UI.InfoTable
             _locked = new bool[_players.Count];
             _conflict = new ConflictType[_players.Count];
             _campGuess = new FactionType[_players.Count];
+            _byGame = new bool[_players.Count, _roles.Count];
             // Enum default is anomaly (0), so fill unknown explicitly — a fresh board must show no camp guess.
             for (int pi = 0; pi < _players.Count; pi++) _campGuess[pi] = FactionType.unknown;
         }
 
         public CellState GetCell(int playerIndex, int roleIndex) => _cells[playerIndex, roleIndex];
+
+        /// <summary>Vrac 09/12 T1: the cell was written by the game (a wrong guess), not by the player's click.</summary>
+        public bool IsNotedByGame(int playerIndex, int roleIndex) => _byGame[playerIndex, roleIndex];
+
+        /// <summary>
+        /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » when the cell is empty
+        /// and the row not locked. Never overwrites what the player wrote. Returns whether the cell changed.
+        /// </summary>
+        public bool NoteWrongGuess(int playerIndex, string roleName)
+        {
+            if (playerIndex < 0 || playerIndex >= _players.Count || _locked[playerIndex]) return false;
+            for (int ri = 0; ri < _roles.Count; ri++)
+            {
+                if (_roles[ri].RoleName != roleName) continue;
+                if (_cells[playerIndex, ri] != CellState.None) return false;
+                _cells[playerIndex, ri] = CellState.SurelyNot;
+                _byGame[playerIndex, ri] = true;
+                Recompute();
+                return true;
+            }
+            return false;
+        }
         public bool IsLocked(int playerIndex) => _locked[playerIndex];
         public ConflictType GetConflict(int playerIndex) => _conflict[playerIndex];
 
@@ -145,6 +169,7 @@ namespace UI.InfoTable
             if (_locked[playerIndex]) return;
 
             _cells[playerIndex, roleIndex] = _cells[playerIndex, roleIndex] == state ? CellState.None : state;
+            _byGame[playerIndex, roleIndex] = false;
             Recompute();
         }
 

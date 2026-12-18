@@ -316,6 +316,35 @@
     border-color: var(--cdp-color-info-not);
 }
 
+/* Vrac 09/12 G2: a « Pas lui » written by the game (a wrong guess), not by a click: the ✗ in paler ink with a dotted
+   edge (drawn by the frame element, USS has no dashed border), its siblings left unwashed. A click takes it back. */
+.info-table__ink-frame {
+    position: absolute;
+    left: -1px;
+    top: -1px;
+    right: -1px;
+    bottom: -1px;
+    display: none;
+}
+.info-table__cell--ink .info-table__seg--not.info-table__seg--selected {
+    background-color: var(--cdp-color-info-not-soft);
+    border-color: rgba(0, 0, 0, 0);
+}
+.info-table__cell--ink .info-table__seg--not .info-table__ink-frame { display: flex; }
+
+/* G1 hover: which power missed on whom, in a parchment bubble under the cell. */
+.info-table__ink-bubble {
+    position: absolute;
+    padding: 6px 10px;
+    background-color: rgb(232, 214, 176);
+    border-width: 1px;
+    border-color: rgb(120, 88, 48);
+    color: rgb(46, 29, 16);
+    font-size: 16px;
+    -unity-font-style: normal;
+    white-space: nowrap;
+}
+
 /* ---- Footer context bar ---- */
 .info-table__footer {
     flex-direction: column;

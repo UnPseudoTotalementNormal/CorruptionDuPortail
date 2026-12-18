@@ -184,6 +184,7 @@ namespace UI.Settings
         private void OpenMonitor()
         {
             _pcMic ??= new OpusMicCodec(() => _options.InputDevice, OpusMicCodec.OpusRate, () => _options.NoiseReduction);
+            _options.SetTestRunning(true); // first: the game keeps the microphone open and must let go of it before
             _pcMic.Recording = true;
             HoldMicrophone();
         }

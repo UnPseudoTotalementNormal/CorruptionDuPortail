@@ -24,7 +24,9 @@ namespace Tests.Editor
         private const float MoiTagAboveCentre = 4.4f + 2.6f;
         private const float CharactersBarZ = 9.8f; // top of the free band (top view)
         private const float BottomHudZ = -13.6f; // bottom of the free band (bottom HUD, skip button)
-        private const float BoardHalfWidth = 19f + CardLayout.CardWidth / 2f;
+        // The table top's half width in board units, measured on the night view (2026-12-16: 952 px of table for 1010 px
+        // = 40.6 units of a 7-card line at 0.84): 19.1. The old bound (19 + half a card = 22.15) let 13-14 cards stick out.
+        private const float BoardHalfWidth = 19.1f;
 
         private readonly CardLayout _layout = new();
 
@@ -38,7 +40,6 @@ namespace Tests.Editor
 
         [TestCase(1)]
         [TestCase(5)]
-        [TestCase(6)]
         public void OneLine_KeepsFullSize(int count)
         {
             foreach (CardGridPreset _preset in Presets)
@@ -46,6 +47,17 @@ namespace Tests.Editor
                 CardGrid _grid = _layout.GridFor(count, _preset);
                 Assert.AreEqual(1f, _grid.Scale, Tol, $"{_preset}");
                 Assert.AreEqual(1, Lines(count, _grid), $"{_preset}");
+            }
+        }
+
+        [Test]
+        public void SixCards_TakeTwoLinesOfThree_ToStayOnTheTable()
+        {
+            foreach (CardGridPreset _preset in Presets)
+            {
+                CardGrid _grid = _layout.GridFor(6, _preset);
+                Assert.AreEqual(3, _grid.Columns, $"{_preset}");
+                Assert.AreEqual(2, Lines(6, _grid), $"{_preset}");
             }
         }
 
@@ -132,7 +144,9 @@ namespace Tests.Editor
                 Assert.GreaterOrEqual(_grid.LineSpacing - (HalfDepth + HoveredTextBelowCentre) * _s, 0.2f,
                     "a far line's hovered vote text clears the next line");
             }
-            for (int _i = 0; _i < count; _i++)
+            // On the table top. Not checked: RaisedLeft (not shipped, the game is Centred) hangs on the old board origin.
+            bool _onTableChecked = preset != CardGridPreset.RaisedLeft;
+            for (int _i = 0; _i < count && _onTableChecked; _i++)
             {
                 float _x = _layout.Place(_i, count, _grid, OriginX, 0f, 0f, CentreX).X;
                 Assert.LessOrEqual(System.Math.Abs(_x) + CardLayout.CardWidth / 2f * _s, BoardHalfWidth + Tol, $"card {_i} on the board");

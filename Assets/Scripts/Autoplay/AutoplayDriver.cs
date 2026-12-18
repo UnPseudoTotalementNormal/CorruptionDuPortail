@@ -58,6 +58,15 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
+        [Tooltip("Scenario lever picker-back <n>: the first n picker steps that offer the back are left with it instead " +
+                 "of picked (maquettes bouton-retour v1), alternately with Backspace and a click on its key hint; each step " +
+                 "without a back is journaled picker.back.none. 0 = never.")]
+        public int pickerBack;
+        [Tooltip("Scenario lever picker-back-step2: picker-back only leaves a second step (a card pinned on the right) " +
+                 "and the step its back reopens, so a whole step-back sequence is seen: role -> player -> closed.")]
+        public bool pickerBackStep2;
+        [Tooltip("Scenario lever picker-back-portal: picker-back only leaves a step opened while the portal is taken down.")]
+        public bool pickerBackPortal;
 
         [Tooltip("Scenario lever role-card-dwell: real seconds the lobby's role detail overlay stays open (lobby-ui).")]
         public float roleCardDwell = 0.5f;
@@ -150,6 +159,9 @@ namespace Autoplay
         [Tooltip("POV tour (-autoplay-pov-fovs 54.5,80,85): after the tour, the rest / left / right looks (black) again at each " +
                  "of these vertical fields, captures pov-fov<value>-<look> (Poyo 2026-11-26: « augmenter le fov en pov »).")]
         public string povFovs;
+        [Tooltip("POV tour (-autoplay-pov-rows-off): after the black looks, the same looks again with the day rows sent " +
+                 "under the screen (pov-black-norows-<look>), the room behind the day UI for a mockup.")]
+        public bool povRowsOff;
         [Tooltip("POV tour: game seconds of the head sweep left to right (then half of it up).")]
         public float povSweepSeconds = 6f;
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
@@ -159,6 +171,19 @@ namespace Autoplay
                  "synthetic voice sent through the real voice path; the named side talks in the day, every listener " +
                  "journals the speaker's mouth (voice.probe) and captures his cat.")]
         public string voiceProbe;
+        [Tooltip("Voice probe (-autoplay-voice-wav <file.wav>): the synthetic vowel becomes this recorded voice, sent through " +
+                 "the real microphone chain (cleaning, limiter, Opus) instead of a 4-byte stand-in. A relative path is " +
+                 "looked up from the project's root.")]
+        public string voiceWav;
+        [Tooltip("Voice probe (-autoplay-voice-record): this process writes everything its FMOD mixer plays into " +
+                 "fmodoutput.wav in its run folder instead of the speakers, to listen to a voice as a player hears it.")]
+        public bool voiceRecord;
+        [Tooltip("Voice probe (-autoplay-voice-mic <FMOD device name>): the talker opens this real microphone with the " +
+                 "game's own capture (FMOD recording, cleaning, Opus), e.g. a virtual microphone a voice is played into.")]
+        public string voiceMic;
+        /// <summary>With <see cref="voiceWav"/> or <see cref="voiceMic"/>: the talker presses the key 2 s and lets go 1 s
+        /// instead of holding it (each press and each release is a start and an end of sentence).</summary>
+        public bool voiceKeys;
     }
 
     /// <summary>
@@ -210,6 +235,8 @@ namespace Autoplay
         private readonly Dictionary<Character, float> fakeAwakeSince = new();
         private bool pickerHandling;
         private int pickerOpenCount;
+        private int pickerBacksDone;
+        private bool pickerLastBackWasStep2;
         private GameInfoRevealer revealer;
         private readonly Dictionary<string, string> knownLevels = new();
         private ChatManager chatManager;
@@ -907,6 +934,41 @@ namespace Autoplay
             if (options.pickerHoverTour && _picker.IsRolePicker)
             {
                 yield return HoverTourRolePicker(_picker, _opening);
+            }
+
+            // picker-back: leave this step with the back instead of picking (the next opening, if any, is the step before).
+            if (options.pickerBack > 0)
+            {
+                if (!_picker.BackAvailable)
+                {
+                    Journal.Record("picker.back.none", $"#{_opening} {DescribePicker(_picker)}");
+                }
+                else if (pickerBacksDone < options.pickerBack
+                         && (!options.pickerBackStep2 || _picker.HasPinnedCard || pickerLastBackWasStep2)
+                         && (!options.pickerBackPortal || CurrentState is TakeDownThePortalState))
+                {
+                    pickerLastBackWasStep2 = _picker.HasPinnedCard;
+                    pickerBacksDone++;
+                    bool _byHint = pickerBacksDone % 2 == 0;
+                    capture.Request($"picker{_opening:000}-back-offered", 0f);
+                    yield return new WaitForSeconds(0.2f);
+                    string _before = DescribePicker(_picker);
+                    if (options.realInput != null)
+                    {
+                        yield return BackByInput(_picker, _opening, _byHint).ToCoroutine(_e => InputError($"picker back #{_opening}", _e));
+                    }
+                    else
+                    {
+                        _picker.RequestBack("autoplay");
+                    }
+                    yield return new WaitForSeconds(0.7f);
+                    Journal.Record("picker.back.done", $"#{_opening} via={(_byHint ? "hint" : "backspace")} before=[{_before}] " +
+                        $"after=[{(_picker.IsPickerActive ? DescribePicker(_picker) : "closed")}]");
+                    capture.Request($"picker{_opening:000}-back-after", 0f);
+                    yield return new WaitForSeconds(0.1f);
+                    pickerHandling = false;
+                    yield break;
+                }
             }
 
             Card _card = policy.Choose(autopilot.Focus(_cards, _c => _c.characterInfo), "picker.card");

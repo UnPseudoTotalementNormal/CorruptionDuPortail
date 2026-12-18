@@ -25,6 +25,12 @@ if [ "${1:-}" = "build" ]; then
   if [ "${AUTOPLAY_STEAM:-}" = 1 ]; then method=BuildAutoplaySteam; out=AutoplaySteam; else method=BuildAutoplay; out=Autoplay; fi
   result="$ROOT/Builds/$out/build-result.json"
   rm -f "$result"
+  # The code this build is made of, copied into every run as build.txt: a capture always says what it shows.
+  mkdir -p "$ROOT/Builds/$out"
+  { echo "commit $(git -C "$ROOT" rev-parse --short HEAD) $(git -C "$ROOT" log -1 --format=%s)"
+    echo "branch $(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+    echo "uncommitted $(git -C "$ROOT" status --porcelain -- Assets Packages ProjectSettings | wc -l | tr -d ' ') files"
+    echo "built $(date '+%Y-%m-%d %H:%M')"; } > "$ROOT/Builds/$out/build-commit.txt"
   # A busy editor (heavy CPU elsewhere, a scene loading) answers "Main thread operation timed out after 5000ms" while the
   # delayCall still gets queued and the build still runs: wait for the result anyway. Any other failure is fatal and said.
   if ! queued=$(UNITY_NO_BANNER=1 unity command --project-path "$ROOT" eval --result-only \
@@ -51,15 +57,32 @@ fi
 case "${1:-}" in play-build|play-net)
   if [ "${AUTOPLAY_STEAM:-}" = 1 ]; then out=AutoplaySteam; else out=Autoplay; fi
   stamp="$ROOT/Builds/$out/build-result.json"
-  if [ -f "$stamp" ] && [ "${AUTOPLAY_STALE_OK:-}" != 1 ]; then
-    newer=$(find "$ROOT/Assets" -name '*.cs' -newer "$stamp" -print 2>/dev/null | head -3)
-    if [ -n "$newer" ]; then
-      echo "stale build: scripts changed since Builds/$out was built — run 'tools/autoplay/unityctl.sh build' first" >&2
-      echo "(AUTOPLAY_STALE_OK=1 to play the old build anyway). Newer:" >&2
-      echo "$newer" >&2
-      exit 6
-    fi
+  stale=""
+  if [ -f "$stamp" ]; then
+    # A rebase or a pull rewrites the files it brings, so they count as newer too (2026-12-16: a capture of a build made
+    # before a merged fix was shown as « Dev » and taken for a bug of that fix).
+    stale=$(find "$ROOT/Assets" -type f -newer "$stamp" -regex '.*\.\(cs\|unity\|prefab\|shader\|uss\|uxml\)' -print 2>/dev/null | head -5)
   fi
+  if [ -n "$stale" ] && [ "${AUTOPLAY_STALE_OK:-}" != 1 ]; then
+    echo "stale build: files changed since Builds/$out was built — run 'tools/autoplay/unityctl.sh build' first" >&2
+    echo "(AUTOPLAY_STALE_OK=1 to play the old build anyway: the run is then marked BUILD-STALE.txt). Newer:" >&2
+    echo "$stale" >&2
+    exit 6
+  fi
+  mark="$ROOT/Builds/$out/.run-start"; touch "$mark"
+  bash "$ROOT/tools/autoplay/autoplay-tool.sh" unityctl.sh "$@"; code=$?
+  # Every run says which code it plays (build.txt), and BUILD-STALE.txt when an old build was replayed on purpose.
+  for run in $(find "$ROOT/AutoplayRuns" -mindepth 1 -maxdepth 2 -type d -newer "$mark" 2>/dev/null); do
+    [ -f "$ROOT/Builds/$out/build-commit.txt" ] && cp "$ROOT/Builds/$out/build-commit.txt" "$run/build.txt"
+    if [ -n "$stale" ]; then
+      { echo "OLD BUILD: this run plays a build older than the checkout (AUTOPLAY_STALE_OK=1)."
+        echo "Its captures do NOT show the current code: never present them as the current branch or Dev."
+        echo "Checkout at run: $(git -C "$ROOT" rev-parse --short HEAD) $(git -C "$ROOT" log -1 --format=%s)"
+        echo "Files newer than the build (first ones):"; echo "$stale"; } > "$run/BUILD-STALE.txt"
+    fi
+  done
+  [ -n "$stale" ] && echo "run marked BUILD-STALE.txt: its captures show the old build, not the checkout" >&2
+  exit $code
 ;; esac
 
 exec bash "$ROOT/tools/autoplay/autoplay-tool.sh" unityctl.sh "$@"

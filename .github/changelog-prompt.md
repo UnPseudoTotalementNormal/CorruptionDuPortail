@@ -13,6 +13,7 @@ La liste des commits entre la build précédente et celle-ci. Chaque commit a un
 - Tout ce qu'un joueur voit, entend ou ressent en jeu : nouveautés, comportements modifiés, bugs corrigés, interface, sons, stabilité des parties en ligne.
 - Ignore ce qui n'a aucun effet en jeu : CI, outils de dev, autoplay et bots de test, tests, documentation, refactorisations invisibles, fichiers de configuration d'IA. S'il y en a eu, résume-les en une seule puce dans « ⚙️ Technique » (ex. « Outils de test automatisé améliorés »), sans détail.
 - Plusieurs commits sur le même sujet : une seule puce.
+- Rien sur la façon dont le travail a été fait : jamais « autonomie », « session », « IA », « vote », « page de vote », « branche », « scénario » ni « correctifs trouvés dans les journaux ». Un commit qui regroupe plusieurs changements (ex. « approved changes of the … autonomy run ») : décris seulement chaque changement de jeu qu'il contient, comme s'ils venaient de commits séparés. Ne cite pas non plus ce qui n'est pas dans la build (« A9/A10 not included »).
 
 ## Sections
 

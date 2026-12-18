@@ -1,0 +1,50 @@
+{
+  "name": "voice-sound-lag",
+  "goal": "The voice on a bad line (« ça coupe », 2026-12-15): the same game as voice-sound, the talking client behind 80 ms of latency, 30 ms of jitter and 2 % of lost packets (-autoplay-netsim). tools/voice/heard.py follows the sentence heard along the sentence sent: it must stay a voice, and the cuts must stay rare and short (the lead of the playback grows after the first ones, a lost packet is filled by the decoder). Direct connection, not the Relay: the network simulator only applies there.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-voice-probe",
+    "client",
+    "-autoplay-voice-wav",
+    "tools/autoplay/voices/phrase.wav",
+    "-autoplay-voice-record",
+    "-autoplay-lobby-hold",
+    "40",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.record",
+      "detail": "result=OK",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "shown=True",
+      "process": "host",
+      "min": 4
+    },
+    {
+      "type": "analyzer",
+      "cmd": "python -X utf8 tools/voice/heard.py {run} --source tools/autoplay/voices/phrase.wav --max-cuts 6 --max-cut-ms 400"
+    }
+  ],
+  "clientArgs": [
+    "-autoplay-netsim",
+    "80,30,2"
+  ]
+}

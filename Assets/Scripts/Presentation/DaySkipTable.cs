@@ -40,6 +40,8 @@ namespace Presentation
         [Tooltip("Disabled spot light copied once (the cats' template), hung straight above the table.")]
         [SerializeField] private Light _lightTemplate;
         [SerializeField] private TMP_FontAsset _font;
+        [Tooltip("The font's lit material: the labels take the room's light like everything in it (Poyo, 2026-12-18).")]
+        [SerializeField] private Material _fontMaterial;
         [Tooltip("Foot, column and the button's seat.")]
         [SerializeField] private Material _darkMaterial;
         [Tooltip("The table's top: the wood of the artist's table.")]
@@ -369,6 +371,7 @@ namespace Presentation
             _object.transform.SetParent(_text, false);
             var _label = _object.AddComponent<TextMeshPro>();
             _label.font = _font;
+            if (_fontMaterial != null) _label.fontSharedMaterial = _fontMaterial;
             _label.fontSize = _fontSize;
             _label.color = new Color(1f, 0.953f, 0.855f, 1f); // the vote hint's #fff3da
             _label.alignment = TextAlignmentOptions.Center;

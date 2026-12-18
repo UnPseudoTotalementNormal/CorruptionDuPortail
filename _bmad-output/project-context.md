@@ -232,6 +232,7 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 ## 3D interaction
 
+- **Everything on a card takes the room's light** (Poyo, 2026-12-18): an `Image` of a world-space card uses a lit material, never the default UI one (it stays bright in a dark room). `UI_LitImageShader_Transparent` cuts alpha at 0.5: anything that fades (CanvasGroup, `DOFade`, colour alpha) uses `UI_LitImageShader_Fade` instead, or it pops in and out. An `Image` created by code gets the material too. Text in the room too: a TMP text uses its font's lit preset (`Assets/Art/Materials/TextLit/`, shader `Corruption/TMP_SDF-CardLit` = TMP's URP Lit + the card's day-row light), and its canvas sends TexCoord1, Normal and Tangent (without the normal it renders black or wrong). Exceptions on purpose: the tablet screen (it lights itself), smoke and fog.
 - Board objects are driven entirely through `IPointer*` (no `OnMouse*`): cursor mode = `InputSystemUIInputModule` + `PhysicsRaycaster` on CameraBrain; embodied mode = `ReticleInteractor`. Mutually exclusive: the reticle clicks only while `Cursor.lockState` is really Locked (the UI module ignores a locked pointer); with a free cursor (unfocused window, autoplay) both clicked the same button, every click arrived twice.
 - **A 3D clickable goes on layer `3DPhysical` (7).** The reticle's world ray (`_worldMask`) and CameraBrain's
   `PhysicsRaycaster` look at that layer only: a collider left on Default is never hovered nor clicked (the T23 cat vote

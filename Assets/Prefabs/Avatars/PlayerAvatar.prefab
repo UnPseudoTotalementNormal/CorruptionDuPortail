@@ -163,7 +163,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 1549004507643472899, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
+  - {fileID: 2100000, guid: ccafaf4905087174eb9e3fa03b07bcae, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -210,7 +210,7 @@ MonoBehaviour:
   m_text: Nom du joueur
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
-  m_sharedMaterial: {fileID: 1549004507643472899, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ccafaf4905087174eb9e3fa03b07bcae, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -498,6 +498,7 @@ MonoBehaviour:
   _seatedScreenShare: 0.038
   _voiceActivity: {fileID: 11400000, guid: f4c0115ad4f6b3c49944f1fc10b3c01e, type: 2}
   _micHeightEm: 0.8
+  _micMaterial: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
 --- !u!114 &7843739994642253507
 MonoBehaviour:
   m_ObjectHideFlags: 0

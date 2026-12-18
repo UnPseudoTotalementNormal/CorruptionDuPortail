@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision maudite : la marque sur la carte</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  .vm-bg { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+  .vm-mark { position: absolute; }
+  .vm-mark img, .vm-mark span { display: block; }
+  .vm-bubble { position: absolute; left: 640px; top: 420px; width: 560px; padding: 26px 32px 30px; color: #3b2a1a;
+    background: url("../common/parchment.webp") center / cover, #e7d3a9; box-shadow: 0 6px 18px rgba(0, 0, 0, .7);
+    font: 27px/1.3 "Garamond", serif; }
+  .vm-t { display: flex; align-items: center; gap: 14px; font: 36px "Fell", serif; margin-bottom: 6px; }
+  .vm-t img, .vm-t span { flex: none; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Vision maudite : la marque sur la carte</h1>
+  <p><b>Aujourd'hui.</b> La Vision maudite est le pouvoir du Repenti. Il vise un joueur, le corrompt et apprend s'il est innocent.
+    Seul le Repenti voit ensuite la marque, dans le coin de la carte et dans la bulle au survol : un carré vert pour un innocent,
+    un carré rouge pour un joueur qui n'est pas innocent (Anomalie ou Solitaire, sans dire lequel). Garder ces carrés, c'est ton
+    choix : placeholders v1, V0, le 19/11 (le lotus et le chapeau de Wouh étaient proposés). Tu demandes maintenant un vrai dessin.</p>
+  <p><b>La scène.</b> Nuit, tu es le Repenti. Tu as regardé Simulated 2 (innocent) puis Simulated 5 (pas innocent), et tu survoles
+    Simulated 5. Rangée de cartes agrandie deux fois, tirée d'une vraie capture du jeu.</p>
+  <p><b>Référence.</b> Les rôles de voyant des jeux de déduction : la Voyante des
+    <a href="https://fr.wikipedia.org/wiki/Les_Loups-garous_de_Thiercelieux">Loups-garous de Thiercelieux</a> voit une carte, le Sheriff de
+    <a href="https://town-of-salem.fandom.com/wiki/Sheriff">Town of Salem</a> lit « suspect » ou non. Ici la réponse est oui ou non,
+    et elle doit se lire d'un coup d'œil dans un coin d'une vingtaine de pixels.</p>
+  <p><b>Sans question.</b> La bulle prend la même icône que la carte. Rouge ne veut pas dire Anomalie : le pouvoir ne distingue pas
+    une Anomalie d'un Solitaire, donc le chapeau de Wouh n'est pas proposé pour le rouge. La marque prend la lumière de la pièce,
+    comme le reste de la carte.</p>
+</header>
+
+<section id="s-marque">
+  <h2>Ce qui remplace les carrés</h2>
+  <div class="stack">
+    <div class="variant" data-id="V0"><div class="vhead"><span class="vid">V0</span><span class="vname">Actuel</span></div>
+      <p class="vdesc">Carré vert, carré rouge.</p>
+      <div class="screen"><div class="stage" data-v="V0"></div></div></div>
+    <div class="variant" data-id="V1"><div class="vhead"><span class="vid">V1</span><span class="vname">Lotus des Innocents, gris et barré si non (par défaut)</span></div>
+      <p class="vdesc">Le logo Innocent de Wouh pour un innocent ; le même lotus gris, barré d'une croix rouge, pour un joueur qui ne l'est pas.</p>
+      <div class="screen"><div class="stage" data-v="V1"></div></div></div>
+    <div class="variant" data-id="V2"><div class="vhead"><span class="vid">V2</span><span class="vname">Coche et croix à la plume</span></div>
+      <p class="vdesc">Les coche et croix à l'encre du tableur, en vert et en rouge.</p>
+      <div class="screen"><div class="stage" data-v="V2"></div></div></div>
+    <div class="variant" data-id="V3"><div class="vhead"><span class="vid">V3</span><span class="vname">Coche et croix autocollants</span></div>
+      <p class="vdesc">Les autocollants coche verte et croix rouge du jeu, cernés de blanc.</p>
+      <div class="screen"><div class="stage" data-v="V3"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  // The game's square sits at (1074, 411), 21 px, on a 1600x900 capture; here the row is zoomed x2 around (640, 260).
+  const SPOT = { inno: [92, 302], pas: [868, 302] };
+  const ICONS = {
+    V1: { inno: 'img/lotus.png', pas: 'img/lotus_barre.png', s: 46 },
+    V2: { inno: 'img/plume_coche.png', pas: 'img/plume_croix.png', s: 44 },
+    V3: { inno: 'img/verdict_juste.png', pas: 'img/verdict_faux.png', s: 46 },
+  };
+  const icon = (v, k, s) => v === 'V0'
+    ? `<span style="width:${s}px;height:${s}px;background:${k === 'inno' ? '#55be6c' : '#c02e2e'}"></span>`
+    : `<img src="${ICONS[v][k]}" alt="" style="width:${s}px;height:${s}px">`;
+  document.querySelectorAll('.stage[data-v]').forEach(stage => {
+    const v = stage.dataset.v;
+    const s = v === 'V0' ? 42 : ICONS[v].s;
+    let h = `<img class="vm-bg" src="img/nuit_zoom.jpg" alt="">`;
+    for (const k of ['inno', 'pas']) {
+      const [x, y] = SPOT[k];
+      // the room is dim: the mark takes its light like the rest of the card
+      h += `<div class="vm-mark" style="left:${x + 21 - s / 2}px;top:${y + 21 - s / 2}px;filter:brightness(.62)">${icon(v, k, s)}</div>`;
+    }
+    h += `<div class="vm-bubble"><div class="vm-t">${icon(v, 'pas', 52)}Vision maudite</div>Le Repenti a vu que ce joueur n'est pas un innocent.</div>`;
+    stage.innerHTML = h;
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

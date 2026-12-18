@@ -32,6 +32,7 @@ namespace Board.UI.PowerBar.EditorTools
             public float Alpha = 1f;
             public bool AlphaFromTexture; // blended by the base map's alpha (the board's translucent slime)
             public float AlphaClip; // above 0: cut out by the base map's alpha at this threshold, opaque (the heart's leaf cards)
+            public bool DoubleSided; // thin sheets seen from both sides (the corruptor's wings)
             // Prop_<Texture>_Normal / _Gloss / _Emission are picked up when tools/art/props/prepare_textures.py made them.
         }
 
@@ -57,7 +58,7 @@ namespace Board.UI.PowerBar.EditorTools
             ["Chain Pile"] = new Look { Texture = "Prop_ChainPile", Metallic = 0.509f, Roughness = 0.402f },
             ["Single Chain"] = new Look { Texture = "Prop_ChainLink", Metallic = 0.509f, Roughness = 0.402f },
             ["Chair"] = new Look { Texture = "Prop_Chair", Roughness = 0.7f },
-            ["Corruptor"] = new Look { Texture = "Prop_Corruptor", Roughness = 0.037f },
+            ["Corruptor"] = new Look { Texture = "Prop_Corruptor", Roughness = 0.037f, DoubleSided = true },
             ["Corruptor Eyes"] = new Look { Colour = Color.black, Roughness = 0f },
             // A slot of the wings with no face on it (its textures are not on the Drive): the body's look.
             ["Corruptor Teeth"] = new Look { Texture = "Prop_Corruptor", Roughness = 0.037f },
@@ -254,23 +255,25 @@ namespace Board.UI.PowerBar.EditorTools
                 _chair.transform.localPosition = new Vector3(0f, -SeatHeightWorld / OtherCatScale, -ChairBackWorld / OtherCatScale);
                 _chair.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 _chair.transform.localScale = Vector3.one * (ChairWorldScale / OtherCatScale);
-                // In the cats' light: same layer and rendering layers as the cat's body.
-                SkinnedMeshRenderer _body = null;
-                foreach (SkinnedMeshRenderer _skin in _contents.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-                {
-                    if (_skin.name == "Body")
-                    {
-                        _body = _skin;
-                    }
-                }
-                foreach (Renderer _renderer in _chair.GetComponentsInChildren<Renderer>(true))
-                {
-                    _renderer.gameObject.layer = _body.gameObject.layer;
-                    _renderer.renderingLayerMask = _body.renderingLayerMask;
-                }
-                _chair.layer = _body.gameObject.layer;
                 _chairField.objectReferenceValue = _chair;
             }
+            // In the cats' light: same layer and rendering layers as the cat's body. Again at each rebuild: a new chair
+            // model brings new parts, without the old parts' overrides.
+            SkinnedMeshRenderer _body = null;
+            foreach (SkinnedMeshRenderer _skin in _contents.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (_skin.name == "Body")
+                {
+                    _body = _skin;
+                }
+            }
+            var _chairObject = (GameObject)_chairField.objectReferenceValue;
+            foreach (Renderer _renderer in _chairObject.GetComponentsInChildren<Renderer>(true))
+            {
+                _renderer.gameObject.layer = _body.gameObject.layer;
+                _renderer.renderingLayerMask = _body.renderingLayerMask;
+            }
+            _chairObject.layer = _body.gameObject.layer;
             _so.ApplyModifiedPropertiesWithoutUndo();
 
             var _chains = new SerializedObject(_contents.GetComponent<Presentation.Chains.CatChains>());
@@ -455,7 +458,7 @@ namespace Board.UI.PowerBar.EditorTools
             _material.SetFloat("_AlphaClip", _clipped ? 1f : 0f);
             _material.SetFloat("_Cutoff", _clipped ? _look.AlphaClip : 0.5f);
             SetKeyword(_material, "_ALPHATEST_ON", _clipped);
-            _material.SetFloat("_Cull", _clipped ? 0f : 2f); // leaf cards are seen from both sides
+            _material.SetFloat("_Cull", _clipped || _look.DoubleSided ? 0f : 2f); // leaf cards and wings: both sides
             _material.renderQueue = _clipped ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : -1;
 
             _material.SetFloat("_Surface", _transparent ? 1f : 0f);

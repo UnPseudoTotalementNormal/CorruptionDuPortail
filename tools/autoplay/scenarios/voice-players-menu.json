@@ -1,0 +1,28 @@
+{
+  "name": "voice-players-menu",
+  "goal": "« Voix par joueur » (mockups reglages-vocal v1 P3 + R2, v2 S1 + B1 + L1): on real clients, the real-input tour opens the pause menu, clicks Vocal, finds the row « Voix par joueur › » under « Voix des autres » (it is there only with another real player), clicks it: the page takes the place of Vocal's rows with one slider per other real player (captures tour-pause-vocal, tour-pause-voice-players). Escape goes back to Vocal and the pause menu stays open; « Retour » goes back too. Three real players (host + 2 clients): each one lists the two others, never itself nor the simulated bots (the host plays a bot's seat there: it is still its own connection that is left out).",
+  "mode": "net",
+  "clients": 2,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 1200,
+  "video": false,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    { "type": "event", "kind": "tour.pause-voice-players-row", "detail": "^ok", "process": "clients", "min": 1 },
+    { "type": "event", "kind": "tour.pause-voice-players-open", "detail": "^ok.*players=2", "process": "all", "min": 1 },
+    { "type": "event", "kind": "tour.pause-voice-players-escape", "detail": "^ok", "process": "clients", "min": 1 },
+    { "type": "event", "kind": "tour.pause-voice-players-back", "detail": "^ok", "process": "clients", "min": 1 },
+    { "type": "event", "kind": "tour.pause-escape-close", "detail": "^ok", "process": "clients", "min": 1 },
+    { "type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0 },
+    { "type": "outcome", "value": "Completed", "process": "all" },
+    { "type": "noErrors", "process": "all", "ignore": [ "ClientLoadedSynchronization" ] }
+  ]
+}

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volume par joueur : le sous-menu dans Vocal (tour 2)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "EBG"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  .rv-bg { position: absolute; inset: 0; background-size: 1600px 900px; background-repeat: no-repeat; }
+  .rv-stage { --ink: #efe3c8; --gold: #f0b85a; user-select: none; }
+
+  /* the pause menu's Options (real sizes read on a 1600 x 900 capture) */
+  .rv-tabs { position: absolute; left: 780px; top: 188px; display: flex; gap: 34px; font: 36px "FellSC", serif; color: var(--ink); white-space: nowrap; }
+  .rv-tabs .on { color: var(--gold); }
+  .rv-list { position: absolute; left: 780px; top: 240px; width: 660px; height: 590px; overflow: hidden; }
+  .rv-list.scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(239,227,200,.5) transparent; }
+  .rv-row { width: 640px; height: 60px; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+  .rv-lab { font: 34px "Fell", serif; color: var(--ink); white-space: nowrap; }
+  .rv-lab.rv-name { font: 32px "EBG", serif; } /* a pseudo: Fell's digits read badly */
+  .rv-val { width: 340px; text-align: center; font: 27px "Fell", serif; color: var(--ink); white-space: nowrap; }
+  .rv-go { cursor: pointer; }
+  .rv-go:hover, .rv-go:hover .rv-lab, .rv-go:hover .rv-val { color: var(--gold); }
+  .rv-in .rv-lab { padding-left: 34px; }
+  .rv-test { width: 340px; display: flex; align-items: center; gap: 14px; font: 24px "Fell", serif; color: var(--ink); }
+  .rv-test i { display: block; flex: 1; height: 2px; background: var(--ink); opacity: .5; }
+
+  /* a slider: the game's line and paw */
+  .rv-sl { position: relative; width: 300px; height: 48px; margin-right: 20px; flex: none; cursor: pointer; touch-action: none; }
+  .rv-sl b { position: absolute; display: block; }
+  .rv-tr { left: 0; right: 0; top: 23px; height: 2px; background: var(--ink); opacity: .35; }
+  .rv-fi { left: 0; top: 22px; height: 4px; background: var(--ink); }
+  .rv-kn { top: 0; width: 46px; height: 48px; margin-left: -23px; background: url(../placeholders/img/icons/patte_repos.webp) center / contain no-repeat; transform: rotate(-10deg); }
+  .rv-no { left: 50%; top: 14px; width: 2px; height: 20px; margin-left: -1px; background: var(--ink); opacity: .7; }
+
+  /* L2: tight rows */
+  .rv-row.tight { height: 37px; margin-bottom: 3px; }
+  .rv-row.tight .rv-lab { font-size: 26px; }
+  .rv-row.tight .rv-sl { height: 36px; }
+  .rv-row.tight .rv-tr { top: 17px; } .rv-row.tight .rv-fi { top: 16px; } .rv-row.tight .rv-no { top: 9px; height: 18px; }
+  .rv-row.tight .rv-kn { width: 34px; height: 36px; margin-left: -17px; }
+
+  .rv-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+  .rv-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  .rv-bar button.on { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body data-subject="reglages-vocal">
+
+<header class="page">
+  <h1>Volume par joueur : le sous-menu dans Vocal (tour 2)</h1>
+  <p><b>Tes votes du tour 1.</b> Le volume par joueur va dans les Options (P3), mais pas comme un menu de plus en haut :
+     « un sous-menu qui s'ouvre quand on appuie sur un bouton dans Vocal ». Il se baisse et se monte jusqu'au double (R2).
+     La touche du micro reste V, le menu des touches viendra plus tard (T0). Ce tour ne montre que le bouton et son
+     sous-menu.</p>
+  <p><b>Référence.</b> <a href="https://store.steampowered.com/app/1966720/Lethal_Company/">Lethal Company</a> : le menu
+     pause liste les joueurs, un curseur chacun. <a href="https://store.steampowered.com/app/945360/Among_Us/">Among Us</a> :
+     les réglages s'ouvrent en pages, un bouton ramène à la page d'avant.</p>
+  <p><b>Aujourd'hui.</b> Vocal a six lignes : Voix des autres, Ma voix, Micro, Entrée, Test, Bruit. Aucune n'ouvre de
+     sous-menu, les Options n'en ont nulle part. Tes choix, qui restent : les menus en haut des Options (micro v2, O1, le
+     28/11), les deux curseurs, « Bruit » à trois choix (bruit-vocal v1, B1, le 03/12).</p>
+  <p><b>La scène.</b> Jour 2, pendant le vote. Autoplayclient3 parle trop fort : tu ouvres le menu pause, Options, Vocal,
+     et tu baisses sa voix. Sections 1 et 2 : une partie à huit. Section 3 : une partie à quatorze.</p>
+  <p><b>Sans question.</b> Le bouton n'est là que s'il y a d'autres joueurs (salon ou partie), pas dans le menu principal.
+     La liste montre les joueurs présents, sans toi. Échap ramène à Vocal, un deuxième Échap ferme les Options. Rouvrir
+     les Options montre Vocal, pas le sous-menu. Le reste comme au tour 1 : le volume ne change que ce que toi tu entends,
+     il est gardé d'une partie à l'autre, il s'ajoute à « Voix des autres ».</p>
+</header>
+
+<section id="s-ouvre" data-forme="S1 S2 S3">
+  <h2>1. Comment le sous-menu s'ouvre</h2>
+  <p>Clique sur « Voix par joueur » pour ouvrir, sur « Retour » pour revenir. Les boutons ci-dessous font pareil pour
+     toutes les images.</p>
+  <div class="rv-bar" id="rv-steps">
+    <button data-step="ferme">Vocal</button>
+    <button data-step="ouvert" class="on">Sous-menu ouvert</button>
+  </div>
+  <div class="variant" data-id="S1">
+    <div class="vhead"><span class="vid">S1</span><span class="vname">À la place des lignes de Vocal (par défaut)</span></div>
+    <p class="vdesc">Les menus du haut restent, Vocal allumé. Un clic sur Audio ou Affichage quitte le sous-menu.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S1" data-b="B1" data-n="7"></div></div>
+  </div>
+  <div class="variant" data-id="S2">
+    <div class="vhead"><span class="vid">S2</span><span class="vname">Une page à part, avec son titre</span></div>
+    <p class="vdesc">Les menus du haut laissent la place au titre. On ne sort que par « Retour » ou Échap.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S2" data-b="B1" data-n="7"></div></div>
+  </div>
+  <div class="variant" data-id="S3">
+    <div class="vhead"><span class="vid">S3</span><span class="vname">Dépliée sous le bouton</span></div>
+    <p class="vdesc">Les joueurs apparaissent sous la ligne, le reste de Vocal descend. La page défile à la molette dès
+       huit joueurs.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S3" data-b="B1" data-n="7"></div></div>
+  </div>
+</section>
+
+<section id="s-bouton">
+  <h2>2. Le bouton dans Vocal</h2>
+  <div class="variant" data-id="B1">
+    <div class="vhead"><span class="vid">B1</span><span class="vname">Une ligne sous « Voix des autres » (par défaut)</span></div>
+    <p class="vdesc">À côté du réglage qu'elle détaille.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S1" data-b="B1" data-n="7" data-fixe></div></div>
+  </div>
+  <div class="variant" data-id="B2">
+    <div class="vhead"><span class="vid">B2</span><span class="vname">Une ligne tout en bas de Vocal</span></div>
+    <p class="vdesc">Après « Bruit ». Les six lignes d'aujourd'hui ne bougent pas.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S1" data-b="B2" data-n="7" data-fixe></div></div>
+  </div>
+  <div class="variant" data-id="B3">
+    <div class="vhead"><span class="vid">B3</span><span class="vname">Les mots « Voix des autres » sont le bouton</span></div>
+    <p class="vdesc">Pas de ligne en plus : un clic sur les mots ouvre le sous-menu, le curseur à côté règle tout le monde.</p>
+    <div class="screen"><div class="stage rv-stage" data-s="S1" data-b="B3" data-n="7" data-fixe></div></div>
+  </div>
+</section>
+
+<section id="s-liste" data-suit>
+  <h2>3. La liste à quatorze joueurs</h2>
+  <p>Treize lignes ne tiennent pas à la taille des autres : il y a la place pour huit.</p>
+  <div class="variant" data-id="L1">
+    <div class="vhead"><span class="vid">L1</span><span class="vname">Elle défile</span></div>
+    <p class="vdesc">Mêmes lignes qu'ailleurs dans les Options, la molette fait descendre.</p>
+    <div class="screen"><div class="stage rv-stage" data-suivre data-l="L1" data-b="B1" data-n="13"></div></div>
+  </div>
+  <div class="variant" data-id="L2">
+    <div class="vhead"><span class="vid">L2</span><span class="vname">Lignes serrées, tout se voit (par défaut)</span></div>
+    <p class="vdesc">Dès neuf joueurs, les lignes rapetissent pour que personne ne soit caché.</p>
+    <div class="screen"><div class="stage rv-stage" data-suivre data-l="L2" data-b="B1" data-n="13"></div></div>
+  </div>
+  <div class="variant" data-id="L3">
+    <div class="vhead"><span class="vid">L3</span><span class="vname">Deux pages</span></div>
+    <p class="vdesc">Sept joueurs par page, une ligne en bas pour passer à la suivante.</p>
+    <div class="screen"><div class="stage rv-stage" data-suivre data-l="L3" data-b="B1" data-n="13"></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose sur ce sous-menu ?</label>
+  <textarea id="global" placeholder="Ta réponse"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const params = new URLSearchParams(location.search);
+
+  // the other players of the scene (the first one of the game is you)
+  const OTHERS = ['Autoplayclient1', 'Autoplayclient3', 'Autoplayclient2', 'Simulated 1', 'Simulated 2', 'Simulated 3', 'Simulated 4',
+    'Simulated 5', 'Simulated 6', 'Simulated 7', 'Simulated 8', 'Simulated 9', 'Simulated 10'];
+  const LOUD = 1; // Autoplayclient3, turned down
+  const PER_PAGE = 7;
+
+  // max 1: muted to normal; max 2: muted to double, normal in the middle (R2)
+  function slider(max, value, onMove) {
+    const s = h('div', 'rv-sl', '<b class="rv-tr"></b><b class="rv-fi"></b>' + (max === 2 ? '<b class="rv-no"></b>' : '') + '<b class="rv-kn"></b>');
+    const set = x => { s.querySelector('.rv-fi').style.width = (x * 100) + '%'; s.querySelector('.rv-kn').style.left = (x * 100) + '%'; };
+    set(Math.min(1, value / max));
+    const at = e => {
+      const r = s.getBoundingClientRect();
+      let x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      if (max === 2 && Math.abs(x - 0.5) < 0.04) x = 0.5; // the paw catches on normal
+      set(x); if (onMove) onMove(x * max);
+    };
+    s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); at(e); e.stopPropagation(); });
+    s.addEventListener('pointermove', e => { if (e.buttons) at(e); });
+    s.addEventListener('click', e => e.stopPropagation());
+    return s;
+  }
+  function row(list, label, right, cls) {
+    const r = h('div', 'rv-row' + (cls ? ' ' + cls : ''));
+    r.appendChild(h('span', 'rv-lab', label)); if (right) r.appendChild(right); list.appendChild(r); return r;
+  }
+
+  const frames = [];
+  document.querySelectorAll('.stage[data-b]').forEach(st => {
+    const d = st.dataset;
+    const fr = { s: d.s || 'S1', b: d.b, l: d.l || '', n: +d.n, fixed: 'fixe' in d, open: !('fixe' in d), page: 0,
+      vol: OTHERS.map((_, k) => k === LOUD ? 0.8 : 1), others: 1, mine: 0.7, st };
+    frames.push(fr);
+
+    function players(list, indent) {
+      const tight = fr.l === 'L2' && fr.n > 8;
+      let from = 0, to = fr.n;
+      if (fr.l === 'L3') { from = fr.page * PER_PAGE; to = Math.min(fr.n, from + PER_PAGE); }
+      for (let k = from; k < to; k++) {
+        const r = row(list, OTHERS[k], slider(2, fr.vol[k], v => { fr.vol[k] = v; }), (tight ? 'tight' : '') + (indent ? ' rv-in' : ''));
+        r.querySelector('.rv-lab').classList.add('rv-name');
+      }
+      if (fr.l === 'L3') {
+        const pages = Math.ceil(fr.n / PER_PAGE);
+        const p = h('span', 'rv-val rv-go', '‹ ' + (fr.page + 1) + ' / ' + pages + ' ›');
+        p.onclick = () => { fr.page = (fr.page + 1) % pages; draw(); };
+        row(list, '', p, indent ? 'rv-in' : '');
+      }
+    }
+    function toggle() { if (fr.fixed) return; fr.open = !fr.open; fr.page = 0; draw(); }
+    function button(list) {
+      const mark = fr.s === 'S3' ? (fr.open ? '⌄' : '›') : '›';
+      const r = row(list, 'Voix par joueur ' + mark, null, 'rv-go'); r.onclick = toggle;
+    }
+    function draw() {
+      st.innerHTML = '';
+      const b = h('div', 'rv-bg'); b.style.backgroundImage = 'url(img/pause.jpg)'; st.appendChild(b);
+      const sub = fr.open && fr.s !== 'S3';
+      if (sub && fr.s === 'S2') st.appendChild(h('div', 'rv-tabs', '<span class="on">Voix des joueurs</span>'));
+      else st.appendChild(h('div', 'rv-tabs', ['Audio', 'Vocal', 'Affichage', 'Essais'].map(n => '<span' + (n === 'Vocal' ? ' class="on"' : '') + '>' + n + '</span>').join('')));
+      const list = h('div', 'rv-list'); st.appendChild(list);
+      if (sub) {
+        const back = row(list, '‹ Retour', null, 'rv-go' + (fr.l === 'L2' && fr.n > 8 ? ' tight' : '')); back.onclick = toggle;
+        players(list, false);
+        if (fr.l === 'L1') list.classList.add('scroll');
+        return;
+      }
+      const all = row(list, fr.b === 'B3' ? 'Voix des autres ›' : 'Voix des autres', slider(1, fr.others, v => { fr.others = v; }));
+      if (fr.b === 'B3') { const w = all.querySelector('.rv-lab'); w.classList.add('rv-go'); w.onclick = toggle; }
+      if (fr.b === 'B1') { button(list); if (fr.open) players(list, true); }
+      row(list, 'Ma voix', slider(1, fr.mine, v => { fr.mine = v; }));
+      row(list, 'Micro', h('span', 'rv-val', '‹ Maintenir V ›'));
+      row(list, 'Entrée', h('span', 'rv-val', '‹ Microphone (Realtek… ›'));
+      row(list, 'Test', h('span', 'rv-test', 'Tester le micro<i></i>'));
+      row(list, 'Bruit', h('span', 'rv-val', '‹ Réduit ›'));
+      if (fr.b === 'B2') { button(list); if (fr.open) players(list, true); }
+      if (fr.open) list.classList.add('scroll'); // S3: Vocal grows past the screen
+    }
+    fr.draw = draw; draw();
+  });
+
+  // the frames of section 3 are drawn in the way of opening chosen in section 1
+  addEventListener('mockforme', e => {
+    frames.forEach(fr => { if ('suivre' in fr.st.dataset && e.detail.section.contains(fr.st)) { fr.s = e.detail.forme; fr.page = 0; fr.draw(); } });
+  });
+
+  function step(name) {
+    document.querySelectorAll('#rv-steps button').forEach(b => b.classList.toggle('on', b.dataset.step === name));
+    frames.forEach(fr => { if (!fr.fixed) { fr.open = name === 'ouvert'; fr.page = 0; fr.draw(); } });
+  }
+  document.querySelectorAll('#rv-steps button').forEach(b => { b.onclick = () => step(b.dataset.step); });
+  if (params.get('step')) step(params.get('step'));
+  if (params.get('page')) frames.forEach(fr => { if (fr.l === 'L3') { fr.page = +params.get('page'); fr.draw(); } });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

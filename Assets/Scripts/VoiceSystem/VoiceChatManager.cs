@@ -80,6 +80,7 @@ namespace VoiceSystem
         internal const byte StartOfSpeechFlag = 0x80;
 
         private readonly Dictionary<ulong, VoicePlayback> _playbacks = new();
+        private Network.LobbyPlayerInfoHolder _roster;
 
         // The speaker's own cat: his voice is never played back to him (OwnVoiceMeter).
         private readonly MemoryStream _ownPcm = new();
@@ -159,6 +160,7 @@ namespace VoiceSystem
                 _playback?.Dispose(); // null = FMOD failed for that speaker
             }
             _playbacks.Clear();
+            UnwatchRoster();
             if (_activity != null)
             {
                 _activity.Clear();
@@ -470,7 +472,10 @@ namespace VoiceSystem
             if (!_playbacks.TryGetValue(_speaker, out VoicePlayback _playback))
             {
                 _playback = _createPlayback(_speaker, _codec.SampleRate);
-                _playback?.SetVolume(_options.Volume);
+                float _volume = VolumeOf(_speaker);
+                _playback?.SetVolume(_volume);
+                GameLog.Info("voice", "voice.playback.volume", "seat", _speaker, "volume", Math.Round(_volume, 2),
+                    "others", Math.Round(_options.Volume, 2), "inRoster", _roster != null && _roster.HasPlayerInfo(_speaker));
                 _playbacks[_speaker] = _playback; // null stays cached: FMOD failed once, no retry every packet
             }
             return _playback;
@@ -513,10 +518,44 @@ namespace VoiceSystem
 
         private void ApplyVolume()
         {
-            foreach (VoicePlayback _playback in _playbacks.Values)
+            foreach (KeyValuePair<ulong, VoicePlayback> _entry in _playbacks)
             {
-                _playback?.SetVolume(_options.Volume);
+                _entry.Value?.SetVolume(VolumeOf(_entry.Key));
             }
+        }
+
+        // « Voix des autres » times that player's own volume (mockups reglages-vocal v1 R2: muted to twice as loud),
+        // found by his account in the roster. Not in the roster yet: his own volume counts once his row arrives.
+        internal float VolumeOf(ulong _speaker)
+        {
+            WatchRoster();
+            string _key = _roster != null && _roster.TryGetPlayerInfo(_speaker, out Network.Player.PlayerInfo _info)
+                ? VoicePlayerVolumes.KeyOf(_info.playerSteamId, _info.playerName.ToString())
+                : "";
+            return _options.Volume * _options.PlayerVolume(_key);
+        }
+
+        // The roster is a peer NetworkObject: it may spawn after this manager, so it is looked up when first needed.
+        private void WatchRoster()
+        {
+            if (_roster != null || !IsSpawned)
+            {
+                return;
+            }
+            _roster = CompositionRoot.For(NetworkManager).LobbyPlayerInfoHolder;
+            if (_roster != null)
+            {
+                _roster.onRosterChanged += ApplyVolume;
+            }
+        }
+
+        private void UnwatchRoster()
+        {
+            if (_roster != null)
+            {
+                _roster.onRosterChanged -= ApplyVolume;
+            }
+            _roster = null;
         }
 
         // ---- Playtest logs (edges only: the voice runs every frame / every packet) ----

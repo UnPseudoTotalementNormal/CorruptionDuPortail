@@ -31,6 +31,29 @@ namespace UI.Settings
         [SerializeField] private Color _openColor = new(0.941f, 0.722f, 0.353f); // #F0B85A
         [SerializeField] private Color _closedColor = new(0.945f, 0.886f, 0.769f, 0.7f); // #F1E2C4, dimmed
 
+        /// <summary>A menu's word was clicked, the open one included (before its rows are shown): a page opened from a
+        /// row of a menu closes on it.</summary>
+        public event Action<string> TabClicked;
+
+        /// <summary>A menu's rows were just shown and the others' hidden: a row that is not always there hides again.</summary>
+        public event Action Applied;
+
+        /// <summary>The <c>logName</c> of the menu shown.</summary>
+        public string OpenName => _tabs[_open].logName;
+
+        /// <summary>The rows of a menu, by its <c>logName</c> (empty when unknown).</summary>
+        public GameObject[] RowsOf(string _logName)
+        {
+            foreach (Tab _tab in _tabs)
+            {
+                if (_tab.logName == _logName)
+                {
+                    return _tab.rows ?? Array.Empty<GameObject>();
+                }
+            }
+            return Array.Empty<GameObject>();
+        }
+
         private static int s_lastOpen;
         private int _open;
         private int _hovered = -1;
@@ -87,6 +110,7 @@ namespace UI.Settings
 
         private void Open(int _index)
         {
+            TabClicked?.Invoke(_tabs[_index].logName);
             if (_index == _open)
             {
                 return;
@@ -106,6 +130,7 @@ namespace UI.Settings
             }
             Show(_tabs[_index], true);
             Paint();
+            Applied?.Invoke();
         }
 
         private static void Show(Tab _tab, bool _on)

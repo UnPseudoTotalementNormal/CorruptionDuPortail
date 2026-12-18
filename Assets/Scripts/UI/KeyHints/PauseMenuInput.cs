@@ -33,8 +33,19 @@ namespace UI.KeyHints
         /// </summary>
         public static bool GamePaused { get; private set; }
 
+        /// <summary>
+        /// A page of the pause menu's options is open over its menu (« Voix par joueur », mockups reglages-vocal v2 S1):
+        /// Escape goes back one step, the page closes itself, and the pause menu stays. A plain flag like
+        /// <see cref="GamePaused"/>; the page writes it in LateUpdate so this frame's Escape is read the same by both.
+        /// </summary>
+        public static bool OptionsPageOpen { get; set; }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => GamePaused = false;
+        private static void ResetStatics()
+        {
+            GamePaused = false;
+            OptionsPageOpen = false;
+        }
 
         private bool _otherOverlayLastFrame;
 
@@ -72,6 +83,11 @@ namespace UI.KeyHints
                 {
                     Diagnostics.Logs.GameLog.Info("ui", "ui.pause.ignored", "reason", _otherOverlayLastFrame ? "other-overlay" : "typing");
                 }
+                return;
+            }
+            if (_pausePanel.isPanelOpen && OptionsPageOpen)
+            {
+                Diagnostics.Logs.GameLog.Info("ui", "ui.pause.ignored", "reason", "options-page");
                 return;
             }
             Diagnostics.Logs.GameLog.Info("ui", "ui.pause.key", "open", !_pausePanel.isPanelOpen);

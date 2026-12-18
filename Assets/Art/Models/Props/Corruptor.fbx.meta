@@ -12,11 +12,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: Arcane Cube Emission
-    second: {fileID: 2100000, guid: f2f5b5bda556a3746b5260f914c2976c, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: Beacon
     second: {fileID: 2100000, guid: ad75814053d382749aa067606f36f69a, type: 2}
   - first:
@@ -29,11 +24,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Bell
     second: {fileID: 2100000, guid: 59d9c0623a8791d46ba16e92c95b4bb4, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Bloom
-    second: {fileID: 2100000, guid: 92ecc6231fc84b649872dbfc7c637ffe, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -72,6 +62,16 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: Corruptor Eyes
+    second: {fileID: 2100000, guid: 26544e2e38407874da1a534830159815, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Corruptor Teeth
+    second: {fileID: 2100000, guid: 65f87f4df9d3c84458da81b2964dd14b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: Crystal Ball
     second: {fileID: 2100000, guid: eaf7625747eb45642beed66b2598407f, type: 2}
   - first:
@@ -89,16 +89,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: Leaf Heart
     second: {fileID: 2100000, guid: 92ecc6231fc84b649872dbfc7c637ffe, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Leaves
-    second: {fileID: 2100000, guid: 6ec56cecc061dd24fbce0b0b055e98ad, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: Leaves 2
-    second: {fileID: 2100000, guid: 62aeb8bc98f29a143b46e073b5c5856a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

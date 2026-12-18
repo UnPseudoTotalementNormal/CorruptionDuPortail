@@ -31,6 +31,7 @@ namespace Board.UI.PowerBar.EditorTools
             public bool EmissionFromTexture;
             public float Alpha = 1f;
             public bool AlphaFromTexture; // blended by the base map's alpha (the board's translucent slime)
+            public float AlphaClip; // above 0: cut out by the base map's alpha at this threshold, opaque (the heart's leaf cards)
             // Prop_<Texture>_Normal / _Gloss / _Emission are picked up when tools/art/props/prepare_textures.py made them.
         }
 
@@ -41,27 +42,30 @@ namespace Board.UI.PowerBar.EditorTools
 
         private static readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>
         {
-            ["Arcane Cube"] = new Look { Texture = "Prop_ArcaneCube" },
-            ["Arcane Cube Emission"] = new Look { Texture = "Prop_ArcaneCube", EmissionFromTexture = true, Emission = Color.white * 17.2f },
+            // The file reaches its hot pink by burning a pale pink at 13.6 under a filmic view; plain URP burns it to white, so
+            // the pink goes in the colour instead.
+            ["Arcane Cube"] = new Look { Texture = "Prop_ArcaneCube", Emission = new Color(1f, 0.25f, 0.5f) * 3f },
             ["Beacon"] = new Look { Texture = "Prop_Beacon", Roughness = 0.276f, Emission = Color.white * 4.2f },
             // Not a slot of the file: the Technomancer's beacon on a card is off until its target is corrupted (tracker).
             // Its bulb is red in the texture too: darkened, so an off beacon never reads as a red one.
             ["Beacon Off"] = new Look { Texture = "Prop_Beacon", Colour = new Color(0.25f, 0.25f, 0.25f), Roughness = 0.276f },
             ["Bell"] = new Look { Texture = "Prop_Bell", Metallic = 0.717f, Roughness = 0.393f },
-            ["Leaf Heart"] = new Look { Colour = new Color(0.1f, 0.05f, 0.03f), Emission = new Color(1f, 0.42f, 0.173f) * 3.08f },
+            ["Leaf Heart"] = new Look { Texture = "Prop_LeafHeart", AlphaClip = 0.5f, Emission = Color.white * 3f },
             ["Button Eyes"] = new Look { Colour = new Color(0.029f, 0.025f, 0.026f), Roughness = 0.4f },
             ["Candle Bit"] = new Look { Colour = new Color(0.003f, 0.003f, 0.003f), Roughness = 0.788f },
             ["Candle Plate"] = new Look { Colour = new Color(0.356f, 0.222f, 0.142f), Metallic = 0.82f, Roughness = 0.413f },
             ["Chain Pile"] = new Look { Texture = "Prop_ChainPile", Metallic = 0.509f, Roughness = 0.402f },
             ["Single Chain"] = new Look { Texture = "Prop_ChainLink", Metallic = 0.509f, Roughness = 0.402f },
             ["Chair"] = new Look { Texture = "Prop_Chair", Roughness = 0.7f },
-            ["Corruptor"] = new Look { Texture = "Prop_Corruptor" },
-            ["Crystal Ball"] = new Look { Colour = new Color(0.9f, 0.86f, 0.95f), Roughness = 0.04f, Alpha = 0.16f },
+            ["Corruptor"] = new Look { Texture = "Prop_Corruptor", Roughness = 0.037f },
+            ["Corruptor Eyes"] = new Look { Colour = Color.black, Roughness = 0f },
+            // A slot of the wings with no face on it (its textures are not on the Drive): the body's look.
+            ["Corruptor Teeth"] = new Look { Texture = "Prop_Corruptor", Roughness = 0.037f },
+            // Glass in the file (Glass BSDF tinted by a blue noise, tools/art/props/bake_crystal_ball.py): a see-through,
+            // polished ball whose blue glows a little, since the game has no reflections to draw glass with.
+            ["Crystal Ball"] = new Look { Texture = "Prop_CrystalBall", Roughness = 0.05f, Alpha = 0.55f, EmissionFromTexture = true, Emission = Color.white * 0.35f },
             ["Crystal Ball Base"] = new Look { Texture = "Prop_CrystalBallBase", Metallic = 0.84f, Roughness = 0.374f },
             ["Crystal Skull"] = new Look { Texture = "Prop_CrystalSkull", Roughness = 0.532f },
-            // Leaves.jpg and LeafB2.jpg (the heart's leaf cards) are not on the Drive: flat gold until the artist sends them.
-            ["Leaves"] = new Look { Colour = new Color(0.72f, 0.47f, 0.13f), Metallic = 0.6f, Roughness = 0.45f },
-            ["Leaves 2"] = new Look { Colour = new Color(0.55f, 0.33f, 0.09f), Metallic = 0.6f, Roughness = 0.5f },
             ["Purple Hand"] = new Look { Texture = "Prop_PurpleHand" },
             ["Robot"] = new Look { Texture = "Prop_BeaconRobot", Emission = Color.white * 27f },
             ["Sniper"] = new Look { Texture = "Prop_Sniper", Roughness = 0.361f },
@@ -447,13 +451,23 @@ namespace Board.UI.PowerBar.EditorTools
             _material.SetFloat("_BumpScale", 1f);
             SetKeyword(_material, "_NORMALMAP", _normalMap);
 
+            bool _clipped = _look.AlphaClip > 0f;
+            _material.SetFloat("_AlphaClip", _clipped ? 1f : 0f);
+            _material.SetFloat("_Cutoff", _clipped ? _look.AlphaClip : 0.5f);
+            SetKeyword(_material, "_ALPHATEST_ON", _clipped);
+            _material.SetFloat("_Cull", _clipped ? 0f : 2f); // leaf cards are seen from both sides
+            _material.renderQueue = _clipped ? (int)UnityEngine.Rendering.RenderQueue.AlphaTest : -1;
+
             _material.SetFloat("_Surface", _transparent ? 1f : 0f);
             _material.SetFloat("_Blend", 0f);
             _material.SetFloat("_ZWrite", _transparent ? 0f : 1f);
             _material.SetFloat("_SrcBlend", _transparent ? (float)UnityEngine.Rendering.BlendMode.SrcAlpha : (float)UnityEngine.Rendering.BlendMode.One);
             _material.SetFloat("_DstBlend", _transparent ? (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha : (float)UnityEngine.Rendering.BlendMode.Zero);
             _material.SetOverrideTag("RenderType", _transparent ? "Transparent" : "Opaque");
-            _material.renderQueue = _transparent ? (int)UnityEngine.Rendering.RenderQueue.Transparent : -1;
+            if (_transparent)
+            {
+                _material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            }
             SetKeyword(_material, "_SURFACE_TYPE_TRANSPARENT", _transparent);
 
             bool _glows = _look.Emission != Color.black;
@@ -501,6 +515,14 @@ namespace Board.UI.PowerBar.EditorTools
                 if (_asset is Material _slot && !_materials.ContainsKey(_slot.name))
                 {
                     Debug.LogError($"[Props] {_path}: no look for the material slot '{_slot.name}'");
+                }
+            }
+            // A look dropped from Looks (a slot the artist removed) leaves no remap behind.
+            foreach (KeyValuePair<AssetImporter.SourceAssetIdentifier, Object> _remap in _importer.GetExternalObjectMap())
+            {
+                if (_remap.Key.type == typeof(Material) && !_materials.ContainsKey(_remap.Key.name))
+                {
+                    _importer.RemoveRemap(_remap.Key);
                 }
             }
             foreach (KeyValuePair<string, Material> _material in _materials)

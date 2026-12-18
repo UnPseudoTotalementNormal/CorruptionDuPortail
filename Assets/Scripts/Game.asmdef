@@ -25,7 +25,6 @@
         "TransformCompositor",
         "DOTween.Runtime",
         "DOTween.Modules",
-        "Booleans",
         "CorruptionDuPortail.Domain",
         "Unpseudo.Autoplay"
     ],

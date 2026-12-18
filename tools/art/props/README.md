@@ -36,10 +36,14 @@ Messenger's animation row.
 `Tools > Props > Wire game scene` (once): the table, the power row, the floor, the candle. Opening a scene in batchmode
 recomputes layout sizes: commit only the objects it changed, `python merge_scene.py <old scene> <saved scene> <ids…>`.
 
+Gloubi's crystal ball is glass in the file (a Glass BSDF tinted by a blue noise): `bake_crystal_ball.py` bakes that
+colour on its UVs (`Prop_CrystalBall.png`), the builder makes it a see-through, polished URP ball that glows a little.
+
 ## Not on the Drive
 
-- `Leaves.jpg`, `LeafB2.jpg` (leaf cards of the Dryad's heart, outside the Drive folder in the artist's machine): the
-  heart is flat gold, square cards, until they come.
+- The rigged corruptor (2026-12-17) also names `Corruptor Texture`, `Corruptor Roughness` and a normal map, on nodes wired
+  to nothing or on its wings' "Corruptor Teeth" slot, which has no face: only `Corruptor Diffuse` is used.
+- `Chair NB`, the chair without a backrest (2026-12-17), is in the file but not exported: the game keeps `Seat`.
 - `wood_cabinet_worn_*` (the chair's roughness and normal): flat roughness instead.
 - Luma's object (the file's `Card` has no texture, it is not exported): the default model. The power-ups' animations
   of the asset tracker were not delivered.

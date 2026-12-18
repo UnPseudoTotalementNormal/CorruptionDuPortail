@@ -31,7 +31,7 @@ PROPS = {
     "CrystalSkull": "Red Crystal Skull",
     "WoodenBoard": "Board",
     "Sniper": "Sniper",
-    "Corruptor": "Corruptor Body",
+    "Corruptor": "Corruptor Rig",  # 2026-12-17: rigged (body, eyes, teeth, wings), exported in its rest pose
     "ChainPile": "Chain Pile",
     "ChainLink": "Individual Chain",
     "TeddyBear": "Teddy Bear Head",

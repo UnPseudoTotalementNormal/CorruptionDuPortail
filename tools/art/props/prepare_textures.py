@@ -7,23 +7,29 @@
 #   base        Base Color, sRGB (the board's Alpha map goes in its alpha)
 #   _Normal     Normal Map node (OpenGL, same as Unity)
 #   _Gloss      URP's metallic-smoothness map: black, smoothness in alpha = 1 - roughness. The file reads its roughness
-#               maps as sRGB, so they are linearised first (the look the artist sees in Blender).
+#               maps as sRGB, so they are linearised first (the look the artist sees in Blender); "rough_linear" is a
+#               map the file already reads as Non-Color, taken as is.
 #   _Emission   Emission Color, sRGB
 import os
 import subprocess
 import sys
 
 TEXTURES = {
-    "ArcaneCube": {"base": "Arcane Cube/Arcane Cube Texture.png"},
+    "ArcaneCube": {"base": "Arcane Cube/Arcane Cube Texture.png", "normal": "Arcane Cube/Arcane Cube Normals.png",
+                   "rough_linear": "Arcane Cube/Arcane Cube Roughness.png", "emission": "Arcane Cube/Arcane Cube Emission.png",
+                   # its Hue/Saturation node: hue 0.46 (-14.4 degrees), saturation 2
+                   "emission_filter": "hue=h=-14.4:s=2"},
     "Bell": {"base": "Bell/Bell Texture.png"},
     "ChainPile": {"base": "Chain/Chain Pile Texture.png"},
     "ChainLink": {"base": "Chain/Single Chain.png"},
     "Chair": {"base": "Table/Chair Texture.png"},
-    "Corruptor": {"base": "Corruptor/Corruptor Texture.png", "normal": "Corruptor/Corruptor Normals.png",
-                  "rough": "Corruptor/Corruptor Roughness.png"},
+    # The rigged corruptor (2026-12-17) reads its diffuse alone: its other maps are on nodes wired to nothing.
+    "Corruptor": {"base": "Corruptor/Corruptor Diffuse.png"},
     "CrystalBallBase": {"base": "Crystal Ball/Crystal Ball Base Texture.png"},
     "CrystalSkull": {"base": "Skull/Crystal Skull Texture.png", "normal": "Skull/Crystal Skull Normals.png",
                      "rough": "Skull/Crystal Skull Roughness.png"},
+    "LeafHeart": {"base": "Heart/Heart Texture.png", "alpha": "Heart/Heart Transparency.png",
+                  "emission": "Heart/Heart Emission.png"},
     "PurpleHand": {"base": "Purple Hand/Purple Hand Diffuse.png", "normal": "Purple Hand/Purple Hand Normals.png",
                    "rough": "Purple Hand/Purple Hand Roughness.png"},
     "Sniper": {"base": "Sniper/Sniper Texture.png"},
@@ -57,7 +63,7 @@ def main(drive, out):
     textures = os.path.join(drive, "Textures")
     os.makedirs(out, exist_ok=True)
     for name, maps in TEXTURES.items():
-        src = {kind: os.path.join(textures, path) for kind, path in maps.items()}
+        src = {kind: os.path.join(textures, path) for kind, path in maps.items() if kind != "emission_filter"}
         target = os.path.join(out, f"Prop_{name}")
         if "alpha" in src:
             ffmpeg([src["base"], src["alpha"]],
@@ -72,8 +78,14 @@ def main(drive, out):
                    f"[0]{SCALE},format=gray,geq=lum='255*(1-{LINEAR})'[g];"
                    f"color=black:s={SIZE}x{SIZE},format=rgb24[k];[k][g]scale2ref[k2][g2];[k2][g2]alphamerge",
                    target + "_Gloss.png", "rgba")
+        if "rough_linear" in src:
+            ffmpeg([src["rough_linear"]],
+                   f"[0]{SCALE},format=gray,geq=lum='255-lum(X,Y)'[g];"
+                   f"color=black:s={SIZE}x{SIZE},format=rgb24[k];[k][g]scale2ref[k2][g2];[k2][g2]alphamerge",
+                   target + "_Gloss.png", "rgba")
         if "emission" in src:
-            ffmpeg([src["emission"]], f"[0]{SCALE},format=rgb24", target + "_Emission.png", "rgb24")
+            tint = "," + maps["emission_filter"] if "emission_filter" in maps else ""
+            ffmpeg([src["emission"]], f"[0]{SCALE},format=rgb24{tint}", target + "_Emission.png", "rgb24")
         print("PREPARED", name, sorted(maps))
 
 

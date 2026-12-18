@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La nuit : compteurs et planche « Fin de tour »</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .v5 { position: absolute; inset: 0; background: #000 center / cover no-repeat; }
+  .v5-moments { display: flex; gap: 8px; margin: 6px 0 0; }
+  .v5-moments button { font: inherit; padding: 4px 10px; }
+  .v5-moments button[aria-pressed="true"] { outline: 2px solid #c9a227; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>La nuit : compteurs et planche « Fin de tour »</h1>
+  <p><b>Aujourd'hui.</b> Ta règle du 18/12 : tout ce qui est dans la pièce prend sa lumière. C'est fait pour les cartes, leurs
+    textes, les marques, les flèches et le micro. Restent à part les compteurs (corruption, robot) et la planche « Fin de tour » :
+    ils sont posés hors des lampes du liège, et éclairés tels quels on ne les lit presque plus.</p>
+  <p><b>La scène.</b> La même nuit de la même partie (Dryade, 8 joueurs) : au réveil de la Dryade, puis après son tour,
+    planche rentrée. Captures du vrai jeu, rien de dessiné.</p>
+  <p><b>Sans question.</b> La lampe s'allume au début de la nuit et s'éteint à sa fin, en fondu, comme celle du liège ;
+    le jour, compteurs et planche passent en rangée avec la lumière de l'écran, comme les cartes.</p>
+</header>
+
+<section id="s-lumiere">
+  <h2>Compteurs et planche la nuit</h2>
+  <div class="v5-moments" role="group">
+    <button data-m="eveil" aria-pressed="true">Au réveil, planche sortie</button>
+    <button data-m="apres">Après son tour, planche rentrée</button>
+  </div>
+  <div class="stack">
+    <div class="variant" data-id="X0"><div class="vhead"><span class="vid">X0</span><span class="vname">Sans lumière (le choix 3, Dev aujourd'hui)</span></div>
+      <p class="vdesc">Compteurs et planche gardent leur éclat d'interface, au milieu de la pièce sombre.</p>
+      <div class="screen"><div class="stage v5" data-v="X0"></div></div></div>
+    <div class="variant" data-id="L1"><div class="vhead"><span class="vid">L1</span><span class="vname">Petite lumière (par défaut)</span></div>
+      <p class="vdesc">Ils prennent la lumière ; une petite lampe comme celle du liège éclaire les compteurs, une autre la planche.</p>
+      <div class="screen"><div class="stage v5" data-v="L1"></div></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Remarque libre</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const stages = document.querySelectorAll('.stage[data-v]');
+  const show = m => {
+    stages.forEach(s => { s.style.backgroundImage = `url(img/v5_${s.dataset.v}_${m}.jpg)`; });
+    document.querySelectorAll('.v5-moments button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  };
+  document.querySelectorAll('.v5-moments button').forEach(b => b.addEventListener('click', () => show(b.dataset.m)));
+  show(new URLSearchParams(location.search).get('at') || 'eveil');
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

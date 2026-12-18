@@ -20,6 +20,8 @@ namespace Board.CardComponents
         [SerializeField] private VoiceActivityChannel _voiceActivity;
         [Tooltip("Height of the microphone, in ems of the pseudo.")]
         [SerializeField] private float _micHeightEm = 0.95f;
+        [Tooltip("Lit like the rest of the card, without the alpha cut-off, so the waves keep fading (Poyo, 2026-12-18: every icon takes the room's light).")]
+        [SerializeField] private Material _litMaterial;
 
         private readonly MicCue _cue = new();
         private Part[] _parts;
@@ -201,13 +203,13 @@ namespace Board.CardComponents
             {
                 Text = _text,
                 Root = _rt,
-                Mic = AddImage(_rt, _voiceActivity.Mic, false),
-                Near = new[] { AddImage(_rt, _voiceActivity.ArcNear, true), AddImage(_rt, _voiceActivity.ArcNear, false) },
-                Far = new[] { AddImage(_rt, _voiceActivity.ArcFar, true), AddImage(_rt, _voiceActivity.ArcFar, false) },
+                Mic = AddImage(_rt, _litMaterial, _voiceActivity.Mic, false),
+                Near = new[] { AddImage(_rt, _litMaterial, _voiceActivity.ArcNear, true), AddImage(_rt, _litMaterial, _voiceActivity.ArcNear, false) },
+                Far = new[] { AddImage(_rt, _litMaterial, _voiceActivity.ArcFar, true), AddImage(_rt, _litMaterial, _voiceActivity.ArcFar, false) },
             };
         }
 
-        private static Image AddImage(RectTransform _parent, Sprite _sprite, bool _mirrored)
+        private static Image AddImage(RectTransform _parent, Material _material, Sprite _sprite, bool _mirrored)
         {
             var _go = new GameObject(_sprite != null ? _sprite.name : "Mic part", typeof(RectTransform), typeof(Image));
             _go.layer = _parent.gameObject.layer;
@@ -216,6 +218,7 @@ namespace Board.CardComponents
             _rt.localScale = new Vector3(_mirrored ? -1f : 1f, 1f, 1f);
             var _image = _go.GetComponent<Image>();
             _image.sprite = _sprite;
+            _image.material = _material;
             _image.raycastTarget = false; // never steals the card's hover or click
             return _image;
         }

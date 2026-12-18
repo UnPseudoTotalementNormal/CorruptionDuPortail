@@ -22,7 +22,7 @@ FACE_THE_PLAYER = mathutils.Matrix.Rotation(math.pi, 4, "Z")
 # FBX name -> root object in the file; its children come along.
 PROPS = {
     "Table": "Table",
-    "Chair": "Seat",
+    "Chair": "Chair NB",  # the chair without a backrest (2026-12-17); "Seat" is the one with a backrest
     "Timer": "Timer",
     "Candle": "Candle Base",
     "CrystalBall": "Crystal Ball Base",
@@ -31,7 +31,7 @@ PROPS = {
     "CrystalSkull": "Red Crystal Skull",
     "WoodenBoard": "Board",
     "Sniper": "Sniper",
-    "Corruptor": "Corruptor Body",
+    "Corruptor": "Corruptor Rig",  # 2026-12-17: rigged (body, eyes, teeth, wings), exported in its rest pose
     "ChainPile": "Chain Pile",
     "ChainLink": "Individual Chain",
     "TeddyBear": "Teddy Bear Head",
@@ -44,6 +44,10 @@ PROPS = {
 
 
 ONE_LINK = "ChainLink"
+
+# Moves a prop's origin (Blender units, before the half turn). The chair without a backrest is 0.3335 shallower than the
+# one with a backrest it replaces: its origin goes where the old footprint's centre was, so the seat stays under the cat.
+PIVOT_SHIFT = {"Chair": mathutils.Vector((0.0, 0.3335, 0.0))}
 
 
 def tree(root):
@@ -78,7 +82,7 @@ for name, root_name in PROPS.items():
             modifier.show_render = False
         bpy.context.view_layer.update()
     low, high = bounds(objects)
-    pivot = mathutils.Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    pivot = mathutils.Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)) + PIVOT_SHIFT.get(name, mathutils.Vector())
     # Flat, every part at the root: the export's baked axes misplace nested parts (the clock's ring and centre). Unity
     # still finds a part by name (the clock's hands).
     moved = FACE_THE_PLAYER @ mathutils.Matrix.Translation(-pivot)

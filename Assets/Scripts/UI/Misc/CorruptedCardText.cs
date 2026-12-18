@@ -331,6 +331,9 @@ public class CardCorruptedText : MonoBehaviour
         glowImage.sprite = glowSprite;
         lotusImage = NewImage("PseudoLotus", _corner, lotusSize);
         lotusImage.preserveAspect = true;
+        // The lotus takes the room's light like the logo beside it (Poyo, 2026-12-18: every icon is lit, else it glows
+        // out of the dark card). The red glow stays unlit: it is a light itself.
+        if (factionLogo != null) lotusImage.material = factionLogo.material;
     }
 
     private Image NewImage(string _name, RectTransform _parent, float _size)

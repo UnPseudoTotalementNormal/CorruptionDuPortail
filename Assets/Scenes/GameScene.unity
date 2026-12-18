@@ -8251,7 +8251,7 @@ MonoBehaviour:
   m_text: 'restant : 1'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -15832,7 +15832,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
   m_Color: {r: 1, g: 0, b: 0, a: 0.02745098}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -20255,6 +20255,7 @@ MonoBehaviour:
   _floor: {fileID: 432154199}
   _lightTemplate: {fileID: 992669905}
   _font: {fileID: 11400000, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
+  _fontMaterial: {fileID: 2100000, guid: ccafaf4905087174eb9e3fa03b07bcae, type: 2}
   _darkMaterial: {fileID: 2100000, guid: d73ff3baeb65b4049ae8ab584326f644, type: 2}
   _topMaterial: {fileID: 2100000, guid: a94c49493b3d10644862d556fe157893, type: 2}
   _buttonMaterial: {fileID: 2100000, guid: 0f0d9c01a175aac4e8d4097a3f7b1c90, type: 2}
@@ -20452,7 +20453,7 @@ MonoBehaviour:
   m_text: "Messages anonymes r\xE9v\xE9l\xE9s"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -21070,7 +21071,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
   m_Color: {r: 0, g: 0, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -22294,7 +22295,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
   m_Color: {r: 0, g: 0, b: 0, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
@@ -22470,7 +22471,7 @@ MonoBehaviour:
   m_text: Message anonyme
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

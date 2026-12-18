@@ -52,6 +52,8 @@ namespace Avatars
 
         [Tooltip("Height of that microphone, in ems of the name.")]
         [SerializeField] private float _micHeightEm = 0.8f;
+        [Tooltip("Lit, so the microphone above the cat takes the room's light like the cat (Poyo, 2026-12-18).")]
+        [SerializeField] private Material _micMaterial;
 
         private PlayerAvatar _avatar;
         private readonly MicCue _micCue = new();
@@ -340,6 +342,7 @@ namespace Avatars
             var _r = _go.AddComponent<SpriteRenderer>();
             _r.sprite = _sprite;
             _r.flipX = _mirrored;
+            if (_micMaterial != null) _r.sharedMaterial = _micMaterial;
             return _r;
         }
 

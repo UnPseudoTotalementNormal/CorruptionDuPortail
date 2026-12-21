@@ -28,6 +28,7 @@ Unity **6000.5.0f1** · URP 17.5 · NGO 2.12 (+ Multiplayer Tools 2.2.8, bump to
    NRE otherwise reads as a failed join, or worse, aborts a good connection (password path, playtest 2026-11-01).
 5. **FMOD via `AudioSystem/GameAudioManager`**, never `AudioSource`. `GameAudioManager` must stay no-op-safe without FMOD (EditMode tests). Event refs must exist in `Assets/FMODBanks/` (else runtime `EVENT_NOTFOUND`).
 6. **Depend on injected slices, never locators** (see DI below).
+7. **A `PanelComponent` (pause menu…) only fades out (CanvasGroup): everything inside stays enabled, `OnDisable` never runs.** Something that holds a resource while it is "shown" (microphone, key, sound) checks it is really on screen, like `VoicePanelSettings.IsOnScreen` (playtest 2026-12-19: the pause menu's Vocal menu kept the microphone for the whole game, nobody heard anyone).
 
 ## Architecture & DI (post-refactor, PR #53)
 

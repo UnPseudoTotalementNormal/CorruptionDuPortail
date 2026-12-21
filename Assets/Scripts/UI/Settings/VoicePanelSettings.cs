@@ -20,7 +20,10 @@ namespace UI.Settings
     /// leveler, « Ma voix »).
     /// « Aucun son de ce micro » shows when a microphone of the PC gives nothing for 2 s, even without speaking (a live
     /// one always hisses a little; playtest 2026-11-28: Hat Kid's Steam listened to the closed laptop's array). Lives
-    /// on the Test row: enabled only while the Vocal menu is shown, so leaving it stops the test.
+    /// on the Test row. It listens only while the Vocal menu is really on screen: enabled AND its panel shown. The pause
+    /// menu only fades out (CanvasGroup), its rows stay enabled: listening as long as they were enabled kept the
+    /// microphone from the game until the end (playtest 2026-12-19: « the microphone test works, but in game nobody
+    /// hears anyone », scenario voice-after-options).
     /// </summary>
     public class VoicePanelSettings : MonoBehaviour
     {
@@ -59,6 +62,8 @@ namespace UI.Settings
         private int _testPackets;
         private bool _dead;
         private bool _started;
+        private bool _shown;
+        private readonly List<CanvasGroup> _groups = new();
 
         private void Start()
         {
@@ -101,10 +106,62 @@ namespace UI.Settings
                 return; // Start does it once wired
             }
             Refresh();
-            OpenMonitor();
+            FollowScreen("enabled");
         }
 
-        private void OnDisable() => StopAll();
+        private void OnDisable()
+        {
+            if (_shown)
+            {
+                _shown = false;
+                GameLog.Info("voice", "voice.options.shown", "shown", false, "why", "disabled");
+            }
+            StopAll();
+        }
+
+        // Listen to the microphone only while this menu is on screen: a hidden panel (alpha 0, or no longer interactable as
+        // soon as it starts fading out) gives it back to the game at once.
+        private void FollowScreen(string _why)
+        {
+            bool _now = isActiveAndEnabled && IsOnScreen();
+            if (_now == _shown)
+            {
+                return;
+            }
+            _shown = _now;
+            GameLog.Info("voice", "voice.options.shown", "shown", _now, "why", _why);
+            if (_now)
+            {
+                OpenMonitor();
+            }
+            else
+            {
+                StopAll();
+            }
+        }
+
+        private bool IsOnScreen()
+        {
+            GetComponentsInParent(false, _groups);
+            float _alpha = 1f;
+            foreach (CanvasGroup _group in _groups)
+            {
+                if (!_group.enabled)
+                {
+                    continue;
+                }
+                _alpha *= _group.alpha;
+                if (!_group.interactable)
+                {
+                    return false;
+                }
+                if (_group.ignoreParentGroups)
+                {
+                    break;
+                }
+            }
+            return _alpha > 0.01f;
+        }
 
         private void StopAll()
         {
@@ -215,6 +272,11 @@ namespace UI.Settings
 
         private void StartTest()
         {
+            if (!_shown)
+            {
+                GameLog.Info("voice", "voice.test.refused", "why", "hidden");
+                return;
+            }
             OpenMonitor();
             _testCodec = _pcMic;
             HoldMicrophone();
@@ -256,6 +318,7 @@ namespace UI.Settings
             if (_now - _lastReadAt >= ReadInterval)
             {
                 _lastReadAt = _now;
+                FollowScreen("screen");
                 ReadMicrophone(_now);
             }
             _playback?.Tick();

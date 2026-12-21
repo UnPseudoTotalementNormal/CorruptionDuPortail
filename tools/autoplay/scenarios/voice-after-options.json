@@ -1,0 +1,62 @@
+{
+  "name": "voice-after-options",
+  "goal": "Playtest 2026-12-19 (Wouh + Flox, Steam): « the microphone test works, but in game nobody hears anyone ». Like them, the talking client first opens the pause menu, clicks « Vocal » in its options and closes the pause menu (-autoplay-voice-options), then holds the key the whole game into a real microphone (-autoplay-voice-mic on the virtual « Microphone (Steam Streaming Microphone) », a voice played into it meanwhile: pwsh -File tools/voice/speak.ps1 -Seconds 230 -Volume 5). The Vocal menu listens to the PC's microphone to say when it is dead: FMOD must see one, so no -autoplay-voice-wav here (the players launched without a real output see no microphone: voice.input.none, nothing to reproduce). The host records its mixer: heard.py must hear a voice, and the host must see the client's cat talk. Bug: the pause menu only fades out (CanvasGroup), its Vocal menu stayed enabled and kept the microphone (VoiceOptions.TestRunning) for the whole game. Poyo's PC only (that virtual microphone).",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-voice-probe",
+    "client",
+    "-autoplay-voice-mic",
+    "Microphone (Steam Streaming Microphone)",
+    "-autoplay-voice-record",
+    "-autoplay-voice-options",
+    "-autoplay-lobby-hold",
+    "40",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.options",
+      "detail": "ok=True step=pause-closed testRunning=False",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.record",
+      "detail": "result=OK",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "shown=True",
+      "process": "host",
+      "min": 4
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "seat=1 .*shown=True",
+      "process": "host",
+      "min": 20
+    },
+    {
+      "type": "analyzer",
+      "cmd": "python -X utf8 tools/voice/heard.py {run}"
+    }
+  ]
+}

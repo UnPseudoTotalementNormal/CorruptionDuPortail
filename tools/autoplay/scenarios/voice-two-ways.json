@@ -1,0 +1,57 @@
+{
+  "name": "voice-two-ways",
+  "goal": "Two builds that talk to each other (Poyo, 2026-12-21, after the fix of the 19/12 playtest « the microphone test works, but in game nobody hears anyone »). Host and client each open the pause menu, click « Vocal », run « Tester le micro » 2 s, close the pause menu (-autoplay-voice-options), then both hold the key the whole game into a real microphone (-autoplay-voice-probe both, -autoplay-voice-mic on the virtual « Microphone (Steam Streaming Microphone) », a voice played into it meanwhile: pwsh -File tools/voice/speak.ps1 -Seconds 300 -Volume 5). Each must hear the other: the other's cat talks on its screen (voice.probe) and its GameLog has voice.decode.ok and voice.level for the other speaker (roughness of a voice, not noise). No fmodoutput.wav here: a process that opens a microphone keeps FMOD's real output. Poyo's PC only (that virtual microphone).",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-voice-probe",
+    "both",
+    "-autoplay-voice-mic",
+    "Microphone (Steam Streaming Microphone)",
+    "-autoplay-voice-options",
+    "-autoplay-lobby-hold",
+    "40",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "voice.options",
+      "detail": "step=test ran=True",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.options",
+      "detail": "ok=True step=pause-closed testRunning=False",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "seat=1 .*shown=True",
+      "process": "host",
+      "min": 20
+    },
+    {
+      "type": "event",
+      "kind": "voice.probe",
+      "detail": "seat=0 .*shown=True",
+      "process": "clients",
+      "min": 20
+    }
+  ]
+}

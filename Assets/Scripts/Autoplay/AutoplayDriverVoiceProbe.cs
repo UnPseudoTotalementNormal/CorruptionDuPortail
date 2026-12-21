@@ -73,15 +73,14 @@ namespace Autoplay
                 Journal.Record("voice.probe.codec", $"side={options.voiceProbe} server={networkManager.IsServer} hold={voiceProbeHoldsKey} codec={(!string.IsNullOrEmpty(_mic) ? "mic" : _wav != null ? "wav" : _steam ? "steam" : "synthetic")}");
                 // FMOD's microphones belong to its real output: the side that talks into a real microphone keeps it.
                 bool _talksIntoMic = !string.IsNullOrEmpty(_mic)
-                    && options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client", StringComparison.OrdinalIgnoreCase);
+                    && VoiceProbeTalks();
                 if (options.voiceRecord && !_talksIntoMic)
                 {
                     RecordFmodOutput();
                 }
             }
 
-            bool _talker = options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client",
-                StringComparison.OrdinalIgnoreCase);
+            bool _talker = VoiceProbeTalks();
             // voice-options: first a look at the Vocal menu of the pause menu, as a player checking his microphone does.
             if (_talker && options.voiceOptions && voiceOptionsVisit == VoiceOptionsVisit.NotYet && _state is LobbyState)
             {
@@ -149,6 +148,11 @@ namespace Autoplay
             }
         }
 
+        // "host", "client" or "both" (two players who talk to each other, each into its microphone).
+        private bool VoiceProbeTalks() =>
+            options.voiceProbe.StartsWith("both", StringComparison.OrdinalIgnoreCase)
+            || options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client", StringComparison.OrdinalIgnoreCase);
+
         private enum VoiceOptionsVisit { NotYet, Running, Done }
         private VoiceOptionsVisit voiceOptionsVisit;
 
@@ -173,7 +177,20 @@ namespace Autoplay
             _panel.OpenPanel();
             yield return new WaitForSecondsRealtime(1f);
             _word.onClick.Invoke();
-            yield return new WaitForSecondsRealtime(2f);
+            yield return new WaitForSecondsRealtime(1f);
+            // « Tester le micro » 2 s then stopped, as Wouh and Flox did (they heard themselves: « le test micro marche »).
+            UI.Settings.VoicePanelSettings _settings = _panel.GetComponentInChildren<UI.Settings.VoicePanelSettings>(false);
+            var _testField = typeof(UI.Settings.VoicePanelSettings).GetField("_testButton",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            UnityEngine.UI.Button _test = _settings != null ? _testField?.GetValue(_settings) as UnityEngine.UI.Button : null;
+            if (_test != null)
+            {
+                _test.onClick.Invoke();
+                yield return new WaitForSecondsRealtime(2f);
+                _test.onClick.Invoke();
+            }
+            Journal.Record("voice.options", $"step=test ran={_test != null}");
+            yield return new WaitForSecondsRealtime(1f);
             VoiceOptions _voice = Resources.FindObjectsOfTypeAll<VoiceOptions>().Length > 0
                 ? Resources.FindObjectsOfTypeAll<VoiceOptions>()[0] : null;
             Journal.Record("voice.options", $"step=vocal-shown testRunning={_voice != null && _voice.TestRunning}");

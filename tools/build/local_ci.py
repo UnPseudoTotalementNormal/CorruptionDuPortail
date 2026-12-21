@@ -285,7 +285,7 @@ def changelog(prev_sha, sha):
         return os.path.exists(out) and open(out, encoding="utf-8").read().strip()
 
     attempts = [
-        ["claude", "-p", CHANGELOG_ASK, "--model", "claude-opus-5-5", "--allowedTools", "Read,Write", "--permission-mode", "acceptEdits"],
+        ["claude", "-p", CHANGELOG_ASK, "--model", "claude-opus-5-6", "--allowedTools", "Read,Write", "--permission-mode", "acceptEdits"],
         ["codex", "exec", "--full-auto", "--skip-git-repo-check", "--cd", work, CHANGELOG_ASK],
         ["gemini", "-p", CHANGELOG_ASK, "--yolo"],
     ]

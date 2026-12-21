@@ -184,6 +184,10 @@ namespace Autoplay
         /// <summary>With <see cref="voiceWav"/> or <see cref="voiceMic"/>: the talker presses the key 2 s and lets go 1 s
         /// instead of holding it (each press and each release is a start and an end of sentence).</summary>
         public bool voiceKeys;
+        /// <summary>With <see cref="voiceProbe"/>: the talker, once in the lobby and before it talks, opens the pause menu,
+        /// clicks « Vocal » in its options and closes the pause menu, as a player checking his microphone does
+        /// (playtest 2026-12-19: nobody heard anyone in game afterwards).</summary>
+        public bool voiceOptions;
     }
 
     /// <summary>

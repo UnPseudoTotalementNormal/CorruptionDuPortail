@@ -204,8 +204,10 @@ namespace VoiceSystem
         {
             if (_options.TestRunning)
             {
+                LogHeldByOptions(PlayerAsksToTalk());
                 return false; // the options' microphone test holds the microphone
             }
+            LogHeldByOptions(false);
             if (!_options.OpenMic && !ForceTalk)
             {
                 Keyboard _keyboard = Keyboard.current;
@@ -215,6 +217,31 @@ namespace VoiceSystem
                 }
             }
             return VoiceRouting.MaySpeak(IsNight(), HasPrivateChannel());
+        }
+
+        private bool PlayerAsksToTalk()
+        {
+            if (_options.OpenMic || ForceTalk)
+            {
+                return true;
+            }
+            Keyboard _keyboard = Keyboard.current;
+            return _keyboard != null && _keyboard[_pushToTalkKey].isPressed && !IsTyping();
+        }
+
+        // A silent refusal (playtest 2026-12-19): the player talks but the Vocal menu of the options holds the microphone.
+        // Edges only: once when it starts refusing, once when it stops.
+        private bool _logHeldByOptions;
+
+        [System.Diagnostics.Conditional(GameLog.Define)]
+        private void LogHeldByOptions(bool _held)
+        {
+            if (_held == _logHeldByOptions)
+            {
+                return;
+            }
+            _logHeldByOptions = _held;
+            GameLog.Info("voice", "voice.mic.refused", "held", _held, "reason", "options-listening");
         }
 
         // The microphone stays open for the whole game, read but sent only while the player speaks: opened at each press

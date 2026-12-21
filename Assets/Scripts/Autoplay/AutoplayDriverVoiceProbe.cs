@@ -82,8 +82,15 @@ namespace Autoplay
 
             bool _talker = options.voiceProbe.StartsWith(networkManager.IsServer ? "host" : "client",
                 StringComparison.OrdinalIgnoreCase);
+            // voice-options: first a look at the Vocal menu of the pause menu, as a player checking his microphone does.
+            if (_talker && options.voiceOptions && voiceOptionsVisit == VoiceOptionsVisit.NotYet && _state is LobbyState)
+            {
+                voiceOptionsVisit = VoiceOptionsVisit.Running;
+                StartCoroutine(VisitVocalMenu());
+            }
+            bool _visiting = options.voiceOptions && voiceOptionsVisit != VoiceOptionsVisit.Done;
             // Day and night: at night the game itself lets only a private channel speak (VoiceRouting.MaySpeak).
-            voiceProbeManager.ForceTalk = _talker && _state != null
+            voiceProbeManager.ForceTalk = _talker && _state != null && !_visiting
                 && (voiceProbeHoldsKey || Mathf.Repeat(Time.unscaledTime, 3f) < 2f);
             CaptureCardMicAtNight(_state);
 
@@ -140,6 +147,41 @@ namespace Autoplay
                 voiceProbeCapturedDay = _dayIndex;
                 StartCoroutine(SaveVoiceProbe($"voice-d{_dayIndex}"));
             }
+        }
+
+        private enum VoiceOptionsVisit { NotYet, Running, Done }
+        private VoiceOptionsVisit voiceOptionsVisit;
+
+        // Playtest 2026-12-19 (Wouh + Flox, Steam): « the microphone test works, but in game nobody hears anyone ». Each
+        // had looked at the Vocal menu of the pause menu. The pause menu, its menu Vocal opened, closed again with Escape;
+        // then the talker holds the key as in every voice run: heard.py says whether the others still hear him.
+        private IEnumerator VisitVocalMenu()
+        {
+            PanelComponent _panel = null;
+            foreach (PanelComponent _p in FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (_p.name == "PausePanel") _panel = _p;
+            }
+            Transform _vocal = _panel != null ? FindInPause(_panel.transform, "TabVocal") : null;
+            UnityEngine.UI.Button _word = _vocal != null ? _vocal.GetComponent<UnityEngine.UI.Button>() : null;
+            if (_word == null)
+            {
+                Journal.Record("voice.options", $"ok=False reason={(_panel == null ? "no-pause-panel" : "no-vocal-word")}");
+                voiceOptionsVisit = VoiceOptionsVisit.Done;
+                yield break;
+            }
+            _panel.OpenPanel();
+            yield return new WaitForSecondsRealtime(1f);
+            _word.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(2f);
+            VoiceOptions _voice = Resources.FindObjectsOfTypeAll<VoiceOptions>().Length > 0
+                ? Resources.FindObjectsOfTypeAll<VoiceOptions>()[0] : null;
+            Journal.Record("voice.options", $"step=vocal-shown testRunning={_voice != null && _voice.TestRunning}");
+            _panel.ClosePanel();
+            yield return new WaitForSecondsRealtime(1.5f);
+            // The pause menu is gone from the screen: its Vocal menu must have let go of the microphone.
+            Journal.Record("voice.options", $"ok=True step=pause-closed testRunning={_voice != null && _voice.TestRunning}");
+            voiceOptionsVisit = VoiceOptionsVisit.Done;
         }
 
         // A camera of the same settings as the game's, a short way in front of the talking mouth, rendered off screen:

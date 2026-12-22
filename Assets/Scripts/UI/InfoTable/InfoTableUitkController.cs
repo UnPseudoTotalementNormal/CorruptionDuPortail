@@ -516,14 +516,15 @@ namespace UI.InfoTable
                 {
                     if (players[pi].ClientId == guess.Target) { row = pi; break; }
                 }
-                bool noted = row >= 0 && _model.NoteWrongGuess(row, guess.RoleName);
-                if (noted)
-                {
-                    int col = RoleColumn(guess.RoleName);
-                    if (col >= 0) _inkGuesses[(row, col)] = guess;
-                }
+                int col = RoleColumn(guess.RoleName);
+                bool found = row >= 0 && col >= 0;
+                CellState before = found ? _model.GetCell(row, col) : CellState.None;
+                string kept = row < 0 ? "no-row" : col < 0 ? "no-column" : _model.IsLocked(row) ? "row-revealed"
+                    : _model.IsNotedByGame(row, col) ? "already-noted" : null;
+                bool noted = found && _model.NoteWrongGuess(row, guess.RoleName);
+                if (noted) _inkGuesses[(row, col)] = guess;
                 Diagnostics.Logs.GameLog.Info("infotable", "infotable.wrongguess", "target", guess.Target, "role", guess.RoleName,
-                    "power", guess.Power, "noted", noted, "reason", noted ? "empty-cell" : row < 0 ? "no-row" : "cell-filled-or-locked");
+                    "power", guess.Power, "noted", noted, "before", before, "reason", kept);
             }
         }
 

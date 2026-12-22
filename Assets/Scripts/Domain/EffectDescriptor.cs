@@ -138,7 +138,7 @@ namespace CorruptionDuPortail.Domain
     }
 
     /// <summary>Vrac 09/12 T1: the owner guessed <see cref="RoleName"/> for the target and was wrong. The owner's
-    /// deduction grid notes « Pas lui » on that cell (only when the owner left it empty).</summary>
+    /// deduction grid notes « Pas lui » on that cell, over the owner's own mark if there is one.</summary>
     public sealed class NoteWrongGuess : EffectDescriptor
     {
         public int OwnerSlot { get; }

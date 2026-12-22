@@ -288,13 +288,41 @@ namespace Tests.Editor
             Assert.IsFalse(m.IsLocked(1), "only the cell is fixed, not the player's whole row");
         }
 
-        [Test]
-        public void NoteWrongGuess_NeverOverwritesThePlayersMark()
+        // Poyo, 2026-12-22: the guess settles the cell, whatever the player had marked in it, and it stays fixed.
+        [TestCase(CellState.Maybe)]
+        [TestCase(CellState.Sure)]
+        [TestCase(CellState.SurelyNot)]
+        public void NoteWrongGuess_ReplacesThePlayersMark(CellState marked)
         {
             var m = Build(2, 1, 1);
-            m.SetCell(1, 0, CellState.Maybe);
+            m.SetCell(1, 0, marked);
+            Assert.IsTrue(m.NoteWrongGuess(1, "R0"));
+            Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
+            Assert.IsTrue(m.IsNotedByGame(1, 0));
+            m.SetCell(1, 0, marked);
+            Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
+        }
+
+        [Test]
+        public void NoteWrongGuess_OverASure_ClearsWhatTheSureImplied()
+        {
+            var m = Build(2, 1, 1);
+            m.SetCell(1, 0, CellState.Sure);
+            m.SetCell(1, 1, CellState.Sure);
+            Assert.AreEqual(ConflictType.PlayerMultipleRoles, m.GetConflict(1));
+            m.NoteWrongGuess(1, "R0");
+            Assert.AreEqual(ConflictType.None, m.GetConflict(1));
+            Assert.AreEqual(0, m.GetSureCountForRole(0));
+            Assert.IsTrue(m.IsRowFound(1), "the other Sure stays the player's");
+        }
+
+        [Test]
+        public void NoteWrongGuess_Twice_ChangesNothingMore()
+        {
+            var m = Build(2, 1, 1);
+            Assert.IsTrue(m.NoteWrongGuess(1, "R0"));
             Assert.IsFalse(m.NoteWrongGuess(1, "R0"));
-            Assert.AreEqual(CellState.Maybe, m.GetCell(1, 0));
+            Assert.IsTrue(m.IsNotedByGame(1, 0));
         }
 
         // Wouh + Poyo, 2026-12-22: a wrong guess is certain, so no click clears or changes what the game noted.

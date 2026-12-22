@@ -67,9 +67,9 @@ namespace UI.InfoTable
         public bool IsNotedByGame(int playerIndex, int roleIndex) => _byGame[playerIndex, roleIndex];
 
         /// <summary>
-        /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » when the cell is empty
-        /// and the row not locked, for the rest of the game. Never overwrites what the player wrote. Returns whether the
-        /// cell changed.
+        /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » for the rest of the game,
+        /// over whatever the player had marked in the cell (« Peut-être »…): the guess settles it (Poyo, 2026-12-22).
+        /// Returns whether the game noted it now: false on a locked row or a cell it had already noted.
         /// </summary>
         public bool NoteWrongGuess(int playerIndex, string roleName)
         {
@@ -77,7 +77,7 @@ namespace UI.InfoTable
             for (int ri = 0; ri < _roles.Count; ri++)
             {
                 if (_roles[ri].RoleName != roleName) continue;
-                if (_cells[playerIndex, ri] != CellState.None) return false;
+                if (_byGame[playerIndex, ri]) return false;
                 _cells[playerIndex, ri] = CellState.SurelyNot;
                 _byGame[playerIndex, ri] = true;
                 Recompute();

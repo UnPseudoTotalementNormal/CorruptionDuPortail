@@ -29,8 +29,8 @@ namespace FX.Candle
         [Tooltip("The room's light over the table (MainLight): dimmed as the tension rises.")]
         [SerializeField] private Light _roomLight;
         [SerializeField] private CatSpotlights _catSpotlights;
-        [Tooltip("The seated view's floor (unlit wood): dimmed with the room.")]
-        [SerializeField] private Renderer _seatedFloor;
+        [Tooltip("The lamp over the day's circle: dimmed as the tension rises, until only the candle lights the floor.")]
+        [SerializeField] private DayLamp _dayLamp;
         [Tooltip("The cards: the candle never stands on a card or its vote panel.")]
         [SerializeField] private BoardManager _boardManager;
         [Tooltip("The table top the candle stands on.")]
@@ -77,7 +77,6 @@ namespace FX.Candle
         [Tooltip("The room light at full tension, as a share of its normal intensity.")]
         [Range(0f, 1f)] [SerializeField] private float _roomAtFullTension = 0.12f;
         [Range(0f, 1f)] [SerializeField] private float _catLightsAtFullTension = 0.4f;
-        [Range(0f, 1f)] [SerializeField] private float _floorAtFullTension = 0.25f;
         [Tooltip("After the candle is blown out the room stays this dark until the chaining starts.")]
         [Range(0f, 1f)] [SerializeField] private float _roomAfterSnuff = 0.2f;
         [Tooltip("Seconds for the room to light up again once the vote is over.")]
@@ -95,7 +94,6 @@ namespace FX.Candle
         private static readonly int AgitationId = Shader.PropertyToID("_Agitation");
         private static readonly int LeanId = Shader.PropertyToID("_Lean");
         private static readonly int StrengthId = Shader.PropertyToID("_Strength");
-        private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
 
         private enum Phase { Hidden, Lit, Out }
 
@@ -119,7 +117,6 @@ namespace FX.Candle
         private float _darkness;
         private float _appliedDarkness = -1f;
         private float _roomBaseIntensity;
-        private float _floorBaseBrightness;
         private MaterialPropertyBlock _block;
         private Vector3 _home;
         private TimerKind _litFor;
@@ -134,14 +131,11 @@ namespace FX.Candle
         {
             Assert.IsNotNull(_gameManager, "VoteCandle._gameManager is not wired — wire it in GameScene (the composition root).");
             Assert.IsNotNull(_roomLight, "VoteCandle._roomLight is not wired — wire it in GameScene (the composition root).");
+            Assert.IsNotNull(_dayLamp, "VoteCandle._dayLamp is not wired — wire the DayLamp in GameScene.");
             Assert.IsNotNull(_visual, "VoteCandle._visual is not wired");
             _block = new MaterialPropertyBlock();
             _home = transform.position;
             _roomBaseIntensity = _roomLight != null ? _roomLight.intensity : 0f;
-            if (_seatedFloor != null && _seatedFloor.sharedMaterial != null && _seatedFloor.sharedMaterial.HasProperty(BrightnessId))
-            {
-                _floorBaseBrightness = _seatedFloor.sharedMaterial.GetFloat(BrightnessId);
-            }
             BuildStaticMeshes();
             ConfigureSmoke();
             _visual.SetActive(false);
@@ -656,14 +650,9 @@ namespace FX.Candle
             {
                 _catSpotlights.Dim = Mathf.Lerp(1f, _catLightsAtFullTension, _level);
             }
-            if (_seatedFloor != null && _floorBaseBrightness > 0f)
+            if (_dayLamp != null)
             {
-                _block.Clear();
-                if (_level > 0.0001f)
-                {
-                    _block.SetFloat(BrightnessId, _floorBaseBrightness * Mathf.Lerp(1f, _floorAtFullTension, _level));
-                }
-                _seatedFloor.SetPropertyBlock(_block);
+                _dayLamp.CandleDim = Mathf.Lerp(1f, _roomAtFullTension, _level);
             }
         }
 

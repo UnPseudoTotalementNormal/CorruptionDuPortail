@@ -111,6 +111,8 @@ namespace Autoplay
         public int tourFromDay;
         [Tooltip("Real-input tour (-autoplay-tour-after-turn): the night tour waits until this process's own seat has had its turn that night (then for a moment where no seat it plays is awake: a fake-role layer) (what its power did is then on the board, e.g. the Robot's hack).")]
         public bool tourAfterTurn;
+        [Tooltip("Day stand (-autoplay-tour-day-stand, real input): at the first vote, from the chair, the reticle takes what lies on the small table beside it: the letter's bubble, the rule book and the tablet opened then closed (journal tour.day-*).")]
+        public bool tourDayStand;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]
@@ -153,6 +155,9 @@ namespace Autoplay
         [Tooltip("POV tour (-autoplay-pov-tour): the first vote's seated view head at rest / left / right / up, room shown, " +
                  "pitch black without then with the light per cat, each followed by a head sweep (record it with -autoplay-record \"pov\\.sweep:10\").")]
         public bool povTour;
+        [Tooltip("Lamp cost (-autoplay-lamp-cost): the time of a frame of the first vote with the day's lamp, its air coarser, " +
+                 "without its air, without its dust, without the lamp (journal lamp.cost), at 1920 x 1080 and not held back by the screen's rate.")]
+        public bool lampCost;
         [Tooltip("POV tour (-autoplay-pov-gaze-host): every client holds its head turned toward the host's cat instead of touring, " +
                  "so the host's captures show who looks at it (Wouh 2026-11-15: a cat looking at us seemed to look beside us).")]
         public bool povGazeHost;

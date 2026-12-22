@@ -7,9 +7,9 @@ namespace Presentation
     /// <summary>
     /// Pitch-black surroundings in the seated first-person view (board task T11, 2026-07-13: "le fond réellement noir
     /// tout autour lorsqu'on regarde en POV"). While the seated node is the live camera, the room (walls, ceiling, floors)
-    /// is hidden, the camera clears to black and <see cref="_seatedFloor"/> takes the floor's place: the same wood, unlit
-    /// (shader "Corruption/Seated Floor"), well visible under the table and the cats then fading to black in a circle
-    /// centred on the table. The table floats in the void yet stays grounded wherever the player turns their head.
+    /// is hidden, the camera clears to black and <see cref="_seatedFloor"/> takes the floor's place: the same wood (shader
+    /// "Corruption/Seated Floor") under the day's lamp (<see cref="DayLamp"/>), then fading to black in a circle centred on the
+    /// table. The table floats in the void yet stays grounded wherever the player turns their head.
     /// By day the players sit in a bigger circle (<see cref="AvatarManager.SetDayRing"/>): the wood reaches further, so
     /// the fade starts just past the outermost cat.
     /// Presentation only, local: the other views keep the room.

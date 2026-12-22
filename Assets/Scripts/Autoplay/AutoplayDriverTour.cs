@@ -38,9 +38,18 @@ namespace Autoplay
         // -autoplay-tour-after-turn: this process's own seat was awake during the current phase.
         private bool controlledWokeThisState;
         private bool emoteTourDone;
+        private bool dayStandDone;
 
         private void UpdateTour(GameState _state)
         {
+            if (options.tourDayStand && !dayStandDone && options.realInput != null && !inputBusy && _state is VoteState _day)
+            {
+                dayStandDone = true;
+                inputBusy = true; // at once: the bots vote within seconds and an early full vote ends the phase
+                _day.voteTimer = Mathf.Max(_day.voteTimer, 90f);
+                RunDayStandTour().Forget();
+                return;
+            }
             if (!options.realInputTour || options.realInput == null || inputBusy)
             {
                 return;
@@ -134,6 +143,76 @@ namespace Autoplay
             {
                 inputBusy = false;
             }
+        }
+
+        // -autoplay-tour-day-stand: from the chair by day, the reticle takes what lies on the small table beside it
+        // (MessageStationStand): the letter says its bubble, the rule book then the tablet open and close.
+        private async UniTaskVoid RunDayStandTour()
+        {
+            try
+            {
+                await PrepareSeat(LocalSeat);
+                await UniTask.Delay(TimeSpan.FromSeconds(4), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // the day comes up first
+                var _stand = FindAnyObjectByType<Presentation.MessageStationStand>();
+                var _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+                var _tablet = FindAnyObjectByType<SmartphoneController>();
+                GameObject Thing(string _name) => _stand == null ? null : _stand.GetComponentsInChildren<HoverTooltipComponent>()
+                    .FirstOrDefault(_t => _t.name == _name)?.gameObject;
+                GameObject _letter = Thing("Envelope3D_Send"), _bookThing = Thing("RuleBook"), _tabletThing = Thing("Tablet");
+                if (_letter == null || _bookThing == null || _tabletThing == null || _book == null || _tablet == null)
+                {
+                    TourStep("day-stand", false, $"stand={_stand != null} letter={_letter != null} book={_bookThing != null} tablet={_tabletThing != null}");
+                    return;
+                }
+
+                bool _told = await HoverTarget(_letter, "day-letter", 0.6f) && TooltipManager.instance.IsTooltipOpenForGameObject(_letter);
+                await DayStandCapture("letter");
+                TourStep("day-letter", _told, $"reticle={CursorLocked}");
+
+                await HoverTarget(_bookThing, "day-book", 0.6f);
+                await DayStandCapture("book");
+                bool _opened = await ClickTarget(_bookThing, "day-book-open", () => _book.IsOpen);
+                TourStep("day-book-open", _opened);
+                if (_opened)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // the cover swings
+                    await DayStandCapture("book-open");
+                    TourStep("day-book-close", await PressKeyFor(Key.Escape, "day-book-close", () => !_book.IsOpen));
+                    if (_book.IsOpen) _book.Close(); // never leave it over the game
+                    await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                }
+
+                await HoverTarget(_tabletThing, "day-tablet", 0.6f);
+                await DayStandCapture("tablet");
+                _opened = await ClickTarget(_tabletThing, "day-tablet-open", () => _tablet.IsOpen);
+                TourStep("day-tablet-open", _opened);
+                if (_opened)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    await DayStandCapture("tablet-open");
+                    TourStep("day-tablet-close", await PressKeyFor(Key.Tab, "day-tablet-close", () => !_tablet.IsOpen));
+                    if (_tablet.IsOpen) _tablet.TryClosePanel();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception _exception)
+            {
+                Journal.Record("tour.error", $"{_exception.GetType().Name}: {_exception.Message}");
+                Debug.LogException(_exception);
+            }
+            finally
+            {
+                inputBusy = false;
+            }
+        }
+
+        private async UniTask DayStandCapture(string _what)
+        {
+            capture.Request($"tour-day-{_what}", 0f);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
         }
 
         // A trigger the pointer can reach, the richest first: a power with keywords (bubble + keyword cards), then any

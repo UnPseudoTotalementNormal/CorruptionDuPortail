@@ -9,8 +9,8 @@ namespace Presentation
     /// <summary>
     /// A light per cat (board task T11, 2026-07-16: each cat under its own light from above, shadows on the faces).
     /// While the seated first-person view is live, every other player's seated cat gets a copy of <see cref="_template"/>
-    /// hung above it, tilted toward the table by <see cref="_elevation"/> (60° chosen on renders, 2026-10-16: the face
-    /// reads, the light still comes from above) and fading in / out with the view. The cone is wide and soft so it holds
+    /// hung above it, tilted toward the table by <see cref="_elevation"/> (40° in the scene since the day's lamp, 2026-12-22:
+    /// the lamp lights the cats from above and behind, this one shows the face) and fading in / out with the view. The cone is wide and soft so it holds
     /// the whole cat, ears included. Presentation only, local; the lights follow the seats
     /// <see cref="AvatarSeatingPresenter"/> places each frame (runs after it).
     /// </summary>

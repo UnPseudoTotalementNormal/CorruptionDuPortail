@@ -251,6 +251,12 @@ A text written the old way compiles, reads fine in French and stays French for a
   cat material made by hand or by an import stays on another shader: old look, no glow, and no emote dither fade. Add
   it to `CatToonLook`'s table (`CatToonLookTests` fails otherwise). Its flat half is lit by the game only: an unlit cat
   shows only its glowing parts.
+- **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor
+  carries that layer only, the cats and their chairs both. A new light that must reach the floor by day (a candle, a
+  flash) needs « Light Layer 1 » in its Rendering Layers, or it lights everything but the floor, with no error.
+- **`SystemInfo.graphicsMemorySize` does not tell a weak card**: an integrated one announces the PC's memory (a tester's Intel UHD
+  says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`DayLamp.Watch`);
+  the testers' cards and speeds are in the logs (`python tools/logs/logs.py grep gpuMb`, `grep perf.sample`).
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.
 - **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).

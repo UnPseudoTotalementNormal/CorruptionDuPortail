@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une jolie lumière pour le jour</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "EBG"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  .jl-refs { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; margin: 10px 0 12px; align-items: end; }
+  .jl-refs a { color: var(--soft); text-decoration: none; font-size: 13px; }
+  .jl-refs img { width: 100%; display: block; border: 1px solid var(--line); margin-bottom: 3px; aspect-ratio: 16 / 9; object-fit: cover; }
+  @media (max-width: 640px) { .jl-refs { grid-template-columns: 1fr 1fr 1fr; } .jl-refs a:first-child { grid-column: 1 / 4; } }
+  .jl-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .jl-barre div { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .jl-barre button, .jl-grand, .jl-fermer { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .jl-barre button.on { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 640px) { .jl-barre button { padding: 7px 8px; font-size: 13px; } }
+  .vhead .jl-grand { margin-left: auto; }
+  .jl-vue { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; background: #000; }
+  .jl-vue:active { cursor: grabbing; }
+  .jl-vue[data-fixe] { cursor: default; }
+  .jl-vue > img, .jl-vue > video, .jl-vue > canvas, .jl-vignette { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .jl-poster, .jl-clip { object-fit: cover; }
+  .jl-clip { opacity: 0; } .jl-clip.on { opacity: 1; }
+  .jl-vignette { background: radial-gradient(ellipse 1130px 720px at 50% 48%, transparent 58%, rgba(0,0,0,.34) 100%); }
+  .jl-names { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .jl-names span { position: absolute; left: 0; top: 0; font: 34px/1 "EBG", serif; color: #ece8e2; white-space: nowrap; text-shadow: 0 0 5px rgba(0,0,0,.85), 0 1px 14px rgba(0,0,0,.75); }
+  .jl-names span[hidden] { display: none; }
+  .jl-sans-ui .jl-ui, .jl-sans-ui .jl-names { display: none; }
+  .jl-plein { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .jl-plein .jl-vue { touch-action: none; }
+  .jl-plein .screen { flex: none; }
+  .jl-tour { display: flex; align-items: center; justify-content: center; }
+  .jl-couche .jl-tour { transform: rotate(90deg); }
+  .jl-fermer { position: absolute; right: 10px; top: 10px; z-index: 2; opacity: .75; }
+</style>
+</head>
+<body data-subject="jolie-lumiere">
+
+<header class="page">
+  <h1>Une jolie lumière pour le jour</h1>
+  <div class="jl-refs">
+    <a href="https://discord.com/channels/1505981491694403705/1583206500292239441" target="_blank"><img src="video/ref_wouh.jpg" alt="">L'image de Wouh, 17/12</a>
+    <a href="https://store.steampowered.com/app/1092790" target="_blank"><img src="video/ref_inscryption.jpg" alt="">Inscryption</a>
+    <a href="https://store.steampowered.com/app/860510" target="_blank"><img src="video/ref_nightmares.jpg" alt="">Little Nightmares II</a>
+    <a href="https://store.steampowered.com/app/2835570" target="_blank"><img src="video/ref_buckshot.jpg" alt="">Buckshot Roulette</a>
+  </div>
+  <p><b>Référence.</b> L'image de Wouh : une lampe au-dessus du milieu, un cône dans la poussière, un liseré chaud sur chaque
+     chat, un décor qui sort à peine du noir. À côté, trois jeux où la lumière fait toute l'ambiance : la même table change de
+     couleur (Inscryption), des rayons dans la brume (Little Nightmares II), une table sous une lampe (Buckshot Roulette).</p>
+  <p><b>Aujourd'hui.</b> Du noir tout autour (la tâche T11) et une lampe dorée par chat, à 60° (tes choix de T11 et de
+     « chats-shader » v2, T2). Le parquet ne reçoit aucune lumière, rien ne flotte dans l'air. Les six lumières ci-dessous
+     remplacent ce noir par une pièce ; la dernière section montre ce que ça donne en le gardant.</p>
+  <p><b>La scène.</b> 6 joueurs, premier vote du jour, tu es Poyo, assis en face de WOUH. Ce ne sont pas des images retouchées :
+     le moteur du jeu les rend, avec les vrais chats, les vraies chaises, la vraie caméra et l'interface d'une vraie partie.
+     Le décor est provisoire, en objets libres de droits, jusqu'à celui d'Alex. Glisse sur une image pour tourner la tête.</p>
+  <p><b>Sans question.</b> Le chat visé s'éclaire toujours, la bougie du vote assombrit toujours la pièce, et la lampe remonte au
+     plafond quand un chat enchaîné flotte au milieu. Le chrono, les touches et les noms prennent une ombre douce pour rester
+     lisibles devant une fenêtre. La nuit, vue de dessus, ne change pas. En jeu, la brume et les reflets seront calculés en plus
+     petit (essayé : la même image à l'œil) ; sans autre optimisation, une image prend environ trois fois plus de temps
+     qu'aujourd'hui sur ce PC, donc un réglage de qualité ira avec.</p>
+</header>
+
+<nav class="jl-barre"><div>
+  <button data-tete="face">En face</button>
+  <button data-tete="gauche">À gauche</button>
+  <button data-tete="droite">À droite</button>
+  <button data-tete="haut">En haut</button>
+  <button data-ui class="on">Interface</button>
+</div></nav>
+
+<section data-forme="L1 L2 L3 L4 L5 L6">
+  <h2>La lumière</h2>
+  <div class="stack">
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd'hui</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Le noir autour, une lampe dorée par chat.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="X0"></div></div>
+  </div>
+
+  <div class="variant" data-id="L1">
+    <div class="vhead"><span class="vid">L1</span><span class="vname">La lampe de Wouh (par défaut)</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Son image, dans le vrai jeu : une seule lampe ambrée au milieu, tout le reste sort à peine du noir.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1"></div></div>
+  </div>
+
+  <div class="variant" data-id="L2">
+    <div class="vhead"><span class="vid">L2</span><span class="vname">La lampe et l'aube</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">La même lampe, et le petit matin bleu entre les planches des fenêtres : orange au milieu, bleu autour, chaque
+       chat se découpe des deux côtés.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L2"></div></div>
+  </div>
+
+  <div class="variant" data-id="L3">
+    <div class="vhead"><span class="vid">L3</span><span class="vname">Plein jour entre les planches</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Aucune lampe. Un soleil bas traverse la pièce en lames dorées : c'est le jour, et ça se voit.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L3"></div></div>
+  </div>
+
+  <div class="variant" data-id="L4">
+    <div class="vhead"><span class="vid">L4</span><span class="vname">Le portail derrière les murs</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Une lumière rouge pousse de l'extérieur, du violet reste dans les coins, la brume rampe au sol. La plus
+       menaçante des six.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L4"></div></div>
+  </div>
+
+  <div class="variant" data-id="L5">
+    <div class="vhead"><span class="vid">L5</span><span class="vname">L'interrogatoire</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Lampe blanche, ombres dures, presque plus de couleur : il ne reste que les yeux, les nœuds et les fils rouges.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L5"></div></div>
+  </div>
+
+  <div class="variant" data-id="L6">
+    <div class="vhead"><span class="vid">L6</span><span class="vname">La veillée</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Des dizaines de bougies au sol et sur les meubles : les chats sont éclairés par en dessous, les murs restent
+       dans le noir. C'est aussi la plus lourde à afficher.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L6"></div></div>
+  </div>
+
+  </div>
+</section>
+
+<section data-suit data-jl="vie">
+  <h2>Est-ce qu'elle bouge ?</h2>
+  <div class="stack">
+
+  <div class="variant" data-id="V0">
+    <div class="vhead"><span class="vid">V0</span><span class="vname">Immobile</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc">Les chats respirent, la poussière dérive, la lumière ne bronche pas.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-clip="video/V0_L1.mp4" data-niveau="0"></div></div>
+  </div>
+
+  <div class="variant" data-id="V1">
+    <div class="vhead"><span class="vid">V1</span><span class="vname">À peine (par défaut)</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc" data-dit="1">L'ampoule tremble un peu.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-niveau="1"></div></div>
+  </div>
+
+  <div class="variant" data-id="V2">
+    <div class="vhead"><span class="vid">V2</span><span class="vname">Nettement</span><button type="button" class="jl-grand">Plein écran</button></div>
+    <p class="vdesc" data-dit="2">La lampe balance au bout de son fil et grésille : les ombres balaient la pièce.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-clip="video/V2_L1.mp4" data-niveau="2"></div></div>
+  </div>
+
+  </div>
+</section>
+
+<section data-suit data-jl="attente">
+  <h2>En attendant le décor d'Alex</h2>
+  <div class="stack">
+
+  <div class="variant" data-id="D0">
+    <div class="vhead"><span class="vid">D0</span><span class="vname">Rien avant son décor</span></div>
+    <p class="vdesc">Le jeu reste comme aujourd'hui ; la lumière arrive le même jour que la pièce.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="X0" data-image="video/X0.jpg" data-fixe="1"></div></div>
+  </div>
+
+  <div class="variant" data-id="D1">
+    <div class="vhead"><span class="vid">D1</span><span class="vname">La lumière tout de suite, dans le noir (par défaut)</span></div>
+    <p class="vdesc">Lampe, rayons, liserés et parquet ciré maintenant. Le noir de T11 reste autour, le décor viendra s'y poser.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-image="video/D1_L1.jpg" data-attente="D1" data-fixe="1"></div></div>
+  </div>
+
+  <div class="variant" data-id="D2">
+    <div class="vhead"><span class="vid">D2</span><span class="vname">La lumière et une pièce vide</span></div>
+    <p class="vdesc">Murs de planches, fenêtres barricadées et plafond en plus ; les objets d'Alex la remplissent au fil des livraisons.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-image="video/D2_L1.jpg" data-attente="D2" data-fixe="1"></div></div>
+  </div>
+
+  <div class="variant" data-id="D3">
+    <div class="vhead"><span class="vid">D3</span><span class="vname">La lumière et le décor provisoire</span></div>
+    <p class="vdesc">La pièce des images du haut, en objets libres de droits, remplacés un par un par ceux d'Alex.</p>
+    <div class="screen"><div class="stage jl-vue" data-look="L1" data-image="video/L1.jpg" data-attente="D3" data-fixe="1"></div></div>
+  </div>
+
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="vue.js"></script>
+<script>
+(() => {
+  // the sections under the lights are drawn in the light he chose
+  const SAID = {
+    L1: ["L'ampoule tremble un peu.", "La lampe balance au bout de son fil et grésille : les ombres balaient la pièce."],
+    L2: ["L'ampoule tremble un peu.", "La lampe balance au bout de son fil et grésille : son orange va et vient dans le bleu."],
+    L3: ["Le soleil respire à peine.", "Un nuage passe : la pièce s'assombrit puis se rallume."],
+    L4: ["Le rouge respire à peine.", "Le portail bat comme un cœur, toute la pièce avec lui."],
+    L5: ["L'ampoule tremble un peu.", "La lampe balance au bout de son fil et grésille : les ombres dures balaient la pièce."],
+    L6: ["Les flammes vacillent chacune de leur côté.", "Un courant d'air couche les flammes, les ombres dansent."],
+  };
+  document.addEventListener("mockforme", e => {
+    const { forme, section } = e.detail;
+    if (!SAID[forme]) return;
+    section.querySelectorAll("[data-dit]").forEach(p => { p.textContent = SAID[forme][p.dataset.dit - 1]; });
+    section.querySelectorAll(".jl-vue").forEach(s => {
+      if (s.dataset.niveau) s.vue.show(forme, s.dataset.niveau === "1" ? "" : "video/V" + s.dataset.niveau + "_" + forme + ".mp4");
+      else if (s.dataset.attente === "D3") s.vue.show(forme, "", "video/" + forme + ".jpg");
+      else if (s.dataset.attente) s.vue.show(forme, "", "video/" + s.dataset.attente + "_" + forme + ".jpg");
+    });
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

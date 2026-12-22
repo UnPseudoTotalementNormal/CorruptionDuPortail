@@ -317,7 +317,12 @@
 }
 
 /* Vrac 09/12 G2: a « Pas lui » written by the game (a wrong guess), not by a click: the ✗ in paler ink with a dotted
-   edge (drawn by the frame element, USS has no dashed border), its siblings left unwashed. A click takes it back. */
+   edge (drawn by the frame element, USS has no dashed border), its siblings left unwashed. It can't be changed, so its
+   segments don't lift under the pointer (before the --selected rule below: same specificity, the ✗ keeps its edge). */
+.info-table__cell--ink .info-table__seg:hover {
+    border-color: var(--cdp-color-info-ghost-border);
+    scale: 1 1;
+}
 .info-table__ink-frame {
     position: absolute;
     left: -1px;

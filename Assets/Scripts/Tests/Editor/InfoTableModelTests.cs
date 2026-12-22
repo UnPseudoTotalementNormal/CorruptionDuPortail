@@ -285,7 +285,7 @@ namespace Tests.Editor
             Assert.IsTrue(m.NoteWrongGuess(1, "R0"));
             Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
             Assert.IsTrue(m.IsNotedByGame(1, 0));
-            Assert.IsFalse(m.IsLocked(1), "the player can still change it");
+            Assert.IsFalse(m.IsLocked(1), "only the cell is fixed, not the player's whole row");
         }
 
         [Test]
@@ -297,14 +297,42 @@ namespace Tests.Editor
             Assert.AreEqual(CellState.Maybe, m.GetCell(1, 0));
         }
 
-        [Test]
-        public void NoteWrongGuess_ThePlayersClickTakesTheCellBack()
+        // Wouh + Poyo, 2026-12-22: a wrong guess is certain, so no click clears or changes what the game noted.
+        [TestCase(CellState.SurelyNot)]
+        [TestCase(CellState.Sure)]
+        [TestCase(CellState.Maybe)]
+        public void NoteWrongGuess_ThePlayersClickNeverChangesTheCell(CellState clicked)
         {
             var m = Build(2, 1, 1);
             m.NoteWrongGuess(1, "R0");
-            m.SetCell(1, 0, CellState.SurelyNot);
-            Assert.AreEqual(CellState.None, m.GetCell(1, 0));
-            Assert.IsFalse(m.IsNotedByGame(1, 0));
+            int changes = 0;
+            m.OnChanged += () => changes++;
+            m.SetCell(1, 0, clicked);
+            Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
+            Assert.IsTrue(m.IsNotedByGame(1, 0));
+            Assert.AreEqual(0, changes, "nothing is redrawn");
+        }
+
+        [Test]
+        public void NoteWrongGuess_LeavesTheOtherCellsToThePlayer()
+        {
+            var m = Build(2, 1, 1);
+            m.NoteWrongGuess(1, "R0");
+            m.SetCell(1, 1, CellState.SurelyNot); // same row, the player's own mark
+            m.SetCell(1, 1, CellState.SurelyNot);
+            Assert.AreEqual(CellState.None, m.GetCell(1, 1));
+            m.SetCell(0, 0, CellState.Sure); // same column, another player
+            Assert.AreEqual(CellState.Sure, m.GetCell(0, 0));
+        }
+
+        [Test]
+        public void NoteWrongGuess_ARevealStillFillsTheRow()
+        {
+            var m = Build(2, 1, 1);
+            m.NoteWrongGuess(1, "R0");
+            m.LockRowToRole(1, "R1");
+            Assert.AreEqual(CellState.SurelyNot, m.GetCell(1, 0));
+            Assert.AreEqual(CellState.Sure, m.GetCell(1, 1));
         }
 
         [Test]

@@ -62,12 +62,14 @@ namespace UI.InfoTable
 
         public CellState GetCell(int playerIndex, int roleIndex) => _cells[playerIndex, roleIndex];
 
-        /// <summary>Vrac 09/12 T1: the cell was written by the game (a wrong guess), not by the player's click.</summary>
+        /// <summary>Vrac 09/12 T1: the cell was written by the game (a wrong guess), not by the player's click. A wrong
+        /// guess is certain, so the player can't change such a cell (Wouh + Poyo, 2026-12-22), like a revealed row.</summary>
         public bool IsNotedByGame(int playerIndex, int roleIndex) => _byGame[playerIndex, roleIndex];
 
         /// <summary>
         /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » when the cell is empty
-        /// and the row not locked. Never overwrites what the player wrote. Returns whether the cell changed.
+        /// and the row not locked, for the rest of the game. Never overwrites what the player wrote. Returns whether the
+        /// cell changed.
         /// </summary>
         public bool NoteWrongGuess(int playerIndex, string roleName)
         {
@@ -161,15 +163,15 @@ namespace UI.InfoTable
             OnChanged?.Invoke();
         }
 
-        /// <summary>User clicked a swatch: set that state, or clear to None when re-clicking the active state. Locked rows ignore.</summary>
+        /// <summary>User clicked a swatch: set that state, or clear to None when re-clicking the active state. Locked rows
+        /// and the cells the game noted ignore it.</summary>
         public void SetCell(int playerIndex, int roleIndex, CellState state)
         {
             if (playerIndex < 0 || playerIndex >= _players.Count) return;
             if (roleIndex < 0 || roleIndex >= _roles.Count) return;
-            if (_locked[playerIndex]) return;
+            if (_locked[playerIndex] || _byGame[playerIndex, roleIndex]) return;
 
             _cells[playerIndex, roleIndex] = _cells[playerIndex, roleIndex] == state ? CellState.None : state;
-            _byGame[playerIndex, roleIndex] = false;
             Recompute();
         }
 

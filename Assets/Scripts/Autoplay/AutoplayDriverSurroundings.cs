@@ -17,12 +17,15 @@ namespace Autoplay
     /// captures the first vote's seated first-person view head at rest, turned left, right and up (the player turns
     /// the head with the mouse), room shown, pitch black without then with the light per cat (<see cref="CatSpotlights"/>), each followed by a slow head sweep left → right → up
     /// (film it with <c>-autoplay-record "pov\.sweep:10"</c>). Captures <c>pov-*.jpg</c>, journal <c>pov.sweep</c>,
-    /// <c>pov.tour</c>.
+    /// <c>pov.tour</c>. Probe <c>-autoplay-lamp-cost</c> times a frame of the first vote's seated view, not held back by the
+    /// screen's rate, with the day's lamp, its air coarser, without its air, without its dust either, and without the lamp
+    /// (<see cref="DayLamp"/>): journal <c>lamp.cost</c>, one capture each (<c>lamp-*.jpg</c>).
     /// </summary>
     public sealed partial class AutoplayDriver
     {
         private bool seatedBlackApplied;
         private bool povTourDone;
+        private bool lampCostDone;
 
         private void UpdateSurroundings(GameState _state)
         {
@@ -37,7 +40,15 @@ namespace Autoplay
                     Journal.Record("seated.black", _lever.Enabled ? "1" : "0");
                 }
             }
-            if (options.povTour && !povTourDone && _state is VoteState _vote)
+            if (options.lampCost && !lampCostDone && _state is VoteState _costVote)
+            {
+                lampCostDone = true;
+                inputBusy = true;
+                _costVote.voteTimer = Mathf.Max(_costVote.voteTimer, 60f);
+                StartCoroutine(LampCost(_costVote));
+                return;
+            }
+            if (options.povTour && !povTourDone && !(options.lampCost && inputBusy) && _state is VoteState _vote)
             {
                 povTourDone = true;
                 inputBusy = true; // at once: the bots vote within seconds and an early full vote ends the phase
@@ -72,6 +83,43 @@ namespace Autoplay
                 SetEmbodiedLook(_yaw, 0f);
                 yield return new WaitForSecondsRealtime(1f);
             }
+            inputBusy = false;
+        }
+
+        private IEnumerator LampCost(VoteState _vote)
+        {
+            Screen.SetResolution(1920, 1080, FullScreenMode.Windowed);
+            yield return new WaitForSecondsRealtime(5f); // cards shown, the dark over, the window settled
+            int _vsync = QualitySettings.vSyncCount, _rate = Application.targetFrameRate;
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            DayLamp _lamp = FindFirstObjectByType<DayLamp>();
+            int _motes = GetField<int>(_lamp, "_motes"), _detail = GetField<int>(_lamp, "_detail");
+            // air: 0 as fine as it gets, 1 coarse, 2 none (DayLamp's own steps on a slow game)
+            var _parts = new (string name, int air, bool dust, bool lamp)[] { ("all", 0, true, true), ("coarse-air", 1, true, true),
+                ("no-air", 2, true, true), ("lamp-only", 2, false, true), ("no-lamp", 2, false, false), ("all-again", 0, true, true) };
+            foreach (var _part in _parts)
+            {
+                _vote.voteTimer = Mathf.Max(_vote.voteTimer, 60f);
+                SetField(_lamp, "_motes", _part.dust ? _motes : 0);
+                SetField(_lamp, "_detail", _part.air);
+                foreach (Light _light in _lamp.GetComponentsInChildren<Light>(true)) _light.enabled = _part.lamp;
+                yield return new WaitForSecondsRealtime(0.5f);
+                yield return SaveClean($"lamp-{_part.name}");
+                yield return new WaitForSecondsRealtime(0.3f);
+                int _frames = 0;
+                float _from = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - _from < 3f)
+                {
+                    _frames++;
+                    yield return null;
+                }
+                Journal.Record("lamp.cost", string.Format(CultureInfo.InvariantCulture, "part={0} ms={1:F2} size={2}x{3} card={4}", _part.name,
+                    (Time.realtimeSinceStartup - _from) * 1000f / _frames, Screen.width, Screen.height, SystemInfo.graphicsDeviceName));
+            }
+            SetField(_lamp, "_detail", _detail);
+            QualitySettings.vSyncCount = _vsync;
+            Application.targetFrameRate = _rate;
             inputBusy = false;
         }
 

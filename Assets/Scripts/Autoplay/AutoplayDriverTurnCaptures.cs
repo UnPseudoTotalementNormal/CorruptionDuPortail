@@ -12,7 +12,7 @@ namespace Autoplay
     /// <summary>
     /// Board task T21 (tell the player when it is their turn at night): probe <c>-autoplay-turn-captures</c> saves this
     /// process's screen, clean, the moment its own seat wakes (<c>turn-mine-d&lt;day&gt;-0.jpg</c>, then 1.5 s later
-    /// <c>-1</c>, then <c>-burn</c> as the night parchment burns; the bot waits meanwhile), when it falls asleep again
+    /// <c>-1</c>, then <c>-burn</c> as the night parchment burns, then <c>-lit</c> once it is gone; the bot waits meanwhile), when it falls asleep again
     /// (<c>turn-sleep-d&lt;day&gt;-0</c> / <c>-burn</c>), and while it sleeps through another layer
     /// (<c>turn-other-d&lt;day&gt;-before.jpg</c> before its own turn, <c>-after</c> after it). Journal <c>turn.capture</c>
     /// with the parchment's text (<see cref="NightTurnBanner"/>).
@@ -76,6 +76,8 @@ namespace Autoplay
             yield return SaveTurn($"turn-mine-d{_day}-1");
             yield return new WaitForSecondsRealtime(0.8f);
             yield return SaveTurn($"turn-mine-d{_day}-burn");
+            yield return new WaitForSecondsRealtime(1.6f);
+            yield return SaveTurn($"turn-mine-d{_day}-lit");
             inputBusy = false;
             // A second "other" capture once this seat sleeps again (a later layer of the same night).
             turnOtherCapturedDay = -1;

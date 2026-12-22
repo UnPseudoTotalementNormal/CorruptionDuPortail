@@ -405,7 +405,9 @@ namespace UI.InfoTable
             seg.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
             seg.RegisterCallback<ClickEvent>(_ =>
             {
-                Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.cell", "row", pi, "col", ri, "state", s);
+                string _refused = _model.IsLocked(pi) ? "row-revealed" : _model.IsNotedByGame(pi, ri) ? "noted-by-game" : null;
+                Diagnostics.Logs.GameLog.Info("ui", _refused != null ? "ui.infotable.cell.refused" : "ui.infotable.cell",
+                    "row", pi, "col", ri, "state", s, "reason", _refused);
                 _model.SetCell(pi, ri, s);
             });
 
@@ -501,7 +503,7 @@ namespace UI.InfoTable
             NoteWrongGuesses();
         }
 
-        // Each wrong guess is noted once: a « Pas lui » the player clears afterwards stays cleared.
+        // Each wrong guess is noted once, for good: the player can't clear it (InfoTableModel.SetCell).
         private void NoteWrongGuesses()
         {
             IReadOnlyList<InfoTableWrongGuess> guesses = _data.GetWrongGuesses();
@@ -651,6 +653,8 @@ namespace UI.InfoTable
                     {
                         bool selected = idx < SegmentOrder.Length && state == SegmentOrder[idx];
                         seg.EnableInClassList(SegSelectedClass, selected);
+                        // A cell the game noted can't be changed: no claws over it (its USS kills the hover lift too).
+                        seg.EnableInClassList(global::UI.CatPaw.CatPawCursor.ClickableClass, !ink);
                         if (sure.HasValue) PaintFactionFill(seg, selected ? sure.Value : Wash(sure.Value));
                         else ClearFactionFill(seg);
                         idx++;

@@ -47,6 +47,9 @@ namespace UI.MessageJournal
         private bool _canDismiss;
         private bool _isOpen;
 
+        /// <summary>On screen: the night reveal or the browsed journal.</summary>
+        public bool IsOpen => _isOpen;
+
         private void OnEnable()
         {
             Loc.LanguageChanged += OnLanguageChanged;

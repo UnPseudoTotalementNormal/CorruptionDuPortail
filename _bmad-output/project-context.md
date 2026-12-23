@@ -210,6 +210,8 @@ A text written the old way compiles, reads fine in French and stays French for a
 - Screen-space overlay over an RT tablet loses input at equal `sortingOrder` → raise the overlay's sorting order.
 - The pause menu is above everything (own canvas, order 950) and freezes the game: a new key or mouse reader of the game
   returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
+  Escape always closes the open menu, whatever the game opens under it meanwhile (the night recap, 2026-12-22): only a
+  window drawn over the menu keeps the key, by passing `_abovePause: true` to `AvatarCameraArbiter.SetOverlayOpen`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
   UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
   pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the

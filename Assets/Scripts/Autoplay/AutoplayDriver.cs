@@ -113,6 +113,8 @@ namespace Autoplay
         public bool tourAfterTurn;
         [Tooltip("Day stand (-autoplay-tour-day-stand, real input): at the first vote, from the chair, the reticle takes what lies on the small table beside it: the letter's bubble, the rule book and the tablet opened then closed (journal tour.day-*).")]
         public bool tourDayStand;
+        [Tooltip("Pause over the recap (-autoplay-tour-pause-recap, real input): Escape opens the pause menu just before the night recap's journal, the journal arrives under it, Escape must close the menu and leave the journal (journal tour.pause-recap-*).")]
+        public bool tourPauseRecap;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]

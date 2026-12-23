@@ -318,11 +318,14 @@ namespace Avatars
         /// A full-screen overlay that needs the mouse (the pause menu, the playtest bug report window): frees the cursor
         /// and freezes the look like the tablet does; once the last one closes, the current camera mode is re-applied.
         /// Each overlay passes itself: the bug report window opens over the pause menu, closing it must not lock the
-        /// cursor under the menu.
+        /// cursor under the menu. <paramref name="_abovePause"/>: it is drawn over the pause menu and closes on Escape
+        /// before it (the report window); everything else sits under the menu.
         /// </summary>
-        public void SetOverlayOpen(object _holder, bool _open)
+        public void SetOverlayOpen(object _holder, bool _open, bool _abovePause = false)
         {
             bool _changed = _open ? _overlayHolders.Add(_holder) : _overlayHolders.Remove(_holder);
+            if (_open && _abovePause) _holdersAbovePause.Add(_holder);
+            else _holdersAbovePause.Remove(_holder);
             if (_changed)
             {
                 Diagnostics.Logs.GameLog.Info("camera", "camera.overlay", "holder", _holder != null ? _holder.GetType().Name : null, "open", _open,
@@ -331,8 +334,11 @@ namespace Avatars
             }
         }
 
-        /// <summary>Whether an overlay other than <paramref name="_holder"/> holds the cursor (the pause menu ignores Escape
-        /// while the bug report window, which closes on Escape, is up).</summary>
+        /// <summary>Whether an overlay drawn over the pause menu is up: Escape closes it first, the menu stays.</summary>
+        public bool IsOverlayOpenAbovePause => _holdersAbovePause.Count > 0;
+
+        /// <summary>Whether an overlay other than <paramref name="_holder"/> holds the cursor (Escape does not open the pause
+        /// menu while another overlay is up).</summary>
         public bool IsOverlayOpenBesides(object _holder) =>
             _overlayHolders.Count > (_overlayHolders.Contains(_holder) ? 1 : 0);
 
@@ -340,6 +346,7 @@ namespace Avatars
         public bool IsTabletOpen => _tabletOpen;
 
         private readonly HashSet<object> _overlayHolders = new();
+        private readonly HashSet<object> _holdersAbovePause = new();
         private bool _overlayOpen => _overlayHolders.Count > 0;
 
         private void OnTabletOpened()

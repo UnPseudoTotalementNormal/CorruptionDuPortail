@@ -64,7 +64,7 @@ namespace Diagnostics.Logs
         private AvatarCameraArbiter _arbiter;
         private GameObject _ownEventSystem;
 
-        private bool IsOpen => _root != null && _root.activeSelf;
+        internal bool IsOpen => _root != null && _root.activeSelf;
 
         public static void Create(PlaytestLogRuntime _runtime, string[] _args)
         {
@@ -199,7 +199,7 @@ namespace Diagnostics.Logs
             _savedLock = Cursor.lockState;
             _savedVisible = Cursor.visible;
             _arbiter = FindAnyObjectByType<AvatarCameraArbiter>();
-            _arbiter?.SetOverlayOpen(this, true);
+            _arbiter?.SetOverlayOpen(this, true, _abovePause: true);
             _input.text = string.Empty;
             _note.SetActive(false);
             _send.interactable = true;

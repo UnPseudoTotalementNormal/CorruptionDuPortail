@@ -10,8 +10,10 @@ namespace UI.KeyHints
     /// <summary>
     /// Escape opens and closes the pause menu (until now only its top-left button did, unreachable with the cursor locked
     /// in first person). While the menu is open the camera arbiter frees the cursor and freezes the look, like the tablet.
-    /// The key hints show Échap (mockups touches v2 K5). Escape is left alone while another overlay is up (the playtest bug
-    /// report window closes on it) and while the player types in the chat.
+    /// The key hints show Échap (mockups touches v2 K5). Escape does not open the menu while another overlay is up (the role
+    /// card, the browsed journal close on it) nor while the player types in the chat. Once the menu is open Escape closes
+    /// it, whatever arrives under it meanwhile (the night recap's journal, 2026-12-22); only what is drawn over the menu
+    /// takes the key first (the playtest bug report window).
     ///
     /// The pause menu is above everything, on screen and under the mouse, and the game takes no input while it is open
     /// (playtest 2026-12-06: it sat under the tablet's screens, which kept the clicks). It sits on its own canvas sorted
@@ -47,7 +49,7 @@ namespace UI.KeyHints
             OptionsPageOpen = false;
         }
 
-        private bool _otherOverlayLastFrame;
+        private bool _escapeTakenLastFrame;
 
         public Key MenuKey => Key.Escape;
 
@@ -76,12 +78,13 @@ namespace UI.KeyHints
         private void Update()
         {
             Keyboard _keyboard = Keyboard.current;
-            if (_keyboard == null || !_keyboard[MenuKey].wasPressedThisFrame || _otherOverlayLastFrame || IsTyping())
+            if (_keyboard == null || !_keyboard[MenuKey].wasPressedThisFrame || _escapeTakenLastFrame || IsTyping())
             {
                 // Logged on the key press only (never per frame): why Escape did not toggle the pause menu.
                 if (_keyboard != null && _keyboard[MenuKey].wasPressedThisFrame)
                 {
-                    Diagnostics.Logs.GameLog.Info("ui", "ui.pause.ignored", "reason", _otherOverlayLastFrame ? "other-overlay" : "typing");
+                    Diagnostics.Logs.GameLog.Info("ui", "ui.pause.ignored", "reason", _escapeTakenLastFrame ? "other-overlay" : "typing",
+                        "open", _pausePanel.isPanelOpen);
                 }
                 return;
             }
@@ -107,7 +110,7 @@ namespace UI.KeyHints
             _arbiter.SetOverlayOpen(this, _open);
             // Kept for the next frame's Escape: an overlay that closes on that same Escape, in an Update that may run
             // before this one, was still up here.
-            _otherOverlayLastFrame = _arbiter.IsOverlayOpenBesides(this);
+            _escapeTakenLastFrame = _open ? _arbiter.IsOverlayOpenAbovePause : _arbiter.IsOverlayOpenBesides(this);
         }
 
         private void OnDisable()

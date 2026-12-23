@@ -27,7 +27,7 @@ namespace FX.Candle
         // Lane A (scene-wired), narrowed to the read slice like the lamps.
         [SerializeField] private GameManager _gameManager;
         [Tooltip("The room's light over the table (MainLight): dimmed as the tension rises.")]
-        [SerializeField] private Light _roomLight;
+        [SerializeField] private LightManager _roomLight;
         [SerializeField] private CatSpotlights _catSpotlights;
         [Tooltip("The lamp over the day's circle: dimmed as the tension rises, until only the candle lights the floor.")]
         [SerializeField] private DayLamp _dayLamp;
@@ -116,7 +116,6 @@ namespace FX.Candle
         private float _tension;
         private float _darkness;
         private float _appliedDarkness = -1f;
-        private float _roomBaseIntensity;
         private MaterialPropertyBlock _block;
         private Vector3 _home;
         private TimerKind _litFor;
@@ -135,7 +134,6 @@ namespace FX.Candle
             Assert.IsNotNull(_visual, "VoteCandle._visual is not wired");
             _block = new MaterialPropertyBlock();
             _home = transform.position;
-            _roomBaseIntensity = _roomLight != null ? _roomLight.intensity : 0f;
             BuildStaticMeshes();
             ConfigureSmoke();
             _visual.SetActive(false);
@@ -644,7 +642,7 @@ namespace FX.Candle
             _appliedDarkness = _level;
             if (_roomLight != null)
             {
-                _roomLight.intensity = _roomBaseIntensity * Mathf.Lerp(1f, _roomAtFullTension, _level);
+                _roomLight.CandleShare = Mathf.Lerp(1f, _roomAtFullTension, _level);
             }
             if (_catSpotlights != null)
             {

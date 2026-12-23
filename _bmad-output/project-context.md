@@ -254,8 +254,12 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor
   carries that layer only, the cats and their chairs both. A new light that must reach the floor by day (a candle, a
   flash) needs « Light Layer 1 » in its Rendering Layers, or it lights everything but the floor, with no error.
+- **`MainLight.intensity` has one writer, `LightManager`** (`CandleShare`, `LampShare`): the vote candle and the lamp of the
+  player's turn both lower it. A script that writes it directly is undone, or undoes them, with no error.
+- **`Prop_Table.png` is a sheet of unwrapped pieces** (frames, holes, a light border): on any other mesh it draws squares. A
+  round or generated top uses `DaySkipTable_Wood.png`, clean boards that tile (`tools/maquettes/jolie-lumiere/work/bois.py`).
 - **`SystemInfo.graphicsMemorySize` does not tell a weak card**: an integrated one announces the PC's memory (a tester's Intel UHD
-  says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`DayLamp.Watch`);
+  says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`LampAir.Watch`);
   the testers' cards and speeds are in the logs (`python tools/logs/logs.py grep gpuMb`, `grep perf.sample`).
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.

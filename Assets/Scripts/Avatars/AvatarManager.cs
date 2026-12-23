@@ -205,6 +205,9 @@ namespace Avatars
         /// <summary>Whether the players sit in the day's circle (the table gone), see <see cref="SetDayRing"/>.</summary>
         public bool DayRingActive => _dayRing;
 
+        /// <summary>How many seats the day's circle was last laid out for (every seat pose asked by day keeps it up to date).</summary>
+        public int DayRingSeats => _dayRingCount;
+
         /// <summary>The view's rest pitch by day (degrees, + = down): toward where the chained cat floats.</summary>
         public float DayRestPitch { get; private set; } = 20f;
 

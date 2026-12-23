@@ -54,18 +54,20 @@ MonoBehaviour:
   _circleLight: {fileID: 434048801980477272}
   _nearLight: {fileID: 9017700196170077857}
   _lift: 24
-  _airColour: {r: 0.74, g: 0.35, b: 0.13, a: 1}
-  _airFade: 4
-  _airForward: 0.2
-  _airDensity: {x: 0.05, y: 0.5, z: 0.02, w: 0.02}
-  _airCentreBelow: 14
-  _airRadius: 36
-  _motes: 2200
-  _dustHalfSize: {x: 32, y: 16, z: 32}
-  _dustCentreBelow: 11
-  _dustWander: 2.4
-  _dustSpeed: 0.65
-  _dustLook: {x: 0.1, y: 25, z: 8, w: 0.04}
+  _air:
+    colour: {r: 0.74, g: 0.35, b: 0.13, a: 1}
+    fade: 4
+    forward: 0.2
+    density: {x: 0.05, y: 0.5, z: 0.02, w: 0.02}
+    centreBelow: 14
+    radius: 36
+    finest: 0
+    motes: 2200
+    dustHalfSize: {x: 32, y: 16, z: 32}
+    dustCentreBelow: 11
+    dustWander: 2.4
+    dustSpeed: 0.65
+    dustLook: {x: 0.1, y: 25, z: 8, w: 0.04}
   _rimColour: {r: 5, g: 2.1, b: 0.68, a: 1}
   _rimPower: 5
   _rimShape: {x: 1.1, y: 0.05, z: 0.5, w: 75}

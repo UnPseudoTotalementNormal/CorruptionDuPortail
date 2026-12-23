@@ -255,5 +255,29 @@ namespace Tests.Editor
             float _reachY = _framing.HalfHeight + 0.5f;
             Assert.Less(Mathf.Sqrt(_reachX * _reachX + _reachY * _reachY) / _framing.Distance, _framing.TanHalfAngle);
         }
+
+        // The side table's round top at night (MessageStationStand.NightTopBounds).
+        [Test]
+        public void RoundTarget_ThePoolIsADisc_NotASquare()
+        {
+            var _top = new Bounds(new Vector3(-14.54f, -14.49f, -4.69f), new Vector3(5.6f, 0.4f, 5.6f));
+            _profile = FlatProfile;
+            _profile.edgeFade = 1.25f;
+            _profile.round = true;
+            LampFraming.Framing _framing = LampFraming.FrameFromAbove(_top, 8f, _profile.spill);
+            float Lit(float _degrees, float _away) => LampFraming.Shape(_framing, _profile,
+                _away * Mathf.Cos(_degrees * Mathf.Deg2Rad), _away * Mathf.Sin(_degrees * Mathf.Deg2Rad));
+
+            Assert.AreEqual(1f, Lit(0f, 0f), 1e-4f);
+            foreach (float _away in new[] { 1.5f, 2.4f, 2.8f, 3.1f })
+            {
+                for (float _degrees = 15f; _degrees < 360f; _degrees += 15f)
+                {
+                    Assert.AreEqual(Lit(0f, _away), Lit(_degrees, _away), 1e-4f, $"{_away} m from the middle, toward {_degrees} degrees");
+                }
+            }
+            Assert.Greater(Lit(45f, 2.8f), 0.3f, "What lies near the rim must stay readable.");
+            Assert.AreEqual(0f, Lit(45f, 3.3f), 1e-4f);
+        }
     }
 }

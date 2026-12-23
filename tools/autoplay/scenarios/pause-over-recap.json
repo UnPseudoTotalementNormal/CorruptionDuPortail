@@ -1,0 +1,23 @@
+{
+  "name": "pause-over-recap",
+  "goal": "Poyo 2026-12-22 (« si le récapitulatif de la nuit arrive pendant qu'il est ouvert, Échap ne le ferme plus »): Escape opens the pause menu while the night recap counts the corruption, the recap's journal arrives under the menu; the playtest report window (F8) opened over both still keeps its own Escape; the next Escape closes the menu and the journal is still there. Captures tour-pause-recap-under, tour-pause-recap-escape.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-tour-pause-recap",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "tour.pause-recap-open", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.pause-recap-under", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.pause-recap-report", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.pause-recap-escape", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.error", "min": 0, "max": 0},
+    {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

@@ -39,6 +39,7 @@ namespace Autoplay
         private bool controlledWokeThisState;
         private bool emoteTourDone;
         private bool dayStandDone;
+        private bool pauseRecapDone;
 
         private void UpdateTour(GameState _state)
         {
@@ -48,6 +49,13 @@ namespace Autoplay
                 inputBusy = true; // at once: the bots vote within seconds and an early full vote ends the phase
                 _day.voteTimer = Mathf.Max(_day.voteTimer, 90f);
                 RunDayStandTour().Forget();
+                return;
+            }
+            if (options.tourPauseRecap && !pauseRecapDone && options.realInput != null && !inputBusy && _state is AwakeningRecapState)
+            {
+                pauseRecapDone = true;
+                inputBusy = true;
+                RunPauseRecapTour().Forget();
                 return;
             }
             if (!options.realInputTour || options.realInput == null || inputBusy)
@@ -205,6 +213,82 @@ namespace Autoplay
             }
             finally
             {
+                inputBusy = false;
+            }
+        }
+
+        // -autoplay-tour-pause-recap (2026-12-22: « si le récapitulatif de la nuit arrive pendant qu'il est ouvert, Échap ne
+        // le ferme plus »): the pause menu opened with Escape while the recap still counts the corruption, its journal then
+        // arrives under the menu. The playtest report window over both still keeps its Escape; the next one closes the menu
+        // and leaves the journal, which nobody can skip.
+        private async UniTaskVoid RunPauseRecapTour()
+        {
+            PanelComponent _panel = null;
+            try
+            {
+                _panel = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(_p => _p.name == "PausePanel");
+                var _journal = FindAnyObjectByType<UI.MessageJournal.MessageJournalController>();
+                if (_panel == null || _journal == null)
+                {
+                    TourStep("pause-recap-open", false, $"panel={_panel != null} journal={_journal != null}");
+                    return;
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _opened = await PressKeyFor(Key.Escape, "pause-recap-open", () => _panel.isPanelOpen);
+                TourStep("pause-recap-open", _opened && !_journal.IsOpen, $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                if (!_opened)
+                {
+                    return;
+                }
+
+                float _deadline = Time.realtimeSinceStartup + 20f;
+                while (!_journal.IsOpen && Time.realtimeSinceStartup < _deadline)
+                {
+                    await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-recap-under", 0f);
+                TourStep("pause-recap-under", _journal.IsOpen && _panel.isPanelOpen, $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+
+#if CDP_PLAYTEST_LOGS
+                // Above the menu, the one window that keeps its Escape: it closes alone, the menu stays.
+                var _report = FindAnyObjectByType<Diagnostics.Logs.BugReportWindow>();
+                if (_report != null && await PressKeyFor(Key.F8, "pause-recap-report-open", () => _report.IsOpen))
+                {
+                    bool _reportClosed = await PressKeyFor(Key.Escape, "pause-recap-report-close", () => !_report.IsOpen);
+                    await UniTask.DelayFrame(3, PlayerLoopTiming.Update, Cancel);
+                    TourStep("pause-recap-report", _reportClosed && _panel.isPanelOpen, $"report={_report.IsOpen} pause={_panel.isPanelOpen}");
+                }
+                else
+                {
+                    TourStep("pause-recap-report", false, _report == null ? "reason=no-window" : "reason=not-opened");
+                }
+#endif
+
+                bool _closed = await PressKeyFor(Key.Escape, "pause-recap-escape", () => !_panel.isPanelOpen);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-recap-escape", 0f);
+                TourStep("pause-recap-escape", _closed && !_panel.isPanelOpen && _journal.IsOpen,
+                    $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception _exception)
+            {
+                Journal.Record("tour.error", $"{_exception.GetType().Name}: {_exception.Message}");
+                Debug.LogException(_exception);
+            }
+            finally
+            {
+                if (_panel && _panel.isPanelOpen)
+                {
+                    _panel.ClosePanel(); // never leave the pause menu over the game
+                }
                 inputBusy = false;
             }
         }

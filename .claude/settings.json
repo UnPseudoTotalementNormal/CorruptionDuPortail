@@ -29,7 +29,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/Users/azert/Documents/PROJECTS/Unity/CorruptionDuPortail/.claude/tools/session_worktree.py\" clean --background",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "C:/Users/azert/Documents/PROJECTS/Unity/CorruptionDuPortail/.claude/tools/session_worktree.py", "clean", "--background"],
             "timeout": 10
           }
         ]
@@ -41,7 +42,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/Users/azert/Documents/PROJECTS/Unity/CorruptionDuPortail/.claude/tools/worktree_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "C:/Users/azert/Documents/PROJECTS/Unity/CorruptionDuPortail/.claude/tools/worktree_guard.py"],
             "timeout": 20
           }
         ]
@@ -51,7 +53,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/new_cs_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/new_cs_guard.py"],
             "timeout": 20
           }
         ]
@@ -61,25 +64,30 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/log_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/log_guard.py"],
             "timeout": 20
           },
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/attribution_guard.ps1\""
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/attribution_guard.py"]
           },
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/fmod_guard.ps1\""
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/fmod_guard.py"]
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/loc_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/loc_guard.py"],
             "timeout": 20
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/spell_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/spell_guard.py"],
             "timeout": 400
           }
         ]
@@ -91,7 +99,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/media_reminder.ps1\""
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/media_reminder.py"]
           }
         ]
       },
@@ -100,12 +109,14 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/loc_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/loc_guard.py"],
             "timeout": 20
           },
           {
             "type": "command",
-            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/tools/log_guard.py\"",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/log_guard.py"],
             "timeout": 20
           }
         ]

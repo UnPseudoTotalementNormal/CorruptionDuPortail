@@ -58,6 +58,8 @@ namespace Presentation
         [SerializeField] private float _frameShare = 0.09f;
         [SerializeField] private float _lineShare = 0.02f;
         [SerializeField] private float _shadowShare = 0.22f;
+        [Tooltip("Draws the counters' shadow in the shape of their icon and number (Hidden/UI/ShapeShadowBake).")]
+        [SerializeField] private Shader _counterShadowShader;
         [Tooltip("Distance of the rows in front of the camera (world units). Near enough for no cat to come between.")]
         [SerializeField] private float _distance = 2f;
         [Tooltip("A card's size in its own units at scale 1 (its 3D model): width, height.")]
@@ -135,7 +137,9 @@ namespace Presentation
             Assert.IsNotNull(_rolesBar, "DayScreenRows._rolesBar is not wired — wire the cork's CharactersBar in GameScene.");
             Assert.IsNotNull(_corkWall, "DayScreenRows._corkWall is not wired — wire the DetectiveWall renderer in GameScene.");
             Assert.IsNotNull(_corkBackdropMaterial, "DayScreenRows._corkBackdropMaterial is not wired — wire UI_LitImageShader_Transparent.");
+            Assert.IsNotNull(_counterShadowShader, "DayScreenRows._counterShadowShader is not wired — wire UIShapeShadowBake.shader in GameScene.");
             _shadows = gameObject.AddComponent<DayRowShadows>();
+            _shadows.ShapeShader = _counterShadowShader;
         }
 
         /// <summary>The day starts: both rows open, the cards and the roles fly from the table to the screen.</summary>

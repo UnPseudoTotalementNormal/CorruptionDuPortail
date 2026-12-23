@@ -20413,6 +20413,7 @@ MonoBehaviour:
   _frameShare: 0.09
   _lineShare: 0.02
   _shadowShare: 0.22
+  _counterShadowShader: {fileID: 4800000, guid: ea0a3fc30d19cba48b2d634409f6c1bf, type: 3}
   _distance: 2
   _cardModelSize: {x: 6.3, y: 8.8}
   _flySeconds: 0.8

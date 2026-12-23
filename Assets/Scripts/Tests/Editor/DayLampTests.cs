@@ -11,8 +11,8 @@ namespace Tests.Editor
     /// <summary>
     /// The day's lamp (maquettes jolie-lumiere v1, L1 in today's black): it takes the place of the light over the table while
     /// it is lit and gives it back, its light goes down with the vote candle and the chaining, it goes up out of the way of a
-    /// chained cat, and out it leaves nothing behind for the other views (the globals the cats' fur and the air read). Its air
-    /// is worked out as finely as the game's speed allows.
+    /// chained cat, and out it leaves nothing behind for the other views (the globals the cats' fur and the air read). The glow
+    /// under it is worked out as finely as the game's speed allows.
     /// EditMode does not run MonoBehaviour messages: the private methods are called by reflection.
     /// </summary>
     [Category("DayLamp")]
@@ -46,6 +46,7 @@ namespace Tests.Editor
             Set("_circleLight", _circle);
             Set("_nearLight", _near);
             Set("_tableLight", _table);
+            LampAir.StartAgain(0);
         }
 
         [TearDown]
@@ -56,6 +57,7 @@ namespace Tests.Editor
                 return; // the scene test opened GameScene over it
             }
             Call("Show", false);
+            LampAir.StartAgain(0);
             Object.DestroyImmediate(_host);
         }
 
@@ -119,7 +121,7 @@ namespace Tests.Editor
         {
             Call("Show", true);
             Play(_fps, 12f);
-            Assert.AreEqual(_expected, Detail);
+            Assert.AreEqual(_expected, LampAir.Detail);
         }
 
         [Test]
@@ -127,14 +129,14 @@ namespace Tests.Editor
         {
             Call("Show", true);
             Play(60f, 6f);
-            Call("Watch", 2.5f); // a freeze, not a slow game
+            LampAir.Watch(2.5f); // a freeze, not a slow game
             Play(60f, 6f);
-            Assert.AreEqual(0, Detail);
+            Assert.AreEqual(0, LampAir.Detail);
 
             Play(30f, 6f);
-            Assert.AreEqual(1, Detail);
+            Assert.AreEqual(1, LampAir.Detail);
             Play(144f, 12f);
-            Assert.AreEqual(1, Detail, "Going back and forth would show.");
+            Assert.AreEqual(1, LampAir.Detail, "Going back and forth would show.");
         }
 
         [Test]
@@ -143,7 +145,7 @@ namespace Tests.Editor
             Call("Show", true);
             Play(5f, 1.8f); // the cards and the cats arrive
             Play(60f, 6f);
-            Assert.AreEqual(0, Detail);
+            Assert.AreEqual(0, LampAir.Detail);
         }
 
         [Test]
@@ -172,11 +174,9 @@ namespace Tests.Editor
             }
         }
 
-        private int Detail => (int)typeof(DayLamp).GetField("_detail", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_dayLamp);
-
-        private void Play(float _fps, float _seconds)
+        private static void Play(float _fps, float _seconds)
         {
-            for (float _t = 0f; _t < _seconds; _t += 1f / _fps) Call("Watch", 1f / _fps);
+            for (float _t = 0f; _t < _seconds; _t += 1f / _fps) LampAir.Watch(1f / _fps);
         }
 
         private GameObject Child(string _name)

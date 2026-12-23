@@ -33,6 +33,9 @@ namespace FX
             [Tooltip("Off: nothing past the top edge (a standing board: that light would fly over it onto whoever sits " +
                      "behind). On: the pool spills past the top edge too (a target lying flat).")]
             public bool spillPastTopEdge;
+            [Tooltip("The target is round (a pedestal table's top): the pool is a disc, faded over edgeFade all around. A " +
+                     "rounded rectangle there reads as a square of light (Poyo, 2026-12-23).")]
+            public bool round;
 
             /// <summary>The cork board's look (variant C): a pool brighter at the top, a little halo at its foot.</summary>
             public static Profile Default => new Profile
@@ -133,6 +136,13 @@ namespace FX
                 return 0f;
             }
             float _spill = Mathf.Max(_profile.spill, 0f);
+            if (_profile.round)
+            {
+                float _reach = Mathf.Min(_framing.HalfLength, _framing.HalfHeight) + _spill;
+                float _fade = Mathf.Clamp(_profile.edgeFade, 0.01f, _reach);
+                float _q = Mathf.Max(Mathf.Sqrt(_x * _x + _y * _y) - (_reach - _fade), 0f) / _fade;
+                return _q >= 1f ? 0f : (1f - _q * _q) * (1f - _q * _q);
+            }
             float _reachX = _framing.HalfLength + _spill;
             float _reachY = _framing.HalfHeight + _spill;
             float _fadeX = Mathf.Clamp(_profile.endFade, 0.01f, _reachX);

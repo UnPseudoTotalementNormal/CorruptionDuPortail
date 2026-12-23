@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Board;
+using CorruptionDuPortail.Domain;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,12 +8,13 @@ namespace Presentation
 {
     /// <summary>
     /// The shadows the day rows cast on the room behind them (mockups ui-jour-ombre v2 O6, Poyo 2026-12-16: the day UI
-    /// seemed to float): under every card of the row, the framed cork and each counter, a tight dark halo all around plus
-    /// a soft shadow falling down, as if lit from above. Drawn on a world canvas a few centimetres behind the rows, under
-    /// them (sorting order), each shadow the screen rectangle of its element as the camera sees it, every frame: it
-    /// follows the slides (keys 1 / 2), the raised card and the flights to and from the table by itself. An element far
-    /// from the camera (a card on the table, flying, or gone to its cat's front, T19) casts none: the shadow belongs to
-    /// the screen plane. Local presentation only.
+    /// seemed to float): under every card of the row and the framed cork, a tight dark halo all around plus a soft shadow
+    /// falling down, as if lit from above. The counters have no body of their own, only an icon and a number: theirs
+    /// follows that shape (<see cref="ShapeShadow"/>), a rectangle there was an opaque black box on the lit floor. Drawn
+    /// on a world canvas a few centimetres behind the rows, under them (sorting order), each shadow the screen rectangle
+    /// of its element as the camera sees it, every frame: it follows the slides (keys 1 / 2), the raised card and the
+    /// flights to and from the table by itself. An element far from the camera (a card on the table, flying, or gone to
+    /// its cat's front, T19) casts none: the shadow belongs to the screen plane. Local presentation only.
     /// </summary>
     [DefaultExecutionOrder(330)] // after the rows and their tweens have placed everything for this frame
     public class DayRowShadows : MonoBehaviour
@@ -31,6 +33,7 @@ namespace Presentation
 
         private readonly List<Target> _targets = new();
         private readonly List<SoftShadowGraphic> _pool = new();
+        private readonly List<CounterShadow> _counterShadows = new();
         private readonly Vector3[] _corners = new Vector3[4];
         private Canvas _canvas;
         private Camera _camera;
@@ -45,6 +48,16 @@ namespace Presentation
             public RectTransform Box;    // a box drawn whole (the framed cork)
             public Graphic[] Graphics;   // what is drawn of it; the shadow covers what shows
         }
+
+        private sealed class CounterShadow
+        {
+            public RectTransform Counter;
+            public ShapeShadow Shape;
+            public RawImage Image;
+        }
+
+        /// <summary>Hidden/UI/ShapeShadowBake, which draws the counters' shadows.</summary>
+        public Shader ShapeShader { get; set; }
 
         /// <summary>0 to 1: how much the rows are on screen (the rows' light share, eased while they fly).</summary>
         public float Fade
@@ -78,7 +91,7 @@ namespace Presentation
 
         private float ShadowDepth => _distance * 1.03f;
 
-        /// <summary>The elements that cast a shadow: the cards of the row, the cork (or the bar), the counters.</summary>
+        /// <summary>What casts a shadow, called once attached: the cards of the row, the cork (or the bar), the counters.</summary>
         public void SetTargets(IReadOnlyList<Card> _cards, RectTransform _roles, IReadOnlyList<RectTransform> _counters)
         {
             _targets.Clear();
@@ -94,20 +107,39 @@ namespace Presentation
             {
                 _targets.Add(new Target { Root = _roles, Box = _roles, Graphics = new Graphic[0] });
             }
-            int _counterCount = 0;
             foreach (RectTransform _counter in _counters)
             {
-                if (_counter == null) continue;
-                var _parts = new List<Graphic>();
-                foreach (Graphic _g in _counter.GetComponentsInChildren<Graphic>(true))
-                {
-                    // The counter's own box is a transparent hover zone: its icon and number make its shape.
-                    if (_g.transform != _counter && _g.transform.parent == _counter) _parts.Add(_g);
-                }
-                _targets.Add(new Target { Root = _counter, Graphics = _parts.ToArray() });
-                _counterCount++;
+                if (_counter != null) AddCounter(_counter);
             }
-            Diagnostics.Logs.GameLog.Info("ui", "day.rows.shadows", "cards", _cardCount, "roles", _roles != null, "counters", _counterCount);
+            Diagnostics.Logs.GameLog.Info("ui", "day.rows.shadows", "cards", _cardCount, "roles", _roles != null, "counters", _counterShadows.Count);
+        }
+
+        // Made once per counter: its baked shadow is kept from one day to the next.
+        private void AddCounter(RectTransform _counter)
+        {
+            if (ShapeShader == null || _canvas == null) return;
+            foreach (CounterShadow _known in _counterShadows) if (_known.Counter == _counter) return;
+            var _parts = new List<Graphic>();
+            foreach (Graphic _g in _counter.GetComponentsInChildren<Graphic>(true))
+            {
+                // The counter's own box is a transparent hover zone: its icon and number make its shape.
+                if (_g.transform != _counter && _g.transform.parent == _counter) _parts.Add(_g);
+            }
+            var _go = new GameObject("Shadow " + _counter.name, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+            _go.transform.SetParent(_canvas.transform, false);
+            _go.layer = _canvas.gameObject.layer;
+            var _image = _go.GetComponent<RawImage>();
+            _image.raycastTarget = false;
+            _image.enabled = false;
+            _image.rectTransform.anchorMin = _image.rectTransform.anchorMax = _image.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            // In place, a counter is half the roles row high (DayScreenRows.PlaceRoles).
+            float _pixels = ScreenRowLayout.RolesHeight * 0.5f * ScreenPixels * 0.5f;
+            _counterShadows.Add(new CounterShadow
+            {
+                Counter = _counter,
+                Shape = new ShapeShadow(_counter, _parts.ToArray(), ShapeShader, _counter.rect.height / _pixels),
+                Image = _image,
+            });
         }
 
         // Everything a card shows (faces, the vote panel under it, the "me" mark): not its effects' particles.
@@ -143,8 +175,7 @@ namespace Presentation
                 {
                     if (!TryScreenRect(_target, out Rect _rect, out float _depth)) continue;
                     // Full on the screen plane, none once the element is far into the room.
-                    float _near = Mathf.InverseLerp(_distance * 2.5f, _distance * 1.3f, _depth);
-                    float _alpha = _fade * _near;
+                    float _alpha = _fade * Nearness(_depth);
                     if (_alpha <= 0.001f) continue;
                     foreach (var _layer in Layers)
                     {
@@ -157,10 +188,55 @@ namespace Presentation
                     }
                 }
             }
+            foreach (CounterShadow _counter in _counterShadows) PlaceCounterShadow(_counter);
             for (int _i = _used; _i < _pool.Count; _i++)
             {
                 if (_pool[_i].enabled) _pool[_i].enabled = false;
             }
+        }
+
+        private float Nearness(float _depth) => Mathf.InverseLerp(_distance * 2.5f, _distance * 1.3f, _depth);
+
+        private void PlaceCounterShadow(CounterShadow _shadow)
+        {
+            float _alpha = 0f;
+            Rect _rect = default;
+            if (_canvas != null && _camera != null && _fade > 0.001f && _shadow.Counter != null
+                && _shadow.Counter.gameObject.activeInHierarchy && _shadow.Shape.Visible)
+            {
+                if (_shadow.Shape.Refresh())
+                {
+                    _shadow.Image.texture = _shadow.Shape.Texture;
+                    Diagnostics.Logs.GameLog.Info("ui", "day.counter.shadow", "counter", _shadow.Counter.name);
+                }
+                if (_shadow.Shape.Texture != null && TryRegionRect(_shadow, out _rect, out float _depth))
+                {
+                    _alpha = _fade * Nearness(_depth);
+                }
+            }
+            bool _shown = _alpha > 0.001f;
+            if (_shadow.Image.enabled != _shown) _shadow.Image.enabled = _shown;
+            if (!_shown) return;
+            _shadow.Image.rectTransform.anchoredPosition = _rect.center;
+            _shadow.Image.rectTransform.sizeDelta = _rect.size;
+            _shadow.Image.color = new Color(0f, 0f, 0f, _alpha);
+        }
+
+        // Where the counter's baked shadow goes on the shadow plane: what its texture covers, seen from the camera.
+        private bool TryRegionRect(CounterShadow _shadow, out Rect _rect, out float _depth)
+        {
+            Rect _region = _shadow.Shape.Region;
+            Vector2 _min = new Vector2(float.MaxValue, float.MaxValue), _max = new Vector2(float.MinValue, float.MinValue);
+            float _depthSum = 0f;
+            int _count = 0;
+            for (int _i = 0; _i < 4; _i++)
+            {
+                Vector3 _local = new Vector3((_i & 1) == 0 ? _region.xMin : _region.xMax, (_i & 2) == 0 ? _region.yMin : _region.yMax, 0f);
+                Add(_shadow.Counter.TransformPoint(_local), ref _min, ref _max, ref _depthSum, ref _count);
+            }
+            _rect = _count == 4 ? Rect.MinMaxRect(_min.x, _min.y, _max.x, _max.y) : default;
+            _depth = _count == 4 ? _depthSum / _count : 0f;
+            return _count == 4;
         }
 
         private SoftShadowGraphic Next()
@@ -237,6 +313,8 @@ namespace Presentation
 
         private void OnDestroy()
         {
+            foreach (CounterShadow _counter in _counterShadows) _counter.Shape.Dispose();
+            _counterShadows.Clear();
             if (_canvas != null) Destroy(_canvas.gameObject);
         }
     }

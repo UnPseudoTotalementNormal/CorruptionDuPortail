@@ -17,16 +17,17 @@ namespace Presentation
     /// </summary>
     public sealed class ShapeShadow : IDisposable
     {
-        // In screen pixels of a 900-pixel-high screen, each one cast by the shape and the shadows before it.
+        // In screen pixels of a 900-pixel-high screen, each one cast by the shape and the shadows before it. The voted offsets
+        // and blurs, about half as strong: on the lit floor their full strength was a black blot around the icon.
         private static readonly (float down, float blur, float alpha)[] Drops =
         {
-            (0f, 5f, 1f),      // the halo, tight, all around
-            (16f, 12f, 0.95f), // the shadow falling under it
-            (34f, 30f, 0.85f), // and its wide soft end
+            (0f, 5f, 0.8f),   // the halo, tight, all around
+            (16f, 12f, 0.5f), // the shadow falling under it
+            (34f, 30f, 0.4f), // and its wide soft end
         };
         private const float VeilBlur = 26f;
         private const float VeilGain = 20f;      // how fast it reaches its full strength: thin digits get as much of it as the icon
-        private const float VeilStrength = 0.8f; // never opaque: the room stays visible through it
+        private const float VeilStrength = 0.7f; // never opaque: the room stays visible through it
         private const float SideMargin = 60f;
         private const float BottomMargin = 100f;
         private const float TexelsPerPixel = 1f;

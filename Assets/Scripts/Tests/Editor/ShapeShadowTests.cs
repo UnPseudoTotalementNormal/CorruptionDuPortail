@@ -114,7 +114,7 @@ namespace Tests.Editor
             var end = new Vector2(80f, -10f); // where only "4/6" reaches
             Assert.That(At(after, width, height, end), Is.GreaterThan(At(before, width, height, end) + 0.1f));
             // Thin digits get a dark ground too, not only the icon.
-            Assert.That(At(after, width, height, new Vector2(94f, -6f)), Is.InRange(0.5f, 0.95f), "beside the number: dark, not opaque");
+            Assert.That(At(after, width, height, new Vector2(94f, -6f)), Is.InRange(0.4f, 0.85f), "beside the number: darkened, not opaque");
         }
 
         private Color32[] Bake(out int width, out int height)

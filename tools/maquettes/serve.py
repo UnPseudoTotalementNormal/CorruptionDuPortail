@@ -19,6 +19,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 PORT = 5198  # one port per project: see the list in the template's variantes.md
 APPLI = "Corruption du Portail"  # title of "/", the name Clawd Code's preview gives this server in its list
 CROQUIS = False  # True (an option of the project): a round's thumbnail is Claude's pen sketch <subject>/v<N>.svg when there is one
+CLAWD = "http://127.0.0.1:8766/code/voted"  # Clawd's own door for « he voted on this page » ; no Clawd, or an older one: nothing is woken
 LOCK = threading.Lock()  # two taps on "Envoyer" arrive together: read and write retours.txt one at a time
 
 
@@ -52,6 +53,22 @@ def home(subject: str) -> pathlib.Path:
     return max(pages, key=lambda p: p.stat().st_mtime).parent if pages else ROOT / subject
 
 
+def wake(sid: str, page: str, file: pathlib.Path) -> bool:
+    """Tells Clawd that he voted on a page, so that the session that wrote it goes on by itself (his « Envoyer et relancer »).
+    Only the page's name and its retours.txt go, where Clawd and the session read the votes; the same votes twice wake it once
+    (Clawd sees to it). False (no session named, no Clawd, a session it does not know): the page says to tell Claude."""
+    import urllib.request
+    if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", sid):
+        return False
+    try:
+        data = json.dumps({"id": sid, "page": page, "file": str(file)}).encode("utf-8")
+        ask = urllib.request.Request(CLAWD, data, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(ask, timeout=3) as r:
+            return json.loads(r.read(4000)).get("ok") is True
+    except Exception:  # noqa: BLE001 - the vote is kept whatever happens here
+        return False
+
+
 def page_of(text: str):
     m = re.search(r"^Page : (\S+)", text, re.M)
     return m.group(1) if m else None
@@ -80,6 +97,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if url.path == "/qui":  # which folder this server serves: another project's server or a plain static one may hold the port
             return self.send_body(str(ROOT).encode("utf-8"), "text/plain; charset=utf-8")
         if url.path == "/retours":
+            # a vote comes from the page itself: any other site open in his browser could write one here otherwise, and Claude
+            # would read it as his. A browser says where the request comes from; the preview relay sends no such header.
+            if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+                return self.send_error(403)
             query = urllib.parse.parse_qs(url.query)
             text = query.get("t", [""])[0]
             page = pathlib.Path(self.translate_path(page_of(text) or "/"))
@@ -109,7 +130,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 where = f" (worktree {bits[bits.index('worktrees') + 1]})" if "worktrees" in bits and folder.parent != ROOT else ""
                 with open(ROOT / "retours.log", "a", encoding="utf-8") as f:  # was a vote said lost received?
                     f.write(f"{stamp} {subject}{where} {page_of(text) or '?'} : {what}, {len(text)} car.\n")
-            body = {"ok": True, "fichier": str(path)}
+            relance = wake(query.get("sid", [""])[0], page_of(text) or "", path.resolve())
+            body = {"ok": True, "fichier": str(path), "relance": relance}
             return self.send_body(json.dumps(body, ensure_ascii=False).encode("utf-8"), "application/json")
         if self.headers.get("Range") and self.send_range(pathlib.Path(self.translate_path(url.path))):
             return
@@ -288,5 +310,28 @@ numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></fi
 <header class="page"><h1>Maquettes {name}</h1></header><main class="sm">{''.join(out)}</main></body></html>"""
 
 
+def taken(port: int) -> str:
+    """What already answers on the port, "" when it is free. On Windows a second server binds a port in use without
+    any error (SO_REUSEADDR) and takes part of its connections, votes included (measured on 2026-12-14): so a port
+    that answers is never shared."""
+    import socket
+    import urllib.request
+    with socket.socket() as s:
+        s.settimeout(1)
+        if s.connect_ex(("127.0.0.1", port)) != 0:
+            return ""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/qui", timeout=2) as r:
+            return r.read(300).decode("utf-8", "replace").strip() or "un autre serveur"
+    except Exception:  # noqa: BLE001 - anything that answers but is not a maquettes server
+        return "un autre serveur"
+
+
 if __name__ == "__main__":
+    other = taken(PORT)
+    if other:
+        raise SystemExit(f"Port {PORT} déjà pris ({other}) : rien n'est lancé. Un autre dossier : prendre un port libre (PORT).")
+    # Five requests waiting is the default: a page that asks for twelve files at once lost some, its vote buttons included
+    # (measured on 2026-12-22: 2 openings out of 8, four at a time).
+    http.server.ThreadingHTTPServer.request_queue_size = 128
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

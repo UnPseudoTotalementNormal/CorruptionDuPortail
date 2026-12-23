@@ -60,32 +60,87 @@
         ]
       },
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
+            "if": "Bash(git *)",
             "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
             "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/log_guard.py"],
             "timeout": 20
           },
           {
             "type": "command",
+            "if": "Bash(git *)",
             "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
             "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/attribution_guard.py"]
           },
           {
             "type": "command",
+            "if": "Bash(gh *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/attribution_guard.py"]
+          },
+          {
+            "type": "command",
+            "if": "Bash(git *)",
             "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
             "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/fmod_guard.py"]
           },
           {
             "type": "command",
+            "if": "Bash(git *)",
             "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
             "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/loc_guard.py"],
             "timeout": 20
           },
           {
             "type": "command",
+            "if": "Bash(git *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/spell_guard.py"],
+            "timeout": 400
+          }
+        ]
+      },
+      {
+        "matcher": "PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/log_guard.py"],
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/attribution_guard.py"]
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(gh *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/attribution_guard.py"]
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/hooks/fmod_guard.py"]
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
+            "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
+            "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/loc_guard.py"],
+            "timeout": 20
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git *)",
             "command": "C:/Users/azert/AppData/Roaming/uv/python/cpython-3.12-windows-x86_64-none/python.exe",
             "args": ["-S", "${CLAUDE_PROJECT_DIR}/.claude/tools/spell_guard.py"],
             "timeout": 400

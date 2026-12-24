@@ -573,7 +573,7 @@ namespace Autoplay
             _context.Journal.Record("composition", $"preset {_preset.name} ({_preset.displayName}) via={(_presetClicked ? "click" : "direct")}");
             if (_presetClicked)
             {
-                // A role card face on the tablet opens the role detail overlay (screen-space UI Toolkit), then close it.
+                // A role card face on the tablet opens the role book on its page (screen-space UI Toolkit), then close it.
                 yield return driver.LobbyPeekRoleCard().ToCoroutine(null, _e => InputError(_context, "lobby-role-card", _e));
             }
             if (LobbyUi(_context) && _context.Config.Flag("lobby-cat"))

@@ -284,12 +284,14 @@ namespace Autoplay
             }
         }
 
-        private static VisualElement RoleCardRoot() => AutoplayUiLocator.UitkElement("RoleCardUI", _r => _r.Q<VisualElement>("role-card"));
+        private static VisualElement BookRoot() => AutoplayUiLocator.UitkElement("RoleBook", _r => _r.Q<VisualElement>("role-book"));
 
-        private static bool RoleCardOpen() => RoleCardRoot() is VisualElement _card && _card.pickingMode == PickingMode.Position;
+        private static UI.RoleBook.RoleBookController Book() => FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+
+        private static bool BookOpen() => Book() is UI.RoleBook.RoleBookController _book && _book.IsOpen;
 
         /// <summary>
-        /// Host, lobby: a role card face on the tablet (RenderTexture) opens the role detail overlay (screen-space UI
+        /// Host, lobby: a role card face on the tablet (RenderTexture) opens the role book on its page (screen-space UI
         /// Toolkit), whose close button closes it. Journals <c>lobby.role-card open|close ok|miss</c>.
         /// </summary>
         public async UniTask<bool> LobbyPeekRoleCard()
@@ -299,18 +301,18 @@ namespace Autoplay
             {
                 // The card face of the first role on the tablet (a RoleCardElement; its ClickEvent opens the detail).
                 bool _opened = await ClickLobbyElement(_root => _root.Q<VisualElement>(className: "lobby-roles__unit")?.Q<UI.Cards.RoleCardElement>(),
-                    "lobby-role-card", RoleCardOpen);
-                Journal.Record("lobby.role-card", $"open {(_opened ? "ok" : "miss")}");
+                    "lobby-role-card", BookOpen);
+                Journal.Record("lobby.role-card", $"open {(_opened ? "ok" : "miss")} page={Book()?.CurrentPage}");
                 if (!_opened)
                 {
                     return false;
                 }
                 await UniTask.Delay(TimeSpan.FromSeconds(options.roleCardDwell), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                 capture.Request("lobby-role-card", 0f);
-                bool _closed = await ClickUitk(() => RoleCardRoot()?.Q<Button>("close"), "role-card-close", () => !RoleCardOpen());
-                // The card animates out and only stops taking clicks once collapsed (~0.4 s): wait for it.
+                bool _closed = await ClickUitk(() => BookRoot()?.Q<Button>("book-close"), "role-card-close", () => !BookOpen());
+                // The book fades out and only leaves the screen once collapsed (~0.3 s): wait for it.
                 float _collapseDeadline = Time.realtimeSinceStartup + 2f;
-                while (_closed && RoleCardRoot() is VisualElement _card && !_card.ClassListContains("cdp-is-collapsed") &&
+                while (_closed && BookRoot() is VisualElement _book && !_book.ClassListContains("cdp-is-collapsed") &&
                        Time.realtimeSinceStartup < _collapseDeadline)
                 {
                     await UniTask.Yield(PlayerLoopTiming.Update, Cancel);

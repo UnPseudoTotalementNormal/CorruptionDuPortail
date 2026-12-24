@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="2d533eff-366b-406d-a24f-69bdd2735380">
+<title>Le chat écrit, tour 2 : les onglets et la notif</title>
+<link rel="stylesheet" href="../common/mock.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body data-subject="chat-ecrit">
+
+<header class="page">
+  <h1>Le chat écrit, tour 2 : les onglets et la notif</h1>
+  <p><b>Choisi au tour 1.</b> Le texte posé dans le coin (F1), il pâlit au repos (D1), Tab change de canal (E1), « Entrée pour écrire »
+     dessous (W1). Tout est déjà dedans.</p>
+  <p><b>Reste à voir.</b> Tu as aimé les messages mêlés (S1) et les onglets (S3), avec « une petite notif visible sur le chat non affiché
+     si y'a du nouveau ». Comment les deux vivent ensemble, et à quoi ressemble la notif.</p>
+  <p><b>Sans question.</b> La notif reste allumée quand le chat pâlit, et s'éteint quand on ouvre l'onglet. La nuit on clique un onglet ; le
+     jour, la souris tourne la tête, donc Entrée puis Tab. Tu écris dans le canal affiché ; depuis « Tout », dans
+     le dernier où tu as écrit (E1). Son nom est toujours devant ta phrase.</p>
+</header>
+
+<nav class="ch-barre"><div></div></nav>
+
+<section data-forme>
+  <h2>1. Mêlés et onglets ensemble</h2>
+  <p>Clique les onglets, ou écris avec les boutons.</p>
+  <div class="stack">
+    <div class="variant" data-id="T1" data-mode="T1">
+      <div class="vhead"><span class="vid">T1</span><span class="vname">Un onglet « Tout », puis un par canal (par défaut)</span></div>
+      <p class="vdesc">On reste sur « Tout », où tout est mêlé comme S1 : rien ne se rate. Les onglets prennent une ligne, il en reste trois. Ils servent à retrouver un résultat ou
+         suivre une discussion secrète.</p>
+      <div class="screen"></div>
+      <div class="ch-touches"><button data-touche="entree">Entrée</button><button data-touche="tab">Tab</button><button data-touche="echap">Échap</button></div>
+    </div>
+    <div class="variant" data-id="T2" data-mode="T2">
+      <div class="vhead"><span class="vid">T2</span><span class="vname">Un onglet par canal, sans « Tout »</span></div>
+      <p class="vdesc">Chaque canal garde sa couleur de S1 mais se lit seul. La notif devient indispensable : un résultat de pouvoir arrive toujours
+         dans un onglet que tu ne regardes pas.</p>
+      <div class="screen"></div>
+      <div class="ch-touches"><button data-touche="entree">Entrée</button><button data-touche="tab">Tab</button><button data-touche="echap">Échap</button></div>
+    </div>
+    <div class="variant" data-id="T3" data-mode="T3">
+      <div class="vhead"><span class="vid">T3</span><span class="vname">Mêlés au repos, les onglets quand tu écris</span></div>
+      <p class="vdesc">Rien que le texte mêlé tant que tu n'écris pas, avec une ligne de plus. Entrée fait apparaître les onglets. Le plus
+         discret, et la notif ne sert que pendant que tu écris.</p>
+      <div class="screen"></div>
+      <div class="ch-touches"><button data-touche="entree">Entrée</button><button data-touche="tab">Tab</button><button data-touche="echap">Échap</button></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>2. La notif d'un canal pas affiché</h2>
+  <p>Ici tu lis « Général ». Un message du serveur ou de l'encre arrive ailleurs.</p>
+  <div class="stack">
+    <div class="variant" data-id="N1" data-notif="N1">
+      <div class="vhead"><span class="vid">N1</span><span class="vname">Le nom s'allume, avec le nombre (par défaut)</span></div>
+      <p class="vdesc">Le nom prend la couleur de son canal et bat deux fois, puis reste allumé avec le nombre de messages.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="N2" data-notif="N2">
+      <div class="vhead"><span class="vid">N2</span><span class="vname">Un point qui bat</span></div>
+      <p class="vdesc">Un point de la couleur du canal au coin du nom, qui respire jusqu'à ce que tu lises. Plus petit, il attire l'œil par son
+         mouvement.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="N3" data-notif="N3">
+      <div class="vhead"><span class="vid">N3</span><span class="vname">Le message passe trois secondes ici</span></div>
+      <p class="vdesc">Il s'écrit en bas du fil que tu lis, puis se range dans son onglet, qui reste allumé avec le nombre. On lit sans rien toucher,
+         mais il prend une ligne à la discussion.</p>
+      <div class="screen"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v2.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

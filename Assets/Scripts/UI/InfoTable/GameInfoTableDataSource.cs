@@ -114,6 +114,26 @@ namespace UI.InfoTable
             return c != null && c.role != null ? c.role.roleName.ToString() : null;
         }
 
+        public Role GetRole(string roleName, out bool knownFake)
+        {
+            knownFake = false;
+            return characterManager == null ? null : FindRole(characterManager.GetCharacters(false), roleName,
+                c => gameInfoRevealer != null && gameInfoRevealer.IsKnownFake(c), out knownFake);
+        }
+
+        /// <summary>
+        /// The role named <paramref name="roleName"/> among the game's characters, fakes included, like the columns. A
+        /// column stands for all its holders: it is known to be fake only when each of them is.
+        /// </summary>
+        public static Role FindRole(IEnumerable<Character> characters, string roleName, Func<Character, bool> isKnownFake,
+            out bool knownFake)
+        {
+            List<Character> holders = characters
+                .Where(c => c != null && c.role != null && c.role.roleName.ToString() == roleName).ToList();
+            knownFake = holders.Count > 0 && holders.All(isKnownFake);
+            return holders.Count > 0 ? holders[0].role : null;
+        }
+
         // ---- NET-03: pseudo refresh without a rebuild ----
 
         public event Action OnNamesChanged;

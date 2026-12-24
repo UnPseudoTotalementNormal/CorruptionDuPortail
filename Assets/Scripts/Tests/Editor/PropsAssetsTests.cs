@@ -24,8 +24,8 @@ namespace Tests.Editor
         // choice, not ours. A new tracker means new rows here, then Tools > Props > Rebuild assets.
         private static readonly (string Power, string Object)[] TrackerRows =
         {
-            ("TargetedCorruption", "PowerObject_Corruptor"), // Occult Mage n°1: two corruptors
-            ("EmbraceOfShadows", "PowerObject_ArcaneCube"), // Occult Mage n°2: red arcane cube
+            ("TargetedCorruption", "PowerObject_ArcaneCube"), // Occult Mage: red arcane cube (order set by the game designer, 2026-12-19)
+            ("EmbraceOfShadows", "PowerObject_Corruptor"), // Occult Mage: two corruptors
             ("ChainedByTheShadows", "PowerObject_ChainPile"), // Abyss: chain on the floor
             ("Omniscience", "PowerObject_Totem"), // Robot: MissingNo-like glitch
             ("DroolyHealing", "PowerObject_CrystalBall"), // Gloubi: magic ball

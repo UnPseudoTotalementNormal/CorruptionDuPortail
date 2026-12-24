@@ -141,10 +141,13 @@ namespace UI.RoleBook
 
         // The running opening (cover swing): its finish action jumps it to its end state at once.
         private Tween _animation;
-        // A quick opening waiting for its first frames (see OpenAtPage): nothing moves yet.
-        private IVisualElementScheduledItem _preparing;
+        // A quick opening waiting for its first frames (see StepPreparation): nothing moves yet.
+        private enum Preparing { No, Layout, Print }
+        private Preparing _preparing;
+        private int _preparingFrom;
+        private const int LayoutFrames = 10;
         // The running opening's own measure, logged once at its end: is it seen, or eaten by a slow frame?
-        private double _openingAsked, _openingFrameAt, _openingWorstFrame;
+        private double _openingAsked, _openingFrameAt, _openingWorstFrame, _openingWait;
         private int _openingFrames;
 
         // The sheets in the air, oldest first, moved by one scheduler tick.
@@ -174,7 +177,7 @@ namespace UI.RoleBook
         public string CurrentPage => _current < _spreads.Count ? _spreads[_current].Name : null;
 
         /// <summary>The cover or a sheet is still moving (autoplay checks).</summary>
-        public bool IsMoving => _preparing != null || _animation != null || _sheets.Count > 0;
+        public bool IsMoving => _preparing != Preparing.No || _animation != null || _sheets.Count > 0;
 
         /// <summary>Raised when the book opens / closes (the main menu hides its own buttons meanwhile).</summary>
         public event Action Opened;
@@ -186,7 +189,11 @@ namespace UI.RoleBook
             TryInitialize();
         }
 
-        private void OnDisable() => Loc.LanguageChanged -= OnLanguageChanged;
+        private void OnDisable()
+        {
+            Loc.LanguageChanged -= OnLanguageChanged;
+            foreach (Sheet sheet in _sheets) sheet.Print?.Dispose(); // the scene leaves with a sheet in the air
+        }
 
         // T36: the cover comes from the UXML, the ribbons and the two pages are written again.
         private void OnLanguageChanged()
@@ -358,22 +365,23 @@ namespace UI.RoleBook
                 return;
             }
 
-            Reveal(Mathf.Clamp(_current, 0, _spreads.Count - 1), false);
+            int page = Mathf.Clamp(_current, 0, _spreads.Count - 1);
+            Reveal(page, page);
             PlayOpening(OpenDurationMs, FadeInMs);
             Opened?.Invoke();
         }
 
-        // The book on screen, closed under its cover until the opening plays.
-        private void Reveal(int page, bool quick)
+        // The book on screen, closed under its cover until the opening plays; leftOf = the spread its left page shows.
+        private void Reveal(int page, int leftOf)
         {
-            GameLog.Info("ui", "ui.rolebook.open", "pages", _spreads.Count, "page", _spreads[page].Name, "quick", quick);
+            GameLog.Info("ui", "ui.rolebook.open", "pages", _spreads.Count, "page", _spreads[page].Name, "quick", leftOf != page);
             _open = true;
             _root.RemoveFromClassList(CollapsedClass);
             _root.pickingMode = PickingMode.Position;
             _root.schedule.Execute(() => { if (_open) _root.RemoveFromClassList(HiddenClass); });
             _fadeOut = null;
             _openingAsked = Now;
-            ShowSpread(page);
+            ShowPages(leftOf, page);
         }
 
         /// <summary>
@@ -397,8 +405,7 @@ namespace UI.RoleBook
 
         // Maquettes livre-fiche v1, O2 + O3 together: under the fast cover the book is open one page before, and that
         // page's sheet falls on the one asked, whose right side can be read as soon as the sheet lifts. The sheet is
-        // forty page copies: they are built and laid out under the still invisible book first, so that the half second of
-        // the opening is seen whole.
+        // printed first (RoleBookPagePrint), two frames under the still invisible book (StepPreparation).
         private void OpenAtPage(int page)
         {
             if (_open)
@@ -406,35 +413,42 @@ namespace UI.RoleBook
                 GoTo(page);
                 return;
             }
-            Reveal(page, true);
-            SetLeft(page - 1); // never the first spread: the rules and the vocabulary come before the roles
-            SetClosed();
-            _preparing = _root.schedule.Execute(() =>
+            Reveal(page, page - 1); // never the first spread: the rules and the vocabulary come before the roles
+            ApplyOpening(0f, 0f);
+            _preparing = Preparing.Layout;
+            _preparingFrom = Time.frameCount;
+            Opened?.Invoke();
+        }
+
+        // One step a frame: the pages get their size, the falling sheet is printed, the clock starts.
+        private void StepPreparation()
+        {
+            if (_preparing == Preparing.No) return;
+            if (_preparing == Preparing.Layout)
             {
                 if (IsLaidOut)
                 {
-                    var sheet = new Sheet { From = page - 1, Target = page, Forward = true, Start = double.MaxValue, End = double.MaxValue };
+                    var sheet = new Sheet { From = _current - 1, Target = _current, Forward = true, Start = double.MaxValue, End = double.MaxValue };
+                    sheet.Print = PrintSheet(sheet);
                     _sheets.Add(sheet);
                     BuildSheet(sheet);
                     ApplySheet(sheet, 0f);
+                    _preparing = Preparing.Print;
+                    return;
                 }
-                _preparing = _root.schedule.Execute(() =>
-                {
-                    _preparing = null;
-                    if (_sheets.Count == 0) // not laid out: the cover alone
-                    {
-                        SetLeft(page);
-                        Highlight();
-                    }
-                    foreach (Sheet sheet in _sheets)
-                    {
-                        sheet.Start = Now + FallDelayMs / 1000.0;
-                        sheet.End = sheet.Start + FallDurationMs / 1000.0;
-                    }
-                    PlayOpening(QuickOpenDurationMs, QuickFadeInMs);
-                });
-            });
-            Opened?.Invoke();
+                if (Time.frameCount - _preparingFrom < LayoutFrames) return;
+                GameLog.Warn("ui", "ui.rolebook.sheet.skipped", "reason", "no-layout", "page", _spreads[_current].Name);
+                SetLeft(_current); // the cover alone
+                Highlight();
+            }
+            _preparing = Preparing.No;
+            foreach (Sheet sheet in _sheets)
+            {
+                sheet.Print.Freeze();
+                sheet.Start = Now + FallDelayMs / 1000.0;
+                sheet.End = sheet.Start + FallDurationMs / 1000.0;
+            }
+            PlayOpening(QuickOpenDurationMs, QuickFadeInMs);
         }
 
         /// <summary>
@@ -489,12 +503,11 @@ namespace UI.RoleBook
             _openingFrames = 0;
             _openingWorstFrame = 0;
             _openingFrameAt = Now;
+            _openingWait = Now - _openingAsked;
             Animate(durationMs, Apply, () => Apply(1f));
         }
 
-        // Closed and invisible: how a quick opening waits for its first frames.
-        private void SetClosed() => ApplyOpening(0f, 0f);
-
+        // t = 0: closed; opacity = the whole book's.
         private void ApplyOpening(float t, float opacity)
         {
             float closedShift = -0.25f * _stage.resolvedStyle.width;
@@ -516,6 +529,7 @@ namespace UI.RoleBook
         {
             if (!_open) return;
             s_lastOpenFrame = Time.frameCount;
+            StepPreparation();
             UpdateTurnTimer();
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
@@ -588,10 +602,12 @@ namespace UI.RoleBook
         private bool IsLaidOut => _pagesArea.resolvedStyle.width > 0f && _pagesArea.resolvedStyle.height > 0f;
 
         /// <summary>Show a spread at once, no animation (also the offscreen capture's entry point).</summary>
-        internal void ShowSpread(int page)
+        internal void ShowSpread(int page) => ShowPages(page, page);
+
+        private void ShowPages(int leftOf, int page)
         {
             _current = page;
-            SetLeft(page);
+            SetLeft(leftOf);
             SetRight(page);
             ClearFlip();
             _cover.style.display = DisplayStyle.None;
@@ -785,6 +801,7 @@ namespace UI.RoleBook
             public VisualElement[] Rectos;
             public VisualElement[] Versos;
             public VisualElement[] Shades;
+            public RoleBookPagePrint Print;    // its faces as an image (a quick opening); null: live page copies
             public bool Built => Strips != null;
         }
 
@@ -801,16 +818,26 @@ namespace UI.RoleBook
             }
         }
 
+        private float PageWidth => _pagesArea.resolvedStyle.width * 0.5f; // arc length of a sheet, spine to free edge
+
+        // The page a sheet leaves, and the one it lands as.
+        private VisualElement RectoFace(Sheet sheet) => sheet.Forward
+            ? Face(_spreads[sheet.From].Right(), 2 * sheet.From + 2, false, PageWidth)
+            : Face(_spreads[sheet.From].Left(), 2 * sheet.From + 1, true, PageWidth);
+
+        private VisualElement VersoFace(Sheet sheet) => sheet.Forward
+            ? Face(_spreads[sheet.Target].Left(), 2 * sheet.Target + 1, true, PageWidth)
+            : Face(_spreads[sheet.Target].Right(), 2 * sheet.Target + 2, false, PageWidth);
+
+        private RoleBookPagePrint PrintSheet(Sheet sheet) => new RoleBookPagePrint(_pagesArea, document.panelSettings,
+            RectoFace(sheet), VersoFace(sheet), new Vector2(PageWidth + PageOverlap, _pagesArea.resolvedStyle.height));
+
         private void BuildSheet(Sheet sheet)
         {
-            float pageWidth = _pagesArea.resolvedStyle.width * 0.5f; // arc length of the sheet, spine to free edge
+            float pageWidth = PageWidth;
             bool forward = sheet.Forward;
-            VisualElement Recto() => forward
-                ? Face(_spreads[sheet.From].Right(), 2 * sheet.From + 2, false, pageWidth)
-                : Face(_spreads[sheet.From].Left(), 2 * sheet.From + 1, true, pageWidth);
-            VisualElement Verso() => forward
-                ? Face(_spreads[sheet.Target].Left(), 2 * sheet.Target + 1, true, pageWidth)
-                : Face(_spreads[sheet.Target].Right(), 2 * sheet.Target + 2, false, pageWidth);
+            VisualElement Recto() => sheet.Print != null ? sheet.Print.Face(false) : RectoFace(sheet);
+            VisualElement Verso() => sheet.Print != null ? sheet.Print.Face(true) : VersoFace(sheet);
 
             VisualElement Group()
             {
@@ -920,6 +947,7 @@ namespace UI.RoleBook
             else SetRight(sheet.Target);
             sheet.SourceGroup?.RemoveFromHierarchy();
             sheet.LandGroup?.RemoveFromHierarchy();
+            sheet.Print?.Dispose();
             if (_sheets.Count == 0) Highlight();
         }
 
@@ -941,9 +969,10 @@ namespace UI.RoleBook
 
         private void ClearFlip()
         {
-            _sheets.Clear();
             _flipRight.Clear();
             _flipLeft.Clear();
+            foreach (Sheet sheet in _sheets) sheet.Print?.Dispose();
+            _sheets.Clear();
         }
 
         // A full copy of a page (parchment, content, folio, the spine's shadow) for the turning sheet. Same size as the
@@ -1079,10 +1108,9 @@ namespace UI.RoleBook
         // Jumps the opening to its end state at once.
         private void FinishAnimation()
         {
-            if (_preparing != null)
+            if (_preparing != Preparing.No)
             {
-                _preparing.Pause();
-                _preparing = null;
+                _preparing = Preparing.No;
                 ShowSpread(_current);
             }
             Tween running = _animation;
@@ -1090,7 +1118,7 @@ namespace UI.RoleBook
             if (running == null) return;
             running.Finish?.Invoke();
             GameLog.Info("ui", "ui.rolebook.opened", "page", _spreads[_current].Name, "ms", (int)((Now - _openingAsked) * 1000),
-                "frames", _openingFrames, "worstFrameMs", (int)(_openingWorstFrame * 1000), "cut", Now < running.End);
+                "waitMs", (int)(_openingWait * 1000), "frames", _openingFrames, "worstFrameMs", (int)(_openingWorstFrame * 1000), "cut", Now < running.End);
         }
     }
 }

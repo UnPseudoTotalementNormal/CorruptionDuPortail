@@ -84,9 +84,5 @@ namespace UI.InfoTable
         /// <summary>Vrac 09/12 T1: the local player's wrong guesses this game, oldest first. A new one raises
         /// <see cref="OnRevealChanged"/>.</summary>
         IReadOnlyList<InfoTableWrongGuess> GetWrongGuesses();
-
-        /// <summary>The role of a column, to open its page (a click on its name). Null when there is none to show (the
-        /// harness). <paramref name="knownFake"/>: the local player was told that nobody plays it.</summary>
-        Role GetRole(string roleName, out bool knownFake);
     }
 }

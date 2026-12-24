@@ -7,7 +7,7 @@ namespace Tests.Editor
     /// EditMode tests for the pure <see cref="RoleCardPowerVisibility"/> classifier — the single source of
     /// truth for what appears in the role-presentation card (RoleCard) and in which section. These lock the
     /// DESIGN of the card's power list: which powers are shown, hidden, and whether they read as active pills
-    /// or passive rows. The controller (RoleCardController) only renders what this decides, so these tests
+    /// or passive rows. RoleSheet (the role book, the night's sheet) only renders what this decides, so these tests
     /// pin the behaviour without booting NGO or UI Toolkit.
     /// </summary>
     [Category("RoleCardPowerVisibility")]

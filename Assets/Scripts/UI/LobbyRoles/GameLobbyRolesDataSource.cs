@@ -108,17 +108,6 @@ namespace UI.LobbyRoles
         public IReadOnlyList<FactionMinimum> GetFactionMinimums()
             => _rolePool != null ? _rolePool.GetFactionMinimums() : System.Array.Empty<FactionMinimum>();
 
-        public Role GetRole(RoleID id)
-        {
-            if (_rolePool == null) return null;
-            foreach (RoleDataObject rdo in _rolePool.roleAttributionDictionary.Keys)
-            {
-                if (rdo == null || rdo.role.roleID != id) continue;
-                return LobbyRoleDetail.From(rdo);
-            }
-            return null;
-        }
-
         public bool IsHost() => _nm != null && _nm.IsServer;
 
         public bool GetLocalReady()

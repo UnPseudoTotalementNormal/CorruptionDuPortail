@@ -59,15 +59,6 @@
     font-size: 34px;
 }
 
-.role-sheet__fake {
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglish-Italic.ttf");
-    color: var(--cdp-color-ink-soft);
-    font-size: 18px;
-    -unity-text-align: middle-center;
-    white-space: normal;
-    margin-bottom: 4px;
-}
-
 .role-sheet__difficulty {
     flex-direction: row;
     justify-content: center;
@@ -97,23 +88,6 @@
     background-image: url("project://database/Assets/Art/Sprites/Book/Divider.png");
     -unity-background-scale-mode: stretch-to-fill;
     -unity-background-image-tint-color: rgb(46, 29, 16);
-}
-
-/* Wax seal stamped with the faction's mark (seal tinted with the faction colour by code). */
-.role-sheet__seal {
-    width: 92px;
-    height: 92px;
-    align-items: center;
-    justify-content: center;
-    background-image: url("project://database/Assets/Art/Sprites/Book/WaxSeal.png");
-    -unity-background-scale-mode: scale-to-fit;
-}
-
-.role-sheet__seal-icon {
-    width: 54px;
-    height: 54px;
-    -unity-background-scale-mode: scale-to-fit;
-    opacity: 0.9;
 }
 
 /* ---- Kit: victory, passives, powers ---- */

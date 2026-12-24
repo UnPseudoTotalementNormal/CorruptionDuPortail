@@ -18,7 +18,7 @@ namespace UI.EmoteWheel
     /// input and NO network: <see cref="EmoteWheelInput"/> opens/closes it, feeds the selected index each frame
     /// (from <see cref="EmoteWheelSelection"/>), and on release reads <see cref="GetEmote"/> to play it.
     ///
-    /// Show/hide mirrors <see cref="UI.RoleCard.RoleCardController"/> (guarded init, class-toggle with a
+    /// Show/hide follows the UI Toolkit overlays (guarded init, class-toggle with a
     /// staggered collapse), but the root is NON-modal: it never blocks the world (picking stays Ignore) — the
     /// cursor is locked during the embodied vote and the wheel is a read-only overlay. Band / separator /
     /// highlight colours are serialized (design-owned + provisional — tune in the Inspector, no USS edit).
@@ -37,7 +37,7 @@ namespace UI.EmoteWheel
         private const string SlotDisabledClass = "emote-wheel__slot--disabled";
         private const string CaptionHiddenClass = "emote-wheel__label--hidden";
 
-        // Exit transition length (opacity) + buffer before we collapse (display:none), mirroring the RoleCard.
+        // Exit transition length (opacity) + buffer before we collapse (display:none).
         private const long ExitCollapseDelayMs = 220;
 
         // Radial layout (px). The donut fills the fixed square ring container (see EmoteWheel.uss); the icons ride

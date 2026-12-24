@@ -9,7 +9,7 @@ namespace UI.RoleBook
 {
     /// <summary>
     /// The card of a vocabulary word (maquettes livre-personnages v1, M1): its term, its mark, its definition. One look
-    /// for the book and the in-game role sheets (maquettes mots-livre v1, S1: « comme dans le livre, si on modifie le
+    /// for the book and the night's role sheet (maquettes mots-livre v1, S1: « comme dans le livre, si on modifie le
     /// livre ça modifie ici aussi »).
     /// </summary>
     public static class RoleBookKeywordCard
@@ -77,8 +77,8 @@ namespace UI.RoleBook
 
     /// <summary>
     /// The vocabulary words of an in-game role sheet (maquettes mots-livre v1, Poyo's vote: S1 red underlined ink like
-    /// the book, C2 the word's card on hover and the book on a click, W1 the two role sheets: the night sheet and the
-    /// role overlay). A click asks the book to open on the word (<see cref="BookWordRequested"/>, heard by
+    /// the book, C2 the word's card on hover and the book on a click, W1: the night sheet; the role overlay it also named
+    /// is now the book itself). A click asks the book to open on the word (<see cref="BookWordRequested"/>, heard by
     /// <see cref="PauseRoleBookEntry"/>, which opens it during a game).
     /// </summary>
     public sealed class RoleSheetKeywords : IRoleBookKeywordHost

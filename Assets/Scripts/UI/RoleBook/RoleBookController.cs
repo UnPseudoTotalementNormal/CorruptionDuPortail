@@ -23,8 +23,12 @@ namespace UI.RoleBook
     /// The role book (RoleBook.uxml): a leather-bound grimoire, browsable outside any game (main menu) and during one
     /// (pause menu). It opens on the rules (the turn drawn as a circle) and the vocabulary, then one spread per playable
     /// role: left page = the role's card, faction mark, name, faction and difficulty; right page = how it wins, its
-    /// passives and powers. Role pages come from <see cref="RoleSheet"/>, so the book says exactly what the in-game role
-    /// overlay says (maquettes livre-personnages v1: F1 one book, R2, V1, M1 + M2, P1, A1 + A2).
+    /// passives and powers. Role pages come from <see cref="RoleSheet"/>, shared with the night's role sheet (maquettes
+    /// livre-personnages v1: F1 one book, R2, V1, M1 + M2, P1, A1 + A2).
+    ///
+    /// It is also the game's only role page: a character of the bar, a card of the lobby tablet and a role's name in the
+    /// tablet's table all open it there (<see cref="OpenAtRole"/>). Asked for one precise page it opens fast: the cover
+    /// in 0.3 s and, over its end, one sheet falling on the page (maquettes livre-fiche v1: O2 + O3 together, F0).
     ///
     /// The vocabulary words of every page are underlined: hovering one shows its card, clicking one turns to it in the
     /// vocabulary, and a « Retour » ribbon brings back the page left. A role name in the night order opens its page.
@@ -51,6 +55,11 @@ namespace UI.RoleBook
         private const string VocabularyTab = "vocabulary";
         private const float CardWidth = 300f;
         private const int OpenDurationMs = 760;
+        // Opened on a precise page: the same cover, fast, and the sheet that leads there lifts as the cover passes the spine.
+        private const int QuickOpenDurationMs = 300;
+        private const int QuickFadeInMs = 110;
+        private const int FallDelayMs = 150;
+        private const int FallDurationMs = 400;
         private const int TurnDurationMs = 780;
         private const int StackedDurationMs = 640;  // a sheet turned while others are still in the air
         private const int RiffleDurationMs = 600;   // the sheets of a jump to a farther page
@@ -121,7 +130,6 @@ namespace UI.RoleBook
         private VisualElement _ribbonHost;
         private VisualElement _backRibbon;
         private VisualElement _keywordCard;
-        private Label _hint;
         private Label _turnTimer;
         private int _turnSecondsShown = -1;
         private string _keywordShown;
@@ -133,6 +141,11 @@ namespace UI.RoleBook
 
         // The running opening (cover swing): its finish action jumps it to its end state at once.
         private Tween _animation;
+        // A quick opening waiting for its first frames (see OpenAtPage): nothing moves yet.
+        private IVisualElementScheduledItem _preparing;
+        // The running opening's own measure, logged once at its end: is it seen, or eaten by a slow frame?
+        private double _openingAsked, _openingFrameAt, _openingWorstFrame;
+        private int _openingFrames;
 
         // The sheets in the air, oldest first, moved by one scheduler tick.
         private readonly List<Sheet> _sheets = new();
@@ -146,8 +159,8 @@ namespace UI.RoleBook
         private static int s_lastOpenFrame = -10;
 
         /// <summary>
-        /// True while a book is open, and on the frame it closes: Échap closes the book alone, not the role overlay it
-        /// was opened over (a word of that sheet, maquettes mots-livre v1), whatever order the two read the key in.
+        /// True while a book is open, and on the frame it closes: Échap closes the book alone, whatever order the
+        /// screens under it read the key in.
         /// </summary>
         public static bool HoldsEscape => Time.frameCount - s_lastOpenFrame <= 1;
 
@@ -156,6 +169,12 @@ namespace UI.RoleBook
 
         /// <summary>The spread shown, from 0 (autoplay checks).</summary>
         public int CurrentSpread => _current;
+
+        /// <summary>What it shows: a role's authored name, or the chapter's page (autoplay checks).</summary>
+        public string CurrentPage => _current < _spreads.Count ? _spreads[_current].Name : null;
+
+        /// <summary>The cover or a sheet is still moving (autoplay checks).</summary>
+        public bool IsMoving => _preparing != null || _animation != null || _sheets.Count > 0;
 
         /// <summary>Raised when the book opens / closes (the main menu hides its own buttons meanwhile).</summary>
         public event Action Opened;
@@ -169,7 +188,7 @@ namespace UI.RoleBook
 
         private void OnDisable() => Loc.LanguageChanged -= OnLanguageChanged;
 
-        // T36: the cover and the hint come from the UXML, the ribbons and the two pages are written again.
+        // T36: the cover comes from the UXML, the ribbons and the two pages are written again.
         private void OnLanguageChanged()
         {
             if (!_initialized) return;
@@ -209,7 +228,6 @@ namespace UI.RoleBook
             _flipLeft = _root.Q<VisualElement>("book-flip-left");
             _ribbonHost = _root.Q<VisualElement>("book-ribbons");
             _keywordCard = _root.Q<VisualElement>("book-keyword-card");
-            _hint = _root.Q<Label>("book-hint");
             _turnTimer = _root.Q<Label>("book-turn-timer");
 
             _cornerLeft.RegisterCallback<ClickEvent>(_ => TurnPage(-1));
@@ -222,7 +240,7 @@ namespace UI.RoleBook
 
             BuildSpreads();
             BuildRibbons();
-            LocalizedUitk.Localize(_root); // the cover and the hint written in RoleBook.uxml
+            LocalizedUitk.Localize(_root); // the cover written in RoleBook.uxml
             _root.pickingMode = PickingMode.Ignore;
             _initialized = true;
         }
@@ -340,14 +358,82 @@ namespace UI.RoleBook
                 return;
             }
 
-            GameLog.Info("ui", "ui.rolebook.open", "pages", _spreads.Count, "page", _spreads[Mathf.Clamp(_current, 0, _spreads.Count - 1)].Name);
+            Reveal(Mathf.Clamp(_current, 0, _spreads.Count - 1), false);
+            PlayOpening(OpenDurationMs, FadeInMs);
+            Opened?.Invoke();
+        }
+
+        // The book on screen, closed under its cover until the opening plays.
+        private void Reveal(int page, bool quick)
+        {
+            GameLog.Info("ui", "ui.rolebook.open", "pages", _spreads.Count, "page", _spreads[page].Name, "quick", quick);
             _open = true;
             _root.RemoveFromClassList(CollapsedClass);
             _root.pickingMode = PickingMode.Position;
-            _root.schedule.Execute(() => _root.RemoveFromClassList(HiddenClass));
+            _root.schedule.Execute(() => { if (_open) _root.RemoveFromClassList(HiddenClass); });
             _fadeOut = null;
-            ShowSpread(Mathf.Clamp(_current, 0, _spreads.Count - 1));
-            PlayOpening();
+            _openingAsked = Now;
+            ShowSpread(page);
+        }
+
+        /// <summary>
+        /// Open the book on a role's page (its authored name): a character of the bar, a card of the lobby tablet, a name
+        /// in the tablet's table. Already open: turns there. False when the book has no such page.
+        /// </summary>
+        public bool OpenAtRole(string roleName)
+        {
+            TryInitialize();
+            int page = _spreads.FindIndex(s => s.Role != null && s.Name == roleName);
+            if (_root == null || page < 0)
+            {
+                GameLog.Warn("ui", "ui.rolebook.role.refused", "role", roleName, "reason", _root == null ? "no-root" : "unknown-role");
+                return false;
+            }
+            GameLog.Info("ui", "ui.rolebook.role.open", "role", roleName, "wasOpen", _open);
+            ForgetBack();
+            OpenAtPage(page);
+            return true;
+        }
+
+        // Maquettes livre-fiche v1, O2 + O3 together: under the fast cover the book is open one page before, and that
+        // page's sheet falls on the one asked, whose right side can be read as soon as the sheet lifts. The sheet is
+        // forty page copies: they are built and laid out under the still invisible book first, so that the half second of
+        // the opening is seen whole.
+        private void OpenAtPage(int page)
+        {
+            if (_open)
+            {
+                GoTo(page);
+                return;
+            }
+            Reveal(page, true);
+            SetLeft(page - 1); // never the first spread: the rules and the vocabulary come before the roles
+            SetClosed();
+            _preparing = _root.schedule.Execute(() =>
+            {
+                if (IsLaidOut)
+                {
+                    var sheet = new Sheet { From = page - 1, Target = page, Forward = true, Start = double.MaxValue, End = double.MaxValue };
+                    _sheets.Add(sheet);
+                    BuildSheet(sheet);
+                    ApplySheet(sheet, 0f);
+                }
+                _preparing = _root.schedule.Execute(() =>
+                {
+                    _preparing = null;
+                    if (_sheets.Count == 0) // not laid out: the cover alone
+                    {
+                        SetLeft(page);
+                        Highlight();
+                    }
+                    foreach (Sheet sheet in _sheets)
+                    {
+                        sheet.Start = Now + FallDelayMs / 1000.0;
+                        sheet.End = sheet.Start + FallDurationMs / 1000.0;
+                    }
+                    PlayOpening(QuickOpenDurationMs, QuickFadeInMs);
+                });
+            });
             Opened?.Invoke();
         }
 
@@ -367,17 +453,8 @@ namespace UI.RoleBook
             GameLog.Info("ui", "ui.rolebook.word.open", "word", entryId, "wasOpen", _open);
             ForgetBack();
             _highlight = entryId;
-            if (_open)
-            {
-                GoTo(vocabulary);
-                Highlight();
-            }
-            else
-            {
-                _current = vocabulary;
-                Open();
-                Highlight();
-            }
+            OpenAtPage(vocabulary);
+            Highlight();
             return true;
         }
 
@@ -397,34 +474,40 @@ namespace UI.RoleBook
             {
                 if (_open) return;
                 _root.AddToClassList(CollapsedClass);
-                ShowTurnTimer(TimeLeft.None, -1); // it faded with the book: the hint never flashes in its place
+                ShowTurnTimer(TimeLeft.None, -1); // it faded with the book
             }).ExecuteLater(CollapseDelayMs);
             Closed?.Invoke();
         }
 
         // Closed book = the cover centred on screen; it swings open around the spine (left edge) while the book slides
         // to the centre, then the inside of the cover (left board) and the left page unfold from the spine.
-        private void PlayOpening()
+        private void PlayOpening(int durationMs, int fadeInMs)
+        {
+            void Apply(float t) => ApplyOpening(t, t * durationMs / fadeInMs);
+
+            Apply(0f);
+            _openingFrames = 0;
+            _openingWorstFrame = 0;
+            _openingFrameAt = Now;
+            Animate(durationMs, Apply, () => Apply(1f));
+        }
+
+        // Closed and invisible: how a quick opening waits for its first frames.
+        private void SetClosed() => ApplyOpening(0f, 0f);
+
+        private void ApplyOpening(float t, float opacity)
         {
             float closedShift = -0.25f * _stage.resolvedStyle.width;
             if (float.IsNaN(closedShift) || closedShift == 0f) closedShift = -370f;
-
-            void Apply(float t)
-            {
-                float cover = Mathf.Clamp01(t / 0.5f);
-                float page = Mathf.Clamp01((t - 0.5f) / 0.5f);
-                _cover.style.display = cover < 1f ? DisplayStyle.Flex : DisplayStyle.None;
-                _cover.style.scale = new Scale(new Vector2(1f - Easing.InCubic(cover), 1f));
-                var unfold = new Scale(new Vector2(Easing.OutCubic(page), 1f));
-                _boardLeft.style.scale = unfold;
-                _leftPage.style.scale = unfold;
-                _stage.style.translate = new Translate(closedShift * (1f - Easing.InOutCubic(t)), 0);
-                float fade = Mathf.Clamp01(t * OpenDurationMs / FadeInMs);
-                SetStageOpacity(fade);
-            }
-
-            Apply(0f);
-            Animate(OpenDurationMs, Apply, () => Apply(1f));
+            float cover = Mathf.Clamp01(t / 0.5f);
+            float page = Mathf.Clamp01((t - 0.5f) / 0.5f);
+            _cover.style.display = cover < 1f ? DisplayStyle.Flex : DisplayStyle.None;
+            _cover.style.scale = new Scale(new Vector2(1f - Easing.InCubic(cover), 1f));
+            var unfold = new Scale(new Vector2(Easing.OutCubic(page), 1f));
+            _boardLeft.style.scale = unfold;
+            _leftPage.style.scale = unfold;
+            _stage.style.translate = new Translate(closedShift * (1f - Easing.InOutCubic(t)), 0);
+            SetStageOpacity(Mathf.Clamp01(opacity));
         }
 
         // ------------------------------------------------------------------------------------------ navigation
@@ -471,11 +554,9 @@ namespace UI.RoleBook
                 LandAllSheets();
             }
 
-            float spine = _pagesArea.resolvedStyle.width * 0.5f;
-            float height = _pagesArea.resolvedStyle.height;
-            if (float.IsNaN(spine) || spine <= 0f || float.IsNaN(height))
+            if (!IsLaidOut)
             {
-                ShowSpread(page);              // not laid out (yet): no animation
+                ShowSpread(page);              // no animation
                 return;
             }
 
@@ -502,6 +583,9 @@ namespace UI.RoleBook
             }
             RunTicker();
         }
+
+        // The pages have a size (NaN on the frame the book leaves display: none, and NaN > 0 is false).
+        private bool IsLaidOut => _pagesArea.resolvedStyle.width > 0f && _pagesArea.resolvedStyle.height > 0f;
 
         /// <summary>Show a spread at once, no animation (also the offscreen capture's entry point).</summary>
         internal void ShowSpread(int page)
@@ -568,6 +652,7 @@ namespace UI.RoleBook
             Highlight();
         }
 
+        // A role's name in the night order (a page of the rules).
         private void OpenRole(Role role)
         {
             int page = _spreads.FindIndex(s => s.Role != null && s.Role.roleID == role.roleID);
@@ -584,7 +669,8 @@ namespace UI.RoleBook
 
         // Opened while the local player has to act at night, the book says above itself how long is left (maquettes
         // mots-livre v1, N3): the timer goes on behind it, nothing is paused. By day the vote's, the same way: its big
-        // number sat right under the hint, neither could be read (VoteStateUI fades it out meanwhile).
+        // number would sit half under the book (VoteStateUI fades it out meanwhile). Otherwise nothing is written there:
+        // no reminder of the keys on the book (Poyo, 2026-12-25).
         private void UpdateTurnTimer()
         {
             TimeLeft kind = CurrentTimeLeft(out float left);
@@ -601,7 +687,6 @@ namespace UI.RoleBook
             _timeLeftShown = kind;
             bool shown = kind != TimeLeft.None;
             _turnTimer.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_hint != null) _hint.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
             if (shown) _turnTimer.text = TimeLeftText(kind, seconds);
         }
 
@@ -709,7 +794,8 @@ namespace UI.RoleBook
             while (_sheets.Count > 0 && now >= _sheets[0].End) LandSheet(_sheets[0]);
             foreach (Sheet sheet in _sheets)
             {
-                if (now < sheet.Start) continue;              // a riffle's later sheet still lying flat: not drawn yet
+                // Still lying flat: a riffle's later sheet is not drawn yet, a quick opening's is (built beforehand).
+                if (now < sheet.Start && !sheet.Built) continue;
                 if (!sheet.Built) BuildSheet(sheet);
                 ApplySheet(sheet, (float)((now - sheet.Start) / (sheet.End - sheet.Start)));
             }
@@ -962,6 +1048,9 @@ namespace UI.RoleBook
             double now = Now;
             if (_animation != null)
             {
+                _openingFrames++;
+                _openingWorstFrame = Math.Max(_openingWorstFrame, now - _openingFrameAt);
+                _openingFrameAt = now;
                 if (now >= _animation.End) FinishAnimation();
                 else _animation.Apply((float)((now - _animation.Start) / (_animation.End - _animation.Start)));
             }
@@ -990,9 +1079,18 @@ namespace UI.RoleBook
         // Jumps the opening to its end state at once.
         private void FinishAnimation()
         {
+            if (_preparing != null)
+            {
+                _preparing.Pause();
+                _preparing = null;
+                ShowSpread(_current);
+            }
             Tween running = _animation;
             _animation = null;
-            running?.Finish?.Invoke();
+            if (running == null) return;
+            running.Finish?.Invoke();
+            GameLog.Info("ui", "ui.rolebook.opened", "page", _spreads[_current].Name, "ms", (int)((Now - _openingAsked) * 1000),
+                "frames", _openingFrames, "worstFrameMs", (int)(_openingWorstFrame * 1000), "cut", Now < running.End);
         }
     }
 }

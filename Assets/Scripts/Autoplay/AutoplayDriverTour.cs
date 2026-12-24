@@ -119,6 +119,7 @@ namespace Autoplay
                 await PrepareSeat(LocalSeat);
                 if (options.tourRolePage)
                 {
+                    await TourBarRole();
                     await TourTablet();
                     return;
                 }
@@ -735,9 +736,48 @@ namespace Autoplay
             await TourDwell();
         }
 
+        // Maquettes livre-fiche v1: a click on a character of the bar opens the role book on its role's page. The first
+        // capture is taken while the cover and the sheet move.
+        private async UniTask TourBarRole()
+        {
+            var _face = FindObjectsByType<Board.UI.CharacterBar.CharactersBarObject>(FindObjectsSortMode.None)
+                .FirstOrDefault(_o => _o.isActiveAndEnabled && _o.playerCharacter != null && _o.playerCharacter.role != null);
+            if (_face == null)
+            {
+                TourStep("bar-role", false, $"reason=no-character phase={PhaseName()}");
+                return;
+            }
+            string _asked = _face.playerCharacter.role.roleName.ToString();
+            bool _opened = await ClickTarget(_face.gameObject, "bar-role", BookOpen);
+            await TourBookPage("bar-role", _asked, _opened);
+            if (!_opened) return;
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, "bar-role-escape", () => !BookOpen());
+            if (BookOpen()) Book().Close(); // never leave it over the game
+            TourStep("bar-role-escape", _closed);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+        }
+
+        // The book just asked for: one capture on the way, one on the page, once nothing moves any more.
+        private async UniTask TourBookPage(string _step, string _asked, bool _opened)
+        {
+            capture.Request($"tour-{_step}-opening", 0.15f);
+            float _from = Time.realtimeSinceStartup;
+            while (BookOpen() && Book().IsMoving && Time.realtimeSinceStartup < _from + 5f)
+            {
+                await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+            }
+            float _took = Time.realtimeSinceStartup - _from;
+            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}", 0f);
+            string _shown = Book()?.CurrentPage;
+            TourStep(_step, _opened && _shown == _asked, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "phase={0} asked={1} shown={2} seconds={3:0.00}", PhaseName(), _asked, _shown, _took));
+        }
+
         // Task « Voir les rôles depuis la tablette en cliquant dessus » (Wouh): a click on the Mage Occulte at the top of
-        // the tablet's table opens the page its character opens at night. Escape closes the page alone (the tablet stays,
-        // the pause menu does not open); Tab puts the tablet away with the page. The tablet is up again at the end.
+        // the tablet's table opens the book on its page. Escape closes the book alone (the tablet stays, the pause menu
+        // does not open); Tab puts the tablet away with the book. The tablet is up again at the end.
         private async UniTask TourRolePage(SmartphoneController _tablet, string _step)
         {
             RawImage _raw = FindObjectsByType<RawImage>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -764,30 +804,28 @@ namespace Autoplay
                 return;
             }
 
-            string _asked = Head().text;
-            bool _opened = await ClickUitk(Head, _step, RoleCardOpen, _raw);
-            await UniTask.Delay(TimeSpan.FromSeconds(1f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-            string _shown = (AutoplayUiLocator.UitkElement("RoleCardUI",
-                _r => UnityEngine.UIElements.UQueryExtensions.Q(_r, "role-name")) as UnityEngine.UIElements.Label)?.text;
-            capture.Request($"tour-{_step}", 0f);
-            TourStep(_step, _opened && !string.IsNullOrEmpty(_shown) && _asked.StartsWith(_shown),
-                $"phase={PhaseName()} asked={_asked} shown={_shown}");
+            string _head = Head().text;
+            string _asked = characterManager.GetCharacters(false)
+                .Where(_c => _c != null && _c.role != null).Select(_c => _c.role.roleName.ToString())
+                .FirstOrDefault(_n => _head.StartsWith(CorruptionDuPortail.Domain.Localization.Loc.Tr(_n)));
+            bool _opened = await ClickUitk(Head, _step, BookOpen, _raw);
+            await TourBookPage(_step, _asked, _opened);
             if (!_opened) return;
             await TourDwell();
 
             PanelComponent _pause = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(_p => _p.name == "PausePanel");
-            bool _escaped = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !RoleCardOpen());
+            bool _escaped = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !BookOpen());
             await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
             capture.Request($"tour-{_step}-closed", 0f);
             bool _pauseOpen = _pause != null && _pause.isPanelOpen;
             TourStep($"{_step}-escape", _escaped && _tablet.IsOpen && OnTable() && !_pauseOpen,
-                $"page={RoleCardOpen()} tablet={_tablet.IsOpen} pause={_pauseOpen}");
+                $"page={BookOpen()} tablet={_tablet.IsOpen} pause={_pauseOpen}");
 
-            bool _again = await ClickUitk(Head, $"{_step}-again", RoleCardOpen, _raw);
+            bool _again = await ClickUitk(Head, $"{_step}-again", BookOpen, _raw);
             await TourDwell();
-            bool _away = _again && await PressKeyFor(Key.Tab, $"{_step}-tab", () => !_tablet.IsOpen && !RoleCardOpen());
-            TourStep($"{_step}-tab", _away, $"page={RoleCardOpen()} tablet={_tablet.IsOpen}");
+            bool _away = _again && await PressKeyFor(Key.Tab, $"{_step}-tab", () => !_tablet.IsOpen && !BookOpen());
+            TourStep($"{_step}-tab", _away, $"page={BookOpen()} tablet={_tablet.IsOpen}");
             await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
             if (!_tablet.IsOpen) await PressKeyFor(Key.Tab, $"{_step}-back", () => _tablet.IsOpen);
             await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);

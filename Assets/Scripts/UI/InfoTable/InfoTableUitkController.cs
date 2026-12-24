@@ -11,7 +11,7 @@ namespace UI.InfoTable
     /// Drives the UITK deduction board (InfoTable.uxml). Builds a Players×Roles grid from an
     /// <see cref="IInfoTableDataSource"/>, records suspicions through an <see cref="InfoTableModel"/>, and paints
     /// conflict/lock visuals. The UITK replacement for the retired uGUI <c>InfoTableSystem</c>; follows the
-    /// <c>RoleCardController</c> conventions (guarded init, Q-by-name, dynamic children, BEM classes).
+    /// UI Toolkit screens' conventions (guarded init, Q-by-name, dynamic children, BEM classes).
     ///
     /// Visual language ("Dossier" direction): each cell is a 3-segment control — Sûr (✓) / peut être (?) /
     /// Pas lui (✗) — so all three states stay directly clickable (re-clicking the active one clears it to None).
@@ -99,15 +99,14 @@ namespace UI.InfoTable
         [Tooltip("A MonoBehaviour implementing IInfoTableDataSource (GameInfoTableDataSource / DemoInfoTableDataSource).")]
         [SerializeField] private MonoBehaviour _dataSourceBehaviour;
 
-        [Tooltip("The SHARED FactionDatabase asset (same one the RoleCard uses) — the single global source of faction " +
+        [Tooltip("The SHARED FactionDatabase asset (same one the role book uses) — the single global source of faction " +
                  "colours. Never duplicate these colours into USS. Wire the FactionDatabase asset here.")]
         [SerializeField] private FactionDatabase _factionDatabase;
 
-        [Tooltip("The role page opened by a click on a role's name (the one a character opens at night, reused as-is). " +
-                 "Null (harness) = the names do nothing.")]
-        [SerializeField] private RoleCard.RoleCardController _roleCardOverlay;
+        [Tooltip("The role book, opened on a role's page by a click on its name. Null (harness) = the names do nothing.")]
+        [SerializeField] private RoleBook.RoleBookController _book;
 
-        [Tooltip("The tablet showing this board: the page opened from it goes away with it. Null (harness) = never.")]
+        [Tooltip("The tablet showing this board: the book opened from it goes away with it. Null (harness) = never.")]
         [SerializeField] private Smartphone.SmartphoneController _tablet;
 
         // Fallback confirmed colour when the faction can't be resolved (no DB wired / harness role) — mirrors the
@@ -160,7 +159,7 @@ namespace UI.InfoTable
             }
             _model.OnChanged += Render;
             Loc.LanguageChanged += OnLanguageChanged;
-            if (_roleCardOverlay != null) _roleCardOverlay.Closed += OnRolePageClosed;
+            if (_book != null) _book.Closed += OnRolePageClosed;
             if (_tablet != null)
             {
                 _tablet.onPanelClosed += CloseRolePage;
@@ -170,23 +169,19 @@ namespace UI.InfoTable
         }
 
         // Task « Voir les rôles depuis la tablette en cliquant dessus »: by day nothing said any more what a role does. A
-        // role's name in the header opens the page its character opens at night, over the tablet. Unlike the bar, the
-        // tablet can leave under the page (Tab, T, an arrow): the page then goes with it.
+        // role's name in the header opens the book on its page, over the tablet, like a character of the bar at night. Unlike
+        // the bar, the tablet can leave under the book (Tab, T): the book opened from it then goes with it.
         private bool _rolePageOpen;
 
         private void OpenRolePage(string roleName)
         {
-            bool knownFake = false;
-            Role role = _data != null ? _data.GetRole(roleName, out knownFake) : null;
-            if (_roleCardOverlay == null || role == null)
+            if (_book == null)
             {
-                Diagnostics.Logs.GameLog.Warn("ui", "ui.infotable.role.refused", "role", roleName,
-                    "reason", _roleCardOverlay == null ? "no-page" : "no-role");
+                Diagnostics.Logs.GameLog.Warn("ui", "ui.infotable.role.refused", "role", roleName, "reason", "no-book");
                 return;
             }
-            Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.role", "role", roleName, "knownFake", knownFake);
-            _roleCardOverlay.Open(role, knownFake);
-            _rolePageOpen = _roleCardOverlay.IsOpen;
+            Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.role", "role", roleName);
+            _rolePageOpen = _book.OpenAtRole(roleName);
         }
 
         private void OnRolePageClosed() => _rolePageOpen = false;
@@ -195,7 +190,7 @@ namespace UI.InfoTable
         {
             if (!_rolePageOpen) return;
             Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.role.close", "reason", _tablet.IsOpen ? "app-changed" : "tablet-closed");
-            _roleCardOverlay.Close();
+            _book.Close();
         }
 
         // T36: a rebuild would wipe the player's notes, so the texts are written again in place: the labels written
@@ -251,7 +246,7 @@ namespace UI.InfoTable
             }
             _model.OnChanged -= Render;
             Loc.LanguageChanged -= OnLanguageChanged;
-            if (_roleCardOverlay != null) _roleCardOverlay.Closed -= OnRolePageClosed;
+            if (_book != null) _book.Closed -= OnRolePageClosed;
             if (_tablet != null)
             {
                 _tablet.onPanelClosed -= CloseRolePage;

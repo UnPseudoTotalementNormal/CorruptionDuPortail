@@ -2055,6 +2055,14 @@
     {
       "fr": "on ne lui répond pas",
       "en": "no replies here"
+    },
+    {
+      "fr": "corrompu",
+      "en": "corrupted"
+    },
+    {
+      "fr": "sain",
+      "en": "healthy"
     }
   ]
 }

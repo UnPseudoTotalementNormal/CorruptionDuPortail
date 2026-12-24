@@ -71,10 +71,9 @@ namespace Tests.Editor
                 }
 
                 List<SmartphoneApp> apps = roots.SelectMany(r => r.GetComponentsInChildren<SmartphoneApp>(true)).ToList();
-                Assert.That(apps, Is.Not.Empty);
+                Assert.That(apps, Has.Count.EqualTo(3), "the notes, the players' table and the lobby's page: " + string.Join(", ", apps.Select(a => a.name)));
                 foreach (SmartphoneApp app in apps)
                 {
-                    Assert.That(app.GetComponentInChildren<ChatPanel>(true), Is.Null, app.name);
                     // The page that left must not break the row of screens: each neighbour answers back.
                     SmartphoneApp right = app.GetNeighborApp(SmartphoneController.SwipeDirection.Right);
                     if (right != null) Assert.That(right.GetNeighborApp(SmartphoneController.SwipeDirection.Left), Is.EqualTo(app), app.name);

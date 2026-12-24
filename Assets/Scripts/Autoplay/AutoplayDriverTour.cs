@@ -685,6 +685,8 @@ namespace Autoplay
                 return;
             }
 
+            await TourChat(_tablet);
+
             await TourDwell();
             bool _opened = _tablet.IsOpen || await PressKeyFor(Key.Tab, "tablet-open", () => _tablet.IsOpen);
             TourStep("tablet-open", _opened);
@@ -717,26 +719,11 @@ namespace Autoplay
             }
 
             SmartphoneApp _first = _tablet.currentApp;
-            bool _swiped = await PressKeyFor(Key.RightArrow, "tablet-swipe", () => _tablet.currentApp != _first) ||
-                           await PressKeyFor(Key.LeftArrow, "tablet-swipe", () => _tablet.currentApp != _first);
+            // The notes, on the left of the table: since the chat left the tablet nothing is on its right during a game.
+            bool _swiped = await PressKeyFor(Key.LeftArrow, "tablet-swipe", () => _tablet.currentApp != _first);
             TourStep("tablet-swipe", _swiped, $"{_first?.name} -> {_tablet.currentApp?.name}");
-
-            // Reach the chat app (bounded swipes), then its channel tab and input field.
-            for (int _i = 0; _i < 4 && _tablet.currentApp != null && _tablet.currentApp.GetComponentInChildren<ChatPanel>(true) == null; _i++)
-            {
-                SmartphoneApp _was = _tablet.currentApp;
-                await PressKeyFor(Key.RightArrow, "tablet-swipe", () => _tablet.currentApp != _was);
-            }
-            ChatPanel _chat = _tablet.currentApp != null ? _tablet.currentApp.GetComponentInChildren<ChatPanel>(true) : null;
-            if (_chat == null)
-            {
-                TourStep("chat", false, "reason=chat-app-not-reached");
-            }
-            else
-            {
-                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                await TourChat(_chat, _tablet);
-            }
+            // Back on the table: the rest of the tour (N opens the notes) starts from there.
+            if (_swiped) await PressKeyFor(Key.RightArrow, "tablet-swipe-back", () => _tablet.currentApp == _first);
 
             await TourPauseOverTablet(_tablet);
 
@@ -893,7 +880,7 @@ namespace Autoplay
                 SmartphoneApp _app = _tablet.currentApp;
                 await TourDwell();
                 bool _tabActed = await PressKeyFor(Key.Tab, "pause-tab-blocked", () => !_tablet.IsOpen || !_panel.isPanelOpen);
-                bool _arrowActed = await PressKeyFor(Key.RightArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
+                bool _arrowActed = await PressKeyFor(Key.LeftArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                 capture.Request("tour-pause-keys-blocked", 0f);
                 TourStep("pause-keys-blocked", !_tabActed && !_arrowActed && _tablet.IsOpen && _panel.isPanelOpen
@@ -928,51 +915,104 @@ namespace Autoplay
             }
         }
 
-        private async UniTask TourChat(ChatPanel _chat, SmartphoneController _tablet)
+        // The written chat on the left of the screen (maquettes chat-ecrit v1 E1, v2 T1 + N1), at night with a free cursor: Enter
+        // opens the sentence, Tab goes round the tabs without touching the tablet, N and the arrows stay in the text, Escape drops
+        // the sentence without opening the pause menu, Enter sends to « Général » and the line shows; a tab takes a real click.
+        // The characters themselves are the known gap (IMGUI keystrokes): the text is set, the keys are real ones.
+        private async UniTask TourChat(SmartphoneController _tablet)
         {
-            ChatManager _manager = ChatManager.instance;
-            if (_manager != null)
+            ChatHud _chat = FindAnyObjectByType<ChatHud>();
+            if (_chat == null || _chat.View == null)
             {
-                int _active = _manager.activeChatId;
-                string[] _otherNames = _manager.discoveredChatIds.Where(_id => _id != _active)
-                    .Select(_id => CorruptionDuPortail.Domain.Localization.Loc.ResolveSource(_manager.GetChatWindow(_id)?.chatName.ToString())).Where(_n => !string.IsNullOrEmpty(_n)).ToArray();
-                CustomButton _tab = _chat.GetComponentsInChildren<CustomButton>()
-                    .FirstOrDefault(_b => _b.GetComponentInChildren<TMP_Text>() is TMP_Text _label && _otherNames.Contains(_label.text));
-                if (_tab != null)
+                TourStep("chat-open", false, "reason=no-chat");
+                return;
+            }
+            int _everything = CorruptionDuPortail.Domain.ChatFeed<ChatMessage>.All, _general = (int)ChatWindowIDs.General;
+            PanelComponent _pause = FindAnyObjectByType<UI.KeyHints.PauseMenuInput>()?.GetComponentInChildren<PanelComponent>(true);
+            bool PauseOpen() => UI.KeyHints.PauseMenuInput.GamePaused || (_pause != null && _pause.isPanelOpen);
+            try
+            {
+                capture.Request("tour-chat-rest", 0f);
+                await TourDwell();
+                bool _opened = await PressKeyFor(Key.Enter, "chat-open", () => _chat.IsWriting && _chat.View.Input.isFocused);
+                TourStep("chat-open", _opened, $"tab={_chat.Feed.Tab} channel={_chat.Feed.WriteChannel}");
+                if (!_opened) return;
+
+                _chat.View.Input.text = "attendez";
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-chat-writing", 0f);
+                await TourDwell();
+
+                int _tabs = _chat.Feed.Tabs.Count;
+                bool _round = true;
+                for (int _i = 0; _i < _tabs; _i++)
                 {
-                    bool _switched = await ClickTarget(_tab.gameObject, "chat-tab", () => _manager.activeChatId != _active);
-                    TourStep("chat-tab", _switched, $"{_active} -> {_manager.activeChatId}");
+                    int _next = _chat.Feed.NextTab;
+                    _round &= await PressKeyFor(Key.Tab, "chat-tab-key", () => _chat.Feed.Tab == _next);
+                }
+                TourStep("chat-tab-key", _round && _chat.Feed.Tab == _everything && !_tablet.IsOpen,
+                    $"tabs={_tabs} tab={_chat.Feed.Tab} tablet={_tablet.IsOpen}");
+
+                var _views = Board.BoardCameraSystem.BoardCameraManager.instance;
+                var _view = _views != null ? _views.CurrentBoardCameraId : default;
+                await VirtualInput.PressKey(Key.N).WithCancellation(Cancel);
+                await VirtualInput.PressKey(Key.LeftArrow).WithCancellation(Cancel);
+                await VirtualInput.PressKey(Key.UpArrow).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _still = _views == null || _views.CurrentBoardCameraId == _view;
+                TourStep("chat-typing-keys", !_tablet.IsOpen && _chat.IsWriting && _still,
+                    $"tablet={_tablet.IsOpen} writing={_chat.IsWriting} viewStill={_still}");
+
+                bool _dropped = await PressKeyFor(Key.Escape, "chat-escape", () => !_chat.IsWriting);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                TourStep("chat-escape", _dropped && !PauseOpen() && _chat.View.Input.text.Length == 0,
+                    $"writing={_chat.IsWriting} pause={PauseOpen()} draft={_chat.View.Input.text.Length}");
+
+                // To the general channel, whatever private one the player has: a real sentence of a real game.
+                const string _sentence = "je passe mon tour, on en parle demain";
+                bool _again = await PressKeyFor(Key.Enter, "chat-reopen", () => _chat.IsWriting && _chat.View.Input.isFocused);
+                if (_again)
+                {
+                    _chat.SelectTab(_general, "tour");
+                    _chat.View.Input.text = _sentence;
+                    bool _closed = await PressKeyFor(Key.Enter, "chat-send", () => !_chat.IsWriting);
+                    float _deadline = Time.realtimeSinceStartup + 3f;
+                    while (!_chat.View.LineTexts.Any(_l => _l.Contains(_sentence)) && Time.realtimeSinceStartup < _deadline)
+                    {
+                        await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+                    }
+                    bool _shown = _chat.View.LineTexts.Any(_l => _l.Contains(_sentence));
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    TourStep("chat-send", _closed && _shown && !_chat.IsWriting, $"closed={_closed} shown={_shown} writing={_chat.IsWriting}");
                 }
                 else
                 {
-                    TourStep("chat-tab", false, $"reason=single-channel discovered={_manager.discoveredChatIds.Count}");
+                    TourStep("chat-send", false, "reason=not-reopened");
                 }
-            }
 
-            TMP_InputField _field = _chat.GetComponentInChildren<TMP_InputField>();
-            try
-            {
-                bool _focused = await ClickTarget(_field ? _field.gameObject : null, "chat-field", () => _field.isFocused);
-                TourStep("chat-field", _focused);
-                if (_focused)
-                {
-                    capture.Request("tour-chat", 0f);
+                // Something new in a channel that is not displayed: its name lights up with the count until it is read (N1). A
+                // line of the server's own, received by the real event while « Général » is displayed.
+                int _server = (int)ChatWindowIDs.Server;
+                if (_chat.Feed.Tab != _general) _chat.SelectTab(_general, "tour");
+                int _before = _chat.Feed.Unread(_server);
+                chatManager.AddMessageLocal(CorruptionDuPortail.Domain.Localization.Loc.Token("Quelqu'un est venu vous voir..."),
+                    ChatManager.SERVER_CLIENT_ID, _server);
+                await UniTask.Delay(TimeSpan.FromSeconds(1.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-chat-waiting", 0f);
+                await TourDwell();
+                bool _lit = _chat.Feed.Tab == _general && _chat.Feed.Unread(_server) == _before + 1;
+                bool _read = await ClickTarget(_chat.View.TabObject(_server), "chat-waiting-click", () => _chat.Feed.Tab == _server);
+                TourStep("chat-waiting", _lit && _read && _chat.Feed.Unread(_server) == 0,
+                    $"lit={_lit} read={_read} unread={_chat.Feed.Unread(_server)}");
 
-                    // The arrows belong to the text while typing (Liste en vrac n°10): they must not slide the tablet.
-                    SmartphoneApp _chatApp = _tablet.currentApp;
-                    await VirtualInput.PressKey(Key.LeftArrow).WithCancellation(Cancel);
-                    await VirtualInput.PressKey(Key.RightArrow).WithCancellation(Cancel);
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                    bool _stayed = _tablet.currentApp == _chatApp;
-                    TourStep("chat-arrows", _stayed, $"{_chatApp?.name} -> {_tablet.currentApp?.name} focused={_field.isFocused}");
-                }
+                bool _clicked = await ClickTarget(_chat.View.TabObject(_everything), "chat-tab-click", () => _chat.Feed.Tab == _everything);
+                TourStep("chat-tab-click", _clicked, $"tab={_chat.Feed.Tab}");
+                capture.Request("tour-chat-sent", 0f);
+                await TourDwell();
             }
             finally
             {
-                if (_field && _field.isFocused)
-                {
-                    _field.DeactivateInputField(); // typing is a known gap (IMGUI keystrokes): leave the field
-                }
+                if (_chat && _chat.IsWriting) _chat.CancelWriting();
             }
         }
 

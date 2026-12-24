@@ -91,6 +91,10 @@ namespace Autoplay
                  "channel it belongs to; every process journals what it receives (chat.sent / chat.recv / chat.members).")]
         public bool chat;
 
+        [Tooltip("Chat on screen (-autoplay-chat-words): every player also writes in « Général », in plain sentences, so the chat on " +
+                 "the left of the captures reads like a real game's.")]
+        public bool chatWords;
+
         [Tooltip("Test-only speed lever: put fake roles (seats with no player) back to sleep shortly after they wake, " +
                  "instead of the game's frame-random fake skip that often waits for the whole layer timer.")]
         public bool fastFakes;
@@ -386,7 +390,7 @@ namespace Autoplay
                 OnStateEntered(_state);
             }
 
-            if (options.chat)
+            if (options.chat || options.chatWords)
             {
                 UpdateChat(_gameManager, _state);
             }
@@ -1195,6 +1199,7 @@ namespace Autoplay
                     ? chatManager.ServerChannelsOf(_id)
                     : chatManager.discoveredChatIds.Where(_c => _c != (int)ChatWindowIDs.General && _c != (int)ChatWindowIDs.Server)
                         .OrderBy(_c => _c).ToList();
+                if (options.chatWords) _channels = _channels.Prepend((int)ChatWindowIDs.General).ToList();
                 foreach (int _chatId in _channels)
                 {
                     if (!chatSentThisState.Add($"{_id}:{_chatId}"))
@@ -1203,7 +1208,9 @@ namespace Autoplay
                     }
 
                     string _token = $"ap:{_id}:{++chatSequence}";
-                    string _text = $"[{_token}] autoplay {_phase}";
+                    string _text = options.chatWords
+                        ? ChatWords[(int)((_id * 5 + (ulong)chatSequence * 3 + (ulong)(_chatId == 0 ? 0 : 4)) % (ulong)ChatWords.Length)]
+                        : $"[{_token}] autoplay {_phase}";
                     if (networkManager.IsServer)
                     {
                         chatManager.SendChatMessageServerRpc(new ChatMessage(_id, new Unity.Collections.FixedString512Bytes(_text), _chatId));
@@ -1217,6 +1224,14 @@ namespace Autoplay
                 }
             }
         }
+
+        private static readonly string[] ChatWords =
+        {
+            "Alex, il a rien dit de la journée", "je suis la Dryade, dis rien", "ok pour Alex", "Kiwi t'étais corrompu ?",
+            "oui depuis la nuit 1", "donc Gloubi est vivant", "on vote qui du coup", "vous allez regretter",
+            "moi je passe, j'ai aucune info et je préfère garder mon vote pour demain", "c'est pas moi, demandez à Nour",
+            "attendez deux secondes",
+        };
 
         private void RecordChatMembers(int _day)
         {

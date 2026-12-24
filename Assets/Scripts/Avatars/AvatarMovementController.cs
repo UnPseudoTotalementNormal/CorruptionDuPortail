@@ -223,7 +223,8 @@ namespace Avatars
             }
 
             // Planar move relative to the avatar's facing.
-            Vector2 _move = _moveAction.ReadValue<Vector2>();
+            // Not while typing in the chat: its letters would walk the cat around the lobby.
+            Vector2 _move = Presentation.DayScreenRows.IsTyping() ? Vector2.zero : _moveAction.ReadValue<Vector2>();
             Vector3 _planar = (transform.right * _move.x + transform.forward * _move.y) * _moveSpeed;
 
             // Gravity keeps the controller pinned to the floor collider (room walls bound it — no NavMesh).

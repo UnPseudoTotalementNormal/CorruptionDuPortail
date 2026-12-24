@@ -36,6 +36,7 @@ namespace Tests.Editor
             Assert.That(InputManager.ArrowRefusal(false, false), Is.Null);
             Assert.That(InputManager.ArrowRefusal(false, true), Is.EqualTo("book-open"));
             Assert.That(InputManager.ArrowRefusal(true, false), Is.EqualTo("paused"));
+            Assert.That(InputManager.ArrowRefusal(false, false, true), Is.EqualTo("typing"), "the chat is written with the night view behind it");
         }
 
         [Test]

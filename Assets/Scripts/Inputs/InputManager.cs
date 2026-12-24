@@ -234,17 +234,19 @@ public class InputManager : MonoBehaviour
     }
 
     // The arrows slide the tablet and move the night view: nothing of the game moves under the pause menu, nor under the
-    // open role book, whose pages they turn (Poyo, 2026-12-24).
+    // open role book, whose pages they turn (Poyo, 2026-12-24), nor while the player types (they move in his sentence).
     private static bool RefusedUnderAScreen(string _arrow, InputAction.CallbackContext _context)
     {
-        string _reason = ArrowRefusal(UI.KeyHints.PauseMenuInput.GamePaused, UI.RoleBook.RoleBookController.IsOnScreen);
+        string _reason = ArrowRefusal(UI.KeyHints.PauseMenuInput.GamePaused, UI.RoleBook.RoleBookController.IsOnScreen,
+            Presentation.DayScreenRows.IsTyping());
         if (_reason == null) return false;
         if (_context.started) Diagnostics.Logs.GameLog.Info("ui", "input.arrow.refused", "arrow", _arrow, "reason", _reason);
         return true;
     }
 
     /// <summary>Why the game leaves an arrow alone, null when it takes it.</summary>
-    public static string ArrowRefusal(bool _paused, bool _bookOpen) => _paused ? "paused" : _bookOpen ? "book-open" : null;
+    public static string ArrowRefusal(bool _paused, bool _bookOpen, bool _typing = false)
+        => _paused ? "paused" : _bookOpen ? "book-open" : _typing ? "typing" : null;
     
     public void OnEscapePressed(InputAction.CallbackContext _context)
     {

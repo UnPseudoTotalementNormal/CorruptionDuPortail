@@ -11,6 +11,8 @@ namespace UI
 {
     public class VoteStateUI : StateUI
     {
+        private const float TimerFadeSeconds = 0.16f; // the book's own fade in
+
         [SerializeField] private TMP_Text timerText;
         [SerializeField] private TMP_Text skipVoteAmountText;
 
@@ -22,6 +24,9 @@ namespace UI
             }
             
             UpdateTimerText(((VoteState)owningGameState).voteTimer);
+            // The open role book says the time left in the same place: the number leaves it the room.
+            timerText.alpha = Mathf.MoveTowards(timerText.alpha, RoleBook.RoleBookController.IsOnScreen ? 0f : 1f,
+                Time.unscaledDeltaTime / TimerFadeSeconds);
             skipVoteAmountText.text = Loc.Tr("Skip");
         }
         

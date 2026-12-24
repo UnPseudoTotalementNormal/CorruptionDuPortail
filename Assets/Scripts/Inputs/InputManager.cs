@@ -211,35 +211,40 @@ public class InputManager : MonoBehaviour
     
     public void OnArrowUpPressed(InputAction.CallbackContext _context)
     {
-        if (RefusedWhilePaused("up", _context)) return;
+        if (RefusedUnderAScreen("up", _context)) return;
         InputActions.InvokeInputAction(arrowUpInputActions, _context);
     }
     
     public void OnArrowDownPressed(InputAction.CallbackContext _context)
     {
-        if (RefusedWhilePaused("down", _context)) return;
+        if (RefusedUnderAScreen("down", _context)) return;
         InputActions.InvokeInputAction(arrowDownInputActions, _context);
     }
     
     public void OnArrowLeftPressed(InputAction.CallbackContext _context)
     {
-        if (RefusedWhilePaused("left", _context)) return;
+        if (RefusedUnderAScreen("left", _context)) return;
         InputActions.InvokeInputAction(arrowLeftInputActions, _context);
     }
     
     public void OnArrowRightPressed(InputAction.CallbackContext _context)
     {
-        if (RefusedWhilePaused("right", _context)) return;
+        if (RefusedUnderAScreen("right", _context)) return;
         InputActions.InvokeInputAction(arrowRightInputActions, _context);
     }
 
-    // The arrows slide the tablet and move the night view: nothing of the game moves under the pause menu.
-    private static bool RefusedWhilePaused(string _arrow, InputAction.CallbackContext _context)
+    // The arrows slide the tablet and move the night view: nothing of the game moves under the pause menu, nor under the
+    // open role book, whose pages they turn (Poyo, 2026-12-24).
+    private static bool RefusedUnderAScreen(string _arrow, InputAction.CallbackContext _context)
     {
-        if (!UI.KeyHints.PauseMenuInput.GamePaused) return false;
-        if (_context.started) Diagnostics.Logs.GameLog.Info("ui", "input.arrow.refused", "arrow", _arrow, "reason", "paused");
+        string _reason = ArrowRefusal(UI.KeyHints.PauseMenuInput.GamePaused, UI.RoleBook.RoleBookController.IsOnScreen);
+        if (_reason == null) return false;
+        if (_context.started) Diagnostics.Logs.GameLog.Info("ui", "input.arrow.refused", "arrow", _arrow, "reason", _reason);
         return true;
     }
+
+    /// <summary>Why the game leaves an arrow alone, null when it takes it.</summary>
+    public static string ArrowRefusal(bool _paused, bool _bookOpen) => _paused ? "paused" : _bookOpen ? "book-open" : null;
     
     public void OnEscapePressed(InputAction.CallbackContext _context)
     {

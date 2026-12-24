@@ -912,7 +912,7 @@ namespace GameLogic
             {
                 if (_portal.shouldActivate)
                 {
-                    DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(TakeDownThePortalState.SetMageCharacterRpc),
+                    DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(TakeDownThePortalState.SetPlayingCarrierRpc),
                         new NetworkSerializableObject[] { new(_portal.mageCharacterOwnerId) },
                         new CustomRpcParams(CustomRpcParams.RpcTargetType.single, new[] { _seat }));
                 }

@@ -124,6 +124,10 @@ Every subscribe has a mirrored unsubscribe on the **cached** target: spawned rep
   on Windows each ICMP "port unreachable" (a peer whose game died) failed a UDP receive request whose buffer was never
   released, so the host went deaf within seconds and every client dropped. Proof: PlayMode `UdpDeadPeerTests`. Re-apply
   the patch when upgrading the package (or drop it once Unity fixes it upstream).
+- **A `GameState` field written in `OnStartStateServer` (or any server callback) exists on the host only.** A screen that
+  reads it in `OnStartStateClient` is right on the host and silently wrong on every client, which keeps the prefab's sample
+  text (« Va'ahl doit abattre le portail. » shown for Abyss, playtest 2026-12-19). Send it in a state RPC before the start
+  (`TakeDownThePortalState.SetPlayingCarrierRpc`) and empty the label before filling it.
 - **An async state flow must re-check the current state before `NextGameState()`.** The loop can jump out of band
   (leave victory → `GameEndingState`) while a recap / chaining animation awaits; advancing from the last state wraps
   to `LobbyState` (game stuck in the lobby). Check by TYPE on `GetGameState(currentGameStateIndex.Value)`, never

@@ -1,0 +1,23 @@
+{
+  "name": "portal-title-standin",
+  "goal": "Playtest 2026-12-19 (Wouh, game 20261219-1503-ac50): with no Va'ahl among the players (drawn as a factice here), Abyss (a real client), the only Anomaly, chained at the vote, takes the portal down, and every client read the prefab's sample « Va'ahl doit abattre le portail. ». Every screen must name Abyss, client 1 in English.",
+  "mode": "net",
+  "clients": 3,
+  "seed": 1219,
+  "seedRetries": 6,
+  "timescale": 3,
+  "timeout": 900,
+  "args": ["-autoplay-force-roles", "Extension", "-autoplay-role-holder", "client", "-autoplay-force-fakes", "Occulte", "-autoplay-vote-focus", "Extension",
+           "-autoplay-vote-probability", "1", "-autoplay-fast-fakes", "-autoplay-max-days", "4"],
+  "clientArgs": ["-autoplay-png"],
+  "client1Args": ["-lang", "en"],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "composition.fake", "detail": "Va'ahl.*via=", "process": "host", "min": 1},
+    {"type": "event", "kind": "portal.title", "detail": "^Abyss doit abattre le portail\\.$", "process": "host", "min": 1, "max": 1},
+    {"type": "event", "kind": "portal.title", "detail": "^Abyss doit abattre le portail\\.$", "process": "clients", "min": 2, "max": 2},
+    {"type": "event", "kind": "portal.title", "detail": "^Abyss must take down the portal\\.$", "process": "clients", "min": 1, "max": 1},
+    {"type": "desync", "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

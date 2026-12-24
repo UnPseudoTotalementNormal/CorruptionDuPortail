@@ -112,8 +112,8 @@ namespace Board.UI.PowerBar.EditorTools
         // Ugës's wooden board holds his copied powers: not a power's object.
         private static readonly Dictionary<string, string> PowerAssignments = new Dictionary<string, string>
         {
-            ["TargetedCorruption"] = "PowerObject_Corruptor", // Occult Mage n°1
-            ["EmbraceOfShadows"] = "PowerObject_ArcaneCube", // Occult Mage n°2
+            ["TargetedCorruption"] = "PowerObject_ArcaneCube", // Occult Mage (order set by the game designer, 2026-12-19)
+            ["EmbraceOfShadows"] = "PowerObject_Corruptor", // Occult Mage
             ["CorruptingMark"] = "PowerObject_Corruptor",
             ["ChainedByTheShadows"] = "PowerObject_ChainPile", // Abyss
             ["TruthChains"] = "PowerObject_ChainPile",

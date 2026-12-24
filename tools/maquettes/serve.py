@@ -226,11 +226,12 @@ def logged() -> set:
     return set(re.findall(r" (/\S+/v\d+\.html) : ", path.read_text(encoding="utf-8"))) if path.exists() else set()
 
 
-def closed(page: str) -> bool:
-    """A page that waits for nothing: its choice is written in it (<meta name="choix">: said in words, dropped, voted on
-    another PC), or there is nothing to vote on (no votes loaded, or only sections to see)."""
-    return bool(re.search(r'<meta name="choix" content="[^"]', page)) or "common/mock.js" not in page or (
-        "data-a-voir" in page and "variant" not in page)
+def closed(subject: str, n: int, page: str) -> bool:
+    """A page that waits for nothing: its choice is written in it (<meta name="choix" content="v2 : ...">: said in words,
+    dropped, voted on another PC ; the round is named, for a v3 made from a copy of v2 waits for its own vote), or there is
+    nothing to vote on (no votes loaded, only sections to see, the kit's model page)."""
+    return bool(re.search(rf'<meta name="choix" content="v{n} : [^"]', page)) or subject == "exemple" or (
+        "common/mock.js" not in page) or ("data-a-voir" in page and "variant" not in page)
 
 
 def rounds() -> list:
@@ -248,7 +249,7 @@ def rounds() -> list:
             "s": f.parent, "n": int(m.group(1)), "t": f.stat().st_mtime,
             "title": re.sub(r"^v\d+\s*·\s*", "", (t.group(1) if t else f.stem).strip()),
             "shots": sorted(p for p in shots.glob("*") if p.suffix.lower() in SHOT) if shots.is_dir() else [],
-            "sketch": f.with_suffix(".svg"), "said": [], "closed": closed(page),
+            "sketch": f.with_suffix(".svg"), "said": [], "closed": closed(f.parent.name, int(m.group(1)), page),
         })
     voted = logged()
     for subject in {r["s"].name for r in found}:  # by name: its rounds may be here and in a worktree

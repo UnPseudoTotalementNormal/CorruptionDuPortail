@@ -139,9 +139,9 @@ needs it, not before.
 ## 6. Keep the choice
 
 `retours.txt` is a draft, out of git (`tools/maquettes/.gitignore`): the choice is kept as follows.
-- In the page, at the top: `<meta name="choix" content="A1 + B2, 2026-12-23">`, before the commit. He answered in words, or
-  the subject is dropped: the same, with his words (`content="abandonné : « laisse tomber », 2026-12-23"`). With no vote
-  received and without this line, the contents page keeps the page in « À voter ».
+- In the page, at the top: `<meta name="choix" content="v2 : A1 + B2, 2026-12-23">` (`v2`: this page's round), before the
+  commit. He answered in words, or the subject is dropped: the same, with his words (`v2 : abandonné, « laisse tomber »,
+  2026-12-23`). With no vote received and without this line, the contents page keeps the page in « À voter ».
 <!-- local:garder -->
 - Commit the page and its captures with the task (never a mockup-only commit): they are the spec's
   visual reference. Cite the chosen variants in the spec / memory (« maquettes personnalisation v1 : E2, B2 »).

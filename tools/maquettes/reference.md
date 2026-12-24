@@ -124,7 +124,7 @@ send of the same page replaces the previous one (`--- … (remplace 14:02)`). `r
 
 A page written in a worktree: its votes go to the main checkout, which keeps them, with a copy next to it. The contents page
 puts in « À voter » the last round of each subject, unless it received a vote (`retours.txt` or `retours.log`), its choice is
-written in the page (`<meta name="choix" content="…">`, step 6), or there is nothing to vote on (only `data-a-voir`
+written in the page (`<meta name="choix" content="v<N> : …">`, step 6), or there is nothing to vote on (only `data-a-voir`
 sections, or a page without `common/mock.js`).
 
 The link tapped in Clawd Code on the phone opens in « Aperçu de l'appli »; on the PC, in the browser.

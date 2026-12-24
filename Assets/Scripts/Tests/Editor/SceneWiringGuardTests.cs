@@ -134,6 +134,42 @@ namespace Tests.Editor
             }
         }
 
+        // The card pinned on the right (the player whose role is guessed) sits at the edge of the table lamp's cone: it was
+        // in the dark (Wouh, 2026-12-19). Its own lamp must hold the whole card, and touch neither the table under it (a lit
+        // rectangle through the blur) nor the fan of roles beside it.
+        [Test]
+        public void PinnedCardLight_LightsTheWholePinnedCard_AndNothingElse()
+        {
+            var picker = Object.FindAnyObjectByType<global::UI.BoardUI.CardPickerManager>(FindObjectsInactive.Include);
+            Assert.IsNotNull(picker, "No CardPickerManager in GameScene.");
+            var fields = new SerializedObject(picker);
+            var light = fields.FindProperty("pinnedCardLight").objectReferenceValue as Light;
+            var anchor = fields.FindProperty("pinnedCardRightAnchor").objectReferenceValue as Transform;
+            Assert.IsNotNull(light, "CardPickerManager.pinnedCardLight is not wired: the pinned card is in the dark.");
+            Assert.IsNotNull(anchor, "CardPickerManager.pinnedCardRightAnchor is not wired.");
+
+            float AngleTo(Vector3 point) => Vector3.Angle(light.transform.forward, point - light.transform.position);
+            float halfWidth = fields.FindProperty("rolePickerCardWidth").floatValue / 2f;
+            float halfHeight = fields.FindProperty("rolePickerCardHeight").floatValue / 2f;
+            foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+            {
+                Vector3 corner = anchor.TransformPoint(new Vector3(x * halfWidth, 0f, z * halfHeight));
+                Assert.Less(AngleTo(corner), light.innerSpotAngle / 2f, "A corner of the pinned card fades out of its lamp.");
+                Assert.Less(Vector3.Distance(corner, light.transform.position), light.range, "A corner is out of its lamp's reach.");
+            }
+
+            var board = Object.FindAnyObjectByType<BoardManager>(FindObjectsInactive.Include);
+            Assert.Greater(light.transform.position.y - board.transform.position.y, light.range, "It reaches the table.");
+
+            var fan = fields.FindProperty("rolePickerCenter").objectReferenceValue as Transform;
+            float lastCard = fields.FindProperty("rolePickerPinnedOffsetX").floatValue
+                             + fields.FindProperty("rolePickerPinnedMaxSpan").floatValue / 2f + halfWidth;
+            Vector3 fanEdge = fan.parent.TransformPoint(fan.localPosition + new Vector3(lastCard, 0f, 0f));
+            Assert.Greater(AngleTo(new Vector3(fanEdge.x, fanEdge.y, light.transform.position.z)), light.spotAngle / 2f,
+                "It lights the last role card of the fan too.");
+        }
+
         [Test]
         public void Guard_Bites_OnSyntheticUnwiredField()
         {

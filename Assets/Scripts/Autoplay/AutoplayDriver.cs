@@ -101,6 +101,10 @@ namespace Autoplay
         [NonSerialized] public AutoplayVirtualInput realInput;
         [Tooltip("Lobby-only real input (-autoplay-lobby-ui without real-input): the tablet is driven by mouse, the game directly.")]
         [NonSerialized] public AutoplayVirtualInput lobbyInput;
+        [Tooltip("With the real-input tour, at night: only a role's page from the tablet's table, then the book over the tablet " +
+                 "(-autoplay-tour-role-page). The whole tour outlasts the first night, its tablet part then runs by day.")]
+        public bool tourRolePage;
+
         [Tooltip("Real-input tour (-autoplay-real-input-tour): tooltip, pause menu, tablet, chat app, emote wheel, once per game.")]
         public bool realInputTour;
         [Tooltip("Real-input tour (-autoplay-tour-dwell <real seconds>): extra time each tablet / pause menu state stays on screen, for a video. 0 = none.")]

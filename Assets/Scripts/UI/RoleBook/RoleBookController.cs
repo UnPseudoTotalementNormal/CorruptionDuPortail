@@ -151,6 +151,12 @@ namespace UI.RoleBook
         /// </summary>
         public static bool HoldsEscape => Time.frameCount - s_lastOpenFrame <= 1;
 
+        /// <summary>True while a book is open: the arrows turn its pages only, and it says the time left itself.</summary>
+        public static bool IsOnScreen => HoldsEscape;
+
+        /// <summary>The spread shown, from 0 (autoplay checks).</summary>
+        public int CurrentSpread => _current;
+
         /// <summary>Raised when the book opens / closes (the main menu hides its own buttons meanwhile).</summary>
         public event Action Opened;
         public event Action Closed;
@@ -383,14 +389,15 @@ namespace UI.RoleBook
             LandAllSheets();
             HideKeywordCard();
             ForgetBack();
-            ShowTurnTimer(-1);
             _open = false;
             _root.AddToClassList(HiddenClass);
             _root.pickingMode = PickingMode.Ignore;
             FadeStageOut();
             _root.schedule.Execute(() =>
             {
-                if (!_open) _root.AddToClassList(CollapsedClass);
+                if (_open) return;
+                _root.AddToClassList(CollapsedClass);
+                ShowTurnTimer(TimeLeft.None, -1); // it faded with the book: the hint never flashes in its place
             }).ExecuteLater(CollapseDelayMs);
             Closed?.Invoke();
         }
@@ -570,26 +577,48 @@ namespace UI.RoleBook
             GoTo(page);
         }
 
-        // ------------------------------------------------------------------------------------------ your turn (N3)
+        // ------------------------------------------------------------------------------------------ the time left (N3)
+
+        /// <summary>The countdown the book says above itself.</summary>
+        public enum TimeLeft { None, Turn, Vote }
 
         // Opened while the local player has to act at night, the book says above itself how long is left (maquettes
-        // mots-livre v1, N3): the timer goes on behind it, nothing is paused.
+        // mots-livre v1, N3): the timer goes on behind it, nothing is paused. By day the vote's, the same way: its big
+        // number sat right under the hint, neither could be read (VoteStateUI fades it out meanwhile).
         private void UpdateTurnTimer()
         {
-            float left = LocalTurnSecondsLeft();
-            ShowTurnTimer(left < 0f ? -1 : Mathf.CeilToInt(left));
+            TimeLeft kind = CurrentTimeLeft(out float left);
+            ShowTurnTimer(kind, kind == TimeLeft.None ? -1 : Mathf.CeilToInt(left));
         }
 
-        private void ShowTurnTimer(int seconds)
+        private TimeLeft _timeLeftShown;
+
+        private void ShowTurnTimer(TimeLeft kind, int seconds)
         {
-            if (_turnTimer == null || seconds == _turnSecondsShown) return;
-            bool wasShown = _turnSecondsShown >= 0;
+            if (_turnTimer == null || (seconds == _turnSecondsShown && kind == _timeLeftShown)) return;
+            if (kind != _timeLeftShown) GameLog.Info("ui", "ui.rolebook.turn-timer", "shown", kind, "seconds", seconds);
             _turnSecondsShown = seconds;
-            bool shown = seconds >= 0;
+            _timeLeftShown = kind;
+            bool shown = kind != TimeLeft.None;
             _turnTimer.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
             if (_hint != null) _hint.style.display = shown ? DisplayStyle.None : DisplayStyle.Flex;
-            if (shown) _turnTimer.text = Loc.Tr("Ton action : encore {0} s", seconds);
-            if (shown != wasShown) GameLog.Info("ui", "ui.rolebook.turn-timer", "shown", shown, "seconds", seconds);
+            if (shown) _turnTimer.text = TimeLeftText(kind, seconds);
+        }
+
+        /// <summary>The line above the book, in the player's language.</summary>
+        public static string TimeLeftText(TimeLeft kind, int seconds) => kind == TimeLeft.Vote
+            ? Loc.Tr("Vote : encore {0} s", seconds)
+            : Loc.Tr("Ton action : encore {0} s", seconds);
+
+        private static TimeLeft CurrentTimeLeft(out float left)
+        {
+            left = LocalTurnSecondsLeft();
+            if (left >= 0f) return TimeLeft.Turn;
+            Unity.Netcode.NetworkManager network = Unity.Netcode.NetworkManager.Singleton;
+            GameLogic.GameManager game = network != null && network.IsListening ? GameLogic.CompositionRoot.For(network).GameManager : null;
+            if (game == null || game.GetGameState(game.currentGameStateIndex.Value) is not VoteState vote) return TimeLeft.None;
+            left = Mathf.Max(0f, vote.voteTimer);
+            return TimeLeft.Vote;
         }
 
         // Seconds left of the local player's night turn, -1 when it is not their turn (main menu, day, asleep).

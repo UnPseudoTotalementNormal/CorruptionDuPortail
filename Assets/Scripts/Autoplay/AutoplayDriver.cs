@@ -240,6 +240,7 @@ namespace Autoplay
         private readonly Dictionary<Power, Action<PowerVerdict>> verdictHandlers = new();
         private float stateEnterGameTime;
         private float lastPortalClick;
+        private bool portalTitleNoted;
         private int awakeningLayer = -1;
         private float layerStartGame;
         private float layerStartReal;
@@ -542,6 +543,7 @@ namespace Autoplay
             chatSentThisState.Clear();
             portalTried.Clear();
             lastPortalClick = float.NegativeInfinity;
+            portalTitleNoted = false;
             if (options.joinedMidPhase)
             {
                 options.joinedMidPhase = false; // the next phases start with everyone: compared as usual
@@ -850,6 +852,7 @@ namespace Autoplay
 
         private void UpdatePortal(GameManager _gameManager, TakeDownThePortalState _portal)
         {
+            NotePortalTitle();
             ulong _mageId = _portal.mageCharacterOwnerId;
             // shouldActivate is only set on the SERVER's state instance (decided at the step's start: Mage AND every
             // anomaly chained); a client only receives the Mage id (SetMageCharacterRpc to all, as soon as the Mage is
@@ -894,6 +897,20 @@ namespace Autoplay
                 return;
             }
             PortalDirect(_gameManager, _mageId, _targetId);
+        }
+
+        // What this process's screen says of who takes the portal down, once the black between the day and the table is
+        // gone and before the first pick (5 s). A skipped step is left within a frame.
+        private void NotePortalTitle()
+        {
+            if (portalTitleNoted || Time.time - stateEnterGameTime < 4.5f)
+            {
+                return;
+            }
+            portalTitleNoted = true;
+            TakeDownThePortalTextTitle _title = FindAnyObjectByType<TakeDownThePortalTextTitle>();
+            Journal.Record("portal.title", _title ? _title.ShownText : "no-title");
+            capture.Request("portal-title", 0f);
         }
 
         private void PortalDirect(GameManager _gameManager, ulong _mageId, ulong _targetId)

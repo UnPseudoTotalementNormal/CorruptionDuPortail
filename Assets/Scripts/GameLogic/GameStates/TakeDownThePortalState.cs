@@ -30,9 +30,14 @@ namespace GameLogic.GameStates
     public class TakeDownThePortalState : GameState
     {
         // Server: true only while the step plays this loop (decided at its start by PortalTakedownRule, cleared at
-        // its end). Read by the rejoin catch-up, the host's title and the autoplay driver.
+        // its end). Read by the rejoin catch-up and the autoplay driver.
         public bool shouldActivate;
         public ulong mageCharacterOwnerId;
+
+        public const ulong NoCarrier = ulong.MaxValue;
+        /// <summary>Every peer: the seat taking the portal down while the step really plays, <see cref="NoCarrier"/>
+        /// otherwise. <see cref="shouldActivate"/> only exists on the server: what a client shows reads this one.</summary>
+        public ulong playingCarrierId { get; private set; } = NoCarrier;
 
         // Server: a portal carrier (the Mage Occulte) has been chained. On its own it no longer opens the step: every
         // anomaly must be chained too (GD, playtest 2026-11-20: the Mage chained first took the portal down at once,
@@ -51,6 +56,13 @@ namespace GameLogic.GameStates
         public void SetMageCharacterRpc(ulong _mageCharacterOwnerId)
         {
             mageCharacterOwnerId = _mageCharacterOwnerId;
+        }
+
+        /// <summary>Every peer, just before its <see cref="OnStartStateClient"/>: the step plays, with this carrier.</summary>
+        public void SetPlayingCarrierRpc(ulong _carrierOwnerId)
+        {
+            mageCharacterOwnerId = _carrierOwnerId;
+            playingCarrierId = _carrierOwnerId;
         }
 
         /// <summary>Server: ChainingManager chained a character carrying the take-down-the-portal power. Records the
@@ -398,6 +410,7 @@ namespace GameLogic.GameStates
             carrierChained = false;
             portalPlayed = false;
             awaitingRoleGuess = false;
+            playingCarrierId = NoCarrier;
         }
 
         public override void OnStartStateServer()
@@ -420,7 +433,7 @@ namespace GameLogic.GameStates
             }
             portalPlayed = true;
             // Re-sent now: a peer that joined back since the Mage got chained missed the first broadcast.
-            gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(SetMageCharacterRpc),
+            gameManager.DoStateMethodRpc(typeof(TakeDownThePortalState).FullName, nameof(SetPlayingCarrierRpc),
                 new NetworkSerializableObject[] { new(mageCharacterOwnerId) }, new CustomRpcParams(CustomRpcParams.RpcTargetType.all));
 
             // Rejoin step 1: a Mage chained while away (seat reserved, or chained when his grace expired) cannot
@@ -477,6 +490,7 @@ namespace GameLogic.GameStates
             base.OnEndStateClient();
             UnsubscribeToCharacterClick();
             UnsubscribeToRoleClick();
+            playingCarrierId = NoCarrier;
         }
 
         public override void StateUpdateServer()

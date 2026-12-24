@@ -179,7 +179,7 @@ only), `AUTOPLAY_TIMESCALE`, `AUTOPLAY_TIMEOUT`, `AUTOPLAY_SCENARIO`, `AUTOPLAY_
 | Phases | `state.enter` (every phase change), `awake`, `sleep`, `awake.layer`, `awake.layer.end`, `fake.sleep` |
 | Powers | `power.start`, `power.end`, `power.skip`, `power.timeout`, `power.error`, `power.verdict`; copies (`AutoplayDriverCopies`, every process): `power.copies <phase> \| seat:[name{flags u=N},…] …` once per settled phase (flags `S` one-shot stolen copy / `P` permanent copy, `M` tied to a Marque then `L` locked / `U` usable), `power.copyuse <seat> <power> day=N <flags>` when a bot starts a copy |
 | Selection | `select.character`, `select.role`, `select.error`, `picker.open`, `picker.hover`, `picker.click`, `picker.closed` |
-| Vote / portal | `vote`, `vote.skip`, `vote.skip.click`, `portal.click` (`via=click\|direct` in real-input mode) |
+| Vote / portal | `vote`, `vote.skip`, `vote.skip.click`, `portal.click` (`via=click\|direct` in real-input mode), `portal.title` (every process, 4.5 s into the step: the title on its screen, capture `portal-title`) |
 | Real input | `input.install`, `input.uninstall` (devices disabled, `realEvents=` meaningful with `real-input-control` only), `input.click` (`<action> target= pos= hit= mode=pointer\|reticle\|key`), `input.miss` (same + `reason=`: target `not-found`, `inactive`, `zero-size`, `disabled`, `no-canvas`, `no-camera`, `behind-camera`, `off-screen`, `occluded` (with `uitk=` when a UI Toolkit panel took the click), `no-effect`, `lock-changed`; reticle `screen-fixed`, `look-clamped`, `out-of-reach`, `no-raycast-target`; UI Toolkit `hidden`, `not-laid-out`, `app-closed`, `picked-other`, `no-render-texture`, `no-convergence`, `degenerate`; lobby `not-open`, `scroll-stuck`), `input.skip` (effect already there: no click), `input.look` (a target out of view brought into view by turning the head), `input.view` / `input.view-try` (vote target reached by switching view with the arrow keys: `key=… <from>-><to>`, each failed try with what the locator saw), `input.reaim` (reticle target moved off before the click: aimed again once), `input.error` (exception in an input flow, then direct path), `input.scroll`, `input.mask`, `power.direct`, `vote.late`, `sleep … via=`, `picker.click … via=click\|direct\|none`, `vote … via=click\|click-late` |
 | Lobby / tour / menu | `lobby.preset`, `lobby.force`, `lobby.ready` (`via=click\|already\|direct`), `lobby.role-card` (`open\|close ok\|miss`), `lobby.autostart`, `lobby.status`, `composition … via=`, `tour.<step>` (`ok\|miss`, `tour.aborted` when a seat wakes), `menu.<step>`, `book.<step>` (`open`, `turn-corner-N`, `turn-key`, `ribbon-N`, `turn-more`, `turn-back`, `close`, `menu-hidden`, `menu-back`; `ok\|miss page=<right folio>`), `menu.notification-top`, `menu.notification-dismiss`, `leave … via=` |
 | Knowledge | `knowledge` (`viewer>target role= corrupt= force= hacked=` levels, on every change) |
@@ -242,6 +242,7 @@ relaunches client1 once if its game crashes or dies first), `video` (`true` / `"
 | Scenario | Proves |
 |---|---|
 | `mage-portal-client` | a Mage on a real client takes down the portal |
+| `portal-title-standin` | no Va'ahl in the game: Abyss, last Anomaly chained, takes the portal down and every screen names Abyss (`portal.title`), client 1 in English |
 | `picker-visual` | every picker opening: blur veil + lifted valid cards (analyzer) |
 | `picker-animation` | picker opening animation, frame by frame |
 | `role-fan-portal` | the role picker's fan: every role on screen at rest; the virtual mouse sliding along the fan hovers each card in turn (`picker-hover-tour` + `-dwell 0.25`, no `picker.hover.lost`) and the risen card stays on screen (no `picker.hover.offscreen`); real clicks reach the cards, the portal hides the roles already found, the target pinned |
@@ -340,7 +341,7 @@ repository, see § The package lives in its own repository). Game specifics:
   `SelectionFlowService.Autopilot`). Composition: `AutoplayComposition`.
 - Simulated bots (id >= 100) live on the host: server-side calls on their behalf are legit; RPC targets go through
   `GetSafeRpcTarget`, ownership checks through `IsLocalOrSimulated` (CLAUDE.md critical patterns).
-- Known trap: `TakeDownThePortalState.shouldActivate` is server-only; the client learns the Mage id by RPC.
+- Known trap: `TakeDownThePortalState.shouldActivate` is server-only; the client learns the Mage id by RPC (`playingCarrierId`: every peer, set only while the step plays).
 
 ### Worked examples (gaps closed on 2026-10-05)
 

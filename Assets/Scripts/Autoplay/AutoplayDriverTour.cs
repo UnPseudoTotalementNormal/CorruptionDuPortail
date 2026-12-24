@@ -198,6 +198,7 @@ namespace Autoplay
                 {
                     await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                     await DayStandCapture("tablet-open");
+                    await TourRolePage(_tablet, "day-role-page");
                     TourStep("day-tablet-close", await PressKeyFor(Key.Tab, "day-tablet-close", () => !_tablet.IsOpen));
                     if (_tablet.IsOpen) _tablet.TryClosePanel();
                 }
@@ -704,6 +705,7 @@ namespace Autoplay
             await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
             capture.Request("tour-tablet", 0f);
             await TourDwell();
+            await TourRolePage(_tablet, "role-page");
 
             SmartphoneApp _first = _tablet.currentApp;
             bool _swiped = await PressKeyFor(Key.RightArrow, "tablet-swipe", () => _tablet.currentApp != _first) ||
@@ -735,6 +737,63 @@ namespace Autoplay
             bool _closed = _tablet.IsOpen && await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
             TourStep("tablet-close", _closed);
             await TourDwell();
+        }
+
+        // Task « Voir les rôles depuis la tablette en cliquant dessus » (Wouh): a click on the Mage Occulte at the top of
+        // the tablet's table opens the page its character opens at night. Escape closes the page alone (the tablet stays,
+        // the pause menu does not open); Tab puts the tablet away with the page. The tablet is up again at the end.
+        private async UniTask TourRolePage(SmartphoneController _tablet, string _step)
+        {
+            RawImage _raw = FindObjectsByType<RawImage>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(_r => _r.name == "InfoTableRawImage");
+            bool OnTable() => _tablet.currentApp != null && _raw != null && _raw.transform.IsChildOf(_tablet.currentApp.transform);
+            foreach (Key _arrow in new[] { Key.RightArrow, Key.LeftArrow })
+            {
+                for (int _i = 0; _i < 4 && !OnTable(); _i++)
+                {
+                    SmartphoneApp _was = _tablet.currentApp;
+                    if (!await PressKeyFor(_arrow, "tablet-swipe", () => _tablet.currentApp != _was)) break;
+                }
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            UnityEngine.UIElements.Label Head() => AutoplayUiLocator.UitkElement("InfoTableUITK", _r =>
+            {
+                List<UnityEngine.UIElements.Label> _heads = UnityEngine.UIElements.UQueryExtensions
+                    .Query<UnityEngine.UIElements.Label>(_r, className: "info-table__role-head").ToList();
+                return _heads.FirstOrDefault(_h => _h.text.Contains("Mage Occulte")) ?? _heads.FirstOrDefault();
+            }) as UnityEngine.UIElements.Label;
+            if (!OnTable() || Head() == null)
+            {
+                TourStep(_step, false, $"reason={(OnTable() ? "no-role-head" : "table-not-reached")} app={_tablet.currentApp?.name}");
+                return;
+            }
+
+            string _asked = Head().text;
+            bool _opened = await ClickUitk(Head, _step, RoleCardOpen, _raw);
+            await UniTask.Delay(TimeSpan.FromSeconds(1f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            string _shown = (AutoplayUiLocator.UitkElement("RoleCardUI",
+                _r => UnityEngine.UIElements.UQueryExtensions.Q(_r, "role-name")) as UnityEngine.UIElements.Label)?.text;
+            capture.Request($"tour-{_step}", 0f);
+            TourStep(_step, _opened && !string.IsNullOrEmpty(_shown) && _asked.StartsWith(_shown), $"asked={_asked} shown={_shown}");
+            if (!_opened) return;
+            await TourDwell();
+
+            PanelComponent _pause = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(_p => _p.name == "PausePanel");
+            bool _escaped = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !RoleCardOpen());
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}-closed", 0f);
+            bool _pauseOpen = _pause != null && _pause.isPanelOpen;
+            TourStep($"{_step}-escape", _escaped && _tablet.IsOpen && OnTable() && !_pauseOpen,
+                $"page={RoleCardOpen()} tablet={_tablet.IsOpen} pause={_pauseOpen}");
+
+            bool _again = await ClickUitk(Head, $"{_step}-again", RoleCardOpen, _raw);
+            await TourDwell();
+            bool _away = _again && await PressKeyFor(Key.Tab, $"{_step}-tab", () => !_tablet.IsOpen && !RoleCardOpen());
+            TourStep($"{_step}-tab", _away, $"page={RoleCardOpen()} tablet={_tablet.IsOpen}");
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!_tablet.IsOpen) await PressKeyFor(Key.Tab, $"{_step}-back", () => _tablet.IsOpen);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
         }
 
         // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec TAB »), and Poyo's

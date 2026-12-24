@@ -31,7 +31,8 @@ and wires the chair and the chain on `PlayerAvatar`.
 **Who gets which object = the artist's asset tracker** (`Corrompu_Suivi_Assets_3D.xlsx`, linked in the T33 thread: one
 3D-model row per role's power-up, with its reference image). Its rows are also in `PropsAssetsTests.TrackerRows`. Not in
 it: the Oracle and the Jailer (objects kept from the mockups objets-alex v1); the Doorman's bell row pairs with the
-Messenger's animation row.
+Messenger's animation row. The Occult Mage's two objects are not in the tracker's order: the game designer had
+them swapped (2026-12-19), the cube for Targeted Corruption, the corruptor for Embrace of Shadows.
 
 `Tools > Props > Wire game scene` (once): the table, the power row, the floor, the candle. Opening a scene in batchmode
 recomputes layout sizes: commit only the objects it changed, `python merge_scene.py <old scene> <saved scene> <ids…>`.

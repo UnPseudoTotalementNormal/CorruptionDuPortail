@@ -96,6 +96,10 @@ namespace GameLogic
 
         // ---- reads (every peer) ---------------------------------------------------------------------------
 
+        /// <summary>The viewer (or the bot the host possesses) was told that nobody plays this character's role.</summary>
+        public bool IsKnownFake(Character _character) =>
+            _character.isFake && GetCharacterInfo(_character.ownerClientId.Value).isFakeRevealed > RevealLevel.False;
+
         public CharacterInfoReveal GetCharacterInfo(ulong _clientId, ulong _observerId = ulong.MaxValue)
         {
             if (_observerId == ulong.MaxValue)

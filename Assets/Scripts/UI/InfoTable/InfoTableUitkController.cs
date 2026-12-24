@@ -103,6 +103,13 @@ namespace UI.InfoTable
                  "colours. Never duplicate these colours into USS. Wire the FactionDatabase asset here.")]
         [SerializeField] private FactionDatabase _factionDatabase;
 
+        [Tooltip("The role page opened by a click on a role's name (the one a character opens at night, reused as-is). " +
+                 "Null (harness) = the names do nothing.")]
+        [SerializeField] private RoleCard.RoleCardController _roleCardOverlay;
+
+        [Tooltip("The tablet showing this board: the page opened from it goes away with it. Null (harness) = never.")]
+        [SerializeField] private Smartphone.SmartphoneController _tablet;
+
         // Fallback confirmed colour when the faction can't be resolved (no DB wired / harness role) — mirrors the
         // USS --cdp-color-info-sure green so a faction-less Sûr still reads "confirmed".
         private static readonly Color SureGreenFallback = new(78f / 255f, 168f / 255f, 92f / 255f);
@@ -153,7 +160,42 @@ namespace UI.InfoTable
             }
             _model.OnChanged += Render;
             Loc.LanguageChanged += OnLanguageChanged;
+            if (_roleCardOverlay != null) _roleCardOverlay.Closed += OnRolePageClosed;
+            if (_tablet != null)
+            {
+                _tablet.onPanelClosed += CloseRolePage;
+                _tablet.onAppChanged += CloseRolePage;
+            }
             TryInitialize();
+        }
+
+        // Task « Voir les rôles depuis la tablette en cliquant dessus »: by day nothing said any more what a role does. A
+        // role's name in the header opens the page its character opens at night, over the tablet. Unlike the bar, the
+        // tablet can leave under the page (Tab, T, an arrow): the page then goes with it.
+        private bool _rolePageOpen;
+
+        private void OpenRolePage(string roleName)
+        {
+            bool knownFake = false;
+            Role role = _data != null ? _data.GetRole(roleName, out knownFake) : null;
+            if (_roleCardOverlay == null || role == null)
+            {
+                Diagnostics.Logs.GameLog.Warn("ui", "ui.infotable.role.refused", "role", roleName,
+                    "reason", _roleCardOverlay == null ? "no-page" : "no-role");
+                return;
+            }
+            Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.role", "role", roleName, "knownFake", knownFake);
+            _roleCardOverlay.Open(role, knownFake);
+            _rolePageOpen = _roleCardOverlay.IsOpen;
+        }
+
+        private void OnRolePageClosed() => _rolePageOpen = false;
+
+        private void CloseRolePage()
+        {
+            if (!_rolePageOpen) return;
+            Diagnostics.Logs.GameLog.Info("ui", "ui.infotable.role.close", "reason", _tablet.IsOpen ? "app-changed" : "tablet-closed");
+            _roleCardOverlay.Close();
         }
 
         // T36: a rebuild would wipe the player's notes, so the texts are written again in place: the labels written
@@ -209,6 +251,12 @@ namespace UI.InfoTable
             }
             _model.OnChanged -= Render;
             Loc.LanguageChanged -= OnLanguageChanged;
+            if (_roleCardOverlay != null) _roleCardOverlay.Closed -= OnRolePageClosed;
+            if (_tablet != null)
+            {
+                _tablet.onPanelClosed -= CloseRolePage;
+                _tablet.onAppChanged -= CloseRolePage;
+            }
         }
 
         private void TryInitialize()
@@ -271,6 +319,8 @@ namespace UI.InfoTable
                 WriteRoleHead(roleHead, role);
                 _roleHeads.Add(new KeyValuePair<Label, InfoTableRole>(roleHead, role));
                 roleHead.AddToClassList(RoleHeadClass);
+                roleHead.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
+                roleHead.RegisterCallback<ClickEvent>(_ => OpenRolePage(role.RoleName));
                 header.Add(roleHead);
             }
             frame.Add(header);

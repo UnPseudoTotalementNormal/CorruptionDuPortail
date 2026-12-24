@@ -117,6 +117,11 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
+                if (options.tourRolePage)
+                {
+                    await TourTablet();
+                    return;
+                }
                 if (tourSectionsDone < 1)
                 {
                     await TourTooltip();
@@ -708,6 +713,10 @@ namespace Autoplay
             capture.Request("tour-tablet", 0f);
             await TourDwell();
             await TourRolePage(_tablet, "role-page");
+            if (options.tourRolePage)
+            {
+                return;
+            }
 
             SmartphoneApp _first = _tablet.currentApp;
             // The notes, on the left of the table: since the chat left the tablet nothing is on its right during a game.
@@ -761,7 +770,8 @@ namespace Autoplay
             string _shown = (AutoplayUiLocator.UitkElement("RoleCardUI",
                 _r => UnityEngine.UIElements.UQueryExtensions.Q(_r, "role-name")) as UnityEngine.UIElements.Label)?.text;
             capture.Request($"tour-{_step}", 0f);
-            TourStep(_step, _opened && !string.IsNullOrEmpty(_shown) && _asked.StartsWith(_shown), $"asked={_asked} shown={_shown}");
+            TourStep(_step, _opened && !string.IsNullOrEmpty(_shown) && _asked.StartsWith(_shown),
+                $"phase={PhaseName()} asked={_asked} shown={_shown}");
             if (!_opened) return;
             await TourDwell();
 
@@ -781,6 +791,39 @@ namespace Autoplay
             await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
             if (!_tablet.IsOpen) await PressKeyFor(Key.Tab, $"{_step}-back", () => _tablet.IsOpen);
             await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            await TourBookOverTablet(_tablet, $"{_step}-book");
+        }
+
+        // The book open over the tablet (Poyo, 2026-12-24): an arrow turns its page and leaves the tablet on its screen;
+        // Escape closes the book alone. The capture shows the time left above it, never the vote's big number under it.
+        private async UniTask TourBookOverTablet(SmartphoneController _tablet, string _step)
+        {
+            var _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+            if (_book == null || !_tablet.IsOpen)
+            {
+                TourStep(_step, false, $"reason={(_book == null ? "no-book" : "tablet-closed")}");
+                return;
+            }
+            SmartphoneApp _app = _tablet.currentApp;
+            _book.Open();
+            await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            int _page = _book.CurrentSpread;
+            bool _turned = await PressKeyFor(Key.RightArrow, $"{_step}-arrow", () => _book.CurrentSpread == _page + 1);
+            await UniTask.Delay(TimeSpan.FromSeconds(1.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}", 0f);
+            TourStep(_step, _turned && _tablet.IsOpen && _tablet.currentApp == _app,
+                $"phase={PhaseName()} page={_page}->{_book.CurrentSpread} app={_app?.name}->{_tablet.currentApp?.name}");
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !_book.IsOpen);
+            if (_book.IsOpen) _book.Close(); // never leave it over the game
+            await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            TourStep($"{_step}-escape", _closed && _tablet.IsOpen, $"tablet={_tablet.IsOpen}");
+        }
+
+        private string PhaseName()
+        {
+            GameManager _game = CompositionRoot.For(networkManager).GameManager;
+            return _game != null ? _game.GetGameState(_game.currentGameStateIndex.Value)?.GetType().Name : "none";
         }
 
         // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec TAB »), and Poyo's
@@ -910,10 +953,15 @@ namespace Autoplay
                 TourStep("chat-tab-key", _round && _chat.Feed.Tab == _everything && !_tablet.IsOpen,
                     $"tabs={_tabs} tab={_chat.Feed.Tab} tablet={_tablet.IsOpen}");
 
+                var _views = Board.BoardCameraSystem.BoardCameraManager.instance;
+                var _view = _views != null ? _views.CurrentBoardCameraId : default;
                 await VirtualInput.PressKey(Key.N).WithCancellation(Cancel);
                 await VirtualInput.PressKey(Key.LeftArrow).WithCancellation(Cancel);
+                await VirtualInput.PressKey(Key.UpArrow).WithCancellation(Cancel);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                TourStep("chat-typing-keys", !_tablet.IsOpen && _chat.IsWriting, $"tablet={_tablet.IsOpen} writing={_chat.IsWriting}");
+                bool _still = _views == null || _views.CurrentBoardCameraId == _view;
+                TourStep("chat-typing-keys", !_tablet.IsOpen && _chat.IsWriting && _still,
+                    $"tablet={_tablet.IsOpen} writing={_chat.IsWriting} viewStill={_still}");
 
                 bool _dropped = await PressKeyFor(Key.Escape, "chat-escape", () => !_chat.IsWriting);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);

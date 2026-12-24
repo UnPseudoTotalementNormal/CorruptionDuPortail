@@ -105,6 +105,10 @@ namespace Autoplay
         [NonSerialized] public AutoplayVirtualInput realInput;
         [Tooltip("Lobby-only real input (-autoplay-lobby-ui without real-input): the tablet is driven by mouse, the game directly.")]
         [NonSerialized] public AutoplayVirtualInput lobbyInput;
+        [Tooltip("With the real-input tour, at night: only a role's page from the tablet's table, then the book over the tablet " +
+                 "(-autoplay-tour-role-page). The whole tour outlasts the first night, its tablet part then runs by day.")]
+        public bool tourRolePage;
+
         [Tooltip("Real-input tour (-autoplay-real-input-tour): tooltip, pause menu, tablet, chat app, emote wheel, once per game.")]
         public bool realInputTour;
         [Tooltip("Real-input tour (-autoplay-tour-dwell <real seconds>): extra time each tablet / pause menu state stays on screen, for a video. 0 = none.")]
@@ -244,6 +248,7 @@ namespace Autoplay
         private readonly Dictionary<Power, Action<PowerVerdict>> verdictHandlers = new();
         private float stateEnterGameTime;
         private float lastPortalClick;
+        private bool portalTitleNoted;
         private int awakeningLayer = -1;
         private float layerStartGame;
         private float layerStartReal;
@@ -546,6 +551,7 @@ namespace Autoplay
             chatSentThisState.Clear();
             portalTried.Clear();
             lastPortalClick = float.NegativeInfinity;
+            portalTitleNoted = false;
             if (options.joinedMidPhase)
             {
                 options.joinedMidPhase = false; // the next phases start with everyone: compared as usual
@@ -854,6 +860,7 @@ namespace Autoplay
 
         private void UpdatePortal(GameManager _gameManager, TakeDownThePortalState _portal)
         {
+            NotePortalTitle();
             ulong _mageId = _portal.mageCharacterOwnerId;
             // shouldActivate is only set on the SERVER's state instance (decided at the step's start: Mage AND every
             // anomaly chained); a client only receives the Mage id (SetMageCharacterRpc to all, as soon as the Mage is
@@ -898,6 +905,20 @@ namespace Autoplay
                 return;
             }
             PortalDirect(_gameManager, _mageId, _targetId);
+        }
+
+        // What this process's screen says of who takes the portal down, once the black between the day and the table is
+        // gone and before the first pick (5 s). A skipped step is left within a frame.
+        private void NotePortalTitle()
+        {
+            if (portalTitleNoted || Time.time - stateEnterGameTime < 4.5f)
+            {
+                return;
+            }
+            portalTitleNoted = true;
+            TakeDownThePortalTextTitle _title = FindAnyObjectByType<TakeDownThePortalTextTitle>();
+            Journal.Record("portal.title", _title ? _title.ShownText : "no-title");
+            capture.Request("portal-title", 0f);
         }
 
         private void PortalDirect(GameManager _gameManager, ulong _mageId, ulong _targetId)

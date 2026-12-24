@@ -1965,6 +1965,10 @@
       "en": "Your action: {0} s left"
     },
     {
+      "fr": "Vote : encore {0} s",
+      "en": "Vote: {0} s left"
+    },
+    {
       "fr": "{0} : raté, {1} n'est pas {2}.",
       "en": "{0}: missed, {1} is not {2}."
     },

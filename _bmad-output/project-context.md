@@ -124,6 +124,10 @@ Every subscribe has a mirrored unsubscribe on the **cached** target: spawned rep
   on Windows each ICMP "port unreachable" (a peer whose game died) failed a UDP receive request whose buffer was never
   released, so the host went deaf within seconds and every client dropped. Proof: PlayMode `UdpDeadPeerTests`. Re-apply
   the patch when upgrading the package (or drop it once Unity fixes it upstream).
+- **A `GameState` field written in `OnStartStateServer` (or any server callback) exists on the host only.** A screen that
+  reads it in `OnStartStateClient` is right on the host and silently wrong on every client, which keeps the prefab's sample
+  text (« Va'ahl doit abattre le portail. » shown for Abyss, playtest 2026-12-19). Send it in a state RPC before the start
+  (`TakeDownThePortalState.SetPlayingCarrierRpc`) and empty the label before filling it.
 - **An async state flow must re-check the current state before `NextGameState()`.** The loop can jump out of band
   (leave victory → `GameEndingState`) while a recap / chaining animation awaits; advancing from the last state wraps
   to `LobbyState` (game stuck in the lobby). Check by TYPE on `GetGameState(currentGameStateIndex.Value)`, never
@@ -210,6 +214,7 @@ A text written the old way compiles, reads fine in French and stays French for a
 - Screen-space overlay over an RT tablet loses input at equal `sortingOrder` → raise the overlay's sorting order.
 - The pause menu is above everything (own canvas, order 950) and freezes the game: a new key or mouse reader of the game
   returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
+  The open role book keeps the arrows too (`InputManager.ArrowRefusal`): they turned its pages and slid the tablet behind it.
   Escape always closes the open menu, whatever the game opens under it meanwhile (the night recap, 2026-12-22): only a
   window drawn over the menu keeps the key, by passing `_abovePause: true` to `AvatarCameraArbiter.SetOverlayOpen`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued

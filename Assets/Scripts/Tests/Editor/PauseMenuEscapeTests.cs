@@ -29,6 +29,16 @@ namespace Tests.Editor
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_go);
 
+        // Poyo, 2026-12-24: the arrows turned the book's pages and slid the tablet (or the night view) behind it.
+        [Test]
+        public void Arrows_AreTheGamesOnly_WithNoMenuNorBookOverIt()
+        {
+            Assert.That(InputManager.ArrowRefusal(false, false), Is.Null);
+            Assert.That(InputManager.ArrowRefusal(false, true), Is.EqualTo("book-open"));
+            Assert.That(InputManager.ArrowRefusal(true, false), Is.EqualTo("paused"));
+            Assert.That(InputManager.ArrowRefusal(false, false, true), Is.EqualTo("typing"), "the chat is written with the night view behind it");
+        }
+
         [Test]
         public void RecapUnderTheOpenMenu_HoldsTheCursorButNotEscape()
         {

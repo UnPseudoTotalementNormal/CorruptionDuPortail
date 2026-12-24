@@ -34,6 +34,14 @@ namespace Tests.Editor
             Assert.That(pages.Select(p => p.Item1), Is.EqualTo(new[] { "Mage", "Abyss", "Gloubi", "Dryade", "Robot" }));
         }
 
+        // By night the player's turn (maquettes mots-livre v1, N3), by day the vote: the hint's place, one or the other.
+        [Test]
+        public void TimeLeft_SaysWhichCountdownItIs()
+        {
+            Assert.AreEqual("Ton action : encore 12 s", RoleBookController.TimeLeftText(RoleBookController.TimeLeft.Turn, 12));
+            Assert.AreEqual("Vote : encore 194 s", RoleBookController.TimeLeftText(RoleBookController.TimeLeft.Vote, 194));
+        }
+
         [Test]
         public void FirstPageOf_OpensTheChapterAtItsFirstRole()
         {

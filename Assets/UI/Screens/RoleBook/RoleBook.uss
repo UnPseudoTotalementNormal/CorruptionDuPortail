@@ -30,7 +30,8 @@
 }
 
 .role-book.cdp-is-hidden .role-book__scrim,
-.role-book.cdp-is-hidden .role-book__hint {
+.role-book.cdp-is-hidden .role-book__hint,
+.role-book.cdp-is-hidden .role-book__turn-timer {
     opacity: 0;
 }
 
@@ -45,6 +46,8 @@
     color: rgb(232, 160, 74);
     font-size: 26px;
     -unity-text-align: middle-center;
+    transition-property: opacity;
+    transition-duration: 220ms;
 }
 
 .role-book.cdp-is-collapsed,

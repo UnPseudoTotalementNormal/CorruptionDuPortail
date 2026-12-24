@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <!-- Role book (main menu and pause menu): a leather-bound grimoire. The rules and the vocabulary first, then one
          spread per playable role. Left page = the role's card, faction mark, name, faction, difficulty; right page = how
-         it wins, its passives and powers (RoleSheet, the same content and look as the in-game role overlay). Ribbons hang
+         it wins, its passives and powers (RoleSheet, the same content and look as the night's role sheet). Ribbons hang
          from the bottom edge (Règles, Vocabulaire, the factions, and « Retour » after a jump), the dog-eared corners turn
          the pages, the keyboard too (arrows / Q D, Échap closes).
 
@@ -12,8 +12,8 @@
     <ui:VisualElement name="role-book" class="role-book cdp-is-hidden cdp-is-collapsed">
         <!-- The dark behind the book: it alone fades (the book fades as one picture, see RoleBookController). -->
         <ui:VisualElement name="book-scrim" class="role-book__scrim" picking-mode="Ignore" />
-        <ui:Label name="book-hint" text="Flèches ou Q / D : tourner les pages     Échap : fermer" class="role-book__hint" picking-mode="Ignore" />
-        <!-- Opened during the local player's night turn: the time left, in the hint's place (maquettes mots-livre v1, N3). -->
+        <!-- Opened during the local player's night turn or the vote: the time left (maquettes mots-livre v1, N3). The only
+             thing written above the book: no reminder of the keys (Poyo, 2026-12-25). -->
         <ui:Label name="book-turn-timer" class="role-book__turn-timer" picking-mode="Ignore" />
 
         <ui:VisualElement name="book-stage" class="role-book__stage" picking-mode="Ignore">

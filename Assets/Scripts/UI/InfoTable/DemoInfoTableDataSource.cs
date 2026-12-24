@@ -120,13 +120,6 @@ namespace UI.InfoTable
 
         public IReadOnlyList<InfoTableWrongGuess> GetWrongGuesses() => Array.Empty<InfoTableWrongGuess>();
 
-        // The demo roles are bare names: no page to open.
-        public Role GetRole(string roleName, out bool knownFake)
-        {
-            knownFake = false;
-            return null;
-        }
-
         public string GetRevealedRoleName(ulong clientId)
             => _revealed.TryGetValue(clientId, out string role) ? role : null;
 

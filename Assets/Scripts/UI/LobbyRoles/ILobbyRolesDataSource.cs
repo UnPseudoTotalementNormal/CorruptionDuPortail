@@ -71,9 +71,6 @@ namespace UI.LobbyRoles
         /// </summary>
         IReadOnlyList<FactionMinimum> GetFactionMinimums();
 
-        /// <summary>The full authored <see cref="Role"/> (with its powers) for a role, for the detail overlay. Null if unknown.</summary>
-        Role GetRole(RoleID id);
-
         /// <summary>Host-only: propose a new pool cap (max) for a role. Re-clamps forced &lt;= max server-side.</summary>
         void RequestSetMax(RoleID id, int max);
 
@@ -119,7 +116,7 @@ namespace UI.LobbyRoles
     }
 
     /// <summary>
-    /// Builds a detail-ready <see cref="Role"/> for the RoleCard overlay from an authored <see cref="RoleDataObject"/>.
+    /// Builds a detail-ready <see cref="Role"/> for the role book from an authored <see cref="RoleDataObject"/>.
     /// A fresh Role (its own powers list) whose powers = the authored <c>RoleDataObject.powers</c> — because
     /// <c>Role.powers</c> is readonly and the authored <c>role.powers</c> is empty pre-game (powers are added to a
     /// character's role only at distribution). Never mutates the ScriptableObject.

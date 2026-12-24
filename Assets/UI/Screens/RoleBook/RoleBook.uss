@@ -30,12 +30,11 @@
 }
 
 .role-book.cdp-is-hidden .role-book__scrim,
-.role-book.cdp-is-hidden .role-book__hint,
 .role-book.cdp-is-hidden .role-book__turn-timer {
     opacity: 0;
 }
 
-/* The time left of the local player's night turn (N3), where the hint is; set and shown by RoleBookController. */
+/* The time left of the local player's night turn (N3) or of the vote; set and shown by RoleBookController. */
 .role-book__turn-timer {
     position: absolute;
     top: 26px;
@@ -53,21 +52,6 @@
 .role-book.cdp-is-collapsed,
 .role-book .cdp-is-collapsed {
     display: none;
-}
-
-.role-book__hint {
-    position: absolute;
-    top: 30px;
-    left: 0;
-    right: 0;
-    -unity-font-definition: url("project://database/Assets/UI/Fonts/IMFellEnglish/IMFellEnglish-Italic.ttf");
-    color: var(--cdp-color-book-gold);
-    opacity: 0.75;
-    transition-property: opacity;
-    transition-duration: 220ms;
-    font-size: 20px;
-    -unity-text-align: middle-center;
-    white-space: pre;
 }
 
 /* Book + its ribbons + the close seal; translated by the controller while the cover opens. */

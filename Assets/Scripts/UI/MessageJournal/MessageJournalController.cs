@@ -12,7 +12,7 @@ namespace UI.MessageJournal
 {
     // Screen-space UITK overlay for the unified per-turn message journal. One surface, two triggers:
     // Open(animateNewest:true) presents it at the night reveal (the newest turn "writes in"), Open(false)
-    // reopens it from the sacoche to browse. Enter/exit mirror RoleCardController (cdp-is-hidden /
+    // reopens it from the sacoche to browse. Enter/exit follow the UI Toolkit overlays (cdp-is-hidden /
     // cdp-is-collapsed + pickingMode). Data comes from an IMessageJournalDataSource (demo or live).
     [RequireComponent(typeof(UIDocument))]
     public class MessageJournalController : MonoBehaviour

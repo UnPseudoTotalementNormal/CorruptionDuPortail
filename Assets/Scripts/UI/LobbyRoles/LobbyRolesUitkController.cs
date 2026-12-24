@@ -21,7 +21,7 @@ namespace UI.LobbyRoles
     /// cap) and "Au moins" (forced, the guaranteed minimum), then the ready status and the "Je suis prêt" checkbox. What is
     /// only read sits on kraft paper, what can be clicked on cream paper, and every paper hangs a little crooked and
     /// straightens under the pointer (mockup v9/v10: C1 + A1, K1). Built from an
-    /// <see cref="ILobbyRolesDataSource"/>. Follows the InfoTable / RoleCardController conventions:
+    /// <see cref="ILobbyRolesDataSource"/>. Follows the InfoTable conventions:
     /// [RequireComponent(UIDocument)], guarded TryInitialize in OnEnable+Start, Q-by-name, dynamic children in C#, BEM
     /// classes, look in USS (faction inks by code from the FactionDatabase).
     ///
@@ -117,11 +117,11 @@ namespace UI.LobbyRoles
         [SerializeField] private FactionDatabase _factionDatabase;
 
         [Tooltip("Resolves a role's portrait (CharacterPortraits) -> Sprite for the card face. Wire the shared " +
-                 "PortraitTable asset (same one RoleCard/the character bar use). Null = deep fallback art.")]
+                 "PortraitTable asset (same one the role book/the character bar use). Null = deep fallback art.")]
         [SerializeField] private PortraitTable _portraitTable;
 
-        [Tooltip("The screen-space RoleCard overlay opened when a card is tapped (reused as-is). Null = tap does nothing.")]
-        [SerializeField] private RoleCardController _roleCardOverlay;
+        [Tooltip("The role book, opened on a card's page when it is tapped. Null (harness) = tap does nothing.")]
+        [SerializeField] private RoleBook.RoleBookController _book;
 
         [Tooltip("Every cosmetic of the cat. Null (harness) = no « Mon chat » tab.")]
         [SerializeField] private CatCosmeticsCatalog _catCatalog;
@@ -588,9 +588,9 @@ namespace UI.LobbyRoles
             if (!Mathf.Approximately(prev, target))
                 card.experimental.animation.Start(prev, target, CardFadeMs, (e, v) => e.style.opacity = v).Ease(Easing.OutCubic);
 
-            RoleID clickedId = role.Id;
+            string clickedName = role.Name;
             card.AddToClassList(global::UI.CatPaw.CatPawCursor.ClickableClass);
-            card.RegisterCallback<ClickEvent>(_ => OpenDetail(clickedId)); // tap the card face → role detail overlay
+            card.RegisterCallback<ClickEvent>(_ => OpenDetail(clickedName)); // tap the card face → its page of the book
             // A dark slot behind the card: a role out of the pool fades into it, never into the cork.
             var slot = new VisualElement { pickingMode = PickingMode.Ignore };
             slot.AddToClassList(CardSlotClass);
@@ -611,17 +611,16 @@ namespace UI.LobbyRoles
             return unit;
         }
 
-        // Tap a card → open the shared screen-space RoleCard overlay with that role's full authored detail.
-        private void OpenDetail(RoleID id)
+        // Tap a card → the role book opens on that role's page.
+        private void OpenDetail(string roleName)
         {
-            if (_roleCardOverlay == null || _data == null)
+            if (_book == null)
             {
-                Diagnostics.Logs.GameLog.Warn("ui", "ui.lobbyroles.detail.refused", "role", id, "reason", _data == null ? "no-data" : "no-overlay");
+                Diagnostics.Logs.GameLog.Warn("ui", "ui.lobbyroles.detail.refused", "role", roleName, "reason", "no-book");
                 return;
             }
-            Role role = _data.GetRole(id);
-            Diagnostics.Logs.GameLog.Info("ui", "ui.lobbyroles.detail", "role", id, "found", role != null);
-            if (role != null) _roleCardOverlay.Open(role);
+            Diagnostics.Logs.GameLog.Info("ui", "ui.lobbyroles.detail", "role", roleName);
+            _book.OpenAtRole(roleName);
         }
 
         private VisualElement Stepper(string label, int value, bool minusDisabled, bool plusDisabled, bool forced, System.Action onMinus, System.Action onPlus)

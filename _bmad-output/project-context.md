@@ -230,6 +230,8 @@ A text written the old way compiles, reads fine in French and stays French for a
   lobby. Nothing else goes there; `ChatHudWiringTests` holds its size. It is on ScreenUI like the night role sheet.
   Enter belongs to it: `ChatHud` takes the UI module's `submit` away, or Enter would also click the last button used.
   A private channel that closes while its sentence is open drops the sentence: it must never slip into « Général ».
+- **A key or an object that opens the tablet calls `SmartphoneController.OpenOnTable`** (Wouh, 2026-12-19: always the table of
+  suspicions). `TryOpenPanel` brings back the page it was put away on: the lobby's own page only.
 - **A text field drops the keyboard on Enter and Escape before every `Update`** (the event system runs first): a key reader
   that asks « is he typing? » the same frame hears no. Keep last frame's answer (`PauseMenuInput._typingLastFrame`).
 - State-screen roots: `pickingMode = Ignore`; block the world with a scrim child (mapping uGUI `blocksRaycasts` to root `Position` blocks the whole screen).

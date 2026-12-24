@@ -132,15 +132,19 @@ namespace Tests.Editor
             Assert.That(view.Height, Is.GreaterThan(silent + 60f));
         }
 
-        [Test]
-        public void FiveTabs_WithMessagesWaiting_FitOnOneRow()
+        // Five: an anomaly tied by an ink. Six: tied by two (the Messager and an Incomplet), something waiting in each.
+        [TestCase(5, 1)]
+        [TestCase(6, 5)]
+        public void EveryTab_FitsOnTheRow_NeverOverTheCork(int count, int waiting)
         {
             ChatHudView view = NewView();
-            string[] names = { "Tout", "Général", "Serveur", "Encre", "Anomalies" };
-            view.SetTabs(names.Select((n, i) => new ChatHudView.Tab(i, n, Color.white, i == 4 ? 1 : 0, i == 0)).ToList());
+            string[] names = { "Tout", "Général", "Serveur", "Encre", "Anomalies", "Encre II" };
+            view.SetTabs(names.Take(count).Select((n, i) => new ChatHudView.Tab(i, n, Color.white, i >= count - waiting ? 12 : 0, i == 0)).ToList());
             for (int i = 0; i < 200; i++) view.Tick(0.05f);
-            var last = (RectTransform)view.TabObject(4).transform;
-            Assert.That(last.anchoredPosition.x + last.sizeDelta.x * 0.5f, Is.LessThan(FreeRight - view.Root.anchoredPosition.x));
+            var last = (RectTransform)view.TabObject(count - 1).transform;
+            float right = (last.anchoredPosition.x + last.sizeDelta.x * 0.5f) * last.parent.localScale.x;
+            Assert.That(right, Is.LessThan(FreeRight - view.Root.anchoredPosition.x));
+            Assert.That(last.parent.localScale.x, Is.GreaterThan(0.6f), "still readable");
         }
 
         [Test]

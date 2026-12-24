@@ -125,7 +125,7 @@ namespace ChatSystem
         private Image _channelIcon, _ruleImage;
         private Sprite _shadeSprite;
         private bool _writing, _pale, _silent = true;
-        private float _write, _paleness, _rest, _windowHeight, _content, _glide, _scroll;
+        private float _write, _paleness, _tabsWidth, _tabsScale = 1f, _rest, _windowHeight, _content, _glide, _scroll;
 
         public ChatHudView(Camera camera, TMP_FontAsset font, Material material)
         {
@@ -214,6 +214,7 @@ namespace ChatSystem
                 }
                 _x += _width + TabGap;
             }
+            _tabsWidth = _x - TabGap;
         }
 
         /// <summary>Opens or closes the sentence being typed; the block grows and shrinks smoothly.</summary>
@@ -290,14 +291,18 @@ namespace ChatSystem
             _windowGroup.alpha = _quiet;
             _rowGroup.alpha = _quiet;
             _shadeGroup.alpha = _open;
-            _writeGroup.alpha = _open;
-            _restGroup.alpha = 1f - _open;
+            // One after the other: they share the same line.
+            _writeGroup.alpha = Mathf.Clamp01(_open * 2f - 1f);
+            _restGroup.alpha = Mathf.Clamp01(1f - _open * 2f);
             TickTabs(_dt);
             Layout();
         }
 
         private void TickTabs(float _dt)
         {
+            // An Anomaly tied by two inks has six tabs: the row shrinks rather than run over the day's cork board.
+            _tabsScale = Mathf.Lerp(_tabsScale, Mathf.Min(1f, Width / Mathf.Max(1f, _tabsWidth)), 1f - Mathf.Exp(-_dt * 14f));
+            _tabRow.localScale = Vector3.one * _tabsScale;
             foreach (TabView _tab in _tabs)
             {
                 _tab.X = Mathf.Lerp(_tab.X, _tab.TargetX, 1f - Mathf.Exp(-_dt * 14f));

@@ -2019,6 +2019,38 @@
     {
       "fr": "Plus de message à envoyer.",
       "en": "No message left to send."
+    },
+    {
+      "fr": "Tout",
+      "en": "All"
+    },
+    {
+      "fr": "Général",
+      "en": "General"
+    },
+    {
+      "fr": "Serveur",
+      "en": "Server"
+    },
+    {
+      "fr": "Encre",
+      "en": "Ink"
+    },
+    {
+      "fr": "{0} :",
+      "en": "{0}:"
+    },
+    {
+      "fr": "Entrée pour écrire",
+      "en": "Enter to write"
+    },
+    {
+      "fr": "Tab : {0}",
+      "en": "Tab: {0}"
+    },
+    {
+      "fr": "on ne lui répond pas",
+      "en": "no replies here"
     }
   ]
 }

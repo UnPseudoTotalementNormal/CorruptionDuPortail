@@ -50,6 +50,9 @@ namespace UI.KeyHints
         }
 
         private bool _escapeTakenLastFrame;
+        // A text field drops the keyboard on Escape in the event system's update, before this one: without last frame's answer
+        // the same Escape would leave the sentence and open the menu (the chat on the left, 2026-12-24).
+        private bool _typingLastFrame;
 
         public Key MenuKey => Key.Escape;
 
@@ -78,7 +81,7 @@ namespace UI.KeyHints
         private void Update()
         {
             Keyboard _keyboard = Keyboard.current;
-            if (_keyboard == null || !_keyboard[MenuKey].wasPressedThisFrame || _escapeTakenLastFrame || IsTyping())
+            if (_keyboard == null || !_keyboard[MenuKey].wasPressedThisFrame || _escapeTakenLastFrame || _typingLastFrame || IsTyping())
             {
                 // Logged on the key press only (never per frame): why Escape did not toggle the pause menu.
                 if (_keyboard != null && _keyboard[MenuKey].wasPressedThisFrame)
@@ -111,6 +114,7 @@ namespace UI.KeyHints
             // Kept for the next frame's Escape: an overlay that closes on that same Escape, in an Update that may run
             // before this one, was still up here.
             _escapeTakenLastFrame = _open ? _arbiter.IsOverlayOpenAbovePause : _arbiter.IsOverlayOpenBesides(this);
+            _typingLastFrame = IsTyping();
         }
 
         private void OnDisable()

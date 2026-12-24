@@ -28626,8 +28626,8 @@ MonoBehaviour:
   _frostCanvasGroup: {fileID: 1188295858}
   _font: {fileID: 11400000, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
   _textMaterial: {fileID: 2100000, guid: 3245cb6c0a41b94489421f8f3f4ce855, type: 2}
-  _factions: {fileID: 11400000, guid: 19ecc1a7ccad9e642b3c1e9bf0d8cacc, type: 2}
-  _inkIcon: {fileID: 21300000, guid: 8632ccb6d08c14e48854763f7bd593b0, type: 3}
+  _anomalyIcon: {fileID: 21300000, guid: a732571c6a07425b982b49c2ef93b7df, type: 3}
+  _inkIcon: {fileID: 21300000, guid: ae176ab4d1084c0e9ec5510cec96c5d9, type: 3}
 --- !u!4 &1208884715
 Transform:
   m_ObjectHideFlags: 0

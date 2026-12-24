@@ -171,7 +171,7 @@ A text written the old way compiles, reads fine in French and stays French for a
   "{0} joueurs")`; into a label: `label.SetLoc("…", args)` (uGUI and UI Toolkit), which also rewrites it when the
   player changes the language. One whole sentence = one source: never glue translated fragments (word order differs).
 - **Text the server sends** (chat line, channel name): `Loc.Token("… {0} …", pseudo, Loc.Token(roleName))`, never a
-  sentence: each client reads it in ITS language where it is displayed (`Loc.Resolve`; `ChatPanel` does). The host's
+  sentence: each client reads it in ITS language where it is displayed (`Loc.Resolve`; `ChatHud` does). The host's
   language is not the players'. A refused connection's reason is the exception: it travels as plain French (a player
   on another build still reads it) and the client shows it with `Loc.ShowForeign`.
 - **Text authored in an asset** (role / power name and description, picker step, faction, preset, cosmetic, tooltip):
@@ -220,6 +220,13 @@ A text written the old way compiles, reads fine in French and stays French for a
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
+- **The written chat is always on screen, bottom left** (`ChatHud`, maquettes chat-ecrit v1 + v2, 2026-12-24): x 14 to 348,
+  y 768 to 892 at 1600 × 900 is its corner, the only one no cat crosses by day (head up aside) and free at night and in the
+  lobby. Nothing else goes there; `ChatHudWiringTests` holds its size. It is on ScreenUI like the night role sheet.
+  Enter belongs to it: `ChatHud` takes the UI module's `submit` away, or Enter would also click the last button used.
+  A private channel that closes while its sentence is open drops the sentence: it must never slip into « Général ».
+- **A text field drops the keyboard on Enter and Escape before every `Update`** (the event system runs first): a key reader
+  that asks « is he typing? » the same frame hears no. Keep last frame's answer (`PauseMenuInput._typingLastFrame`).
 - State-screen roots: `pickingMode = Ignore`; block the world with a scrim child (mapping uGUI `blocksRaycasts` to root `Position` blocks the whole screen).
 - USS transitions don't fire on elements recreated each rebuild → `experimental.animation.Start`.
 - A `Label` used as a cell keeps `.unity-label` margin (~3px "box in a box") → `margin: 0`. Diagnose via resolved styles, not USS theory.
@@ -244,7 +251,7 @@ A text written the old way compiles, reads fine in French and stays French for a
   check that clicks for real. Default autoplay votes and powers call the game directly and pass anyway.
 - With a `PhysicsRaycaster` present, `IsPointerOverGameObject()` is true over 3D objects → useless as an "over UI" test.
 - **A letter or digit key read from `Keyboard.current` fires while the player types** (chat, bug report): gate it on
-  `DayScreenRows.IsTyping()`, and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
+  `DayScreenRows.IsTyping()` (an `InputAction` too: the lobby walk), and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
   stop it. Missed twice: push-to-talk V opened the mic, E played an emote per letter typed (report 2026-11-13).
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around
   the camera hits them wherever it moves: skip colliders under `Camera.main` (the emote orbit walked into the cat's

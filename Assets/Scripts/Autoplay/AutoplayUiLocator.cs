@@ -211,8 +211,16 @@ namespace Autoplay
             return _canvas != null && _canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay;
         }
 
+        // Measured in its canvas: a camera-space canvas right past the near plane (the chat on the left) is a few millimetres
+        // wide in the world, yet full size on screen.
         private static bool IsZeroSize(RectTransform _rect)
-            => Mathf.Abs(_rect.rect.width * _rect.lossyScale.x) < 0.01f || Mathf.Abs(_rect.rect.height * _rect.lossyScale.y) < 0.01f;
+        {
+            Canvas _canvas = _rect.GetComponentInParent<Canvas>();
+            bool _glued = _canvas != null && _canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceCamera;
+            Vector3 _unit = _glued ? _canvas.rootCanvas.transform.lossyScale : Vector3.one;
+            return Mathf.Abs(_rect.rect.width * _rect.lossyScale.x) < 0.01f * Mathf.Abs(_unit.x)
+                   || Mathf.Abs(_rect.rect.height * _rect.lossyScale.y) < 0.01f * Mathf.Abs(_unit.y);
+        }
 
         // The target's own collider, else the first one below it (a power's collider sits on its spawned model).
         private static bool FindCollider(GameObject _target, out Collider _collider)

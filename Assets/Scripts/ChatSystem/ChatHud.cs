@@ -37,15 +37,18 @@ namespace ChatSystem
         private const float QuietSeconds = 8f; // then the chat goes pale (D1)
         private const string InkSource = "Lié par l'encre"; // loc
 
-        private static readonly Color Cream = new Color32(0xea, 0xdc, 0xbf, 0xff);
-        private static readonly Color Bright = new Color32(0xff, 0xfa, 0xf0, 0xff);
-        private static readonly Color ServerGold = new Color32(0xf3, 0xd7, 0x9c, 0xff);
-        private static readonly Color InkRose = new Color32(0xf0, 0xb4, 0x9a, 0xff);
-        private static readonly Color AnomalyRed = new Color32(0xee, 0x8f, 0x7e, 0xff);
+        // The mockup's inks once seen through the scene camera: its tone mapping and vignette dull them and a thin letter never
+        // fills its pixels, so they are written deeper here and the text's material is brighter (its Face Color). In order, on
+        // screen: #f4eee4, #eadcbf, #f3d79c, #f0b49a, #ee8f7e, then the lit names #f6d98f, #f6b596, #f68d79.
+        internal static readonly Color Bright = new Color32(0xff, 0xff, 0xf2, 0xff);
+        internal static readonly Color Cream = new Color32(0xff, 0xdd, 0xa8, 0xff);
+        internal static readonly Color ServerGold = new Color32(0xff, 0xd2, 0x7d, 0xff);
+        private static readonly Color InkRose = new Color32(0xff, 0xa3, 0x88, 0xff);
+        private static readonly Color AnomalyRed = new Color32(0xff, 0x70, 0x60, 0xff);
         // The same, brighter: a tab's name while something new waits there.
-        private static readonly Color ServerLit = new Color32(0xf8, 0xd9, 0x8f, 0xff);
-        private static readonly Color InkLit = new Color32(0xff, 0xb5, 0x96, 0xff);
-        private static readonly Color AnomalyLit = new Color32(0xff, 0x8d, 0x79, 0xff);
+        private static readonly Color ServerLit = new Color32(0xff, 0xd7, 0x70, 0xff);
+        private static readonly Color InkLit = new Color32(0xff, 0x9a, 0x77, 0xff);
+        private static readonly Color AnomalyLit = new Color32(0xff, 0x6e, 0x5b, 0xff);
 
         // Lane A: wired in GameScene.
         [SerializeField] private ChatManager _chatManager;
@@ -59,9 +62,9 @@ namespace ChatSystem
         [SerializeField] private TMP_FontAsset _font;
         [Tooltip("EB Garamond with the soft dark shadow that keeps the text readable over the room.")]
         [SerializeField] private Material _textMaterial;
-        [Tooltip("The Anomalies' logo, in front of what they say among themselves.")]
-        [SerializeField] private FactionDatabase _factions;
-        [Tooltip("The Messager's telephone, in front of what comes by the ink.")]
+        [Tooltip("The Anomalies' logo, in front of what they say among themselves (drawn at 48 px: the card's own crawls at this size).")]
+        [SerializeField] private Sprite _anomalyIcon;
+        [Tooltip("The Messager's telephone, in front of what comes by the ink (drawn at 48 px too).")]
         [SerializeField] private Sprite _inkIcon;
 
         private ICharacterQuery CharacterQuery => _characterManager;
@@ -323,6 +326,7 @@ namespace ChatSystem
             bool _own = _message.senderClientId != GameValues.CHAT_SERVER_CLIENT_ID
                         && _message.senderClientId == CharacterQuery.GetLocalClientId();
             bool _shown = _feed.Add(_message, _message.chatId, _own);
+            _view.SetSilent(false);
             _lastLifeAt = Time.unscaledTime;
             if (_shown) _view.AddLine(LineOf(_message));
             else
@@ -463,7 +467,7 @@ namespace ChatSystem
         private Sprite IconOf(int _tab) => KindOf(_tab) switch
         {
             Kind.Ink => _inkIcon,
-            Kind.Anomalies => _factions != null ? _factions.Get(FactionType.anomaly)?.icon : null,
+            Kind.Anomalies => _anomalyIcon,
             _ => null,
         };
     }

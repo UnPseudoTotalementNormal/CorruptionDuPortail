@@ -65,7 +65,7 @@ namespace Tests.Editor
                 Assert.That(huds, Has.Count.EqualTo(1));
                 var serialized = new SerializedObject(huds[0]);
                 foreach (string field in new[] { "_chatManager", "_characterManager", "_sceneCamera", "_arbiter", "_frostCanvasGroup",
-                             "_font", "_textMaterial", "_factions", "_inkIcon" })
+                             "_font", "_textMaterial", "_anomalyIcon", "_inkIcon" })
                 {
                     Assert.That(serialized.FindProperty(field)?.objectReferenceValue, Is.Not.Null, field);
                 }
@@ -98,6 +98,7 @@ namespace Tests.Editor
         public void Rest_StaysInTheFreeCorner_WhateverWasSaid()
         {
             ChatHudView view = NewView();
+            view.SetSilent(false);
             for (int i = 0; i < 12; i++) view.AddLine(Said("Le rôle Dr Gloubi n'est pas en jeu : vous copiez temporairement son pouvoir « Soin Baveux » (usage unique)."));
             for (int i = 0; i < 100; i++) view.Tick(0.05f);
             Assert.That(view.Height, Is.LessThanOrEqualTo(FreeHeight));
@@ -108,6 +109,7 @@ namespace Tests.Editor
         public void Writing_ShowsMore_ThenTheCornerIsFreeAgain()
         {
             ChatHudView view = NewView();
+            view.SetSilent(false);
             for (int i = 0; i < 12; i++) view.AddLine(Said("ok pour Alex"));
             view.SetWriting(true);
             for (int i = 0; i < 40; i++) view.Tick(0.05f);
@@ -115,6 +117,19 @@ namespace Tests.Editor
             view.SetWriting(false);
             for (int i = 0; i < 40; i++) view.Tick(0.05f);
             Assert.That(view.Height, Is.LessThanOrEqualTo(FreeHeight));
+        }
+
+        [Test]
+        public void Silent_LeavesNoHole_ThenTheFirstMessageOpensTheThreeLines()
+        {
+            ChatHudView view = NewView();
+            for (int i = 0; i < 40; i++) view.Tick(0.05f);
+            float silent = view.Height;
+            view.SetSilent(false);
+            view.AddLine(Said("prêt"));
+            for (int i = 0; i < 40; i++) view.Tick(0.05f);
+            Assert.That(silent, Is.LessThan(60f));
+            Assert.That(view.Height, Is.GreaterThan(silent + 60f));
         }
 
         [Test]

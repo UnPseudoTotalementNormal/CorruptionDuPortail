@@ -713,6 +713,8 @@ namespace Autoplay
             // The notes, on the left of the table: since the chat left the tablet nothing is on its right during a game.
             bool _swiped = await PressKeyFor(Key.LeftArrow, "tablet-swipe", () => _tablet.currentApp != _first);
             TourStep("tablet-swipe", _swiped, $"{_first?.name} -> {_tablet.currentApp?.name}");
+            // Back on the table: the rest of the tour (N opens the notes) starts from there.
+            if (_swiped) await PressKeyFor(Key.RightArrow, "tablet-swipe-back", () => _tablet.currentApp == _first);
 
             await TourPauseOverTablet(_tablet);
 
@@ -835,7 +837,7 @@ namespace Autoplay
                 SmartphoneApp _app = _tablet.currentApp;
                 await TourDwell();
                 bool _tabActed = await PressKeyFor(Key.Tab, "pause-tab-blocked", () => !_tablet.IsOpen || !_panel.isPanelOpen);
-                bool _arrowActed = await PressKeyFor(Key.RightArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
+                bool _arrowActed = await PressKeyFor(Key.LeftArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                 capture.Request("tour-pause-keys-blocked", 0f);
                 TourStep("pause-keys-blocked", !_tabActed && !_arrowActed && _tablet.IsOpen && _panel.isPanelOpen
@@ -939,6 +941,21 @@ namespace Autoplay
                 {
                     TourStep("chat-send", false, "reason=not-reopened");
                 }
+
+                // Something new in a channel that is not displayed: its name lights up with the count until it is read (N1). A
+                // line of the server's own, received by the real event while « Général » is displayed.
+                int _server = (int)ChatWindowIDs.Server;
+                if (_chat.Feed.Tab != _general) _chat.SelectTab(_general, "tour");
+                int _before = _chat.Feed.Unread(_server);
+                chatManager.AddMessageLocal(CorruptionDuPortail.Domain.Localization.Loc.Token("Quelqu'un est venu vous voir..."),
+                    ChatManager.SERVER_CLIENT_ID, _server);
+                await UniTask.Delay(TimeSpan.FromSeconds(1.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-chat-waiting", 0f);
+                await TourDwell();
+                bool _lit = _chat.Feed.Tab == _general && _chat.Feed.Unread(_server) == _before + 1;
+                bool _read = await ClickTarget(_chat.View.TabObject(_server), "chat-waiting-click", () => _chat.Feed.Tab == _server);
+                TourStep("chat-waiting", _lit && _read && _chat.Feed.Unread(_server) == 0,
+                    $"lit={_lit} read={_read} unread={_chat.Feed.Unread(_server)}");
 
                 bool _clicked = await ClickTarget(_chat.View.TabObject(_everything), "chat-tab-click", () => _chat.Feed.Tab == _everything);
                 TourStep("chat-tab-click", _clicked, $"tab={_chat.Feed.Tab}");

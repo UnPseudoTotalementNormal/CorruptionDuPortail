@@ -29,7 +29,7 @@ namespace ChatSystem
         private const float Width = 340f;
         private const float TextSize = 20f, LineHeight = 23f;
         private const float RestLines = 3f * LineHeight + 2f;
-        private const float WritingLinesMin = 2f * LineHeight, WritingLinesMax = 236f;
+        private const float WritingLinesMin = 2f * LineHeight, WritingLinesMax = 10f * LineHeight + 2f;
         private const float RestRow = 24f, RestGap = 2f, WritingRow = 32f, WritingGap = 6f;
         private const float TabSize = 18f, TabHeight = 23f, TabGap = 15f, TabsGap = 3f;
         private const float SmallSize = 17f, IconSize = 19f, IconSpace = 24f;
@@ -38,9 +38,9 @@ namespace ChatSystem
         private const float BounceSeconds = 1f, BounceHeight = 3f, BounceScale = 0.14f;
         private const int MaxLines = 100;
 
-        private static readonly Color Cream = new Color32(0xea, 0xdc, 0xbf, 0xff);
-        private static readonly Color Bright = new Color32(0xff, 0xfa, 0xf0, 0xff);
-        private static readonly Color Gold = new Color32(0xf3, 0xd7, 0x9c, 0xff);
+        private static Color Cream => ChatHud.Cream;
+        private static Color Bright => ChatHud.Bright;
+        private static Color Gold => ChatHud.ServerGold;
         private static readonly Color Shade = new Color32(8, 5, 4, 0xff);
         // The mockup's opacities, seen in a browser. The game blends in linear space (KeyHintsHud): light ink on a dark room
         // looks brighter, a dark shade looks thinner.
@@ -124,8 +124,8 @@ namespace ChatSystem
         private TextMeshProUGUI _channel, _next, _readOnly;
         private Image _channelIcon, _ruleImage;
         private Sprite _shadeSprite;
-        private bool _writing, _pale;
-        private float _write, _paleness, _windowHeight = RestLines, _content, _glide, _scroll;
+        private bool _writing, _pale, _silent = true;
+        private float _write, _paleness, _rest, _windowHeight, _content, _glide, _scroll;
 
         public ChatHudView(Camera camera, TMP_FontAsset font, Material material)
         {
@@ -249,6 +249,10 @@ namespace ChatSystem
             Place(_readOnly.rectTransform, _start, Width - _nextWidth - 8f - _start);
         }
 
+        /// <summary>Nobody said anything yet (the lobby): no empty lines between the tabs and « Entrée pour écrire ». Every tab
+        /// after that keeps its three lines, so that the row of tabs stays in place under the mouse.</summary>
+        public void SetSilent(bool _on) => _silent = _on;
+
         /// <summary>Pale when nobody wrote for a while (D1): as quiet as the key hints, still readable.</summary>
         public void SetPale(bool _on) => _pale = _on;
 
@@ -269,8 +273,9 @@ namespace ChatSystem
             float _open = Mathf.SmoothStep(0f, 1f, _write);
             _paleness = Mathf.MoveTowards(_paleness, _pale ? 1f : 0f, _dt / (_pale ? PaleSeconds : WakeSeconds));
 
-            float _writingHeight = Mathf.Clamp(_content + 2f, WritingLinesMin, WritingLinesMax);
-            _windowHeight = Mathf.Lerp(RestLines, _writingHeight, _open);
+            _rest = Mathf.MoveTowards(_rest, _silent ? 0f : RestLines, RestLines * _dt / WriteSeconds);
+            float _writingHeight = _silent ? 0f : Mathf.Clamp(_content + 2f, WritingLinesMin, WritingLinesMax);
+            _windowHeight = Mathf.Lerp(_rest, _writingHeight, _open);
             _glide = Mathf.MoveTowards(_glide, 0f, Mathf.Max(_glide, LineHeight * 0.5f) * _dt / (GlideSeconds * 0.5f));
             _scroll = Mathf.Clamp(_scroll, 0f, Mathf.Max(0f, _content - _windowHeight));
             _pile.anchoredPosition = new Vector2(0f, -_glide - _scroll);
@@ -400,8 +405,8 @@ namespace ChatSystem
             _window = NewRect("Lines", Root);
             _windowGroup = NewGroup(_window, 1f);
             var _mask = _window.gameObject.AddComponent<RectMask2D>();
-            _mask.padding = new Vector4(-14f, -10f, -14f, 0f); // the slant and the shadow of the letters, no fade at the bottom
-            _mask.softness = new Vector2Int(0, 10);
+            // Wider for the slant and the shadow of the letters; a little lower at the top, or the feet of the line above show.
+            _mask.padding = new Vector4(-14f, 0f, -14f, 4f);
             _pile = NewRect("Pile", _window);
             _pile.sizeDelta = new Vector2(Width, 0f);
 
@@ -537,7 +542,7 @@ namespace ChatSystem
         {
             if (_litMaterials.TryGetValue(_color, out Material _lit)) return _lit;
             _lit = new Material(_material) { name = "Chat (lit)" };
-            _lit.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(_color.r, _color.g, _color.b, 0.4f));
+            _lit.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(_color.r, _color.g, _color.b, 0.28f));
             _litMaterials[_color] = _lit;
             return _lit;
         }

@@ -17,9 +17,9 @@ namespace UI.RoleCard
 {
     /// <summary>
     /// Drives the on-demand role presentation overlay (RoleCard.uxml): a grimoire page opened by clicking a character
-    /// in the power bar (or a card of the lobby tablet). NOT the role-reveal state screen. Binds a <see cref="Role"/>
-    /// into the page and handles show/hide. What the page says and how it looks is <see cref="RoleSheet"/>, shared
-    /// with the main menu's role book.
+    /// in the power bar, a card of the lobby tablet or a role's name at the top of the tablet's table. NOT the
+    /// role-reveal state screen. Binds a <see cref="Role"/> into the page and handles show/hide. What the page says and
+    /// how it looks is <see cref="RoleSheet"/>, shared with the main menu's role book.
     ///
     /// Curation (owner-ratified): each personal passive is its own bullet row; any power flagged
     /// <see cref="Power.hideFromRoleCard"/> (a faction win-objective) is omitted; usage counts are static.
@@ -69,6 +69,10 @@ namespace UI.RoleCard
         [Tooltip("Frees the cursor and freezes the look while the card is open (opened in the seated first person, " +
                  "nothing could close it). Wire the scene's AvatarCameraArbiter; null-tolerant.")]
         [SerializeField] private Avatars.AvatarCameraArbiter arbiter;
+
+        [Tooltip("Shares the blur veil: closing this card never takes it away from an open selection (the tablet can be " +
+                 "read in the middle of one). Wire the scene's CardPickerManager; null-tolerant.")]
+        [SerializeField] private BoardUI.CardPickerManager cardPicker;
 
         /// <summary>Raised when the card is dismissed (close button or click outside the page).</summary>
         public event Action Closed;
@@ -199,8 +203,10 @@ namespace UI.RoleCard
 
         // The viewer (or the bot the host possesses) was told this character's role is fake.
         private bool IsKnownFake(Character character) =>
-            character.isFake && gameInfoRevealer != null &&
-            gameInfoRevealer.GetCharacterInfo(character.ownerClientId.Value).isFakeRevealed > GameLogic.RevealLevel.False;
+            gameInfoRevealer != null && gameInfoRevealer.IsKnownFake(character);
+
+        /// <summary>True while the card is up (false as soon as it starts to leave).</summary>
+        public bool IsOpen => _isOpen;
 
         /// <summary>Bind a role and reveal the card.</summary>
         public void Open(Role role) => Open(role, false);
@@ -241,7 +247,11 @@ namespace UI.RoleCard
             _keywords?.Hide();
             arbiter?.SetOverlayOpen(this, false);
 
-            if (frostCanvasGroup != null) frostCanvasGroup.DoHideGroup(frostFadeDuration, false, false);
+            if (frostCanvasGroup != null)
+            {
+                if (cardPicker != null && cardPicker.IsPickerActive) Diagnostics.Logs.GameLog.Info("ui", "ui.rolecard.veil.kept", "reason", "picker");
+                else frostCanvasGroup.DoHideGroup(frostFadeDuration, false, false);
+            }
 
             // Collapse only after the staggered exit finishes (guarded, so a re-open in between cancels it).
             _root.schedule.Execute(CollapseIfHidden).ExecuteLater(ExitCollapseDelayMs);

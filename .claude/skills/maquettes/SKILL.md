@@ -3,7 +3,7 @@ name: maquettes
 description: Have Poyo pick a game screen on mockups before coding it — an HTML page of numbered variants drawn as real 16:9 game screens (real art, real menu background, interactive when the screen is), opened on his phone through "Aperçu de l'appli" or in a browser, with 👍/👎 votes and remarks sent back to Claude, one capture per variant, then the choice recorded. Use for any new screen or visible UI change of the game ("fais-moi des maquettes", "maquette", "montre-moi avant de coder", "mockups", "propose plusieurs designs"), and before coding any new interface (the ui-slop rule says to show mockups first) — without waiting for him to say « maquettes », also in the middle of another skill or task that leads to a visible change.
 metadata:
   template: maquettes
-  template-version: 1.13.1
+  template-version: 1.13.2
 ---
 
 # Maquettes (Corruption du Portail)
@@ -23,7 +23,8 @@ needs it, not before.
   changes or is touched (`reference.md`). A screen drawn from memory makes the frame useless.
 - **His past choices.** What he asks to change was often chosen by him on mockups. Before drawing, find who decided it:
   `grep -rn` the element's words (name of the screen or line, its labels, its numbers) in the project's memory, in
-  `CLAUDE.md` and `.claude/rules/` (lines « maquettes vN : X ») and in `tools/maquettes/*/retours.txt`.
+  `CLAUDE.md` and `.claude/rules/` (lines « maquettes vN : X ») and in `tools/maquettes/*/retours.txt` of the main
+  checkout (out of git, a worktree does not have them).
   - It is his choice: say so in the message's first sentence, with its reference (« Cette ligne, c'est ton choix :
     <subject> v<N>, <variant>, le <date> ») and in the page's « Aujourd'hui » header. That choice stays the default
     variant (`X0`), and a section asks what bothers him now (one variant per possible reason).
@@ -110,7 +111,8 @@ needs it, not before.
   backticks, server checked before), the captures as images one per line, and « vote sur la page » (« puis dis-moi » when
   it cannot wake the session). The site is the decision channel: never the same choices through AskUserQuestion; a question off the screen becomes a
   section of word variants.
-- His votes land in `<subject>/retours.txt`: read it first, even if he does not mention it. « Envoyer et relancer » wakes
+- His votes land in `<subject>/retours.txt`, next to the page and in the main checkout, which keeps them when the worktree
+  goes: read it first, even if he does not mention it. « Envoyer et relancer » wakes
   the session, « Envoyer seulement » keeps the votes and starts nothing (he will write himself). Only a page's last send
   counts. Nothing new while he says he voted: `retours.log`, and the text to paste the button gives
   him; code nothing.
@@ -137,6 +139,9 @@ needs it, not before.
 ## 6. Keep the choice
 
 `retours.txt` is a draft, out of git (`tools/maquettes/.gitignore`): the choice is kept as follows.
+- In the page, at the top: `<meta name="choix" content="A1 + B2, 2026-12-23">`, before the commit. He answered in words, or
+  the subject is dropped: the same, with his words (`content="abandonné : « laisse tomber », 2026-12-23"`). With no vote
+  received and without this line, the contents page keeps the page in « À voter ».
 <!-- local:garder -->
 - Commit the page and its captures with the task (never a mockup-only commit): they are the spec's
   visual reference. Cite the chosen variants in the spec / memory (« maquettes personnalisation v1 : E2, B2 »).

@@ -3,8 +3,9 @@ browser on the PC). One folder per subject, one page per round (<subject>/v1.htm
 GET /retours?s=<subject>&t=<text> appends the feedback to <subject>/retours.txt (the preview relay does not
 carry POST bodies), next to the page sent; a page sends its whole state, so a new send of the same page replaces
 the last one. Every send is logged in retours.log. GET /qui answers the folder served (is this our server?).
-The subjects of the repository's worktrees (<repo>/.claude/worktrees/<name>/, same folder) are served too, their
-feedback written there. From the "maquettes" template of the skill marketplace."""
+The subjects of the repository's worktrees (<repo>/.claude/worktrees/<name>/, same folder) are served too: their
+feedback is kept in the main folder, which stays when the worktree goes, with a copy next to the page.
+From the "maquettes" template of the skill marketplace."""
 
 import datetime
 import html
@@ -74,6 +75,24 @@ def page_of(text: str):
     return m.group(1) if m else None
 
 
+def keep(path: pathlib.Path, text: str, stamp: str) -> str:
+    """Writes a send in a retours.txt and says what became of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    parts = re.split(r"^(?=--- )", old, flags=re.M)
+    head, _, last = parts[-1].partition("\n") if old else ("", "", "")
+    if old and text.strip() == last.strip():  # the same feedback again (several taps, a retried request)
+        return "identique, ignoré"
+    if old and page_of(text) and page_of(text) == page_of(last):  # the page's whole state again: it replaces
+        was = re.search(r"\d\d:\d\d", head)
+        path.write_text("".join(parts[:-1]) + f"--- {stamp} (remplace {was.group(0) if was else 'le précédent'})\n"
+                        f"{text}\n", encoding="utf-8")
+        return "remplace le précédent"
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"--- {stamp}\n{text}\n")
+    return "ajouté"
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
@@ -110,22 +129,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 # next to the page sent (here or in a worktree), whatever its data-subject says
                 folder = page.parent if page.is_file() and page.parent != ROOT else home(subject)
                 subject = folder.name
-                folder.mkdir(parents=True, exist_ok=True)
-                path = folder / "retours.txt"
-                old = path.read_text(encoding="utf-8") if path.exists() else ""
-                parts = re.split(r"^(?=--- )", old, flags=re.M)
-                head, _, last = parts[-1].partition("\n") if old else ("", "", "")
-                if old and text.strip() == last.strip():  # the same feedback again (several taps, a retried request)
-                    what = "identique, ignoré"
-                elif old and page_of(text) and page_of(text) == page_of(last):  # the page's whole state again: it replaces
-                    was = re.search(r"\d\d:\d\d", head)
-                    path.write_text("".join(parts[:-1]) + f"--- {stamp} (remplace {was.group(0) if was else 'le précédent'})\n"
-                                    f"{text}\n", encoding="utf-8")
-                    what = "remplace le précédent"
-                else:
-                    with open(path, "a", encoding="utf-8") as f:
-                        f.write(f"--- {stamp}\n{text}\n")
-                    what = "ajouté"
+                # A worktree goes once its branch is merged, and retours.txt is out of git: the votes went with it and the page
+                # came back « À voter ». The main folder keeps them; the worktree gets a copy, for the session at work there.
+                path = ROOT / subject / "retours.txt"
+                what = keep(path, text, stamp)
+                if folder != path.parent:
+                    keep(folder / "retours.txt", text, stamp)
                 bits = folder.parent.parts
                 where = f" (worktree {bits[bits.index('worktrees') + 1]})" if "worktrees" in bits and folder.parent != ROOT else ""
                 with open(ROOT / "retours.log", "a", encoding="utf-8") as f:  # was a vote said lost received?
@@ -211,6 +220,19 @@ def feedback(subject: pathlib.Path) -> list:
     return entries
 
 
+def logged() -> set:
+    """The pages whose votes were received one day (retours.log), even when their retours.txt is gone."""
+    path = ROOT / "retours.log"
+    return set(re.findall(r" (/\S+/v\d+\.html) : ", path.read_text(encoding="utf-8"))) if path.exists() else set()
+
+
+def closed(page: str) -> bool:
+    """A page that waits for nothing: its choice is written in it (<meta name="choix">: said in words, dropped, voted on
+    another PC), or there is nothing to vote on (no votes loaded, or only sections to see)."""
+    return bool(re.search(r'<meta name="choix" content="[^"]', page)) or "common/mock.js" not in page or (
+        "data-a-voir" in page and "variant" not in page)
+
+
 def rounds() -> list:
     """Every round, newest first: subject, number, title, time, captures, the feedback it got, its sketch."""
     found, seen = [], set()
@@ -219,22 +241,25 @@ def rounds() -> list:
         if not m or (f.parent.name, m.group(1)) in seen:  # here and in a worktree: here wins
             continue
         seen.add((f.parent.name, m.group(1)))
-        t = re.search(r"<title>(.*?)</title>", f.read_text(encoding="utf-8"), re.S)
+        page = f.read_text(encoding="utf-8")
+        t = re.search(r"<title>(.*?)</title>", page, re.S)
         shots = f.parent / "captures" / f.stem
         found.append({
             "s": f.parent, "n": int(m.group(1)), "t": f.stat().st_mtime,
             "title": re.sub(r"^v\d+\s*·\s*", "", (t.group(1) if t else f.stem).strip()),
             "shots": sorted(p for p in shots.glob("*") if p.suffix.lower() in SHOT) if shots.is_dir() else [],
-            "sketch": f.with_suffix(".svg"), "said": [],
+            "sketch": f.with_suffix(".svg"), "said": [], "closed": closed(page),
         })
-    for subject in {r["s"] for r in found}:
-        mine = sorted((r for r in found if r["s"] == subject), key=lambda r: r["t"])
-        for when, page, text in feedback(subject):
+    voted = logged()
+    for subject in {r["s"].name for r in found}:  # by name: its rounds may be here and in a worktree
+        mine = sorted((r for r in found if r["s"].name == subject), key=lambda r: r["t"])
+        for when, page, text in (e for d in {ROOT / subject, *(r["s"] for r in mine)} for e in feedback(d)):
             # an entry names its page; older ones without the line go to the round then on screen
             hit = [r for r in mine if r["n"] == page] if page else [r for r in mine if r["t"] <= when + 60][-1:]
             for r in hit:
                 r["said"].append(text)
-        mine[-1]["todo"] = not mine[-1]["said"]  # only a subject's last round can wait for a vote
+        last = max(mine, key=lambda r: r["n"])  # only a subject's last round can wait (by number: a merge dates them all alike)
+        last["todo"] = not (last["said"] or last["closed"] or f"/{subject}/v{last['n']}.html" in voted)
     return sorted(found, key=lambda r: -r["t"])
 
 

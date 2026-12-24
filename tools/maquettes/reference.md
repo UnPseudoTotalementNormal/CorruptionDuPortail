@@ -3,7 +3,7 @@
 Read by the `maquettes` skill when a step needs it, not before. Copied from the kit of the `maquettes` template: what
 the project adds (its own kit, its captures, its model pages) goes in the last section, « Own to the project ».
 A session in a worktree (`.claude/worktrees/<name>/`) writes its pages in its worktree's `tools/maquettes/`: the main
-checkout's server serves them too and writes their feedback there, no copies. Mocking up another app: with that app's
+checkout's server serves them too, no copies. Mocking up another app: with that app's
 maquettes skill, in its folder.
 
 ## Look at the real thing
@@ -121,6 +121,11 @@ send of the same page replaces the previous one (`--- … (remplace 14:02)`). `r
 (`tools/maquettes/.gitignore`). A send the server did not take says so on the button and gives the text to paste
 (`Page : …` then one line per variant): it reads like a send, and the server is repaired before the next round.
 `tools/maquettes/retours.log` says what was received, ignored, and in which folder.
+
+A page written in a worktree: its votes go to the main checkout, which keeps them, with a copy next to it. The contents page
+puts in « À voter » the last round of each subject, unless it received a vote (`retours.txt` or `retours.log`), its choice is
+written in the page (`<meta name="choix" content="…">`, step 6), or there is nothing to vote on (only `data-a-voir`
+sections, or a page without `common/mock.js`).
 
 The link tapped in Clawd Code on the phone opens in « Aperçu de l'appli »; on the PC, in the browser.
 

@@ -1123,7 +1123,8 @@ namespace Autoplay
 
         private static string DescribePicker(CardPickerManager _picker)
             => $"kind={(_picker.IsRolePicker ? "role" : "character")} pickable={_picker.PickableCards.Count} lifted={_picker.LiftedCharacterCards.Count} " +
-               $"frost={_picker.FrostAlpha.ToString("0.00", CultureInfo.InvariantCulture)}";
+               $"frost={_picker.FrostAlpha.ToString("0.00", CultureInfo.InvariantCulture)} " +
+               $"pinned={(!_picker.HasPinnedCard ? "none" : _picker.PinnedCardIsBackUp ? "back" : "face")}";
 
         // Role-picker cards also carry a characterInfo (one representative per role), so the picker's own kind decides.
         private static string DescribeCard(Card _card)

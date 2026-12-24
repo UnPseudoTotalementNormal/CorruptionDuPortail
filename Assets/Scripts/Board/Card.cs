@@ -258,6 +258,8 @@ namespace Board
         // (onLocalIdentityChanged fires at the rejoin) or awaited: every visual step checks they still exist.
         // True while the card shows a hidden role (pseudo only): the only state where a publicly known faction is drawn.
         private bool _showsHiddenRole;
+        /// <summary>The card shows a player whose role is still hidden: its back faces up on the table.</summary>
+        public bool ShowsHiddenRole => _showsHiddenRole;
 
         private bool VisualsAlive => this != null && visualComponents != null
                                      && visualComponents.cardImage != null && visualComponents.factionLogoImage != null;

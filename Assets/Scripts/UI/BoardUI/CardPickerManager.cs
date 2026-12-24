@@ -88,6 +88,8 @@ namespace UI.BoardUI
         [Header("Pinned Card Settings")]
         [Tooltip("Transform définissant la position, rotation et échelle de la carte épinglée à droite.")]
         [SerializeField] private Transform pinnedCardRightAnchor;
+        [Tooltip("La lampe de la carte épinglée : elle est au bord du cône de la lampe de la table, donc dans l'ombre sans elle. Sa portée s'arrête avant les cartes de la table levées dessous.")]
+        [SerializeField] private Light pinnedCardLight;
 
         [Header("Blur veil")]
         [Tooltip("CanvasGroup du FrostCanvas (voile flou rendu par FrostCamera).")]
@@ -101,6 +103,8 @@ namespace UI.BoardUI
         private const float TWEEN_DURATION = 0.5f;
         private const float INSTRUCTION_FADE_DURATION = 0.25f;
         private const float FAN_HOVER_TWEEN_DURATION = 0.3f;
+        // A card turned over, as its Flip layer leaves it on the table.
+        private static readonly Quaternion BackSideUp = Quaternion.Euler(0f, 0f, -180f);
 
         private readonly List<Card> spawnedRoleCards = new();
         private readonly Dictionary<Card, Action<Card>> cardClickHandlers = new();
@@ -111,6 +115,7 @@ namespace UI.BoardUI
         private bool isPickerActive;
         private bool backAvailable;
         private Card currentPinnedCardInstance;
+        private float pinnedCardLightIntensity;
         private Card hoveredRoleCard;
         private Vector3 rolePickerFanCenter;
         // Z1: the fan at rest (where each card is looked for under the pointer), the last pointer position read, the
@@ -138,6 +143,8 @@ namespace UI.BoardUI
         public float FrostAlpha => frostCanvasGroup ? frostCanvasGroup.alpha : -1f;
         /// <summary>A card is pinned on the right (the second step of a choice: the player already chosen).</summary>
         public bool HasPinnedCard => isPickerActive && currentPinnedCardInstance != null;
+        /// <summary>The pinned card shows its back: that player's role is still hidden.</summary>
+        public bool PinnedCardIsBackUp { get; private set; }
         /// <summary>The open step offers the back (maquettes bouton-retour v1 A1: its key hint shows).</summary>
         public bool BackAvailable => isPickerActive && backAvailable;
 
@@ -190,6 +197,11 @@ namespace UI.BoardUI
                 return;
             }
             instance = this;
+            if (pinnedCardLight)
+            {
+                pinnedCardLightIntensity = pinnedCardLight.intensity;
+                pinnedCardLight.enabled = false;
+            }
         }
 
         private void OnDisable()
@@ -631,6 +643,7 @@ namespace UI.BoardUI
         {
             if (_options == null || (!pinnedCardRightAnchor)) return;
 
+            PinnedCardIsBackUp = false;
             if (_options.pinnedRole != null)
             {
                 Character _roleCharacter = characterManager.GetCharacter(_options.pinnedRole.ownerClientId);
@@ -647,13 +660,10 @@ namespace UI.BoardUI
                 currentPinnedCardInstance = boardManager.AddNewCard(_options.pinnedCharacter, false);
                 if (currentPinnedCardInstance)
                 {
-                    TransformCompositorComponent _comp = currentPinnedCardInstance.GetTransformCompositor();
-                    if (_comp != null)
-                    {
-                        TransformLayer _flipLayer = _comp.GetLayer("Flip");
-                        if (_flipLayer != null) _flipLayer.localEulerAngles = new Vector3(0, 0, -180);
-                    }
-                    _ = currentPinnedCardInstance.ShowPseudoWithRevealedInfo(false, false);
+                    // Role still hidden: back up with the player's name, like the same card on the table. Face up it showed
+                    // the unknown portrait, a ghost taken for a character (Wouh, 2026-12-19).
+                    _ = currentPinnedCardInstance.ShowPseudoWithRevealedInfo();
+                    PinnedCardIsBackUp = currentPinnedCardInstance.ShowsHiddenRole;
                 }
             }
 
@@ -663,7 +673,9 @@ namespace UI.BoardUI
                 // ou on le parente au parent de l'ancre pour qu'il reste actif.
                 currentPinnedCardInstance.transform.SetParent(pinnedCardRightAnchor.parent, false);
                 currentPinnedCardInstance.transform.position = pinnedCardRightAnchor.position;
-                currentPinnedCardInstance.transform.rotation = pinnedCardRightAnchor.rotation;
+                // Turned by the root itself: the compositor, whose Flip layer turns the table's cards, is off here.
+                currentPinnedCardInstance.transform.rotation = PinnedCardIsBackUp
+                    ? pinnedCardRightAnchor.rotation * BackSideUp : pinnedCardRightAnchor.rotation;
                 currentPinnedCardInstance.transform.localScale = pinnedCardRightAnchor.localScale;
 
                 currentPinnedCardInstance.gameObject.SetLayerRecursively(ABOVE_BLUR_LAYER);
@@ -673,7 +685,32 @@ namespace UI.BoardUI
                 {
                     _compositor.enabled = false;
                 }
+                LightPinnedCard(true);
+                Character _shown = currentPinnedCardInstance.characterInfo;
+                Diagnostics.Logs.GameLog.Info("picker", "picker.pinned", "seat", _shown ? (object)_shown.ownerClientId.Value : null,
+                    "what", _options.pinnedRole != null ? "role" : "player", "side", PinnedCardIsBackUp ? "back" : "face");
             }
+        }
+
+        // The table's lamp leaves the pinned card out of its cone: a small lamp of the same colour, on it alone.
+        private void LightPinnedCard(bool _lit, bool _instant = false)
+        {
+            if (!pinnedCardLight || (!_lit && !pinnedCardLight.enabled)) return;
+
+            pinnedCardLight.DOKill();
+            if (!_lit && _instant)
+            {
+                pinnedCardLight.enabled = false;
+                return;
+            }
+            if (_lit)
+            {
+                if (!pinnedCardLight.enabled) pinnedCardLight.intensity = 0f;
+                pinnedCardLight.enabled = true;
+            }
+            pinnedCardLight.DOIntensity(_lit ? pinnedCardLightIntensity : 0f, TWEEN_DURATION).SetEase(Ease.OutQuint)
+                .SetLink(pinnedCardLight.gameObject)
+                .OnComplete(() => { if (!_lit) pinnedCardLight.enabled = false; });
         }
 
         private void OnRoleSelectedInternal(Role _role)
@@ -743,6 +780,8 @@ namespace UI.BoardUI
                         });
                 }
                 currentPinnedCardInstance = null;
+                PinnedCardIsBackUp = false;
+                LightPinnedCard(false, _instantCharacterReset);
             }
 
             Vector3 _roleCenterLocal = rolePickerCenter ? rolePickerCenter.localPosition : Vector3.zero;

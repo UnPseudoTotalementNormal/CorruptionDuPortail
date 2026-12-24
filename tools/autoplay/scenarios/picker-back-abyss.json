@@ -11,6 +11,7 @@
            "-autoplay-real-input", "-autoplay-fast-fakes", "-autoplay-max-days", "2"],
   "expect": [
     {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "picker.open", "detail": "kind=role.*pinned=back", "min": 1},
     {"type": "event", "kind": "picker.back.done", "min": 2},
     {"type": "event", "kind": "picker.back.done", "detail": "before=.kind=role.*after=.kind=character", "min": 1},
     {"type": "event", "kind": "picker.back.done", "detail": "before=.kind=character.*after=.closed", "min": 1},

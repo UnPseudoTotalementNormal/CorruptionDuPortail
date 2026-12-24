@@ -24109,7 +24109,7 @@ Transform:
   m_GameObject: {fileID: 1946462601}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 8.5, y: -4.25, z: 0}
+  m_LocalPosition: {x: 8.5, y: -0.25, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -24126,10 +24126,10 @@ Light:
   serializedVersion: 13
   m_Type: 0
   m_Color: {r: 1, g: 0.84, b: 0.64, a: 1}
-  m_Intensity: 500
-  m_Range: 9
-  m_SpotAngle: 72
-  m_InnerSpotAngle: 52
+  m_Intensity: 1750
+  m_Range: 12.1
+  m_SpotAngle: 44
+  m_InnerSpotAngle: 34
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
     m_Type: 0

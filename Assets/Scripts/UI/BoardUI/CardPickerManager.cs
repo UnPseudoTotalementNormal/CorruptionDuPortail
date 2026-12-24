@@ -88,7 +88,7 @@ namespace UI.BoardUI
         [Header("Pinned Card Settings")]
         [Tooltip("Transform définissant la position, rotation et échelle de la carte épinglée à droite.")]
         [SerializeField] private Transform pinnedCardRightAnchor;
-        [Tooltip("La lampe de la carte épinglée : elle est au bord du cône de la lampe de la table, donc dans l'ombre sans elle. Sa portée s'arrête avant la table.")]
+        [Tooltip("La lampe de la carte épinglée : elle est au bord du cône de la lampe de la table, donc dans l'ombre sans elle. Sa portée s'arrête avant les cartes de la table levées dessous.")]
         [SerializeField] private Light pinnedCardLight;
 
         [Header("Blur veil")]

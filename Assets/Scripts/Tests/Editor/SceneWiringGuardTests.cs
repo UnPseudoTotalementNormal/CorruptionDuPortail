@@ -135,8 +135,8 @@ namespace Tests.Editor
         }
 
         // The card pinned on the right (the player whose role is guessed) sits at the edge of the table lamp's cone: it was
-        // in the dark (Wouh, 2026-12-19). Its own lamp must hold the whole card, and touch neither the table under it (a lit
-        // rectangle through the blur) nor the fan of roles beside it.
+        // in the dark (Wouh, 2026-12-19). Its own lamp must hold the whole card, and touch neither the table's cards lifted
+        // under it (Luma's second step) nor the fan of roles beside it.
         [Test]
         public void PinnedCardLight_LightsTheWholePinnedCard_AndNothingElse()
         {
@@ -160,7 +160,9 @@ namespace Tests.Editor
             }
 
             var board = Object.FindAnyObjectByType<BoardManager>(FindObjectsInactive.Include);
-            Assert.Greater(light.transform.position.y - board.transform.position.y, light.range, "It reaches the table.");
+            float lift = board.spawnCardPosition.localPosition.y + fields.FindProperty("characterPickerLiftHeight").floatValue;
+            float liftedCard = board.transform.TransformPoint(new Vector3(0f, lift, 0f)).y;
+            Assert.Greater(light.transform.position.y - liftedCard, light.range, "It reaches the table's lifted cards.");
 
             var fan = fields.FindProperty("rolePickerCenter").objectReferenceValue as Transform;
             float lastCard = fields.FindProperty("rolePickerPinnedOffsetX").floatValue

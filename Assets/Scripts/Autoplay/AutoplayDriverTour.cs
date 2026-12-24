@@ -1077,7 +1077,10 @@ namespace Autoplay
             // Back up for the rest of the tour (its last step puts the tablet away with Tab).
             if (_closed)
             {
-                await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
+                bool _reopened = await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
+                // Put away on the notes, Tab opens it on the players' table (Wouh, 2026-12-19).
+                bool _onTable = _tablet.currentApp != null && _tablet.currentApp.GetComponentsInChildren<RawImage>(true).Any(_r => _r.name == "InfoTableRawImage");
+                TourStep("tab-opens-table", _reopened && _onTable, $"app={_tablet.currentApp?.name}");
             }
         }
 

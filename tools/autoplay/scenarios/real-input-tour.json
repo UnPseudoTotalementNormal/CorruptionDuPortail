@@ -149,6 +149,13 @@
     },
     {
       "type": "event",
+      "kind": "tour.tab-opens-table",
+      "detail": "^ok",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
       "kind": "tour.tablet-close",
       "detail": "^ok",
       "process": "all",

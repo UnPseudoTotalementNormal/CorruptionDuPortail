@@ -279,7 +279,7 @@ namespace Presentation
             }
             if (!_tablet.IsOpen)
             {
-                _tablet.TryOpenPanel();
+                _tablet.OpenOnTable(); // like Tab
             }
         }
 

@@ -26,6 +26,7 @@
     {"type": "event", "kind": "tour.chat-tab-click", "detail": "^ok", "process": "all", "min": 1},
     {"type": "event", "kind": "tour.tablet-open", "detail": "^ok", "process": "all", "min": 1},
     {"type": "event", "kind": "tour.tablet-swipe", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.tab-opens-table", "detail": "^ok", "process": "all", "min": 1},
     {"type": "event", "kind": "tour.tablet-close", "detail": "^ok", "process": "all", "min": 1},
     {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
     {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}

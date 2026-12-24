@@ -167,9 +167,13 @@ namespace Avatars
             {
                 _smartphone.TryClosePanel();
             }
+            else if (_cameraMode != null && _cameraMode.Current == CameraMode.FreeRoam)
+            {
+                _smartphone.TryOpenPanel(); // the lobby: its own page (roles, « Je suis prêt »), there is nobody to suspect yet
+            }
             else
             {
-                _smartphone.TryOpenPanel();
+                _smartphone.OpenOnTable();
             }
         }
     }

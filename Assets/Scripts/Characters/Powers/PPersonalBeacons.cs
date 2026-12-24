@@ -121,7 +121,7 @@ namespace Characters.Powers
 
             if (_beaconedCharacter.role.roleID == RoleID.Robot)
             {
-                chatManager.AddMessageLocal(Loc.Token("Le robot a un nouvel état de corruption : {0}", _newState),
+                chatManager.AddMessageLocal(Loc.Token("Le robot a un nouvel état de corruption : {0}", StateWord(_newState)),
                     ChatManager.SERVER_CLIENT_ID, (int)ChatWindowIDs.Server);
                 return;
             }
@@ -130,8 +130,11 @@ namespace Characters.Powers
             {
                 return;
             }
-            chatManager.AddMessageLocal(Loc.Token("{0} a un nouvel état de corruption : {1}", _newBeacon.targetClientId.GetPlayerName(), _newState),
+            chatManager.AddMessageLocal(Loc.Token("{0} a un nouvel état de corruption : {1}", _newBeacon.targetClientId.GetPlayerName(), StateWord(_newState)),
                 ChatManager.SERVER_CLIENT_ID, (int)ChatWindowIDs.Server);
         }
+
+        // The state itself used to be written: « : True », in English and in no player's words.
+        internal static string StateWord(bool _corrupted) => _corrupted ? Loc.Token("corrompu") : Loc.Token("sain");
     }
 }

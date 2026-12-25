@@ -74,7 +74,7 @@ RECIPES = rooted(CONF.get("recipes", os.path.join(os.path.relpath(HERE, ROOT), "
 WORK = rooted(CONF.get("work", os.path.join(os.path.relpath(HERE, ROOT), "work")))
 LOUDNESS = os.path.join(HERE, "loudness.json")
 
-UA = {"User-Agent": "Mozilla/5.0 (%s sound-maker)" % CONF.get("project", "game")}
+UA = {"User-Agent": "Mozilla/5.0 (sound-maker)"}  # never the project's name: it is nobody's business outside
 LICENSES = {  # Freesound filter name -> (Freesound name, short name, license URL). NonCommercial: never offered.
     "cc0": ("Creative Commons 0", "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "by": ("Attribution", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),

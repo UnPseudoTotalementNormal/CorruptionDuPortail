@@ -848,7 +848,7 @@ MonoBehaviour:
   _card: {fileID: 1785735415685486711}
   _body: {fileID: 426370114108699124}
   _caster: {fileID: 1763827168244036592}
-  _offset: {x: 0.085, y: -0.07}
+  _offset: {x: 0.06, y: -0.05}
   _height: 0.05
 --- !u!1 &465299268467082133
 GameObject:

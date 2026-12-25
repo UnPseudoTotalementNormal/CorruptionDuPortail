@@ -18,7 +18,7 @@ namespace Tests.Editor
     [Category("Rendering")]
     public class ScreenUiLayerTests
     {
-        private static readonly string[] RendererPaths = { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" };
+        private static readonly string[] RendererPaths = { "Assets/Settings/PC_Renderer.asset", "Assets/Settings/PC_Normal_Renderer.asset", "Assets/Settings/PC_Light_Renderer.asset", "Assets/Settings/Mobile_Renderer.asset" };
 
         private readonly List<Object> _created = new();
 

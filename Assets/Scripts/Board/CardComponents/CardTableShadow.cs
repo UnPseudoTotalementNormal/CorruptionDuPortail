@@ -19,7 +19,7 @@ namespace Board.CardComponents
         [Tooltip("The body that only casts (Shadows Only), a child of the card's body.")]
         [SerializeField] private MeshRenderer _caster;
         [Tooltip("How far it shows on the right and at the bottom of the card (metres, on the table).")]
-        [SerializeField] private Vector2 _offset = new(0.085f, -0.07f);
+        [SerializeField] private Vector2 _offset = new(0.06f, -0.05f);
         [Tooltip("How far above the table it lies (metres): under the card's face, above the shadow bias.")]
         [SerializeField] private float _height = 0.05f;
 

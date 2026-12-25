@@ -183,6 +183,7 @@ namespace Autoplay
         // Milliseconds of a frame, not held back by the screen's rate (CPU and GPU: the slowest of the two decides).
         private IEnumerator GfxCost(string _label, float _seconds)
         {
+            QualitySettings.vSyncCount = 0; // a change of level gives it back
             Application.targetFrameRate = -1;
             yield return new WaitForSecondsRealtime(0.4f);
             var _times = new List<float>();

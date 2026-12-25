@@ -132,6 +132,20 @@ namespace Tests.Editor
             return _asset.rendererDataList[0];
         }
 
+        // What a renderer says besides its name and its features.
+        private static List<string> OwnSettings(ScriptableRendererData _renderer)
+        {
+            var _said = new List<string>();
+            SerializedProperty _at = new SerializedObject(_renderer).GetIterator();
+            for (bool _in = true; _at.NextVisible(_in); _in = !_at.propertyPath.StartsWith("m_RendererFeature"))
+            {
+                if (_at.propertyPath == "m_Name" || _at.propertyPath.StartsWith("m_RendererFeature") || _at.hasVisibleChildren) continue;
+                _said.Add(_at.propertyPath + "=" + (_at.propertyType == SerializedPropertyType.ObjectReference ? _at.objectReferenceValue ? _at.objectReferenceValue.name : "none" : _at.boxedValue));
+            }
+            Assert.IsTrue(_said.Any(_line => _line.StartsWith("m_OpaqueLayerMask")), "Nothing compared: " + string.Join(", ", _said));
+            return _said;
+        }
+
         // Three renderers, one picture: an outline or a blur tuned on one of them only would change with the quality.
         [Test]
         public void TheRenderers_DifferByTheirAmbientOcclusionOnly()
@@ -140,6 +154,7 @@ namespace Tests.Editor
             foreach (ImageQualityLevel _level in new[] { ImageQualityLevel.Normal, ImageQualityLevel.Light })
             {
                 ScriptableRendererData _other = RendererOf(_level);
+                CollectionAssert.AreEqual(OwnSettings(_high), OwnSettings(_other), $"The settings of {_other.name} itself (layers, passes) must be those of {_high.name}.");
                 Assert.AreEqual(_high.rendererFeatures.Count, _other.rendererFeatures.Count, $"{_other.name}: as many features as {_high.name}");
                 for (int _i = 0; _i < _high.rendererFeatures.Count; _i++)
                 {

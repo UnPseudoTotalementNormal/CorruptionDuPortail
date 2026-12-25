@@ -33,8 +33,10 @@ namespace UI.BoardUI
             public float cardWidth;
             [Tooltip("Hauteur d'une carte.")]
             public float cardHeight;
-            [Tooltip("Échelle donnée par l'éventail à la carte survolée (s'ajoute à celle de son propre survol).")]
-            public float hoverScale;
+            [Tooltip("Taille à l'écran de la carte survolée, par rapport à la même carte au repos.")]
+            public float hoverSize;
+            [Tooltip("Hauteur de la caméra au-dessus de l'éventail (y local) : la carte survolée, plus près d'elle, paraît déjà plus grande.")]
+            public float eyeHeight;
             [Tooltip("Échelle que le survol de la carte lui donne déjà (CardRoleAnimation).")]
             public float cardHoverScale;
             [Tooltip("De combien la carte survolée monte à l'écran le long de sa pente, en tout.")]
@@ -43,8 +45,10 @@ namespace UI.BoardUI
             public float cardHoverLift;
             [Tooltip("De combien la carte survolée passe au-dessus de la plus haute des autres, vers la caméra.")]
             public float hoverRaise;
-            [Tooltip("De combien la carte survolée reste en deçà du bord droit de l'éventail : la place de la carte épinglée.")]
-            public float rightMargin;
+            [Tooltip("Ce que la carte survolée ne dépasse pas à gauche, coins compris (le bord de l'écran), en x local à sa hauteur.")]
+            public float minX;
+            [Tooltip("Ce qu'elle ne dépasse pas à droite (le bord de l'écran, ou la carte épinglée). Pas de limite si minX >= maxX.")]
+            public float maxX;
         }
 
         public struct Slot
@@ -97,22 +101,26 @@ namespace UI.BoardUI
             }
 
             // The hovered card rises along its own slant, keeps its angle and comes on top. Nothing else moves: the
-            // pointer finds every other card where it was. Where it APPEARS stays within the fan's width (the screen's
-            // edge, the pinned card on the right).
+            // pointer finds every other card where it was. As drawn, corners included, it stays between the screen's edges
+            // and never over the pinned card on the right.
             Slot _h = _slots[_hovered];
             Vector2 _up = Up(_h.yaw);
-            float _halfWidth = (_count - 1) * _step / 2f + _s.cardWidth * (1f - _s.hoverScale * _s.cardHoverScale) / 2f;
             float _x = _h.position.x + _up.x * _s.hoverLift;
-            if (_halfWidth >= 0f)
+            float _y = _center.y + (_count - 1) * Mathf.Abs(_s.heightStep) + _s.hoverRaise;
+            // The same size on screen for every card, however high it is stacked.
+            float _drawnScale = _s.hoverSize * (_s.eyeHeight > _y ? (_s.eyeHeight - _y) / (_s.eyeHeight - _h.position.y) : 1f);
+            if (_s.minX < _s.maxX)
             {
-                _x = Mathf.Clamp(_x, _center.x - _halfWidth, Mathf.Max(_center.x - _halfWidth, _center.x + _halfWidth - _s.rightMargin));
+                float _reach = _drawnScale * (_s.cardWidth * Mathf.Abs(_up.y) + _s.cardHeight * Mathf.Abs(_up.x)) / 2f;
+                float _low = _s.minX + _reach, _high = _s.maxX - _reach;
+                _x = _low <= _high ? Mathf.Clamp(_x, _low, _high) : (_low + _high) / 2f;
             }
 
             // Its own hover does most of the rise by itself: the fan places it that much lower (DrawnHovered adds it back).
             _h.position.x = _x - _up.x * _s.cardHoverLift;
             _h.position.z += _up.y * (_s.hoverLift - _s.cardHoverLift);
-            _h.position.y = _center.y + (_count - 1) * Mathf.Abs(_s.heightStep) + _s.hoverRaise;
-            _h.scale = _s.hoverScale;
+            _h.position.y = _y;
+            _h.scale = _drawnScale / _s.cardHoverScale;
             _slots[_hovered] = _h;
             return _slots;
         }
@@ -125,18 +133,20 @@ namespace UI.BoardUI
         {
             Vector2 _up = Up(_slot.yaw) * _s.cardHoverLift;
             _slot.position += new Vector3(_up.x, 0f, _up.y);
-            _slot.scale = _s.hoverScale * _s.cardHoverScale;
+            _slot.scale *= _s.cardHoverScale;
             return _slot;
         }
 
         /// <summary>The pointer went up onto the risen card rather than along the fan: from <paramref name="_from"/> (where
-        /// it came onto the card, or its lowest point since) to <paramref name="_to"/>, further along the card's slant than
-        /// sideways.</summary>
+        /// it came onto the card, or its lowest point since) to <paramref name="_to"/>, by more than 35° from the card's
+        /// base (a slide along the fan follows the bases).</summary>
         public static bool Climbed(Vector2 _from, Vector2 _to, float _yaw)
         {
             Vector2 _d = _to - _from;
-            return Vector2.Dot(_d, Up(_yaw)) > Mathf.Abs(Vector2.Dot(_d, Right(_yaw)));
+            return Vector2.Dot(_d, Up(_yaw)) > CLIMB_SLOPE * Mathf.Abs(Vector2.Dot(_d, Right(_yaw)));
         }
+
+        private const float CLIMB_SLOPE = 0.7f;
 
         /// <summary>The lower of two points along a card's slant: from where a climb is measured.</summary>
         public static Vector2 Lowest(Vector2 _a, Vector2 _b, float _yaw) =>

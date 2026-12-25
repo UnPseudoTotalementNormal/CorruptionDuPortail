@@ -17681,11 +17681,11 @@ MonoBehaviour:
   rolePickerEdgeDrop: 2
   rolePickerCardWidth: 6.3
   rolePickerCardHeight: 8.8
-  rolePickerHoverScale: 0.84
-  rolePickerHoverRise: 4.4
+  rolePickerHoverSize: 1.22
+  rolePickerHoverRise: 4
   rolePickerHoverRaise: 0.3
   rolePickerPinnedOffsetX: -3
-  rolePickerPinnedHoverMargin: 1.2
+  rolePickerHoverMargin: 0.01
   instructionCanvasGroup: {fileID: 36138300}
   instructionParent: {fileID: 962588891}
   instructionTitle: {fileID: 1149569087}

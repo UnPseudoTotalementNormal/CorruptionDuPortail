@@ -24,6 +24,9 @@ namespace Autoplay
             if (options.soundRecord && !soundRecordStarted && FMODUnity.RuntimeManager.IsInitialized)
             {
                 soundRecordStarted = true;
+                // Made to be watched: a client starts at 640 x 360, and an editor's connection error would cover the picture.
+                Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
+                Debug.developerConsoleEnabled = false;
                 RecordFmodOutput();
             }
             if (Time.frameCount % 10 != 0) // a new object of the bar is listened to within a sixth of a second

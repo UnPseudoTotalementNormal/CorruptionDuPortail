@@ -76,6 +76,25 @@ namespace Tests.Editor
                 EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         }
 
+        // A sound left empty is silent without a word, and one that is no longer in the FMOD project too.
+        [TestCase("_ringSound", "PhoneRing")]
+        [TestCase("_pickUpSound", "PhonePickUp")]
+        [TestCase("_hangUpSound", "PhoneHangUp")]
+        [TestCase("_shelfOutSound", "PhoneShelfOut")]
+        [TestCase("_shelfInSound", "PhoneShelfIn")]
+        public void ThePhone_HasEachOfItsSounds(string _field, string _event)
+        {
+            var _phone = Object.FindAnyObjectByType<global::Presentation.InkCallPhone>(FindObjectsInactive.Include);
+            Assert.IsNotNull(_phone, "No InkCallPhone in GameScene.");
+            using var _object = new SerializedObject(_phone);
+            SerializedProperty _guid = _object.FindProperty(_field).FindPropertyRelative("Guid");
+            byte[] _bytes = Enumerable.Range(1, 4)
+                .SelectMany(_i => BitConverter.GetBytes(_guid.FindPropertyRelative("Data" + _i).intValue)).ToArray();
+            string _file = $"FMODProject/Corrupted/Metadata/Event/{new Guid(_bytes):B}.xml";
+            FileAssert.Exists(_file, $"InkCallPhone.{_field} is not an event of the FMOD project.");
+            StringAssert.Contains($"<value>{_event}</value>", System.IO.File.ReadAllText(_file));
+        }
+
         [Test]
         public void MigratedConsumers_HaveAllInjectedFieldsWired()
         {

@@ -6473,39 +6473,39 @@ MonoBehaviour:
   _lampCandelas: 17
   _ringSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 708025636
+      Data2: 1217797912
+      Data3: -38145639
+      Data4: 1068026803
+    Path: event:/Powers/PhoneRing
   _pickUpSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 1904885070
+      Data2: 1239405354
+      Data3: 930731700
+      Data4: -608481691
+    Path: event:/Powers/PhonePickUp
   _hangUpSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 1832577442
+      Data2: 1157060784
+      Data3: 967746691
+      Data4: 1595280922
+    Path: event:/Powers/PhoneHangUp
   _shelfOutSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -1042676318
+      Data2: 1174023625
+      Data3: 1859006082
+      Data4: 1566481379
+    Path: event:/Powers/PhoneShelfOut
   _shelfInSound:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 46936419
+      Data2: 1141153471
+      Data3: 635788201
+      Data4: 495712178
+    Path: event:/Powers/PhoneShelfIn
 --- !u!4 &690783982
 Transform:
   m_ObjectHideFlags: 0

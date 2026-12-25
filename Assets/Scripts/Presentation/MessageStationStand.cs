@@ -83,6 +83,14 @@ namespace Presentation
             (_isDayPlaced == true ? _nightPosition : transform.position) + Vector3.up * _topLocalY,
             new Vector3(_topRadius * 2f, 0.4f, _topRadius * 2f));
 
+        /// <summary>What the phone's shelf is made of and hangs under (<see cref="PhoneShelf"/>): this table's wood and top.</summary>
+        internal Material DarkMaterial => _darkMaterial;
+        internal Material WoodMaterial => _woodMaterial;
+        internal float TopLocalY => _topLocalY;
+
+        /// <summary>By day the table stands beside the player's chair, without the shelf (maquettes messager-appel v3, J0).</summary>
+        internal bool IsDayPlaced => _isDayPlaced == true;
+
         private Vector3 _nightPosition;
         private Quaternion _nightRotation;
         private Vector3 _chairPlacedFor;

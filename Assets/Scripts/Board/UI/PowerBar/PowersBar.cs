@@ -27,6 +27,9 @@ namespace Board.UI.PowerBar
         // Story 12.2 lane A: scene-wired GameManager, clearing the last GameManager hub read.
         [SerializeField] private GameManager gameManager;
         
+        // The Messager's phone stands on the small table instead of the bar (maquettes messager-appel v2, P1).
+        [SerializeField] private Presentation.InkCallPhone inkCallPhone;
+
         public List<PowersBarObject> powersBarObjects = new();
         
         public event Action<Power> onPowerClicked;
@@ -126,6 +129,13 @@ namespace Board.UI.PowerBar
                 if (IsSpentStolenCopy(_pbo.power) || (!_pbo.power && _pbo.wasStolenCopy))
                 {
                     powersBarObjects.RemoveAt(_i);
+                    if (inkCallPhone && inkCallPhone.IsDocked(_pbo))
+                    {
+                        // A spent copy of the call: the phone stays on its shelf as long as the line is open, without the slime.
+                        inkCallPhone.Undock(_pbo);
+                        Destroy(_pbo.gameObject);
+                        continue;
+                    }
                     _pbo.AnimateOutThenDestroy();
                     continue;
                 }
@@ -231,15 +241,21 @@ namespace Board.UI.PowerBar
 
             if (powerBarObjectPrefab.GetComponent<PowersBarObject>() is PowerBarObject3D)
             {
-                for (int _i = 0; _i < powersBarObjects.Count; _i++)
+                PowersBarObject _call = inkCallPhone ? powersBarObjects.Find(_obj => _obj.power is PBoundByInk) : null;
+                if (_call)
                 {
-                    PowersBarObject _powerBarObject = powersBarObjects[_i];
+                    inkCallPhone.Dock((PowerBarObject3D)_call);
+                }
+                List<PowersBarObject> _onTheBar = powersBarObjects.FindAll(_obj => _obj != _call);
+                for (int _i = 0; _i < _onTheBar.Count; _i++)
+                {
+                    PowersBarObject _powerBarObject = _onTheBar[_i];
                     Vector3 _parentScale = _powerBarObject.transform.parent.lossyScale;
                     float _parentScaleX = 1f / _parentScale.x;
                     float _parentScaleY = 1f / _parentScale.y;
                     float _parentScaleZ = 1f / _parentScale.z;
                     _powerBarObject.transform.localScale = new Vector3(_parentScaleX, _parentScaleY, _parentScaleZ);
-                    Vector3 _offset = new Vector3((_i - ((powersBarObjects.Count - 1) / 2f)) * 3 * _parentScaleX, 0, 0);
+                    Vector3 _offset = new Vector3((_i - ((_onTheBar.Count - 1) / 2f)) * 3 * _parentScaleX, 0, 0);
                     _powerBarObject.transform.localPosition = _offset;
                 }
             }
@@ -252,15 +268,8 @@ namespace Board.UI.PowerBar
         
         public PowersBarObject GetPowerBarObject(Power _power)
         {
-            foreach (Transform _child in powersBarParent)
-            {
-                var _powerBarObject = _child.GetComponent<PowersBarObject>();
-                if (_powerBarObject != null && _powerBarObject.power == _power)
-                {
-                    return _powerBarObject;
-                }
-            }
-            return null;
+            // Not the children of the bar: the call's object stands on the small table.
+            return powersBarObjects.Find(_obj => _obj && _obj.power == _power);
         }
 
         public bool ArePowerSetsEqual(List<Power> _powers, List<PowersBarObject> _powersBarObjects)

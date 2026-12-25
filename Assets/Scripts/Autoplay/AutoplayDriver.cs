@@ -196,6 +196,8 @@ namespace Autoplay
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
                  "wakes (turn-mine-*) and while it sleeps through another layer (turn-other-*).")]
         public bool turnCaptures;
+        [Tooltip("The Messager's call (-autoplay-ink-answer no): the players of this process let the phone ring instead of picking up.")]
+        public string inkAnswer;
         [Tooltip("The burning letter (-autoplay-letter-burn candle,front,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
         public string letterBurn;
         [Tooltip("-autoplay-letter-only: the run stops once the letters have burnt.")]
@@ -429,6 +431,7 @@ namespace Autoplay
             UpdateTurnCaptures(_state);
             UpdateGraphicsBench(_state);
             UpdateLetter(_state);
+            UpdateInkCall(_state);
             UpdateVoiceProbe(_state);
             UpdateSounds();
 

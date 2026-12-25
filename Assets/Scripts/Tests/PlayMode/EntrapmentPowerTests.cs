@@ -378,11 +378,11 @@ namespace Tests.PlayMode
                 "Exactly one of the two picked targets is a chosen — the reported count must be 1.");
         }
 
-        // Powers-POCO v2 wiring golden: PBoundByInk delegates its server RPC to BoundByInkDecision →
-        // NewTargeting + DiscoverChat(power chat id, read via IInkChatState) + RegisterInkTarget (writes the
-        // ink lists via IInkTargetRegister). Asserts the picked target is registered.
+        // Powers-POCO v2 wiring golden: PBoundByInk calls the picked player (InkCallDecision), and links him once he picks up
+        // (BoundByInkDecision → DiscoverChat(power chat id, read via IInkChatState) + RegisterInkTarget, which writes the ink
+        // lists via IInkTargetRegister).
         [UnityTest]
-        public IEnumerator PBoundByInk_RegistersPickedTargetAsInkTarget()
+        public IEnumerator PBoundByInk_RegistersPickedTargetAsInkTarget_OnceHePicksUp()
         {
             Character owner = _characterManager.AddNewCharacter(_networkManager.LocalClientId);
             Character target = _characterManager.AddNewCharacter(4321);
@@ -400,6 +400,10 @@ namespace Tests.PlayMode
             yield return null;
 
             var currentTargets = (List<ulong>)ReflectionHelper.GetPrivateField(power, "currentTargets");
+            Assert.IsEmpty(currentTargets, "it still rings: nobody is linked");
+
+            power.Answer(); // the host plays the simulated players: this is the called player's click
+            yield return null;
             Assert.IsTrue(currentTargets.Contains(target.ownerClientId.Value),
                 "BoundByInk should register the picked character as an ink target.");
         }

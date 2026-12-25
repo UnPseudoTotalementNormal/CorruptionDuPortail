@@ -1,0 +1,89 @@
+{
+  "name": "ink-call-missed",
+  "goal": "The player called lets the phone ring (R1): the call of the night is lost after 20 s, nobody gets the ink channel (no chat.grant to seat 1), the Messager reads « … n'a pas répondu. » and both phones fold back.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "seedRetries": 10,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-voice-probe",
+    "both",
+    "-autoplay-force-roles",
+    "Messager,Dryade",
+    "-autoplay-role-holder",
+    "host,client",
+    "-autoplay-target-map",
+    "encre=client",
+    "-autoplay-power-use-probability",
+    "1",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-ink-answer",
+    "no"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "power.start",
+      "detail": "Lié par l'encre",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.shelf",
+      "detail": "out",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.shelf",
+      "detail": "in",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.ring",
+      "detail": "on",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.answer",
+      "detail": "let-ring",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "chat.recv",
+      "detail": "n'a pas répondu",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "chat.grant",
+      "detail": "^5151[0-9]{2} 1$",
+      "process": "host",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization",
+        "message header is corrupted"
+      ]
+    }
+  ]
+}

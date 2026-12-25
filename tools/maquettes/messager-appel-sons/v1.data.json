@@ -1,0 +1,9 @@
+{
+ "tour": 1.9,
+ "films": {
+  "sonne": {"duree": 7.6, "table": 0.8, "sonne": 0.8, "decroche": 5.4},
+  "decroche": {"duree": 4.7, "sonne": 1.7, "decroche": 2.5},
+  "raccroche": {"duree": 4.2, "raccroche": 2.2, "repli": 2.4},
+  "tout": {"duree": 13.6, "table": 0.8, "sonne": 0.8, "decroche": 5.4, "raccroche": 11.6, "repli": 11.8}
+ }
+}

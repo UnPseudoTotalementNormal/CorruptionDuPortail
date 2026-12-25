@@ -404,7 +404,9 @@ namespace ChatSystem
             // can never pass for a token, and never for a layout tag either.
             if (_message.senderClientId == GameValues.CHAT_SERVER_CLIENT_ID)
             {
-                return new ChatHudView.Line(Plain(Loc.Resolve(_message.message.ToString())), ServerGold, true, null);
+                // On the Messager's line, the server speaks in that channel's ink (maquettes messager-appel v2).
+                return new ChatHudView.Line(Plain(Loc.Resolve(_message.message.ToString())),
+                    KindOf(_message.chatId) == Kind.Ink ? _color : ServerGold, true, null);
             }
             string _name = LobbyPlayerInfoHolder.instance != null
                 ? LobbyPlayerInfoHolder.instance.GetDisplayPseudo(_message.senderClientId)

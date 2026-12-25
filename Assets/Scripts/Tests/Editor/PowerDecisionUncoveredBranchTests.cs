@@ -129,7 +129,6 @@ namespace Tests.Editor
             var o = new BoundByInkDecision { IconId = 42, LinkCardEffectId = 5 }.Decide(new PowerContext(ownerSlot: 0, targetSlot: 1));
             CollectionAssert.AreEqual(new EffectDescriptor[]
             {
-                new NewTargeting(0, 1),
                 new DiscoverChat(-1, Loc.Token("Lié par l'encre"), PowerEffectAudience.Specific(1)),
                 new RegisterInkTarget(1),
                 new AddPlayerIcon(42, 0, 1, PlayerIconLifetime.ClearAtAwakeningStart),

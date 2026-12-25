@@ -104,6 +104,24 @@ namespace Tests.Editor
         }
 
         [Test]
+        public void Corruptors_ChewWithTheirMouthMostlyShut()
+        {
+            // The wings' clip also holds the mouth, wide open: sampled last, it kept both of them gaping.
+            _state = new PowerObjectState(2, true, false);
+            var _pair = Spawn<CorruptorPairActor>("PowerObject_Corruptor");
+            SkinnedMeshRenderer _mouth = _pair.GetComponentsInChildren<SkinnedMeshRenderer>().First(_s => _s.sharedMesh.blendShapeCount > 0);
+            float _shut = 0f, _open = 100f;
+            for (int _i = 0; _i < 204; _i++) // one turn of the circle
+            {
+                _pair.Step(Frame);
+                _shut = Mathf.Max(_shut, _mouth.GetBlendShapeWeight(0));
+                _open = Mathf.Min(_open, _mouth.GetBlendShapeWeight(0));
+            }
+            Assert.Greater(_shut, 60f);
+            Assert.Less(_open, 20f, "and it bites");
+        }
+
+        [Test]
         public void Corruptors_ComeBackForTheNextNight()
         {
             _state = new PowerObjectState(0, false, false);

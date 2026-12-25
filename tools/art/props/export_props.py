@@ -102,15 +102,26 @@ def export_rigged(name, root, objects):
     """The armature and its skins, moved like the other props (its root alone carries the move), one loop of its action."""
     low, high = bounds(objects)
     pivot = mathutils.Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
-    for track in root.animation_data.nla_tracks:
-        track.mute = True
     root.matrix_world = FACE_THE_PLAYER @ mathutils.Matrix.Translation(-pivot) @ root.matrix_world
     action = bpy.data.actions[RIGGED[name]]
-    root.animation_data.action = action
-    if hasattr(root.animation_data, "action_slot") and not root.animation_data.action_slot:
-        root.animation_data.action_slot = action.slots[0]
+    # The file's own track repeats the loop. The wings' constraints lag by a frame, so the first turn does not close on
+    # itself (the wing tip jumps 0.69 at the seam); from the second turn on it does, exactly: that one is baked.
     scene = bpy.context.scene
-    scene.frame_start, scene.frame_end = (int(frame) for frame in action.frame_range)
+    first, last = (int(frame) for frame in action.frame_range)
+    scene.frame_start, scene.frame_end = last, 2 * last - first
+    bpy.ops.object.select_all(action="DESELECT")
+    root.hide_set(False)
+    root.select_set(True)
+    bpy.context.view_layer.objects.active = root
+    for frame in range(first, last):  # reaches the steady state: a pose depends on the one evaluated before it
+        scene.frame_set(frame)
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.nla.bake(frame_start=scene.frame_start, frame_end=scene.frame_end, only_selected=False, visual_keying=True,
+                     clear_constraints=True, use_current_action=False, bake_types={"POSE"})
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for track in root.animation_data.nla_tracks:
+        track.mute = True
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.hide_set(False)

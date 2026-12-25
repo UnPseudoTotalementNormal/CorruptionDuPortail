@@ -327,11 +327,11 @@ namespace Board.UI.PowerBar.Acts
             Shown++;
             _creature.body.SetPositionAndRotation(_place, _settle > 0f ? Quaternion.Slerp(_pose, _creature.body.rotation, _settle) : _pose);
             _creature.body.localScale = _scale;
-            foreach (SkinnedMeshRenderer _part in _creature.mouths)
+            Flap(_creature.wings, _beat[_i]);
+            foreach (SkinnedMeshRenderer _part in _creature.mouths) // after the wings: their clip also holds the mouth, wide open
             {
                 _part.SetBlendShapeWeight(0, Mathf.Clamp01(1f - _mouth) * 100f); // the artist's key: 1 = shut
             }
-            Flap(_creature.wings, _beat[_i]);
             Shade(_i, _place.y);
         }
 

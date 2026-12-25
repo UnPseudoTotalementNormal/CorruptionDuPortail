@@ -104,7 +104,8 @@ namespace Tests.Editor
                         Assert.IsNotNull(_material, $"{_prefab.name}/{_renderer.name}: material slot not remapped");
                     }
                     var _filter = _renderer.GetComponent<MeshFilter>();
-                    Assert.IsTrue(_filter != null && _filter.sharedMesh.isReadable, $"{_prefab.name}: the slime of a copied power emits from a readable mesh");
+                    Mesh _mesh = _renderer is SkinnedMeshRenderer _skin ? _skin.sharedMesh : _filter ? _filter.sharedMesh : null;
+                    Assert.IsTrue(_mesh != null && _mesh.isReadable, $"{_prefab.name}: the slime of a copied power emits from a readable mesh");
                 }
             }
         }

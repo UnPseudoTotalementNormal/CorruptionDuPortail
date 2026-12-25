@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using Characters;
 using Characters.Powers;
+using Characters.Powers.Interfaces;
 using ChatSystem;
 using CorruptionDuPortail.Domain;
 using CorruptionDuPortail.Domain.Powers;
@@ -83,6 +84,8 @@ namespace Autoplay
         public string targetFocus;
         [Tooltip("Restricts targetFocus to picks made while a power whose name contains this text is used.")]
         public string targetFocusPower;
+        /// <summary>Lever role-guess: "right,wrong": how the next guesses of a target's role turn out; the power is used again while some are left.</summary>
+        public string roleGuess;
         [Tooltip("Scenario lever: per-power target focus, \"<power text>=<focus>;…\" (first matching power wins, before " +
                  "targetFocus). Lets a chain of copies aim each step (e.g. Réincarnation=Imposteur;Mélange=fake).")]
         public string targetMap;
@@ -292,6 +295,7 @@ namespace Autoplay
                 TargetFocusPower = options.targetFocusPower,
                 TargetMap = AutoplaySelectionAutopilot.ParseTargetMap(options.targetMap),
             };
+            autopilot.SetRoleGuesses(options.roleGuess);
             if (!options.visualPicker)
             {
                 // Visual runs keep the real picker on screen; the driver clicks its cards instead (UpdateVisualPicker).
@@ -677,6 +681,10 @@ namespace Autoplay
                     _turn = new BotTurn { idleSince = Time.time };
                     turns[_id] = _turn;
                     Journal.Record("awake", Describe(_character));
+                    if (_id < 100)
+                    {
+                        Journal.Record("mine.awake", Describe(_character));
+                    }
                 }
 
                 if (_turn.done || _turn.clicking)
@@ -708,6 +716,13 @@ namespace Autoplay
                     continue;
                 }
 
+                // The power's object is still on its way to a card: like a player, watch it before doing anything else.
+                if (WatchesAnAct(_character))
+                {
+                    _turn.idleSince = Time.time;
+                    continue;
+                }
+
                 // One power in flight at a time when possessing, so the screen (and its screenshots) shows one actor.
                 // Real input: one UI action at a time on any process (the pointer is shared).
                 if ((options.possessActor && _someoneActing) || inputBusy)
@@ -721,7 +736,7 @@ namespace Autoplay
                 }
 
                 Power _next = _character.role?.powers.FirstOrDefault(_p =>
-                    _p && !_turn.tried.Contains(_p) && !_p.IsPassive && SafeCanUse(_p) && !IsHeld(_id, _p));
+                    _p && (!_turn.tried.Contains(_p) || (autopilot.RoleGuesses.Count > 0 && _p is IFailablePower)) && !_p.IsPassive && SafeCanUse(_p) && !IsHeld(_id, _p));
                 if (_next == null)
                 {
                     _turn.done = true;
@@ -751,12 +766,17 @@ namespace Autoplay
 
                 SubscribeVerdict(_next);
                 Journal.Record("power.start", $"{_id} {_character.role.roleName} {_next.powerName}");
+                if (_id < 100)
+                {
+                    Journal.Record("mine.power", $"{_character.role.roleName} {_next.powerName}"); // this process's own seat: films it alone
+                }
                 RecordCopyUse(_id, _next);
                 _turn.active = _next;
                 _turn.activeSince = Time.time;
                 _someoneActing = true;
                 // Kept until the next power starts: visual-picker picks happen after StartUse returns.
                 autopilot.CurrentPowerName = _next.powerName.ToString();
+                autopilot.CurrentPowerGuesses = _next is IFailablePower;
                 if (options.realInput != null)
                 {
                     _turn.clicking = true;
@@ -777,6 +797,22 @@ namespace Autoplay
                     _turn.idleSince = Time.time;
                 }
             }
+        }
+
+        private Power actWatched;
+
+        // Journals power.act (start, end) and says whether one of this character's objects is playing its power.
+        private bool WatchesAnAct(Character _character)
+        {
+            Power _playing = _character.role?.powers.FirstOrDefault(_p =>
+                _p && _p.actPlayer is Board.UI.PowerBar.Acts.PowerObjectActor _actor && _actor && _actor.Acting);
+            if (_playing != actWatched)
+            {
+                if (actWatched != null) Journal.Record("power.act", $"end {actWatched.ActKind}");
+                if (_playing != null) Journal.Record("power.act", $"start {_playing.ActKind} {_playing.powerName}");
+                actWatched = _playing;
+            }
+            return _playing != null;
         }
 
         private void UpdateVote(GameManager _gameManager)
@@ -1023,7 +1059,12 @@ namespace Autoplay
                 }
             }
 
-            Card _card = policy.Choose(autopilot.Focus(_cards, _c => _c.characterInfo), "picker.card");
+            List<Card> _choices = autopilot.Focus(_cards, _c => _c.characterInfo);
+            Card _card = policy.Choose(_picker.IsRolePicker && _picker.HasPinnedCard ? autopilot.Guess(_choices, _c => _c.characterInfo) : _choices, "picker.card");
+            if (!_picker.IsRolePicker && _card)
+            {
+                autopilot.LastPicked = _card.characterInfo;
+            }
             if (options.realInput != null)
             {
                 try

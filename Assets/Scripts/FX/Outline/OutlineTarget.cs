@@ -59,17 +59,8 @@ namespace FX
             {
                 return;
             }
-            ResolveBits();
             _state = _newState;
-            uint _bit = _bits[(int)_newState];
-            GetComponentsInChildren(true, _renderers);
-            foreach (Renderer _renderer in _renderers)
-            {
-                if (_renderer is MeshRenderer || _renderer is SkinnedMeshRenderer)
-                {
-                    _renderer.renderingLayerMask = (_renderer.renderingLayerMask & ~_allBits) | _bit;
-                }
-            }
+            Refresh();
             if (_newState == OutlineState.None)
             {
                 Outlined.Remove(this);
@@ -79,6 +70,22 @@ namespace FX
                 Outlined.Add(this);
             }
             Shader.SetGlobalInt(ActiveCountId, Outlined.Count);
+        }
+
+        /// <summary>Writes the current state on every part again (a part changed its <see cref="OutlineIgnore"/>).</summary>
+        public void Refresh()
+        {
+            ResolveBits();
+            uint _bit = _bits[(int)_state];
+            GetComponentsInChildren(true, _renderers);
+            foreach (Renderer _renderer in _renderers)
+            {
+                if (_renderer is MeshRenderer || _renderer is SkinnedMeshRenderer)
+                {
+                    OutlineIgnore _ignore = _renderer.GetComponentInParent<OutlineIgnore>(true);
+                    _renderer.renderingLayerMask = (_renderer.renderingLayerMask & ~_allBits) | (_ignore && _ignore.enabled ? 0u : _bit);
+                }
+            }
         }
 
         private void OnDisable()

@@ -38,6 +38,7 @@ namespace Characters.Powers
                 return;
             }
 
+            PlayAct(_character, true);
             CursedVisionServerRpc(_character.ownerClientId.Value);
             OnUsed();
         }

@@ -1,6 +1,8 @@
 #region
 
 using System;
+using CorruptionDuPortail.Domain;
+using DG.Tweening;
 using Characters.Powers.Interfaces;
 using Characters.Powers.Target;
 using CorruptionDuPortail.Domain.Powers;
@@ -62,16 +64,20 @@ namespace Characters.Powers
                 return;
             }
 
+            // Local cue for the picker (cosmetic), computed from the two picks: a corruptor goes for the card, and the
+            // sound plays when it gets there. Before the RPC: on the host the server's answer comes back within the call.
+            bool _guessed = _character.role.IsTheSameRole(_role);
+            float _impact = PlayAct(_character, _guessed) ? PowerActTimeline.Impact(ActKind, _guessed) : 0f;
             EmbraceServerRpc(_character.ownerClientId.Value, _role.ownerClientId);
 
-            // Local audio cue for the picker (cosmetic) — computed from the two picks, unchanged from v1.
-            if (_character.role.IsTheSameRole(_role))
+            EventReference _sound = _guessed ? onCorruptionSuccessfulSound : onCorruptionFailedSound;
+            if (_impact > 0f)
             {
-                onCorruptionSuccessfulSound.TryPlayOneShot();
+                DOVirtual.DelayedCall(_impact, () => _sound.TryPlayOneShot(), false);
             }
             else
             {
-                onCorruptionFailedSound.TryPlayOneShot();
+                _sound.TryPlayOneShot();
             }
             OnUsed();
         }

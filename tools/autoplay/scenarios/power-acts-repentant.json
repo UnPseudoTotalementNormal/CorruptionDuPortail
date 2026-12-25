@@ -1,0 +1,44 @@
+{
+  "name": "power-acts-repentant",
+  "goal": "The Repentant's skull begs, then its ghost goes through the target's card (maquettes objets-animes v1, F1 + G2); the player stays awake until it is over.",
+  "mode": "build",
+  "seed": 4242,
+  "timescale": 1,
+  "timeout": 900,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-force-roles",
+    "Repenti",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-vote-duration",
+    "5",
+    "-autoplay-fast-phases",
+    "Vote|Discussion|Day|Recap",
+    "-autoplay-fast-timescale",
+    "4",
+    "-autoplay-record-fps",
+    "30",
+    "-autoplay-record-width",
+    "1600",
+    "-autoplay-record",
+    "mine\\.power:12"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "power.act",
+      "detail": "start Skull",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.act",
+      "detail": "^end",
+      "min": 1
+    }
+  ]
+}

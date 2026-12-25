@@ -18,6 +18,11 @@ most (the Drive has 16-bit PNGs and EXRs named `.png`, up to 270 MB). From the m
 some: `_Normal`, `_Gloss` (URP metallic-smoothness, smoothness = 1 - roughness in alpha) and `_Emission`; the board's alpha
 map goes in its base map's alpha.
 
+Two props are exported differently because the game animates them: the corruptor keeps its armature, one loop of its wing
+flap and its mouth (shape key « Key 1 », 1 = shut); the arcane cube comes out as 39 loose stones, the biggest first. Its pink
+cracks are painted black in the base map (`unlit_cracks`): their light is only the emission. `ONLY=Corruptor,ArcaneCube` in the
+environment limits either script to a few props.
+
 ## 3. Unity
 
 `Tools > Props > Rebuild assets` (`PropsAssetBuilder`): URP Lit materials with the values of the `.blend`'s nodes, FBX
@@ -37,6 +42,15 @@ them swapped (2026-12-19), the cube for Targeted Corruption, the corruptor for E
 `Tools > Props > Wire game scene` (once): the table, the power row, the floor, the candle. Opening a scene in batchmode
 recomputes layout sizes: commit only the objects it changed, `python merge_scene.py <old scene> <saved scene> <ids…>`.
 
+**Objects that move** (maquettes objets-animes v1, `Assets/Scripts/Board/UI/PowerBar/Acts/`): `Moves` in `PowerObjects` gives a prefab
+its component (`CorruptorPairActor`, `ArcaneCubeActor`, `CrystalSkullActor`, `TotemGlitch`). Their poses are functions of the time;
+durations are in `PowerActTimeline` (Domain): the card's flip, its marks and the verdict wait for `Reveal`, the server keeps the
+player awake for `StayAwake`.
+
+**Seaweed of the copied powers**: `Tools > Props > Drape seaweed` (also run by the rebuild, about 40 s) drops each strand on the
+object's real triangles and saves it hidden in the prefab. Its report must say `0 through` for every object; if not, move the
+strand in `SeaweedDraper.Plans`. A new power object needs its line there (`PowerObjectActorTests` fails otherwise).
+
 Gloubi's crystal ball is glass in the file (a Glass BSDF tinted by a blue noise): `bake_crystal_ball.py` bakes that
 colour on its UVs (`Prop_CrystalBall.png`), the builder makes it a see-through, polished URP ball that glows a little.
 
@@ -46,6 +60,5 @@ colour on its UVs (`Prop_CrystalBall.png`), the builder makes it a see-through, 
   to nothing or on its wings' "Corruptor Teeth" slot, which has no face: only `Corruptor Diffuse` is used.
 - `Chair NB`, the chair without a backrest (2026-12-17), is in the file but not exported: the game keeps `Seat`.
 - `wood_cabinet_worn_*` (the chair's roughness and normal): flat roughness instead.
-- Luma's object (the file's `Card` has no texture, it is not exported): the default model. The power-ups' animations
-  of the asset tracker were not delivered.
+- Luma's object (the file's `Card` has no texture, it is not exported): the default model.
 - Ugës's wooden board is the stand of his copied powers in the tracker, not a power's object: exported, not used yet.

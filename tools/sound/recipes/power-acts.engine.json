@@ -1,0 +1,186 @@
+{
+ "bank": "PowerActs",
+ "events": [
+  {
+   "path": "event:/Powers/CorruptorWing",
+   "files": [
+    "SoundMaker/power-acts/wing_sail_1.wav",
+    "SoundMaker/power-acts/wing_sail_2.wav",
+    "SoundMaker/power-acts/wing_sail_3.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": -1.8,
+   "pitch_random": 1
+  },
+  {
+   "path": "event:/Powers/CorruptorDive",
+   "bus": "bus:/Sfx",
+   "volume": 0.4,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "dive_rush",
+     "files": [
+      "SoundMaker/power-acts/dive_rush.wav"
+     ],
+     "start": 0.0,
+     "volume": -4.6
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CorruptorBite",
+   "bus": "bus:/Sfx",
+   "volume": 0.5,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "bite_crunch",
+     "files": [
+      "SoundMaker/power-acts/bite_crunch.wav"
+     ],
+     "start": 0.0,
+     "volume": 1.4
+    },
+    {
+     "name": "bite_blow",
+     "files": [
+      "SoundMaker/power-acts/bite_blow.wav"
+     ],
+     "start": 0.04,
+     "volume": -2.6
+    },
+    {
+     "name": "bite_crumbs",
+     "files": [
+      "SoundMaker/power-acts/bite_crumbs.wav"
+     ],
+     "start": 0.12,
+     "volume": -5.6
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CorruptorBump",
+   "bus": "bus:/Sfx",
+   "volume": 0.1,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "bump_wall",
+     "files": [
+      "SoundMaker/power-acts/bump_wall.wav"
+     ],
+     "start": 0.0,
+     "volume": 2.9
+    },
+    {
+     "name": "corruptor_cry",
+     "files": [
+      "SoundMaker/power-acts/corruptor_cry.wav"
+     ],
+     "start": 0.14,
+     "volume": -2.1,
+     "pitch": 4
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CorruptorFall",
+   "bus": "bus:/Sfx",
+   "volume": 0,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "fall_soft",
+     "files": [
+      "SoundMaker/power-acts/fall_soft.wav"
+     ],
+     "start": 0.0,
+     "volume": -5.1
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CorruptorFlee",
+   "bus": "bus:/Sfx",
+   "volume": 0.3,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "corruptor_cry",
+     "files": [
+      "SoundMaker/power-acts/corruptor_cry.wav"
+     ],
+     "start": 0.0,
+     "volume": -8.1,
+     "pitch": 7
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CubeEmbers",
+   "bus": "bus:/Sfx",
+   "volume": 0.3,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "embers_poke",
+     "files": [
+      "SoundMaker/power-acts/embers_poke.wav"
+     ],
+     "start": 0.0,
+     "volume": 1.7
+    },
+    {
+     "name": "embers_flare",
+     "files": [
+      "SoundMaker/power-acts/embers_flare.wav"
+     ],
+     "start": 0.45,
+     "volume": -5.3
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/CubeCrackle",
+   "bus": "bus:/Sfx",
+   "volume": 0.3,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "embers_crackle",
+     "files": [
+      "SoundMaker/power-acts/embers_crackle.wav"
+     ],
+     "start": 0.0,
+     "volume": -0.3
+    }
+   ]
+  },
+  {
+   "path": "event:/Powers/SkullGhost",
+   "bus": "bus:/Sfx",
+   "volume": 0.3,
+   "fade_out": 0.3,
+   "layers": [
+    {
+     "name": "ghost_rattle",
+     "files": [
+      "SoundMaker/power-acts/ghost_rattle.wav"
+     ],
+     "start": 0.0,
+     "volume": 1.4
+    },
+    {
+     "name": "ghost_whine",
+     "files": [
+      "SoundMaker/power-acts/ghost_whine.wav"
+     ],
+     "start": 0.35,
+     "volume": -5.6
+    }
+   ]
+  }
+ ]
+}

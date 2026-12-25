@@ -1,0 +1,696 @@
+{
+ "out": "tools/sound/work/power-acts/elements",
+ "sounds": [
+  {
+   "name": "aile_cuir_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs349224.ogg",
+     "start": 0.28,
+     "end": 0.62,
+     "fade_in": 0.03,
+     "fade_out": 0.14,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "aile_cuir_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs349224.ogg",
+     "start": 1.63,
+     "end": 2.02,
+     "fade_in": 0.03,
+     "fade_out": 0.16,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "aile_cuir_3",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs349224.ogg",
+     "start": 3.04,
+     "end": 3.42,
+     "fade_in": 0.03,
+     "fade_out": 0.16,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "aile_voile_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs244982.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 5,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "aile_voile_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs244982.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 7,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "aile_voile_3",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs244982.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 3,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "aile_seche_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs811528.ogg",
+     "start": 0.11,
+     "end": 0.36,
+     "fade_in": 0.03,
+     "fade_out": 0.1,
+     "highpass": 220
+    }
+   ]
+  },
+  {
+   "name": "aile_seche_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs811528.ogg",
+     "start": 2.46,
+     "end": 2.72,
+     "fade_in": 0.03,
+     "fade_out": 0.1,
+     "highpass": 220
+    }
+   ]
+  },
+  {
+   "name": "aile_seche_3",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs811528.ogg",
+     "start": 9.68,
+     "end": 9.93,
+     "fade_in": 0.03,
+     "fade_out": 0.1,
+     "highpass": 220
+    }
+   ]
+  },
+  {
+   "name": "souffle_monte",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs497714.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.05,
+     "fade_out": 0.3,
+     "highpass": 130
+    }
+   ]
+  },
+  {
+   "name": "souffle_sec",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs412595.ogg",
+     "start": 0,
+     "end": 0.36,
+     "fade_in": 0.01,
+     "fade_out": 0.12,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "chair",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs241822.ogg",
+     "start": 0.1,
+     "end": 0.72,
+     "fade_in": 0.02,
+     "fade_out": 0.25,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "coup",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs528263.ogg",
+     "start": 0,
+     "end": 0.44,
+     "fade_in": 0.002,
+     "fade_out": 0.2,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "empale",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs418967.ogg",
+     "start": 1.9,
+     "end": 2.75,
+     "fade_in": 0.02,
+     "fade_out": 0.35,
+     "highpass": 90
+    }
+   ]
+  },
+  {
+   "name": "gluant",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs649982.ogg",
+     "start": 0.15,
+     "end": 0.62,
+     "fade_in": 0.03,
+     "fade_out": 0.2,
+     "highpass": 90
+    }
+   ]
+  },
+  {
+   "name": "acide",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs202094.ogg",
+     "start": 0.5,
+     "end": 1.9,
+     "fade_in": 0.15,
+     "fade_out": 0.6,
+     "highpass": 120
+    }
+   ]
+  },
+  {
+   "name": "gaz",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs531124.ogg",
+     "start": 0,
+     "end": 1.35,
+     "fade_in": 0.005,
+     "fade_out": 0.7,
+     "highpass": 150
+    }
+   ]
+  },
+  {
+   "name": "portail",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs657653.ogg",
+     "start": 0.08,
+     "end": 2.4,
+     "fade_in": 0.8,
+     "fade_out": 1.0,
+     "highpass": 70,
+     "pitch": 5
+    }
+   ]
+  },
+  {
+   "name": "croque",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs392883.ogg",
+     "start": 0.13,
+     "end": 0.75,
+     "fade_in": 0.005,
+     "fade_out": 0.25,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "choc_mur",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs457741.ogg",
+     "start": 0.36,
+     "end": 1.0,
+     "fade_in": 0.01,
+     "fade_out": 0.4,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "choc_mou",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs405705.ogg",
+     "start": 0,
+     "end": 0.42,
+     "fade_in": 0.005,
+     "fade_out": 0.25,
+     "highpass": 50,
+     "eq": [
+      [
+       900,
+       12,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bois",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs364704.ogg",
+     "start": 0,
+     "end": 0.25,
+     "fade_in": 0.005,
+     "fade_out": 0.1,
+     "highpass": 80
+    }
+   ]
+  },
+  {
+   "name": "bonk",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs882289.ogg",
+     "start": 0,
+     "end": 0.6,
+     "fade_in": 0.002,
+     "fade_out": 0.3,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "rat_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs288941.ogg",
+     "start": 0.14,
+     "end": 0.33,
+     "fade_in": 0.01,
+     "fade_out": 0.06,
+     "highpass": 400
+    }
+   ]
+  },
+  {
+   "name": "rat_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs288941.ogg",
+     "start": 0.75,
+     "end": 1.03,
+     "fade_in": 0.01,
+     "fade_out": 0.08,
+     "highpass": 400
+    }
+   ]
+  },
+  {
+   "name": "cri",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs684868.ogg",
+     "start": 0.14,
+     "end": 0.8,
+     "fade_in": 0.03,
+     "fade_out": 0.25,
+     "highpass": 200
+    }
+   ]
+  },
+  {
+   "name": "jouet_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs882291.ogg",
+     "start": 0,
+     "end": 0.34,
+     "fade_in": 0.005,
+     "fade_out": 0.06,
+     "highpass": 150
+    }
+   ]
+  },
+  {
+   "name": "jouet_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs882291.ogg",
+     "start": 0.42,
+     "end": 0.76,
+     "fade_in": 0.005,
+     "fade_out": 0.06,
+     "highpass": 150
+    }
+   ]
+  },
+  {
+   "name": "tisonnier",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs784222.ogg",
+     "start": 2.72,
+     "end": 5.6,
+     "fade_in": 0.15,
+     "fade_out": 0.9,
+     "highpass": 200
+    }
+   ]
+  },
+  {
+   "name": "crepite",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs714566.ogg",
+     "start": 0,
+     "end": 2.6,
+     "fade_in": 0.2,
+     "fade_out": 1.0,
+     "highpass": 350
+    }
+   ]
+  },
+  {
+   "name": "torche",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs426208.ogg",
+     "start": 0.15,
+     "end": 1.6,
+     "fade_in": 0.1,
+     "fade_out": 0.6,
+     "highpass": 130
+    }
+   ]
+  },
+  {
+   "name": "feu",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs260554.ogg",
+     "start": 0,
+     "end": 1.9,
+     "fade_in": 0.05,
+     "fade_out": 0.9,
+     "highpass": 100
+    }
+   ]
+  },
+  {
+   "name": "feu_long",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs244926.ogg",
+     "start": 0.18,
+     "end": 2.9,
+     "fade_in": 0.15,
+     "fade_out": 1.1,
+     "highpass": 130
+    }
+   ]
+  },
+  {
+   "name": "sort",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs880765.ogg",
+     "start": 0.6,
+     "end": 4.4,
+     "fade_in": 0.4,
+     "fade_out": 1.6,
+     "highpass": 90
+    }
+   ]
+  },
+  {
+   "name": "aspire",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs331620.ogg",
+     "start": 0.3,
+     "end": 2.05,
+     "fade_in": 0.2,
+     "fade_out": 0.5,
+     "highpass": 120
+    }
+   ]
+  },
+  {
+   "name": "rale",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs338344.ogg",
+     "start": 1.9,
+     "end": 5.0,
+     "fade_in": 0.5,
+     "fade_out": 1.1,
+     "highpass": 120
+    }
+   ]
+  },
+  {
+   "name": "evapore",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs132251.ogg",
+     "start": 1.6,
+     "end": 4.3,
+     "fade_in": 0.4,
+     "fade_out": 1.4,
+     "highpass": 130,
+     "lowpass": 8000
+    }
+   ]
+  },
+  {
+   "name": "hihi",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs865679.ogg",
+     "start": 0.12,
+     "end": 1.9,
+     "fade_in": 0.03,
+     "fade_out": 0.35,
+     "highpass": 200,
+     "pitch": 3,
+     "lowpass": 5200
+    }
+   ]
+  },
+  {
+   "name": "chuchote",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs679010.ogg",
+     "start": 0.3,
+     "end": 3.1,
+     "fade_in": 0.5,
+     "fade_out": 1.0,
+     "highpass": 220
+    }
+   ]
+  },
+  {
+   "name": "aigu",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs60888.ogg",
+     "start": 0.9,
+     "end": 4.4,
+     "fade_in": 0.6,
+     "fade_out": 1.4,
+     "highpass": 300
+    }
+   ]
+  },
+  {
+   "name": "esprit",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "raw/fs152721.ogg",
+     "start": 0.35,
+     "end": 1.9,
+     "fade_in": 0.2,
+     "fade_out": 0.5,
+     "highpass": 150
+    }
+   ]
+  }
+ ]
+}

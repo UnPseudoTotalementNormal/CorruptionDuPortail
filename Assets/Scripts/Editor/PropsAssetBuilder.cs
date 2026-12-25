@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using Board.UI.PowerBar.Acts;
+using CorruptionDuPortail.Domain;
 using UnityEditor;
 using UnityEngine;
 
@@ -670,8 +673,60 @@ namespace Board.UI.PowerBar.EditorTools
                 _so.FindProperty("ghostMaterial").objectReferenceValue = ActMaterial("GhostSkull", "Corruption/Ghost Skull");
                 AddDarkInside(_bodies[0], _power.Size / 2.1f);
             }
+            GiveVoices(_so, _actor.Kind);
             _so.ApplyModifiedPropertiesWithoutUndo();
             FinishPowerPrefab(_root, _name);
+        }
+
+        // The FMOD event of each sound an object makes (tools/sound/recipes/power-acts.engine.json).
+        private static string EventOf(PowerActSound _sound) => _sound switch
+        {
+            PowerActSound.Embers or PowerActSound.Crackle => "event:/Powers/Cube" + _sound,
+            PowerActSound.Ghost => "event:/Powers/Skull" + _sound,
+            _ => "event:/Powers/Corruptor" + _sound,
+        };
+
+        private static void GiveVoices(SerializedObject _actor, PowerActKind _kind)
+        {
+            List<PowerActSound> _sounds = PowerActTimeline.Cues(_kind, true).Concat(PowerActTimeline.Cues(_kind, false))
+                .Select(_cue => _cue.Sound).Distinct().ToList();
+            if (_kind == PowerActKind.Corruptors)
+            {
+                _sounds.Insert(0, PowerActSound.Wing);
+            }
+            FMODUnity.EventManager.RefreshBanks(); // a headless editor does not read the banks by itself
+            SerializedProperty _voices = _actor.FindProperty("voices");
+            _voices.arraySize = _sounds.Count;
+            for (int _i = 0; _i < _sounds.Count; _i++)
+            {
+                FMODUnity.EditorEventRef _event = FMODUnity.EventManager.EventFromPath(EventOf(_sounds[_i]));
+                if (_event == null)
+                {
+                    throw new System.InvalidOperationException($"{EventOf(_sounds[_i])} is not in the banks (tools/fmod/README.md).");
+                }
+                SerializedProperty _voice = _voices.GetArrayElementAtIndex(_i);
+                _voice.FindPropertyRelative("sound").intValue = (int)_sounds[_i];
+                _voice.FindPropertyRelative("reference").boxedValue = new FMODUnity.EventReference { Guid = _event.Guid, Path = _event.Path };
+            }
+        }
+
+        /// <summary>Gives the objects that move their FMOD events, and touches nothing else of their prefabs.</summary>
+        [MenuItem("Tools/Props/Wire power sounds")]
+        public static void WirePowerSounds()
+        {
+            foreach (string _guid in AssetDatabase.FindAssets("PowerObject_ t:Prefab", new[] { PowerPrefabsDir }))
+            {
+                string _path = AssetDatabase.GUIDToAssetPath(_guid);
+                if (!AssetDatabase.LoadAssetAtPath<GameObject>(_path).TryGetComponent(out PowerObjectActor _))
+                {
+                    continue;
+                }
+                using var _scope = new PrefabUtility.EditPrefabContentsScope(_path);
+                var _actor = _scope.prefabContentsRoot.GetComponent<PowerObjectActor>();
+                var _so = new SerializedObject(_actor);
+                GiveVoices(_so, _actor.Kind);
+                _so.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         // The skull's nose is a hole through a thin shell: darkness behind it.

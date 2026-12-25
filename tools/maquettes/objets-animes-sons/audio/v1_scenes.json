@@ -1,0 +1,373 @@
+{
+ "out": "tools/sound/work/power-acts/scenes",
+ "sounds": [
+  {
+   "name": "B1",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/souffle_monte.wav",
+     "delay": 1.5,
+     "gain": -4
+    },
+    {
+     "src": "elements/chair.wav",
+     "delay": 1.71,
+     "gain": 0
+    },
+    {
+     "src": "elements/acide.wav",
+     "delay": 1.88,
+     "gain": -5
+    }
+   ]
+  },
+  {
+   "name": "B2",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/souffle_monte.wav",
+     "delay": 1.5,
+     "gain": -6
+    },
+    {
+     "src": "elements/croque.wav",
+     "delay": 1.76,
+     "gain": 0
+    },
+    {
+     "src": "elements/coup.wav",
+     "delay": 1.8,
+     "gain": -4
+    },
+    {
+     "src": "elements/empale.wav",
+     "delay": 1.88,
+     "gain": -7
+    }
+   ]
+  },
+  {
+   "name": "B3",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/souffle_monte.wav",
+     "delay": 1.5,
+     "gain": -6
+    },
+    {
+     "src": "elements/portail.wav",
+     "delay": 0.95,
+     "gain": -6
+    },
+    {
+     "src": "elements/gaz.wav",
+     "delay": 1.79,
+     "gain": 0
+    }
+   ]
+  },
+  {
+   "name": "B4",
+   "category": "table",
+   "target_max_m": -27,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/souffle_sec.wav",
+     "delay": 1.69,
+     "gain": -3
+    },
+    {
+     "src": "elements/gluant.wav",
+     "delay": 1.66,
+     "gain": 0
+    }
+   ]
+  },
+  {
+   "name": "C1",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/choc_mur.wav",
+     "delay": 1.71,
+     "gain": 0
+    },
+    {
+     "src": "elements/cri.wav",
+     "delay": 1.85,
+     "gain": -5,
+     "pitch": 4
+    },
+    {
+     "src": "elements/choc_mou.wav",
+     "delay": 2.47,
+     "gain": -8
+    },
+    {
+     "src": "elements/cri.wav",
+     "delay": 3.18,
+     "gain": -11,
+     "pitch": 7
+    }
+   ]
+  },
+  {
+   "name": "C2",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/bonk.wav",
+     "delay": 1.765,
+     "gain": 0
+    },
+    {
+     "src": "elements/jouet_1.wav",
+     "delay": 2.42,
+     "gain": -8
+    },
+    {
+     "src": "elements/jouet_2.wav",
+     "delay": 3.24,
+     "gain": -8,
+     "pitch": 3
+    }
+   ]
+  },
+  {
+   "name": "C3",
+   "category": "table",
+   "target_max_m": -20,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/bois.wav",
+     "delay": 1.735,
+     "gain": 0,
+     "pitch": -3
+    },
+    {
+     "src": "elements/coup.wav",
+     "delay": 1.77,
+     "gain": -6
+    },
+    {
+     "src": "elements/rat_1.wav",
+     "delay": 1.93,
+     "gain": -8,
+     "pitch": -4
+    },
+    {
+     "src": "elements/rat_2.wav",
+     "delay": 3.2,
+     "gain": -9,
+     "pitch": -3
+    },
+    {
+     "src": "elements/rat_1.wav",
+     "delay": 3.42,
+     "gain": -12,
+     "pitch": -1
+    }
+   ]
+  },
+  {
+   "name": "C4",
+   "category": "table",
+   "target_max_m": -27,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/choc_mou.wav",
+     "delay": 1.74,
+     "gain": 0
+    },
+    {
+     "src": "elements/choc_mou.wav",
+     "delay": 2.47,
+     "gain": -10,
+     "pitch": 3
+    }
+   ]
+  },
+  {
+   "name": "D1",
+   "category": "table",
+   "target_max_m": -21,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/tisonnier.wav",
+     "delay": 0.1,
+     "gain": 0
+    },
+    {
+     "src": "elements/torche.wav",
+     "delay": 0.55,
+     "gain": -7
+    },
+    {
+     "src": "elements/crepite.wav",
+     "delay": 1.15,
+     "gain": -2
+    }
+   ]
+  },
+  {
+   "name": "D2",
+   "category": "table",
+   "target_max_m": -21,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/feu.wav",
+     "delay": 0.05,
+     "gain": -3
+    },
+    {
+     "src": "elements/feu_long.wav",
+     "delay": 0.45,
+     "gain": 0
+    }
+   ]
+  },
+  {
+   "name": "D3",
+   "category": "table",
+   "target_max_m": -21,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/sort.wav",
+     "delay": 0.2,
+     "gain": 0
+    },
+    {
+     "src": "elements/crepite.wav",
+     "delay": 1.0,
+     "gain": -8
+    }
+   ]
+  },
+  {
+   "name": "D4",
+   "category": "table",
+   "target_max_m": -28,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/crepite.wav",
+     "delay": 0.15,
+     "gain": 0
+    },
+    {
+     "src": "elements/crepite.wav",
+     "delay": 1.2,
+     "gain": -3,
+     "pitch": -2
+    }
+   ]
+  },
+  {
+   "name": "E1",
+   "category": "table",
+   "target_max_m": -22,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/aspire.wav",
+     "delay": 0.5,
+     "gain": 0
+    },
+    {
+     "src": "elements/chuchote.wav",
+     "delay": 1.05,
+     "gain": -5
+    },
+    {
+     "src": "elements/evapore.wav",
+     "delay": 2.25,
+     "gain": -5
+    }
+   ]
+  },
+  {
+   "name": "E2",
+   "category": "table",
+   "target_max_m": -22,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/esprit.wav",
+     "delay": 0.45,
+     "gain": -5
+    },
+    {
+     "src": "elements/hihi.wav",
+     "delay": 1.68,
+     "gain": 0
+    },
+    {
+     "src": "elements/evapore.wav",
+     "delay": 2.4,
+     "gain": -8
+    }
+   ],
+   "reverb": {
+    "in": 0.9,
+    "delays": "61|97|149",
+    "decays": "0.35|0.28|0.2"
+   }
+  },
+  {
+   "name": "E3",
+   "category": "table",
+   "target_max_m": -22,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/rale.wav",
+     "delay": 0.55,
+     "gain": 0
+    },
+    {
+     "src": "elements/aigu.wav",
+     "delay": 0.9,
+     "gain": -7
+    }
+   ]
+  },
+  {
+   "name": "E4",
+   "category": "table",
+   "target_max_m": -28,
+   "trim_lead": false,
+   "layers": [
+    {
+     "src": "elements/esprit.wav",
+     "delay": 0.45,
+     "gain": 0
+    },
+    {
+     "src": "elements/esprit.wav",
+     "delay": 2.4,
+     "gain": -6,
+     "pitch": 3
+    }
+   ]
+  }
+ ]
+}

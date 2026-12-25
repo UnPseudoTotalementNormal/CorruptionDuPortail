@@ -205,6 +205,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Board.UI.PowerBar.Acts.ArcaneCubeActor
   particleMaterial: {fileID: 2100000, guid: b0bcfa14e6f0ce6498b8a8ee65323c05, type: 2}
   cardRotMaterial: {fileID: 2100000, guid: 080688b4850b02144863e8444b2f4570, type: 2}
+  voices:
+  - sound: 6
+    reference:
+      Guid:
+        Data1: -1581958176
+        Data2: 1119914591
+        Data3: 210480021
+        Data4: -1552247795
+      Path: event:/Powers/CubeEmbers
+  - sound: 7
+    reference:
+      Guid:
+        Data1: -1947907436
+        Data2: 1277543231
+        Data3: 482366100
+        Data4: -1373167947
+      Path: event:/Powers/CubeCrackle
   body: {fileID: 320142342729278751}
   cracks: {r: 3.4, g: 0.03, b: 0.02, a: 1}
 --- !u!1001 &1960597553012888031

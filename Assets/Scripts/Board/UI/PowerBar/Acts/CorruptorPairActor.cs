@@ -1,5 +1,6 @@
 using System;
 using CorruptionDuPortail.Domain;
+using Diagnostics.Logs;
 using FX;
 using UnityEngine;
 using static CorruptionDuPortail.Domain.ActCurves;
@@ -10,7 +11,9 @@ namespace Board.UI.PowerBar.Acts
     /// The Occult Mage's two corruptors (maquettes objets-animes v1). A1: they circle each other calmly and chew in turn, one
     /// for each try left. B2, the role was guessed: the first one flies over the card, turns over and dives through its
     /// middle; the other waits for the second try. C2, missed: the card does not open, it bounces off, dizzy, and both flee
-    /// into the dark. The wings beat at the artist's own tempo (Poyo, 2026-12-25: « beaucoup trop vite » in the mockup).
+    /// into the dark. The wings beat at the artist's own tempo (Poyo, 2026-12-25: « beaucoup trop vite » in the mockup), and
+    /// are heard on each beat, only while the power is being used: softly while he picks, then on the way to the card
+    /// (maquettes objets-animes-sons v1 A2 + R1, « uniquement lorsque le pouvoir est en cours »).
     /// </summary>
     public class CorruptorPairActor : PowerObjectActor
     {
@@ -32,6 +35,8 @@ namespace Board.UI.PowerBar.Acts
         private const float RestLean = 0.30f;
         private const float ComeAndGoSeconds = 1.5f;
         private const float DiveScale = 1.22f;
+        private const float WingLead = 0.08f;      // seconds from the start of a wing take to its clap (recipe power-acts)
+        private const float WingAsideVolume = -6f; // dB against the one that flies to the card
 
         private static readonly int BaseColourId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -42,6 +47,8 @@ namespace Board.UI.PowerBar.Acts
 
         private float[] _there;    // 0 = out of the screen, 1 = in the circle
         private float[] _beat;
+        private int[] _claps;      // wing beats already heard (or let pass in silence)
+        private bool _wingsHeard;
         private float _circle;
         private int _diver = -1;
         private Vector3 _diverFrom;
@@ -59,6 +66,7 @@ namespace Board.UI.PowerBar.Acts
         {
             _there = new float[creatures.Length];
             _beat = new float[creatures.Length];
+            _claps = new int[creatures.Length];
             _noOutline = new OutlineIgnore[creatures.Length];
             _skins = new SkinnedMeshRenderer[creatures.Length][];
             _block = new MaterialPropertyBlock();
@@ -67,6 +75,7 @@ namespace Board.UI.PowerBar.Acts
                 // The ones already used are the first: the one that waited for the second try is the last.
                 _there[_i] = _i >= creatures.Length - Wanted ? 1f : 0f;
                 _beat[_i] = _i * 0.5f;
+                _claps[_i] = Mathf.FloorToInt(_beat[_i] - PowerActTimeline.WingClap);
                 _skins[_i] = Array.FindAll(creatures[_i].body.GetComponentsInChildren<SkinnedMeshRenderer>(true),
                     _x => _x.sharedMaterial && _x.sharedMaterial.HasTexture(BaseMapId) && _x.sharedMaterial.GetTexture(BaseMapId));
                 _noOutline[_i] = creatures[_i].body.gameObject.AddComponent<OutlineIgnore>();
@@ -118,6 +127,11 @@ namespace Board.UI.PowerBar.Acts
             }
             bool _alone = Acting ? !ActSuccess ? false : ActTime > 0f : Wanted <= 1;
             _circle = Mathf.Lerp(_circle, _alone ? NarrowCircle : WideCircle, 1f - Mathf.Exp(-3.2f * _seconds));
+            if (_wingsHeard != (Acting || State.InUse))
+            {
+                _wingsHeard = !_wingsHeard;
+                GameLog.Info("power", "power.wings.heard", "on", _wingsHeard, "acting", Acting, "there", Wanted);
+            }
 
             for (int _i = 0; _i < creatures.Length; _i++)
             {
@@ -200,7 +214,7 @@ namespace Board.UI.PowerBar.Acts
                     Vector3.one * (1f + 0.12f * Bump(_t, 3.8f, 5.3f)), Mix(Chewing(_i, Clock), 0.3f + 0.75f * _yes, _k), 1f, true, _seconds);
                 return;
             }
-            float _flees = Mathf.Pow(Share(_t, 3.45f, 4.80f), 1.6f);
+            float _flees = WatcherFlees(_t);
             Vector3 _way = Vector3.Lerp(_place, OutOnTheLeft(0.32f, 1.6f), _flees);
             _way.y += 1.2f * _flees + 0.5f * Bump(_t, 1.85f, 2.35f);
             _way.z -= 0.6f * Mathf.Sin(_t * 6f) * _flees;
@@ -257,6 +271,12 @@ namespace Board.UI.PowerBar.Acts
 
         // ---- missed (C2) -----------------------------------------------------------------------------------------
 
+        private const float DiverFleesAt = 3.20f, WatcherFleesAt = 3.45f;
+
+        // How far each one is on its way out of the screen.
+        private static float DiverFlees(float _t) => Mathf.Pow(Share(_t, DiverFleesAt, 4.65f), 1.6f);
+        private static float WatcherFlees(float _t) => Mathf.Pow(Share(_t, WatcherFleesAt, 4.80f), 1.6f);
+
         private void Bounce(int _i, float _t, float _seconds)
         {
             const float Hit = PowerActTimeline.CorruptorBump, Off = Hit + 0.06f;
@@ -264,7 +284,7 @@ namespace Board.UI.PowerBar.Acts
             Vector3 _onIt = _card + Vector3.up * 0.62f;
             // Down and to the left, but never among the power objects when the card is in the row next to them.
             Vector3 _landing = new Vector3(_card.x - 1.9f, Foot.y + 1.0f, Mathf.Max(_card.z - 1.9f, Foot.z + 3.1f));
-            float _back = Share(_t, Off, 2.50f), _flees = Mathf.Pow(Share(_t, 3.20f, 4.65f), 1.6f);
+            float _back = Share(_t, Off, 2.50f), _flees = DiverFlees(_t);
             Vector3 _place;
             if (_t < 1.10f)
             {
@@ -319,7 +339,7 @@ namespace Board.UI.PowerBar.Acts
             {
                 _creature.body.gameObject.SetActive(_seen);
             }
-            _beat[_i] = (_beat[_i] + restingBeat * _tempo * _seconds) % 1f;
+            Beat(_i, restingBeat * _tempo, _seconds, _seen);
             if (!_seen)
             {
                 return;
@@ -327,12 +347,47 @@ namespace Board.UI.PowerBar.Acts
             Shown++;
             _creature.body.SetPositionAndRotation(_place, _settle > 0f ? Quaternion.Slerp(_pose, _creature.body.rotation, _settle) : _pose);
             _creature.body.localScale = _scale;
-            Flap(_creature.wings, _beat[_i]);
+            Flap(_creature.wings, _beat[_i] % 1f);
             foreach (SkinnedMeshRenderer _part in _creature.mouths) // after the wings: their clip also holds the mouth, wide open
             {
                 _part.SetBlendShapeWeight(0, Mathf.Clamp01(1f - _mouth) * 100f); // the artist's key: 1 = shut
             }
             Shade(_i, _place.y);
+        }
+
+        // Moves the wings on, and starts a beat's sound just early enough for its clap to fall on the wings' own.
+        private void Beat(int _i, float _perSecond, float _seconds, bool _seen)
+        {
+            _beat[_i] += _perSecond * _seconds;
+            int _clapsNow = Mathf.FloorToInt(_beat[_i] + _perSecond * WingLead - PowerActTimeline.WingClap);
+            if (_clapsNow > _claps[_i])
+            {
+                _claps[_i] = _clapsNow;
+                if (_seen && (Acting || State.InUse))
+                {
+                    PlayShort(PowerActSound.Wing, Mathf.Pow(10f, WingVolume(_i) / 20f));
+                }
+            }
+            if (_beat[_i] >= 1f)
+            {
+                _beat[_i] -= 1f;
+                _claps[_i]--;
+            }
+        }
+
+        // dB: the voted balance of the film. Nothing while nobody is using the power (Beat).
+        private float WingVolume(int _i)
+        {
+            if (!Acting)
+            {
+                return WingAsideVolume;
+            }
+            if (_i == _diver)
+            {
+                return ActSuccess || ActTime < PowerActTimeline.CorruptorBump ? 0f
+                    : ActTime < DiverFleesAt ? -2f : -14f * DiverFlees(ActTime);
+            }
+            return ActSuccess || ActTime < WatcherFleesAt - 0.1f ? WingAsideVolume : -4f - 18f * WatcherFlees(ActTime);
         }
 
         // The lamp hangs just over the camera: a creature that rises to it would burn to white. Its colour goes down as the

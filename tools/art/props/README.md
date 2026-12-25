@@ -47,6 +47,11 @@ its component (`CorruptorPairActor`, `ArcaneCubeActor`, `CrystalSkullActor`, `To
 durations are in `PowerActTimeline` (Domain): the card's flip, its marks and the verdict wait for `Reveal`, and the player's own
 screen still shows him awake for `LookAwake`. The server knows nothing of it: he sleeps at once, the night goes on.
 
+Their sounds (maquettes objets-animes-sons v1, recipe `tools/sound/recipes/power-acts.json`): `PowerActTimeline.Cues` says when each
+one starts, `event:/Powers/…` is what plays, `Tools > Props > Wire power sounds` puts the events on the prefabs (the rebuild
+does it too). The corruptors' wings follow the beat itself (`CorruptorPairActor.Beat`), only while the power is in use. A
+timing changed here moves its picture and its sound: `PowerObjectActorTests` compares them.
+
 **Seaweed of the copied powers**: `Tools > Props > Drape seaweed` (also run by the rebuild, about 40 s) drops each strand on the
 object's real triangles and saves it hidden in the prefab. Its report must say `0 through` for every object; if not, move the
 strand in `SeaweedDraper.Plans`. A new power object needs its line there (`PowerObjectActorTests` fails otherwise).

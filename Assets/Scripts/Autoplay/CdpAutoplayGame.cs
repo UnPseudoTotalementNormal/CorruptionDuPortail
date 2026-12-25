@@ -543,6 +543,7 @@ namespace Autoplay
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
+                soundRecord = _context.Config.Flag("record-sound"),
                 voiceMic = _context.Config.Option("voice-mic"),
                 voiceKeys = _context.Config.Flag("voice-keys"),
                 voiceOptions = _context.Config.Flag("voice-options"),
@@ -804,7 +805,8 @@ namespace Autoplay
         {
             if (FMODUnity.RuntimeManager.IsInitialized)
             {
-                FMODUnity.RuntimeManager.MuteAllEvents(_muted);
+                // Recorded, the sound goes to a file and not to the speakers: nothing to mute.
+                FMODUnity.RuntimeManager.MuteAllEvents(_muted && !(driver != null && driver.RecordsSound));
             }
         }
 
@@ -1850,6 +1852,7 @@ namespace Autoplay
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
+                soundRecord = _context.Config.Flag("record-sound"),
                 voiceMic = _context.Config.Option("voice-mic"),
                 voiceKeys = _context.Config.Flag("voice-keys"),
                 voiceOptions = _context.Config.Flag("voice-options"),

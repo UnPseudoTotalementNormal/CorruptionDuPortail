@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="Bank" id="{53ff4666-c8bf-4514-abc4-be2a59925d4d}">
+		<property name="name">
+			<value>PowerActs</value>
+		</property>
+		<relationship name="folder">
+			<destination>{7b5e3ab4-b008-442b-84c6-c96592d2c687}</destination>
+		</relationship>
+	</object>
+</objects>

@@ -9,9 +9,15 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Meow 8.wav](https://freesound.org/people/TRNGLE/sounds/368011/)** by [TRNGLE](https://freesound.org/people/TRNGLE/) (Freesound, [license](https://creativecommons.org/licenses/by/3.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-fall/fall_cry_growl.wav (event:/Interface/ChainSplat)`
   - changes: fall_cry_growl: cut 0.12-0.55 s, filtered, faded, loudness normalized
+- **[breath_exhaled3_creepy_highpitched.wav](https://freesound.org/people/alextundra/sounds/60888/)** by [alextundra](https://freesound.org/people/alextundra/) (Freesound, [license](https://creativecommons.org/licenses/by/3.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/ghost_whine.wav (event:/Powers/SkullGhost)`
+  - changes: ghost_whine: cut 0.9-4.4 s, filtered, faded, loudness normalized
 - **[Cat single meow 2](https://freesound.org/people/ebcrosby/sounds/334434/)** by [ebcrosby](https://freesound.org/people/ebcrosby/) (Freesound, [license](https://creativecommons.org/licenses/by/3.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/meow.wav (event:/Cats/Meow)`
   - changes: meow: cut 0.26-0.98 s, filtered, faded, loudness normalized
+- **[Short Swoosh Transition 1](https://freesound.org/people/miksmusic/sounds/497714/)** by [miksmusic](https://freesound.org/people/miksmusic/) (Freesound, [license](https://creativecommons.org/licenses/by/3.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/dive_rush.wav (event:/Powers/CorruptorDive)`
+  - changes: dive_rush: cut 0-0.62 s, filtered, faded, loudness normalized
 - **[Dark Teleport.wav](https://freesound.org/people/oldestmillennial/sounds/533025/)** by [oldestmillennial](https://freesound.org/people/oldestmillennial/) (Freesound, [license](https://creativecommons.org/licenses/by/3.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/rise_dark.wav (event:/Interface/ChainLift)`
   - changes: rise_dark: cut 2.0-4.3 s, filtered, faded, loudness normalized
@@ -24,6 +30,15 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[CHAINHndl_Chain Metal Rattle 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/798137/)** by [KVV_Audio](https://freesound.org/people/KVV_Audio/) (Freesound, [license](https://creativecommons.org/licenses/by/4.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_1.wav (event:/Interface/ChainLift)`, `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_2.wav (event:/Interface/ChainLift)`, `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_3.wav (event:/Interface/ChainLift)`, `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_4.wav (event:/Interface/ChainGetUp)`
   - changes: chain_1: cut 0.13-0.95 s, filtered, faded, loudness normalized; chain_2: cut 2.53-3.6 s, filtered, faded, loudness normalized; chain_3: cut 4.94-6.3 s, filtered, faded, loudness normalized; chain_4: cut 7.66-8.6 s, filtered, faded, loudness normalized
+- **[FIRESizz_Fire Poker Stirring The Coals 01_KVV AUDIO_FREE](https://freesound.org/people/KVV_Audio/sounds/784222/)** by [KVV_Audio](https://freesound.org/people/KVV_Audio/) (Freesound, [license](https://creativecommons.org/licenses/by/4.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_poke.wav (event:/Powers/CubeEmbers)`
+  - changes: embers_poke: cut 2.72-5.6 s, filtered, faded, loudness normalized
+- **[Horror fleshy impale impact with remains falling](https://freesound.org/people/UOregonCinemaStudies/sounds/418967/)** by [UOregonCinemaStudies](https://freesound.org/people/UOregonCinemaStudies/) (Freesound, [license](https://creativecommons.org/licenses/by/4.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_crumbs.wav (event:/Powers/CorruptorBite)`
+  - changes: bite_crumbs: cut 1.9-2.75 s, filtered, faded, loudness normalized
+- **[Fire Torch_whoosh 1 (medium speed).wav](https://freesound.org/people/kev_durr/sounds/426208/)** by [kev_durr](https://freesound.org/people/kev_durr/) (Freesound, [license](https://creativecommons.org/licenses/by/4.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_flare.wav (event:/Powers/CubeEmbers)`
+  - changes: embers_flare: cut 0.15-1.6 s, filtered, faded, loudness normalized
 - **[long wispy woosh1.wav](https://freesound.org/people/newagesoup/sounds/377830/)** by [newagesoup](https://freesound.org/people/newagesoup/) (Freesound, [license](https://creativecommons.org/licenses/by/4.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/woosh_wispy.wav (event:/Interface/ChainRelease)`
   - changes: woosh_wispy: cut 0.15-1.0 s, filtered, faded, loudness normalized
@@ -39,6 +54,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[1.10_burning-paper.wav](https://freesound.org/people/15GKovacovaJulie/sounds/461075/)** by [15GKovacovaJulie](https://freesound.org/people/15GKovacovaJulie/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_crackle.wav (event:/Interface/LetterCatch)`
   - changes: letter_crackle: cut 3.6-6.15 s, filtered, faded, loudness normalized
+- **[Ghost Breath.wav](https://freesound.org/people/Argon098/sounds/338344/)** by [Argon098](https://freesound.org/people/Argon098/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/ghost_rattle.wav (event:/Powers/SkullGhost)`
+  - changes: ghost_rattle: cut 1.9-5.0 s, filtered, faded, loudness normalized
 - **[Squish impact](https://freesound.org/people/Bertsz/sounds/500912/)** by [Bertsz](https://freesound.org/people/Bertsz/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/squish.wav (event:/Interface/ChainSplat)`
   - changes: squish: cut 0.13-1.0 s, filtered, faded, loudness normalized
@@ -51,12 +69,21 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[ESE - WHOOSH - CALM - Fire Flame.wav](https://freesound.org/people/EpicSoundEffects/sounds/475879/)** by [EpicSoundEffects](https://freesound.org/people/EpicSoundEffects/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_catch.wav (event:/Interface/LetterCatch)`
   - changes: letter_catch: cut 0.0-1.5 s, filtered, faded, loudness normalized
+- **[creature noise yuuuu .mp3](https://freesound.org/people/FairCashew/sounds/684868/)** by [FairCashew](https://freesound.org/people/FairCashew/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/corruptor_cry.wav (event:/Powers/CorruptorBump)`
+  - changes: corruptor_cry: cut 0.14-0.8 s, filtered, faded, loudness normalized
+- **[Fire Crackling - Cozy Campfire & Fireplace SFX](https://freesound.org/people/LilMati/sounds/714566/)** by [LilMati](https://freesound.org/people/LilMati/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_crackle.wav (event:/Powers/CubeCrackle)`
+  - changes: embers_crackle: cut 0-2.6 s, filtered, faded, loudness normalized
 - **[chaindrop 1](https://freesound.org/people/Logicogonist/sounds/799421/)** by [Logicogonist](https://freesound.org/people/Logicogonist/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_drop2.wav (event:/Interface/ChainSplat)`
   - changes: chain_drop2: cut 0.0-0.9 s, filtered, faded, loudness normalized
 - **[Short Sharp Meow](https://freesound.org/people/Mafon2/sounds/436540/)** by [Mafon2](https://freesound.org/people/Mafon2/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-fall/fall_cry_sharp.wav (event:/Interface/ChainSplat)`
   - changes: fall_cry_sharp: cut 0.02-0.26 s, filtered, faded, loudness normalized
+- **[Wall Bump 1.wav](https://freesound.org/people/Osiruswaltz/sounds/457741/)** by [Osiruswaltz](https://freesound.org/people/Osiruswaltz/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bump_wall.wav (event:/Powers/CorruptorBump)`
+  - changes: bump_wall: cut 0.36-1.0 s, filtered, faded, loudness normalized
 - **[catmeow1](https://freesound.org/people/Yoyodaman234/sounds/156643/)** by [Yoyodaman234](https://freesound.org/people/Yoyodaman234/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/cry_low.wav (event:/Cats/Cry)`
   - changes: cry_low: cut 0.0-0.86 s, pitched -3 semitones, filtered, faded, loudness normalized
@@ -66,6 +93,12 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Steel chain being dropped and dragged on a cardboard box](https://freesound.org/people/ani_music/sounds/167372/)** by [ani_music](https://freesound.org/people/ani_music/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_slack.wav (event:/Interface/ChainRelease)`
   - changes: chain_slack: cut 0.0-0.66 s, filtered, faded, loudness normalized
+- **[Wing Flap (Flag Flapping) 5a](https://freesound.org/people/ani_music/sounds/244982/)** by [ani_music](https://freesound.org/people/ani_music/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_1.wav (event:/Powers/CorruptorWing)`, `FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_2.wav (event:/Powers/CorruptorWing)`, `FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_3.wav (event:/Powers/CorruptorWing)`
+  - changes: wing_sail_1: cut 0.0132-0.62 s, pitched +5 semitones, filtered, faded, loudness normalized; wing_sail_2: cut 0-0.62 s, pitched +7 semitones, filtered, faded, loudness normalized; wing_sail_3: cut 0.0249-0.62 s, pitched +3 semitones, filtered, faded, loudness normalized
+- **[found matress hit.wav](https://freesound.org/people/apinasaundi/sounds/405705/)** by [apinasaundi](https://freesound.org/people/apinasaundi/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/fall_soft.wav (event:/Powers/CorruptorFall)`
+  - changes: fall_soft: cut 0-0.42 s, filtered, faded, loudness normalized
 - **[Angry Cat Meow](https://freesound.org/people/bevibeldesign/sounds/350411/)** by [bevibeldesign](https://freesound.org/people/bevibeldesign/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/accuse_angry.wav (event:/Cats/Accuse)`
   - changes: accuse_angry: cut 0.15-1.3 s, filtered, faded, loudness normalized
@@ -75,6 +108,12 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Page flip.wav](https://freesound.org/people/cameronpride/sounds/676674/)** by [cameronpride](https://freesound.org/people/cameronpride/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_leave.wav (event:/Interface/LetterLeave)`
   - changes: letter_leave: cut 0.0-0.4 s, filtered, faded, loudness normalized
+- **[Hard Candy / Bone Crunch](https://freesound.org/people/clif_creates/sounds/392883/)** by [clif_creates](https://freesound.org/people/clif_creates/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_crunch.wav (event:/Powers/CorruptorBite)`
+  - changes: bite_crunch: cut 0.13-0.75 s, filtered, faded, loudness normalized
+- **[Pound of Flesh 2](https://freesound.org/people/magnuswaker/sounds/528263/)** by [magnuswaker](https://freesound.org/people/magnuswaker/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_blow.wav (event:/Powers/CorruptorBite)`
+  - changes: bite_blow: cut 0-0.44 s, filtered, faded, loudness normalized
 - **[foley cloth rustle.wav](https://freesound.org/people/martian/sounds/19291/)** by [martian](https://freesound.org/people/martian/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/cloth.wav (event:/Interface/ChainGetUp)`
   - changes: cloth: cut 0.45-1.6 s, filtered, faded, loudness normalized
@@ -87,4 +126,4 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 
 ## Line for the credits players see
 
-Sounds: InspectorJ (Freesound), KVV_Audio (Freesound), TRNGLE (Freesound), ebcrosby (Freesound), newagesoup (Freesound), oldestmillennial (Freesound), straget (Freesound).
+Sounds: InspectorJ (Freesound), KVV_Audio (Freesound), TRNGLE (Freesound), UOregonCinemaStudies (Freesound), alextundra (Freesound), ebcrosby (Freesound), kev_durr (Freesound), miksmusic (Freesound), newagesoup (Freesound), oldestmillennial (Freesound), straget (Freesound).

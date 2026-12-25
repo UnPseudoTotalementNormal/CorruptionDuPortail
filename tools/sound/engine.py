@@ -124,6 +124,19 @@ for (var i = 0; i < spec.events.length; i++) {
     }
     // A layered event's own volume (its master track): the layers keep their balance, the whole lands on target.
     if (e.layers) { event.masterTrack.mixerGroup.volume = e.volume || 0; }
+    // Stopped before its end (what it goes with was cut short): it fades instead of being chopped.
+    var out = event.masterTrack.mixerGroup;
+    var envelopes = out.modulators.filter(function (m) { return m.isOfType("ADSRModulator"); });
+    for (var k = 0; k < envelopes.length; k++) { project.deleteObject(envelopes[k]); }
+    if (e.fade_out) {
+        var envelope = project.create("ADSRModulator");
+        envelope.nameOfPropertyBeingModulated = "volume";
+        envelope.initialValue = -80;
+        envelope.finalValue = -80;
+        envelope.attackTime = 0;
+        envelope.releaseTime = e.fade_out * 1000;
+        out.relationships.modulators.add(envelope);
+    }
     if (e.bus) { event.mixerInput.output = need(e.bus); }
     var banks = event.relationships.banks.destinations;
     var has = false;

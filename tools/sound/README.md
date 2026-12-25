@@ -87,6 +87,8 @@ into one file:
 
 Per layer: `files` (several = random), `start` (s on the event's timeline), `volume` (dB), `pitch` (semitones),
 `pitch_random`, `volume_random`; per event: `volume` (dB, the whole event: set it so `check` lands on target).
+`fade_out` (s, per event): how long it fades when the code stops it before its end (`StopEventInstance`), instead of
+being chopped.
 Each part is one take of the recipe (normalized to its category alone); the layer volumes give the balance. A scene
 the code follows beat by beat (a sound per moment of an animation) is one event **per beat**, played by the code at
 that beat's time: the sound stays on the picture even when a frame drags.

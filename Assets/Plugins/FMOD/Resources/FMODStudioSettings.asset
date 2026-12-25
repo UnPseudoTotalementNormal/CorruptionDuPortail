@@ -554,6 +554,7 @@ MonoBehaviour:
   - Cats
   - ChainReveal
   - LetterBurn
+  - Phone
   - PowerActs
   - VoteCandle
   BanksToLoad: []

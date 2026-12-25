@@ -565,6 +565,83 @@
    ],
    "changes": "ghost_whine: cut 0.9-4.4 s, filtered, faded, loudness normalized",
    "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 556499,
+   "title": "Rotary Phone Ring loopable",
+   "author": "cookies+policy",
+   "author_url": "https://freesound.org/people/cookies+policy/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/cookies+policy/sounds/556499/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_ring.wav (event:/Powers/PhoneRing)"
+   ],
+   "changes": "phone_ring: cut 0.56-2.46 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 422651,
+   "title": "SFX Player Action: Phone Pick Up",
+   "author": "trullilulli",
+   "author_url": "https://freesound.org/people/trullilulli/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/trullilulli/sounds/422651/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_pick_up.wav (event:/Powers/PhonePickUp)"
+   ],
+   "changes": "phone_pick_up: cut 0.11-0.55 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 406233,
+   "title": "Heavy Phone Up and Down_near_mono.wav",
+   "author": "_stubb",
+   "author_url": "https://freesound.org/people/_stubb/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/_stubb/sounds/406233/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_hang_up.wav (event:/Powers/PhoneHangUp)"
+   ],
+   "changes": "phone_hang_up: cut 2.52-3.2 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 364104,
+   "title": "Sliding_Wooden_Cabinet_Door_1 (of 2)",
+   "author": "Rudmer_Rotteveel",
+   "author_url": "https://freesound.org/people/Rudmer_Rotteveel/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/364104/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)",
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)"
+   ],
+   "changes": "phone_shelf_out: mixed with other sounds, cut 0.02-1.2 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 2.7-3.85 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 449955,
+   "title": "Wooden Thud (Mono)",
+   "author": "Breviceps",
+   "author_url": "https://freesound.org/people/Breviceps/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Breviceps/sounds/449955/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)",
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)"
+   ],
+   "changes": "phone_shelf_out: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
   }
  ]
 }

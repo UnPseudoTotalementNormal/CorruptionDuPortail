@@ -60,6 +60,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Squish impact](https://freesound.org/people/Bertsz/sounds/500912/)** by [Bertsz](https://freesound.org/people/Bertsz/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/squish.wav (event:/Interface/ChainSplat)`
   - changes: squish: cut 0.13-1.0 s, filtered, faded, loudness normalized
+- **[Wooden Thud (Mono)](https://freesound.org/people/Breviceps/sounds/449955/)** by [Breviceps](https://freesound.org/people/Breviceps/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)`, `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)`
+  - changes: phone_shelf_out: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized
 - **[kitten20.wav](https://freesound.org/people/Department64/sounds/64015/)** by [Department64](https://freesound.org/people/Department64/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/cry_whimper.wav (event:/Cats/Cry)`
   - changes: cry_whimper: cut 0.0-0.88 s, filtered, faded, loudness normalized
@@ -84,12 +87,18 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Wall Bump 1.wav](https://freesound.org/people/Osiruswaltz/sounds/457741/)** by [Osiruswaltz](https://freesound.org/people/Osiruswaltz/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bump_wall.wav (event:/Powers/CorruptorBump)`
   - changes: bump_wall: cut 0.36-1.0 s, filtered, faded, loudness normalized
+- **[Sliding_Wooden_Cabinet_Door_1 (of 2)](https://freesound.org/people/Rudmer_Rotteveel/sounds/364104/)** by [Rudmer_Rotteveel](https://freesound.org/people/Rudmer_Rotteveel/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)`, `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)`
+  - changes: phone_shelf_out: mixed with other sounds, cut 0.02-1.2 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 2.7-3.85 s, filtered, faded, loudness normalized
 - **[catmeow1](https://freesound.org/people/Yoyodaman234/sounds/156643/)** by [Yoyodaman234](https://freesound.org/people/Yoyodaman234/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/cry_low.wav (event:/Cats/Cry)`
   - changes: cry_low: cut 0.0-0.86 s, pitched -3 semitones, filtered, faded, loudness normalized
 - **[catHisses1.wav](https://freesound.org/people/Zabuhailo/sounds/146963/)** by [Zabuhailo](https://freesound.org/people/Zabuhailo/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/cat-voices/accuse_hiss.wav (event:/Cats/Accuse)`
   - changes: accuse_hiss: cut 0.25-1.3 s, filtered, faded, loudness normalized
+- **[Heavy Phone Up and Down_near_mono.wav](https://freesound.org/people/_stubb/sounds/406233/)** by [_stubb](https://freesound.org/people/_stubb/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_hang_up.wav (event:/Powers/PhoneHangUp)`
+  - changes: phone_hang_up: cut 2.52-3.2 s, filtered, faded, loudness normalized
 - **[Steel chain being dropped and dragged on a cardboard box](https://freesound.org/people/ani_music/sounds/167372/)** by [ani_music](https://freesound.org/people/ani_music/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_slack.wav (event:/Interface/ChainRelease)`
   - changes: chain_slack: cut 0.0-0.66 s, filtered, faded, loudness normalized
@@ -111,6 +120,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Hard Candy / Bone Crunch](https://freesound.org/people/clif_creates/sounds/392883/)** by [clif_creates](https://freesound.org/people/clif_creates/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_crunch.wav (event:/Powers/CorruptorBite)`
   - changes: bite_crunch: cut 0.13-0.75 s, filtered, faded, loudness normalized
+- **[Rotary Phone Ring loopable](https://freesound.org/people/cookies+policy/sounds/556499/)** by [cookies+policy](https://freesound.org/people/cookies+policy/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_ring.wav (event:/Powers/PhoneRing)`
+  - changes: phone_ring: cut 0.56-2.46 s, filtered, faded, loudness normalized
 - **[Pound of Flesh 2](https://freesound.org/people/magnuswaker/sounds/528263/)** by [magnuswaker](https://freesound.org/people/magnuswaker/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_blow.wav (event:/Powers/CorruptorBite)`
   - changes: bite_blow: cut 0-0.44 s, filtered, faded, loudness normalized
@@ -123,6 +135,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[burning air](https://freesound.org/people/sergeeo/sounds/242721/)** by [sergeeo](https://freesound.org/people/sergeeo/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_breath.wav (event:/Interface/LetterCatch)`
   - changes: letter_breath: cut 0.8-3.1 s, filtered, faded, loudness normalized
+- **[SFX Player Action: Phone Pick Up](https://freesound.org/people/trullilulli/sounds/422651/)** by [trullilulli](https://freesound.org/people/trullilulli/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/phone/phone_pick_up.wav (event:/Powers/PhonePickUp)`
+  - changes: phone_pick_up: cut 0.11-0.55 s, filtered, faded, loudness normalized
 
 ## Line for the credits players see
 

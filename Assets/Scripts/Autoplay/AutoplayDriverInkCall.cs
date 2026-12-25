@@ -14,7 +14,8 @@ namespace Autoplay
     /// <summary>
     /// The Messager's call on this process's screen (<see cref="InkCallPhone"/>): when the old phone rings for the seat it plays,
     /// it picks up after a moment, by a real click with <c>-autoplay-real-input</c>, or lets it ring with
-    /// <c>-autoplay-ink-answer no</c>. Journal: <c>ink.shelf out|in</c>, <c>ink.ring</c>, <c>ink.answer ok|miss|lost</c> (lost: it stopped ringing first). Captures
+    /// <c>-autoplay-ink-answer no</c>. Journal: <c>ink.shelf out|in</c>, <c>ink.ring</c>, <c>ink.answer ok|miss|lost</c> (lost: it stopped ringing first),
+    /// <c>phone.sound ring|pick-up|hang-up|shelf-out|shelf-in</c> (each sound when the game starts it, <c>clock=</c> as for the power objects). Captures
     /// (with <c>-autoplay-turn-captures</c>): <c>ink-ring-*</c> while it rings, <c>ink-line-*</c> on the line.
     /// </summary>
     public sealed partial class AutoplayDriver
@@ -32,6 +33,8 @@ namespace Autoplay
             {
                 inkPhone = FindAnyObjectByType<InkCallPhone>();
                 if (inkPhone == null) return;
+                inkPhone.onSound += _sound => Journal.Record("phone.sound",
+                    FormattableString.Invariant($"{_sound} game={Time.time:0.000} clock={MixerClock()}"));
             }
             if (inkPhone.IsOut != inkWasOut)
             {

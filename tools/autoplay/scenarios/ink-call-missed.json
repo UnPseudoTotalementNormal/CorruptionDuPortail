@@ -78,6 +78,35 @@
       "max": 0
     },
     {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^shelf-out",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^ring",
+      "process": "clients",
+      "min": 8
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^shelf-in",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^pick-up",
+      "process": "all",
+      "min": 0,
+      "max": 0
+    },
+    {
       "type": "noErrors",
       "process": "all",
       "ignore": [

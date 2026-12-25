@@ -49,7 +49,7 @@ namespace Presentation
         [Tooltip("The phone's lamp, lit once the shelf is in place (candela).")]
         [SerializeField] private float _lampCandelas = 17f;
 
-        [Header("Sounds (empty = silent)")]
+        [Header("Sounds (tools/sound/recipes/phone.json)")]
         [Tooltip("One ring of the bell, started again at each ring, on the called player's screen only.")]
         [SerializeField] private EventReference _ringSound;
         [SerializeField] private EventReference _pickUpSound;
@@ -78,6 +78,9 @@ namespace Presentation
         private float _lamp;
         private bool _wasRinging;
         private int _round = -1;
+
+        /// <summary>A sound starts now: ring, pick-up, hang-up, shelf-out, shelf-in (autoplay).</summary>
+        public event System.Action<string> onSound;
 
         /// <summary>It rings for this player now (autoplay, tests).</summary>
         public bool IsRinging => RingingCall() != null;
@@ -134,7 +137,7 @@ namespace Presentation
                 _call = new Call { Power = _power, Seat = _seat };
                 _calls.Add(_call);
             }
-            if (_step == InkCallStep.Open && _call.Step != InkCallStep.Open && IsHere(_call)) _pickUpSound.TryPlayOneShot();
+            if (_step == InkCallStep.Open && _call.Step != InkCallStep.Open && IsHere(_call)) Play(_pickUpSound, "pick-up");
             _call.IsCaller = _isCaller;
             _call.Other = _other;
             _call.Step = _step;
@@ -235,7 +238,7 @@ namespace Presentation
 
             bool _wanted = _night && (_docked != null || _ringing != null || _talking);
             float _handset = Mathf.MoveTowards(_lifted, _talking && IsOut ? 1f : 0f, Time.deltaTime / HandsetSeconds);
-            if (_handset <= 0f && _lifted > 0f) _hangUpSound.TryPlayOneShot();
+            if (_handset <= 0f && _lifted > 0f) Play(_hangUpSound, "hang-up");
             _lifted = _handset;
             // Everything back on the shelf and the lamp out first.
             bool _cleared = _lifted <= 0f && _lines.Count == 0 && _lamp <= 0f;
@@ -267,10 +270,10 @@ namespace Presentation
             switch (_mover.State)
             {
                 case PhoneShelfState.Opening:
-                    _shelfOutSound.TryPlayOneShot();
+                    Play(_shelfOutSound, "shelf-out");
                     break;
                 case PhoneShelfState.Folding:
-                    _shelfInSound.TryPlayOneShot();
+                    Play(_shelfInSound, "shelf-in");
                     break;
                 case PhoneShelfState.Folded:
                     _lifted = 0f;
@@ -284,7 +287,11 @@ namespace Presentation
             if (_ringing != null)
             {
                 int _now = PhoneBell.Round(Time.time - _ringing.Since);
-                if (_now != _round && GameAudioManager.instance != null) GameAudioManager.instance.PlayEventInstance(_ringSound, RingKey);
+                if (_now != _round && GameAudioManager.instance != null)
+                {
+                    GameAudioManager.instance.PlayEventInstance(_ringSound, RingKey);
+                    onSound?.Invoke("ring");
+                }
                 _round = _now;
             }
             if ((_ringing != null) == _wasRinging) return;
@@ -294,6 +301,12 @@ namespace Presentation
             if (_wasRinging) return;
             _round = -1;
             if (GameAudioManager.instance != null) GameAudioManager.instance.StopEventInstance(RingKey);
+        }
+
+        private void Play(EventReference _sound, string _name)
+        {
+            _sound.TryPlayOneShot();
+            onSound?.Invoke(_name);
         }
 
         private void OnDestroy()

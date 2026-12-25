@@ -384,6 +384,7 @@ A text written the old way compiles, reads fine in French and stays French for a
 - Mage auto-skip after its 2 powers is by design.
 - « Lié par l'encre » is a phone call at night (Wouh, 2026-12-25): it rings 20 s, the player called picks up or not, and is not told who
   calls before. The link (channel, voice, marks) is made at the pick up, never at the click of the Messager (`InkCall`, `PBoundByInk`).
+  Its FMOD event `PhoneRing` is ONE ring, started again by the code at each `PhoneBell.Period` (1.9 s): a new take must last just that.
 - A stolen copy leaves the board the frame it is spent, and everything it holds with it. A copied power with something still going on
   (that call) overrides `Power.KeepsSpentCopy` and despawns itself when it is over.
 - Every player or role choice has a back, except a step whose mere opening reveals hidden state (Luma's « who holds it? »): each `Start*Selection` call sets `backAllowed` (`.claude/rules/selection-back.md`, `SelectionBackGuardTests`).

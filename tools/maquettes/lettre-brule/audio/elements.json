@@ -1,0 +1,7 @@
+{"out": "tools/sound/work/lettre/elements", "sounds": [
+ {"name": "leve", "category": "table", "mono": true, "layers": [{"src": "raw/fs676674.ogg", "start": 0.0, "end": 0.40, "fade_in": 0.02, "fade_out": 0.2, "highpass": 180}]},
+ {"name": "prend", "category": "table", "mono": true, "layers": [{"src": "raw/fs475879.ogg", "start": 0.0, "end": 1.5, "fade_in": 0.03, "fade_out": 0.8, "highpass": 90}]},
+ {"name": "souffle", "category": "table", "mono": true, "layers": [{"src": "raw/fs242721.ogg", "start": 0.8, "end": 3.3, "fade_in": 0.35, "fade_out": 0.9, "highpass": 110}]},
+ {"name": "craque", "category": "table", "mono": true, "layers": [{"src": "raw/fs461075.ogg", "start": 3.6, "end": 6.4, "fade_in": 0.12, "fade_out": 0.9, "highpass": 260}]},
+ {"name": "crepite", "category": "table", "mono": true, "layers": [{"src": "raw/fs446801.ogg", "start": 2.0, "end": 4.9, "fade_in": 0.15, "fade_out": 1.0, "highpass": 300}]}
+]}

@@ -1,0 +1,15 @@
+{
+ "why": "The burning anonymous letter (Poyo, 2026-12-25): S1, the crackling paper, picked by ear on the film of the game, tools/maquettes/lettre-brule/v1.html. Two events so each stays on its picture: LetterLeave (the paper lifted from the small table) and LetterCatch (it takes fire at the candle, crackles, the fire breathes under it). Each part alone on the table target; letter-burn.engine.json gives the voted balance (loudest 400 ms of the whole: -25).",
+ "out": "FMODProject/Corrupted/Assets/SoundMaker/letter-burn",
+ "event_targets": {"event:/Interface/LetterLeave": -32.8, "event:/Interface/LetterCatch": -25.0},
+ "sounds": [
+  {"name": "letter_leave", "category": "table", "mono": true, "event": "event:/Interface/LetterLeave",
+   "layers": [{"src": "../work/letter-burn/raw/fs676674.ogg", "start": 0.0, "end": 0.40, "fade_in": 0.02, "fade_out": 0.2, "highpass": 180}]},
+  {"name": "letter_catch", "category": "table", "mono": true, "event": "event:/Interface/LetterCatch",
+   "layers": [{"src": "../work/letter-burn/raw/fs475879.ogg", "start": 0.0, "end": 1.5, "fade_in": 0.03, "fade_out": 0.8, "highpass": 90}]},
+  {"name": "letter_crackle", "category": "table", "mono": true, "event": "event:/Interface/LetterCatch",
+   "layers": [{"src": "../work/letter-burn/raw/fs461075.ogg", "start": 3.6, "end": 6.15, "fade_in": 0.12, "fade_out": 1.35, "highpass": 260}]},
+  {"name": "letter_breath", "category": "table", "mono": true, "event": "event:/Interface/LetterCatch",
+   "layers": [{"src": "../work/letter-burn/raw/fs242721.ogg", "start": 0.8, "end": 3.1, "fade_in": 0.35, "fade_out": 1.1, "highpass": 110}]}
+ ]
+}

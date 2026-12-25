@@ -252,6 +252,9 @@ namespace Autoplay
             {
                 RejoinSessionStore.Clear();
             }
+            // The bots turn the camera and the emote wheel with mouse moves measured at the default speed: the sensitivity
+            // saved on this PC by its player does not reach them.
+            Avatars.MouseSensitivity.UseForThisSession(Avatars.MouseSensitivity.Default);
             // Each process dresses its own cat (processes of one PC share the saved look): -autoplay-cat-look f.o.e.m.
             string _catLook = _context.Config.Option("cat-look");
             if (string.Equals(_catLook, "varied", StringComparison.OrdinalIgnoreCase))
@@ -518,6 +521,7 @@ namespace Autoplay
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
                 tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
                 tourAudioSlider = true,
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardLayout = _context.Config.Option("card-layout"),
@@ -529,6 +533,8 @@ namespace Autoplay
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),
                 turnCaptures = _context.Config.Flag("turn-captures"),
+                letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                letterOnly = _context.Config.Flag("letter-only"),
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
@@ -1822,6 +1828,7 @@ namespace Autoplay
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
                 tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
                 tourAudioSlider = false, // PlayerPrefs are shared by every process: only the host moves a slider
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),
@@ -1832,6 +1839,8 @@ namespace Autoplay
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),
                 turnCaptures = _context.Config.Flag("turn-captures"),
+                letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                letterOnly = _context.Config.Flag("letter-only"),
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),

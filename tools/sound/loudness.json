@@ -23,7 +23,7 @@
   ],
   [
    "table",
-   "VoteCandle|VoteClock|Chain(Lift|Release|Splat|GetUp)"
+   "VoteCandle|VoteClock|Chain(Lift|Release|Splat|GetUp)|Letter(Leave|Catch)"
   ],
   [
    "ui",

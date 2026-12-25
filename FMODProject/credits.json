@@ -308,6 +308,66 @@
    ],
    "changes": "fall_cry_growl: cut 0.12-0.55 s, filtered, faded, loudness normalized",
    "added": "2026-11-18"
+  },
+  {
+   "source": "Freesound",
+   "id": 676674,
+   "title": "Page flip.wav",
+   "author": "cameronpride",
+   "author_url": "https://freesound.org/people/cameronpride/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/cameronpride/sounds/676674/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_leave.wav (event:/Interface/LetterLeave)"
+   ],
+   "changes": "letter_leave: cut 0.0-0.4 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 475879,
+   "title": "ESE - WHOOSH - CALM - Fire Flame.wav",
+   "author": "EpicSoundEffects",
+   "author_url": "https://freesound.org/people/EpicSoundEffects/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/EpicSoundEffects/sounds/475879/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_catch.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_catch: cut 0.0-1.5 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 461075,
+   "title": "1.10_burning-paper.wav",
+   "author": "15GKovacovaJulie",
+   "author_url": "https://freesound.org/people/15GKovacovaJulie/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/15GKovacovaJulie/sounds/461075/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_crackle.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_crackle: cut 3.6-6.15 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 242721,
+   "title": "burning air",
+   "author": "sergeeo",
+   "author_url": "https://freesound.org/people/sergeeo/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/sergeeo/sounds/242721/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_breath.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_breath: cut 0.8-3.1 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
   }
  ]
 }

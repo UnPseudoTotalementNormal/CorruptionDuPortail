@@ -362,6 +362,7 @@ namespace FX.Candle
         private void Burn(Timer _timer, float _dt)
         {
             _phaseTime += _dt;
+            _lent = Mathf.Max(0f, _lent - _dt); // it already burns
             bool _vote = _timer.Kind == TimerKind.Vote;
 
             // Follow the replicated timer (VoteClock): a client gets the vote's once a second and counts down in between.
@@ -404,6 +405,50 @@ namespace FX.Candle
             DriveFlame(_strength, _tension, _pulse);
         }
 
+        // ---- the player's anonymous letter takes fire at it (LetterSendOff)
+
+        private const float LentCatchSeconds = 0.22f;
+        private float _lent;
+        private float _lentAge;
+
+        /// <summary>On the table, in sight: a letter can be lit at it, burning or not.</summary>
+        public bool CanLight => _phase != Phase.Hidden && !_awaitingPlace && !_onFloor && _visual.activeInHierarchy;
+        public bool IsLit => _phase == Phase.Lit;
+        /// <summary>The middle of its flame, where a corner of paper catches.</summary>
+        public Vector3 FlameHeart => _visual.transform.TransformPoint(new Vector3(0.05f, _flameBaseY + 0.55f * _flameSize.y, 0f));
+
+        /// <summary>It burns for this long whatever its timers say (a burnt-down candle lights up again, then goes out).</summary>
+        public void LendFlame(float _seconds)
+        {
+            Diagnostics.Logs.GameLog.Info("ui", "ui.candle.lent", "seconds", _seconds, "wasLit", IsLit);
+            _lent = _seconds;
+            _lentAge = 0f;
+            if (!IsLit)
+            {
+                PlaySound(_igniteSound, 0.6f);
+                _glow.transform.localScale = Vector3.one * _glowSize;
+                if (_smoke != null) _smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        // Between two timers, the time of a letter.
+        private bool BurnLent(float _dt)
+        {
+            if (_lent <= 0f)
+            {
+                return false;
+            }
+            _lent -= _dt;
+            _lentAge += _dt;
+            float _catch = Mathf.Clamp01(_lentAge / LentCatchSeconds);
+            DriveFlame(Mathf.SmoothStep(0f, 1f, _catch) * (1f + 0.35f * Mathf.Sin(_catch * Mathf.PI)), 0f, 0f);
+            if (_lent <= 0f)
+            {
+                Snuff();
+            }
+            return true;
+        }
+
         // ---- the timer ends: blown out, smoke; after the vote the room stays dark until the chaining
 
         private void Snuff()
@@ -423,6 +468,10 @@ namespace FX.Candle
 
         private void AfterSnuff(float _dt, bool _afterVote)
         {
+            if (BurnLent(_dt))
+            {
+                return;
+            }
             _phaseTime += _dt;
             float _out = 1f - Mathf.Clamp01(_phaseTime / Mathf.Max(0.01f, _snuffSeconds));
             DriveFlame(_out * (1f + 0.4f * _out), 1f, 0f);

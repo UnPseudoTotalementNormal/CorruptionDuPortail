@@ -36,6 +36,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[BodyFall.wav](https://freesound.org/people/000600/sounds/187136/)** by [000600](https://freesound.org/people/000600/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/bodyfall.wav (event:/Interface/ChainSplat)`
   - changes: bodyfall: cut 0.35-0.96 s, filtered, faded, loudness normalized
+- **[1.10_burning-paper.wav](https://freesound.org/people/15GKovacovaJulie/sounds/461075/)** by [15GKovacovaJulie](https://freesound.org/people/15GKovacovaJulie/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_crackle.wav (event:/Interface/LetterCatch)`
+  - changes: letter_crackle: cut 3.6-6.15 s, filtered, faded, loudness normalized
 - **[Squish impact](https://freesound.org/people/Bertsz/sounds/500912/)** by [Bertsz](https://freesound.org/people/Bertsz/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/squish.wav (event:/Interface/ChainSplat)`
   - changes: squish: cut 0.13-1.0 s, filtered, faded, loudness normalized
@@ -45,6 +48,9 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Candle flame flickers, blown out](https://freesound.org/people/DeqstersLab/sounds/826338/)** by [DeqstersLab](https://freesound.org/people/DeqstersLab/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/vote-candle/candle_snuff.wav (event:/Interface/VoteCandleSnuff)`
   - changes: candle_snuff: cut 1.05-2.05 s, filtered, faded, loudness normalized
+- **[ESE - WHOOSH - CALM - Fire Flame.wav](https://freesound.org/people/EpicSoundEffects/sounds/475879/)** by [EpicSoundEffects](https://freesound.org/people/EpicSoundEffects/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_catch.wav (event:/Interface/LetterCatch)`
+  - changes: letter_catch: cut 0.0-1.5 s, filtered, faded, loudness normalized
 - **[chaindrop 1](https://freesound.org/people/Logicogonist/sounds/799421/)** by [Logicogonist](https://freesound.org/people/Logicogonist/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/chain_drop2.wav (event:/Interface/ChainSplat)`
   - changes: chain_drop2: cut 0.0-0.9 s, filtered, faded, loudness normalized
@@ -66,12 +72,18 @@ it was changed. CC BY sounds must keep their line in the credits players see.
 - **[Match Ignite (No Strike)](https://freesound.org/people/brachern/sounds/398448/)** by [brachern](https://freesound.org/people/brachern/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/vote-candle/candle_ignite.wav (event:/Interface/VoteCandleIgnite)`
   - changes: candle_ignite: cut 0.0-0.75 s, filtered, faded, loudness normalized
+- **[Page flip.wav](https://freesound.org/people/cameronpride/sounds/676674/)** by [cameronpride](https://freesound.org/people/cameronpride/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_leave.wav (event:/Interface/LetterLeave)`
+  - changes: letter_leave: cut 0.0-0.4 s, filtered, faded, loudness normalized
 - **[foley cloth rustle.wav](https://freesound.org/people/martian/sounds/19291/)** by [martian](https://freesound.org/people/martian/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/cloth.wav (event:/Interface/ChainGetUp)`
   - changes: cloth: cut 0.45-1.6 s, filtered, faded, loudness normalized
 - **[Unseen Evil Lurking](https://freesound.org/people/rahulsawla_/sounds/748866/)** by [rahulsawla_](https://freesound.org/people/rahulsawla_/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
   - used in: `FMODProject/Corrupted/Assets/SoundMaker/chain-reveal/drone_evil.wav (event:/Interface/ChainLift)`
   - changes: drone_evil: cut 0.3-3.6 s, filtered, faded, loudness normalized
+- **[burning air](https://freesound.org/people/sergeeo/sounds/242721/)** by [sergeeo](https://freesound.org/people/sergeeo/) (Freesound, [license](https://creativecommons.org/publicdomain/zero/1.0/))
+  - used in: `FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_breath.wav (event:/Interface/LetterCatch)`
+  - changes: letter_breath: cut 0.8-3.1 s, filtered, faded, loudness normalized
 
 ## Line for the credits players see
 

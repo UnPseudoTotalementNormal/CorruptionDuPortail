@@ -57,16 +57,16 @@ namespace UI.BoardUI
         [SerializeField] private float rolePickerCardWidth = 6.3f;
         [Tooltip("Hauteur d'une carte de rôle dans l'éventail.")]
         [SerializeField] private float rolePickerCardHeight = 8.8f;
-        [Tooltip("Échelle donnée par l'éventail à la carte survolée (s'ajoute à celle de son propre survol, CardRoleAnimation).")]
-        [SerializeField] private float rolePickerHoverScale = 0.84f;
+        [Tooltip("Taille à l'écran de la carte survolée, par rapport à la même carte au repos (maquette H2 : 1,22). Son propre survol (CardRoleAnimation) est compris.")]
+        [SerializeField] private float rolePickerHoverSize = 1.22f;
         [Tooltip("De combien la carte survolée monte à l'écran le long de sa pente, son propre survol compris (il en fait CardRoleAnimation.HOVER_LIFT).")]
-        [SerializeField] private float rolePickerHoverRise = 4.4f;
+        [SerializeField] private float rolePickerHoverRise = 4f;
         [Tooltip("De combien la carte survolée passe au-dessus de la plus haute des autres, vers la caméra.")]
         [SerializeField] private float rolePickerHoverRaise = 0.3f;
         [Tooltip("Décalage de l'éventail quand une carte est épinglée à droite (joueur visé).")]
         [SerializeField] private float rolePickerPinnedOffsetX = -3f;
-        [Tooltip("Avec une carte épinglée à droite, de combien la carte survolée reste en deçà du bord droit de l'éventail : elle ne passe jamais dessus.")]
-        [SerializeField] private float rolePickerPinnedHoverMargin = 1.2f;
+        [Tooltip("Ce que la carte survolée laisse libre avant le bord de l'écran et avant la carte épinglée, en part de la largeur de l'écran.")]
+        [SerializeField] private float rolePickerHoverMargin = 0.01f;
 
         [Header("Instruction UI")]
         [SerializeField] private CanvasGroup instructionCanvasGroup;
@@ -313,23 +313,59 @@ namespace UI.BoardUI
                 "step", RoleFanLayout.Step(spawnedRoleCards.Count, FanSettings()), "pinned", currentPinnedCardInstance != null);
         }
 
-        private RoleFanLayout.Settings FanSettings() => new()
+        private RoleFanLayout.Settings FanSettings()
         {
-            spacing = rolePickerCardSpacing,
-            spacingAngle = rolePickerCardSpacingAngle,
-            maxSpan = currentPinnedCardInstance ? rolePickerPinnedMaxSpan : rolePickerMaxSpan,
-            maxTotalAngle = rolePickerMaxTotalAngle,
-            edgeDrop = rolePickerEdgeDrop,
-            heightStep = rolePickerCardHeightOffset,
-            cardWidth = rolePickerCardWidth,
-            cardHeight = rolePickerCardHeight,
-            hoverScale = rolePickerHoverScale,
-            cardHoverScale = CardRoleAnimation.HOVER_ZOOM,
-            hoverLift = rolePickerHoverRise,
-            cardHoverLift = CardRoleAnimation.HOVER_LIFT,
-            hoverRaise = rolePickerHoverRaise,
-            rightMargin = currentPinnedCardInstance ? rolePickerPinnedHoverMargin : 0f,
-        };
+            FanHoverLimits(out float _minX, out float _maxX, out float _eyeHeight);
+            return new RoleFanLayout.Settings
+            {
+                spacing = rolePickerCardSpacing,
+                spacingAngle = rolePickerCardSpacingAngle,
+                maxSpan = currentPinnedCardInstance ? rolePickerPinnedMaxSpan : rolePickerMaxSpan,
+                maxTotalAngle = rolePickerMaxTotalAngle,
+                edgeDrop = rolePickerEdgeDrop,
+                heightStep = rolePickerCardHeightOffset,
+                cardWidth = rolePickerCardWidth,
+                cardHeight = rolePickerCardHeight,
+                hoverSize = rolePickerHoverSize,
+                eyeHeight = _eyeHeight,
+                cardHoverScale = CardRoleAnimation.HOVER_ZOOM,
+                hoverLift = rolePickerHoverRise,
+                cardHoverLift = CardRoleAnimation.HOVER_LIFT,
+                hoverRaise = rolePickerHoverRaise,
+                minX = _minX,
+                maxX = _maxX,
+            };
+        }
+
+        // What the risen card stays between, in the fan's space at its own height: the screen's edges, and the pinned card
+        // on the right, whatever the screen's shape. And the camera's height above the fan.
+        private void FanHoverLimits(out float _minX, out float _maxX, out float _eyeHeight)
+        {
+            _minX = _maxX = _eyeHeight = 0f;
+            float _margin = Screen.width * rolePickerHoverMargin, _right = Screen.width;
+            Camera _camera = FanCamera();
+            if (currentPinnedCardInstance && _camera)
+            {
+                foreach (float _side in new[] { -0.5f, 0.5f })
+                {
+                    Vector3 _edge = currentPinnedCardInstance.transform.TransformPoint(_side * rolePickerCardWidth, 0f, 0f);
+                    _right = Mathf.Min(_right, _camera.WorldToScreenPoint(_edge).x);
+                }
+            }
+            Card _first = spawnedRoleCards.FirstOrDefault(_c => _c);
+            if (_first && _camera)
+            {
+                Vector3 _eye = _camera.transform.position;
+                _eyeHeight = _first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye).y : _eye.y;
+            }
+            float _height = rolePickerFanCenter.y + Mathf.Max(0, spawnedRoleCards.Count - 1) * Mathf.Abs(rolePickerCardHeightOffset) + rolePickerHoverRaise;
+            if (TryFanRay(new Vector2(_margin, Screen.height / 2f), out Func<float, Vector2> _leftAt)
+                && TryFanRay(new Vector2(_right - _margin, Screen.height / 2f), out Func<float, Vector2> _rightAt))
+            {
+                _minX = _leftAt(_height).x;
+                _maxX = _rightAt(_height).x;
+            }
+        }
 
         /// <summary>Tweens every role card to its place in the fan, the hovered one risen along its slant.</summary>
         private void LayoutRoleFan(float _duration)

@@ -20,14 +20,15 @@ namespace Tests.Editor
         private static RoleFanLayout.Settings Scene(bool _pinned = false) => new()
         {
             spacing = 5f, spacingAngle = 8f, maxSpan = _pinned ? 19f : 24f, maxTotalAngle = 36f, edgeDrop = 2f, heightStep = 0.15f,
-            cardWidth = 6.3f, cardHeight = 8.8f, hoverScale = 0.84f, hoverLift = 4.4f, hoverRaise = 0.3f,
-            rightMargin = _pinned ? 1.2f : 0f,
+            cardWidth = 6.3f, cardHeight = 8.8f, hoverSize = 1.22f, eyeHeight = Eye.y, hoverLift = 4f, hoverRaise = 0.3f,
             cardHoverScale = CardRoleAnimation.HOVER_ZOOM, cardHoverLift = CardRoleAnimation.HOVER_LIFT,
         };
 
         // The picker's centre in GameScene, seen by a camera 30 above the board looking straight down (measured in game on
         // 2026-12-25), and the pointer as CardPickerManager drives it: the hover, and from where it climbs.
         private static readonly Vector3 Eye = new(0f, 30.3f, 0f);
+        private const float HALF_SCREEN = 1.2195f; // half the screen's width seen 1 away from the eye
+        private const float PinnedEdge = (17f - 6.3f / 2f) / (30.3f - 9.5f);
         private static Vector3 Centre(bool _pinned = false) => new(_pinned ? -3f : 0f, 13.5f, -5.28f);
 
         private sealed class Pointer
@@ -42,6 +43,10 @@ namespace Tests.Editor
             {
                 settings = Scene(_pinned);
                 centre = Centre(_pinned);
+                // A 16:9 screen, 1 % of it left free at its edges and before the pinned card (17, 9.5 in the scene).
+                float _far = Eye.y - (centre.y + (_n - 1) * settings.heightStep + settings.hoverRaise);
+                settings.minX = -HALF_SCREEN * 0.98f * _far;
+                settings.maxX = (_pinned ? PinnedEdge - HALF_SCREEN * 0.02f : HALF_SCREEN * 0.98f) * _far;
                 rest = RoleFanLayout.Compute(_n, -1, centre, settings);
             }
 
@@ -143,8 +148,6 @@ namespace Tests.Editor
         {
             var _pointer = new Pointer(_n, _pinned);
             RoleFanLayout.Settings _s = _pointer.settings;
-            float _grown = _s.cardWidth * _s.hoverScale * _s.cardHoverScale;
-            float _half = (_n - 1) * RoleFanLayout.Step(_n, _s) / 2f;
             for (int _h = 0; _h < _n; _h++)
             {
                 RoleFanLayout.Slot _rest = _pointer.rest[_h], _drawn = _pointer.Drawn(_h);
@@ -152,9 +155,14 @@ namespace Tests.Editor
                 string _at = $"{_n} roles, card {_h} hovered";
                 Assert.AreEqual(_rest.yaw, _drawn.yaw, 1e-5f, $"{_at}: keeps its angle");
                 Assert.AreEqual(_rest.position.z + _up.y * _s.hoverLift, _drawn.position.z, 1e-3f, $"{_at}: rises");
-                float _edge = _half + (_s.cardWidth - _grown) / 2f, _centreX = Centre(_pinned).x;
-                Assert.AreEqual(Mathf.Clamp(_rest.position.x + _up.x * _s.hoverLift, _centreX - _edge, _centreX + _edge - _s.rightMargin),
-                    _drawn.position.x, 1e-3f, $"{_at}: along its slant, inside the fan");
+                float _reach = _drawn.scale * (_s.cardWidth * _up.y + _s.cardHeight * Mathf.Abs(_up.x)) / 2f;
+                Assert.GreaterOrEqual(_drawn.position.x - _reach, _s.minX - 1e-3f, $"{_at}: whole on the screen's left");
+                Assert.LessOrEqual(_drawn.position.x + _reach, _s.maxX + 1e-3f, $"{_at}: before the screen's right edge, or the pinned card");
+                float _free = _rest.position.x + _up.x * _s.hoverLift;
+                if (_free - _reach >= _s.minX && _free + _reach <= _s.maxX)
+                {
+                    Assert.AreEqual(_free, _drawn.position.x, 1e-3f, $"{_at}: along its slant");
+                }
                 for (int _i = 0; _i < _n; _i++)
                 {
                     if (_i != _h) Assert.Greater(_drawn.position.y, _pointer.rest[_i].position.y, $"{_at}: drawn over card {_i}");
@@ -167,10 +175,11 @@ namespace Tests.Editor
         {
             // From the card's strip, straight to the middle of the card where it is drawn. Past 11 roles the strips are so
             // narrow that from low on a card, that line first crosses the neighbour where it SHOWS, under the risen card:
-            // it takes the neighbour, rightly.
+            // it takes the neighbour, rightly. Nor the last card of those pushed left by a pinned card: from high on it,
+            // the way to its middle is a slide.
             for (int _i = 0; _i < _n; _i++)
             {
-                foreach (float _height in _n > 11 ? new[] { 0f, 1f } : new[] { -1.5f, 0f, 1f })
+                foreach (float _height in _n > 11 ? (_pinned && _i == _n - 1 ? new[] { 0f } : new[] { 0f, 1f }) : new[] { -1.5f, 0f, 1f })
                 {
                     var _pointer = new Pointer(_n, _pinned);
                     Vector2 _strip = _pointer.Strip(_i, _height), _middle = Pointer.Seen(_pointer.Drawn(_i).position);
@@ -179,6 +188,19 @@ namespace Tests.Editor
                     _pointer.Slide(_strip, _middle);
                     Assert.AreEqual(_i, _pointer.hovered, $"{_n} roles: card {_i}, climbed from {_height}");
                 }
+            }
+        }
+
+        [Test]
+        public void TheRisenCardShowsAtTheVotedSize([Values(3, 8, 11, 18)] int _n)
+        {
+            // Maquette H2: every card x1.22 on screen, against the same card at rest (risen, it is nearer to the eye).
+            var _pointer = new Pointer(_n, false);
+            for (int _i = 0; _i < _n; _i++)
+            {
+                RoleFanLayout.Slot _drawn = _pointer.Drawn(_i);
+                float _nearer = (Eye.y - _pointer.rest[_i].position.y) / (Eye.y - _drawn.position.y);
+                Assert.AreEqual(1.22f, _drawn.scale * _nearer, 1e-3f, $"card {_i}");
             }
         }
 

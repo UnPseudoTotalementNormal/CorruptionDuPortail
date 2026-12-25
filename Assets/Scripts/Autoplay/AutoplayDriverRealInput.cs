@@ -222,6 +222,10 @@ namespace Autoplay
                     _via = "click";
                     return;
                 }
+                if (!_picker.IsPickerActive || !_card)
+                {
+                    return; // the power's time ran out while the mouse was on its way: the card is gone
+                }
                 bool _hovered = await HoverTarget(_card.gameObject, $"picker #{_opening}", options.pickerHoverDwell);
                 if (_hovered)
                 {

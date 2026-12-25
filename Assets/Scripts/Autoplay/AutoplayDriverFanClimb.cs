@@ -14,7 +14,7 @@ namespace Autoplay
     /// player does with the role fan, on each card: onto its strip (the card rises), then up to the middle of the risen
     /// card as it is drawn, which must keep it. Journal <c>picker.fan.climb</c>: <c>strip=</c> the card risen on the strip,
     /// <c>kept=true|false</c>, <c>after=</c> the card hovered at the end, <c>off=</c> pixels between where the risen card is
-    /// drawn and where the picker takes it to be. The outer cards first: a power's time closes the picker.
+    /// drawn and where the picker takes it to be, <c>grow=</c> its size on screen against its size at rest. The outer cards first: a power's time closes the picker.
     /// </summary>
     public sealed partial class AutoplayDriver
     {
@@ -45,6 +45,7 @@ namespace Autoplay
                 }
                 Card _on = _picker.HoveredFanCard;
                 Vector2 _middle = (_risen[0] + _risen[2]) / 2f;
+                float _grow = _rest[_i] == null ? 0f : Vector2.Distance(_risen[0], _risen[3]) / Vector2.Distance(_rest[_i][0], _rest[_i][3]);
                 float _off = _picker.TryHoveredFanCentre(out Vector2 _believed) ? Vector2.Distance(_middle, _believed) : -1f;
                 yield return options.realInput.MoveTo(_middle, 0.15f);
                 yield return new WaitForSeconds(0.1f);
@@ -55,8 +56,8 @@ namespace Autoplay
                 Card _after = _picker.HoveredFanCard;
                 Journal.Record("picker.fan.climb", $"#{_opening} index={_i}/{_fan.Count} {DescribeCard(_fan[_i])} " +
                     $"strip={(_on ? DescribeCard(_on) : "none")} kept={(_after == _fan[_i] ? "true" : "false")} " +
-                    $"after={(_after ? DescribeCard(_after) : "none")} off={_off.ToString("0", CultureInfo.InvariantCulture)} probe={_picker.LastFanProbe}");
-                if (_i == 0 || _i == _fan.Count - 1)
+                    $"after={(_after ? DescribeCard(_after) : "none")} off={_off.ToString("0", CultureInfo.InvariantCulture)} grow={_grow.ToString("0.00", CultureInfo.InvariantCulture)} probe={_picker.LastFanProbe}");
+                if (_i == 0 || _i == _fan.Count / 2 || _i == _fan.Count - 1)
                 {
                     capture.Request($"picker{_opening:000}-climb{_i:00}-{DescribeCard(_fan[_i])}", 0f);
                     yield return new WaitForSeconds(0.1f);

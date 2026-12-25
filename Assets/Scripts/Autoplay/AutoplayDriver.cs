@@ -182,6 +182,10 @@ namespace Autoplay
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
                  "wakes (turn-mine-*) and while it sleeps through another layer (turn-other-*).")]
         public bool turnCaptures;
+        [Tooltip("The burning letter (-autoplay-letter-burn candle,front,table,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
+        public string letterBurn;
+        [Tooltip("-autoplay-letter-only: the run stops once the letters have burnt.")]
+        public bool letterOnly;
         [Tooltip("Voice probe (-autoplay-voice-probe host|client), board task T22: every process swaps Steam Voice for a " +
                  "synthetic voice sent through the real voice path; the named side talks in the day, every listener " +
                  "journals the speaker's mouth (voice.probe) and captures his cat.")]
@@ -405,6 +409,7 @@ namespace Autoplay
             UpdateCardVisibility(_state);
             UpdateSurroundings(_state);
             UpdateTurnCaptures(_state);
+            UpdateLetter(_state);
             UpdateVoiceProbe(_state);
 
             switch (_state)

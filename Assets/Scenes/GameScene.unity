@@ -6357,6 +6357,7 @@ GameObject:
   m_Component:
   - component: {fileID: 690783982}
   - component: {fileID: 690783983}
+  - component: {fileID: 690783984}
   m_Layer: 0
   m_Name: AnonymousMessageStation
   m_TagString: Untagged
@@ -6394,6 +6395,46 @@ MonoBehaviour:
   _dayTurn: 0
   _dayLight: {fileID: 1440834572}
   _topRadius: 2.8
+--- !u!114 &690783984
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 690783981}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3a502820a2816d4cbaf2b604fa4eb48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::FX.Letter.LetterSendOff
+  _envelope: {fileID: 2070527012}
+  _envelopePaper: {fileID: 1275517639}
+  _gameManager: {fileID: 704980999}
+  _characterManager: {fileID: 1541735909}
+  _candle: {fileID: 1254257204}
+  _day: {fileID: 1466880946}
+  _stage: 0
+  _delay: 0.25
+  _kit:
+    mesh: {fileID: 4300000, guid: df9aa71dfa134ab41bf351df13d85291, type: 2}
+    fluid: {fileID: 7200000, guid: 0a5aa8568cfed35439927b64a8e05b56, type: 3}
+    paper: {fileID: 2100000, guid: 81310b082a9d7ca43ad1d78ee961b9bf, type: 2}
+    seal: {fileID: 2100000, guid: 2d7db6141e2f29749ad2d270b9798f2b, type: 2}
+    fire: {fileID: 2100000, guid: 6b50e66a465d08a4185ea58edbbb99ed, type: 2}
+    ash: {fileID: 2100000, guid: 6e794a47b342482489f9f397312b748a, type: 2}
+    seconds: 1.75
+    roomLight: 105
+    tableLight: 5
+    flames:
+      lift: 12
+      swirl: 13
+      stir: 0.55
+      damping: 0.4
+      burn: 3.3
+      uneven: 0.9
+      cooling: 2.6
+      smoke: 0.8
+      feed: 0.16
 --- !u!4 &690783982
 Transform:
   m_ObjectHideFlags: 0

@@ -1,0 +1,185 @@
+// The burning letter's fire: a small fluid that flows for real. Fuel comes off the paper where the front passes, burns out at a
+// steady pace while the hot air carries it up, so the tongues have a clean edge, split, curl and let go on their own.
+#pragma kernel AdvectVelocity
+#pragma kernel Forces
+#pragma kernel Divergence
+#pragma kernel Pressure
+#pragma kernel Project
+#pragma kernel AdvectFire
+#include "LetterBurn.hlsl"
+
+Texture2D<float4> _VelocityIn;
+Texture2D<float4> _FireIn;
+Texture2D<float> _PressureIn;
+Texture2D<float> _DivergenceIn;
+Texture2D<float4> _BurnField;
+RWTexture2D<float4> _VelocityOut;
+RWTexture2D<float4> _FireOut;
+RWTexture2D<float> _PressureOut;
+RWTexture2D<float> _DivergenceOut;
+SamplerState sampler_linear_clamp;
+
+float4 _FlowSize;    // cells, 1 / cells
+float4 _FireSize;    // cells, 1 / cells
+float4 _Domain;      // width, height (letter lengths), cell of the flow, time
+float4 _ToLetterX, _ToLetterY, _ToLetterW; // rows of the homography from the fire's sheet (0 to 1) to the envelope (0 to 1)
+float4 _Front;       // now (0 to 1), how long the paper feeds the flame, how far the front went in this step, strength
+float4 _Rise;        // lift of the heat, swirl kept, turbulence, damping
+float4 _Burnout;     // how fast the fuel burns, its unevenness, heat loss, smoke
+float4 _Shift;       // the sheet moved since the last step: scale, offset (0 to 1), so the air stays where it was
+float _Step;
+
+float2 LetterAt(float2 q)
+{
+    float3 h = float3(q, 1.0);
+    return float2(dot(_ToLetterX.xyz, h), dot(_ToLetterY.xyz, h)) / dot(_ToLetterW.xyz, h);
+}
+
+// How much the paper feeds the fire here, `past` of a step ago: a band behind the front, broken into tongues that come and go.
+float Feed(float2 q, float past)
+{
+    float2 l = LetterAt(q);
+    float2 inside = smoothstep(-0.004, 0.012, l) * smoothstep(-0.004, 0.012, 1.0 - l);
+    if (inside.x * inside.y <= 0.0) return 0.0;
+    float arrival = _BurnField.SampleLevel(sampler_linear_clamp, l, 0).r;
+    float age = _Front.x - past * _Front.z - arrival;
+    float band = smoothstep(-0.018, 0.012, age) * (1.0 - smoothstep(_Front.y * 0.45, _Front.y, age));
+    float time = _Domain.w - past * _Step;
+    float2 p = l * float2(1.78, 1.0);
+    float tongues = LbNoise3(float3(p * 11.0, time * 3.6)) * 0.6 + LbNoise3(float3(p * 27.0, time * 8.0 + 9.0)) * 0.4;
+    return band * smoothstep(0.30, 0.66, tongues) * inside.x * inside.y * _Front.w;
+}
+
+float4 Velocity(float2 q) { return _VelocityIn.SampleLevel(sampler_linear_clamp, q, 0); }
+
+[numthreads(8, 8, 1)]
+void AdvectVelocity(uint3 id : SV_DispatchThreadID)
+{
+    float2 q = (id.xy + 0.5) * _FlowSize.zw;
+    float2 was = q * _Shift.xy + _Shift.zw;
+    float2 v = Velocity(was).xy;
+    float2 mid = was - 0.5 * _Step * v / _Domain.xy;
+    v = Velocity(mid).xy;
+    float2 back = was - _Step * v / _Domain.xy;
+    float2 kept = Velocity(back).xy * exp(-_Rise.w * _Step);
+    // Nothing comes back from the sides: the sheet ends before it is seen.
+    float2 rim = smoothstep(0.0, 0.06, q) * smoothstep(0.0, 0.06, 1.0 - q);
+    _VelocityOut[id.xy] = float4(kept * rim.x * lerp(1.0, rim.y, step(q.y, 0.5)), 0, 0);
+}
+
+float Curl(int2 c)
+{
+    int2 last = int2(_FlowSize.xy) - 1;
+    float l = _VelocityIn[clamp(c - int2(1, 0), 0, last)].y, r = _VelocityIn[clamp(c + int2(1, 0), 0, last)].y;
+    float b = _VelocityIn[clamp(c - int2(0, 1), 0, last)].x, t = _VelocityIn[clamp(c + int2(0, 1), 0, last)].x;
+    return 0.5 * (r - l - t + b) / _Domain.z;
+}
+
+[numthreads(8, 8, 1)]
+void Forces(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy);
+    float2 q = (id.xy + 0.5) * _FlowSize.zw;
+    float2 v = _VelocityIn[c].xy;
+    float4 fire = _FireIn.SampleLevel(sampler_linear_clamp, q, 0);
+    float heat = fire.g;
+    // Hot air rises.
+    v.y += _Step * _Rise.x * heat;
+    // The small swirls the grid would smooth away are given back.
+    float middle = Curl(c);
+    float2 slope = float2(abs(Curl(c + int2(1, 0))) - abs(Curl(c - int2(1, 0))), abs(Curl(c + int2(0, 1))) - abs(Curl(c - int2(0, 1))));
+    slope /= length(slope) + 1e-3;
+    v += _Step * _Rise.y * _Domain.z * middle * float2(slope.y, -slope.x);
+    // The room's air is never still.
+    float2 w = q * _Domain.xy;
+    float time = _Domain.w;
+    float e = 0.02;
+    float3 s = float3(w * 5.5 - float2(0, time * 1.7), time * 1.3);
+    float n = LbNoise3(s), nx = LbNoise3(s + float3(e, 0, 0)), ny = LbNoise3(s + float3(0, e, 0));
+    float3 s2 = float3(w * 13.0 - float2(0, time * 3.5), time * 2.6 + 5.0);
+    float m = LbNoise3(s2), mx = LbNoise3(s2 + float3(e, 0, 0)), my = LbNoise3(s2 + float3(0, e, 0));
+    float2 stir = float2(ny - n, n - nx) / e + 0.55 * float2(my - m, m - mx) / e;
+    v += _Step * _Rise.z * stir * saturate(heat * 2.0);
+    float feed = Feed(q, 0);
+    v = lerp(v, float2(0, 0.55), saturate(feed * _Step * 9.0));
+    _VelocityOut[id.xy] = float4(v, 0, 0);
+}
+
+[numthreads(8, 8, 1)]
+void Divergence(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy), last = int2(_FlowSize.xy) - 1;
+    float l = _VelocityIn[clamp(c - int2(1, 0), 0, last)].x, r = _VelocityIn[clamp(c + int2(1, 0), 0, last)].x;
+    float b = _VelocityIn[clamp(c - int2(0, 1), 0, last)].y, t = _VelocityIn[clamp(c + int2(0, 1), 0, last)].y;
+    // Burning gas swells: the fire opens as it feeds.
+    float2 q = (id.xy + 0.5) * _FlowSize.zw;
+    _DivergenceOut[id.xy] = 0.5 * (r - l + t - b) - Feed(q, 0) * _Domain.z * 2.2;
+}
+
+[numthreads(8, 8, 1)]
+void Pressure(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy), last = int2(_FlowSize.xy) - 1;
+    float l = _PressureIn[clamp(c - int2(1, 0), 0, last)], r = _PressureIn[clamp(c + int2(1, 0), 0, last)];
+    float b = _PressureIn[clamp(c - int2(0, 1), 0, last)], t = c.y >= last.y ? 0.0 : _PressureIn[c + int2(0, 1)];
+    _PressureOut[id.xy] = 0.25 * (l + r + b + t - _DivergenceIn[c]);
+}
+
+[numthreads(8, 8, 1)]
+void Project(uint3 id : SV_DispatchThreadID)
+{
+    int2 c = int2(id.xy), last = int2(_FlowSize.xy) - 1;
+    float l = _PressureIn[clamp(c - int2(1, 0), 0, last)], r = _PressureIn[clamp(c + int2(1, 0), 0, last)];
+    float b = _PressureIn[clamp(c - int2(0, 1), 0, last)], t = _PressureIn[clamp(c + int2(0, 1), 0, last)];
+    // The grid lets a ripple of two cells through its pressure: a little of the neighbours takes it out, or it combs the flames.
+    float2 around = _VelocityIn[clamp(c - int2(1, 0), 0, last)].xy + _VelocityIn[clamp(c + int2(1, 0), 0, last)].xy
+                  + _VelocityIn[clamp(c - int2(0, 1), 0, last)].xy + _VelocityIn[clamp(c + int2(0, 1), 0, last)].xy;
+    float2 v = lerp(_VelocityIn[c].xy, around * 0.25, 0.18);
+    _VelocityOut[id.xy] = float4(v - 0.5 * float2(r - l, t - b), 0, 0);
+}
+
+// Catmull-Rom in nine reads, kept between its neighbours: the tongues stay sharp while they travel.
+float4 Sharp(float2 q)
+{
+    float2 at = q * _FireSize.xy, centre = floor(at - 0.5) + 0.5, f = at - centre;
+    float2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    float2 w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+    float2 w12 = w1 + w2, o12 = w2 / w12;
+    float2 p0 = (centre - 1.0) * _FireSize.zw, p3 = (centre + 2.0) * _FireSize.zw, p12 = (centre + o12) * _FireSize.zw;
+    float4 mid = _FireIn.SampleLevel(sampler_linear_clamp, p12, 0);
+    float4 left = _FireIn.SampleLevel(sampler_linear_clamp, float2(p0.x, p12.y), 0), right = _FireIn.SampleLevel(sampler_linear_clamp, float2(p3.x, p12.y), 0);
+    float4 down = _FireIn.SampleLevel(sampler_linear_clamp, float2(p12.x, p0.y), 0), up = _FireIn.SampleLevel(sampler_linear_clamp, float2(p12.x, p3.y), 0);
+    float4 sum = mid * w12.x * w12.y + left * w0.x * w12.y + right * w3.x * w12.y + down * w12.x * w0.y + up * w12.x * w3.y;
+    sum /= w12.x * w12.y + (w0.x + w3.x) * w12.y + (w0.y + w3.y) * w12.x;
+    float4 low = min(mid, min(min(left, right), min(down, up))), high = max(mid, max(max(left, right), max(down, up)));
+    return clamp(sum, low, high);
+}
+
+// r: fuel left in the flame (1 at the paper, 0 burnt out). g: heat, what lifts. b: smoke.
+[numthreads(8, 8, 1)]
+void AdvectFire(uint3 id : SV_DispatchThreadID)
+{
+    float2 q = (id.xy + 0.5) * _FireSize.zw;
+    float2 v = Velocity(q).xy;
+    v = Velocity(q - 0.5 * _Step * v / _Domain.xy).xy;
+    float4 fire = Sharp(q * _Shift.xy + _Shift.zw - _Step * v / _Domain.xy);
+    float2 w = q * _Domain.xy;
+    float uneven = LbNoise3(float3(w * 9.0 - float2(0, _Domain.w * 2.2), _Domain.w * 1.9));
+    float before = fire.r;
+    fire *= all(abs(q * _Shift.xy + _Shift.zw - 0.5) < 0.5);
+    fire.r = max(0.0, fire.r - _Step * _Burnout.x * lerp(1.0, 0.25 + 1.5 * uneven, _Burnout.y));
+    fire.g *= exp(-_Burnout.z * _Step);
+    fire.b = fire.b * exp(-1.1 * _Step) + _Burnout.w * (before - fire.r) * smoothstep(0.35, 0.0, fire.r);
+    // Fed all along the way the gas came (and the way the letter flew): in one place a step, each step leaves its notch.
+    float feed = Feed(q, 0);
+    float2 way = q * _Shift.xy + _Shift.zw - q - _Step * v / _Domain.xy;
+    for (int i = 1; i < 7; i++)
+    {
+        float past = i / 7.0;
+        feed = max(feed, Feed(q + way * past, past) - _Step * _Burnout.x * past);
+    }
+    fire.r = max(fire.r, feed);
+    fire.g = max(max(fire.g, feed), fire.r);
+    float2 rim = smoothstep(0.0, 0.05, q) * smoothstep(0.0, 0.05, 1.0 - q);
+    _FireOut[id.xy] = fire * rim.x * rim.y;
+}

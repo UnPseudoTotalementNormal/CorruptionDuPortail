@@ -38,7 +38,7 @@ namespace Autoplay
                 }
                 PowerObjectActor _heard = _actor;
                 _heard.onSound += (_sound, _volume) => Journal.Record("power.sound",
-                    $"{_sound} volume={_volume:0.00} act={_heard.ActSeconds:0.000} in-use={_heard.InUse} game={Time.time:0.000} clock={MixerClock()}");
+                    System.FormattableString.Invariant($"{_sound} volume={_volume:0.00} act={_heard.ActSeconds:0.000} in-use={_heard.InUse} game={Time.time:0.000} clock={MixerClock()}"));
             }
         }
 

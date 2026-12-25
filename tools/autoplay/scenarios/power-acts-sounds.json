@@ -1,6 +1,6 @@
 {
   "name": "power-acts-sounds",
-  "goal": "What the Occult Mage's objects make him hear (maquettes objets-animes-sons v1): the wings only while the power is being used, the crunch of a right guess, the bump of a wrong one, the embers of the cube. Real time, no film: the host's mixer is written to fmodoutput.wav, journal power.sound says when the game started each sound.",
+  "goal": "What the power objects make their player hear (maquettes objets-animes-sons v1): the wings only while the power is being used, the crunch of a right guess, the bump of a wrong one, the embers of the cube, the ghost of the skull. Real time: the host's mixer is written to fmodoutput.wav, journal power.sound says when the game started each sound. With --video, the film (video.mp4, real time) and that file make a picture with the game's own sound. Speed 1 all along: a faster game would put the sounds elsewhere in the file.",
   "mode": "build",
   "seed": 4242,
   "timescale": 1,
@@ -16,13 +16,11 @@
     "-autoplay-fast-fakes",
     "-autoplay-vote-duration",
     "5",
-    "-autoplay-fast-phases",
-    "Vote|Discussion|Day|Recap",
-    "-autoplay-fast-timescale",
-    "4",
     "-autoplay-role-guess",
     "right,wrong",
-    "-autoplay-record-sound"
+    "-autoplay-record-sound",
+    "-autoplay-video-fps",
+    "30"
   ],
   "expect": [
     {
@@ -76,6 +74,12 @@
     {
       "type": "event",
       "kind": "power.sound",
+      "detail": "^Ghost",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
       "detail": "^Wing .*act=-1.*in-use=True",
       "min": 2
     },
@@ -83,7 +87,8 @@
       "type": "event",
       "kind": "power.sound",
       "detail": "act=-1.*in-use=False",
-      "max": 0
+      "max": 0,
+      "min": 0
     }
   ]
 }

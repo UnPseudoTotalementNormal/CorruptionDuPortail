@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="choix" content="v1 : P1 + C2, 2026-12-25">
+<meta name="clawd-session" content="03ad168a-064c-4262-947d-eeb2b0917796">
+<title>La sensibilité de la souris dans les Options</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "EBG"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  .ss-stage { --ink: #efe3c8; --gold: #f0b85a; user-select: none; }
+  .ss-bg { position: absolute; inset: 0; background: center / 1600px 900px no-repeat; }
+
+  /* the options panel, at the pause menu's sizes; the main menu shows the same one smaller */
+  .ss-panel { position: absolute; left: 780px; top: 188px; width: 700px; height: 600px; transform-origin: 0 0; }
+  .ss-menu .ss-cover { position: absolute; left: 1143px; top: 32px; width: 414px; height: 290px; background: rgb(2, 1, 0); }
+  .ss-menu .ss-panel { left: 1157px; top: 39px; transform: scale(.627); }
+  .ss-tabs { position: absolute; left: 0; top: 0; display: flex; gap: 34px; font: 36px "FellSC", serif; color: var(--ink); white-space: nowrap; }
+  .ss-tabs span { cursor: pointer; opacity: .7; }
+  .ss-tabs .on, .ss-tabs span:hover { color: var(--gold); opacity: 1; }
+  .ss-list { position: absolute; left: 0; top: 52px; width: 700px; }
+  .ss-row { position: relative; width: 640px; height: 60px; margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; }
+  .ss-lab { font: 34px "Fell", serif; color: var(--ink); white-space: nowrap; }
+  .ss-val { width: 340px; text-align: center; font: 27px "Fell", serif; color: var(--ink); white-space: nowrap; }
+
+  /* the game's slider: a line and the paw */
+  .ss-sl { position: relative; width: 270px; height: 48px; margin-right: 20px; flex: none; cursor: pointer; touch-action: none; }
+  .ss-sl.wide { width: 300px; }
+  .ss-sl b { position: absolute; display: block; }
+  .ss-tr { left: 0; right: 0; top: 23px; height: 2px; background: var(--ink); opacity: .35; }
+  .ss-fi { left: 0; top: 22px; height: 4px; background: var(--ink); }
+  .ss-no { left: 50%; top: 12px; width: 3px; height: 24px; margin-left: -1px; background: var(--ink); opacity: .7; }
+  .ss-kn { top: 0; width: 46px; height: 48px; margin-left: -23px; background: url(../placeholders/img/icons/patte_repos.webp) center / contain no-repeat; transform: rotate(-10deg); }
+  .ss-num { position: absolute; font: 29px "EBG", serif; font-variant-numeric: lining-nums; color: var(--ink); white-space: nowrap; }
+  .ss-num.side { left: 578px; top: 11px; }
+  .ss-sl.short { width: 200px; margin-right: 90px; }
+  .ss-sl.wide.short { width: 230px; }
+  .ss-num.paw { top: -30px; transform: translateX(-50%); color: var(--gold); opacity: 0; transition: opacity .25s; }
+  .ss-num.paw.on { opacity: 1; }
+
+  .ss-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+  .ss-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  .ss-bar button.on { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body data-subject="sensibilite-souris">
+
+<header class="page">
+  <h1>La sensibilité de la souris dans les Options</h1>
+  <p><b>Référence.</b> <a href="https://phasmophobia.fandom.com/wiki/Options">Phasmophobia</a> : elle est dans le menu
+     « Game » des options, avec un chiffre qui part de 1.0.
+     <a href="https://www.destructoid.com/how-to-change-mic-settings-in-lethal-company/">Lethal Company</a> : une seule
+     page d'options, la sensibilité à côté du son et de l'écran.</p>
+  <p><b>Aujourd'hui.</b> Demandé par Wouh (« régler la sensi de la souris dans le jeu », Liste en vrac, point 5). Aucun réglage : la vue tourne à la même vitesse pour tout le monde. Les menus en haut des Options
+     sont ton choix (micro v2, O1, le 28/11), avec la langue dans Affichage ; Affichage n'a que cette ligne. Le menu des
+     touches, tu l'as remis à plus tard (reglages-vocal v1, T0, le 18/12).</p>
+  <p><b>La scène.</b> En pleine partie, la vue tourne trop vite à ton goût : tu ouvres le menu pause, Options, et tu tires
+     la patte vers la gauche.</p>
+  <p><b>Sans question.</b> Un seul curseur pour tout ce que la souris fait tourner : la vue assise, la marche dans le
+     salon, la caméra des émotes et leur roue. Au milieu, la vitesse d'aujourd'hui ; tout à gauche, quatre fois plus lent ;
+     tout à droite, quatre fois plus vite. Il s'applique tout de suite, il est gardé d'une partie à l'autre, il est dans le
+     menu principal et dans le menu pause. La patte qui sert de curseur dans les menus ne change pas.</p>
+</header>
+
+<section id="s-ou" data-forme="P1 P2 P3">
+  <h2>1. Où est la ligne</h2>
+  <p>La patte se tire, les menus du haut se cliquent.</p>
+  <div class="ss-bar" id="ss-where">
+    <button data-where="pause" class="on">Menu pause</button>
+    <button data-where="menu">Menu principal</button>
+  </div>
+  <div class="variant" data-id="P1">
+    <div class="vhead"><span class="vid">P1</span><span class="vname">Dans Affichage, sous la langue (par défaut)</span></div>
+    <p class="vdesc">Une ligne de plus, les menus du haut ne changent pas.</p>
+    <div class="screen"><div class="stage ss-stage" data-p="P1" data-c="C1"></div></div>
+  </div>
+  <div class="variant" data-id="P2">
+    <div class="vhead"><span class="vid">P2</span><span class="vname">Un menu « Souris » de plus</span></div>
+    <p class="vdesc">On la trouve tout de suite, mais le menu n'a qu'une ligne. Le jour où les touches se règlent, elles vont là.</p>
+    <div class="screen"><div class="stage ss-stage" data-p="P2" data-c="C1"></div></div>
+  </div>
+  <div class="variant" data-id="P3">
+    <div class="vhead"><span class="vid">P3</span><span class="vname">Affichage devient « Jeu »</span></div>
+    <p class="vdesc">La langue et la souris ensemble, comme Phasmophobia. Change le nom « Affichage » que tu avais choisi
+       (micro v1).</p>
+    <div class="screen"><div class="stage ss-stage" data-p="P3" data-c="C1"></div></div>
+  </div>
+</section>
+
+<section id="s-curseur" data-suit>
+  <h2>2. Ce que montre le curseur</h2>
+  <p>Tire la patte dans chaque image.</p>
+  <div class="variant" data-id="C1">
+    <div class="vhead"><span class="vid">C1</span><span class="vname">Un repère au milieu (par défaut)</span></div>
+    <p class="vdesc">Le trait marque la vitesse d'aujourd'hui, la patte s'y accroche au passage : comme dans « Voix par
+       joueur ».</p>
+    <div class="screen"><div class="stage ss-stage" data-suivre data-c="C1" data-v="0.32"></div></div>
+  </div>
+  <div class="variant" data-id="C2">
+    <div class="vhead"><span class="vid">C2</span><span class="vname">Le repère et un chiffre, toujours là</span></div>
+    <p class="vdesc">1,00 = la vitesse d'aujourd'hui. Un joueur peut donner son réglage à un autre. Ce serait le seul
+       curseur des Options avec un chiffre.</p>
+    <div class="screen"><div class="stage ss-stage" data-suivre data-c="C2" data-v="0.32"></div></div>
+  </div>
+  <div class="variant" data-id="C3">
+    <div class="vhead"><span class="vid">C3</span><span class="vname">Le chiffre au-dessus de la patte, pendant qu'on tire</span></div>
+    <p class="vdesc">Il s'efface quand on lâche : au repos, le curseur ressemble aux autres.</p>
+    <div class="screen"><div class="stage ss-stage" data-suivre data-c="C3" data-v="0.32"></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose sur ce réglage ?</label>
+  <textarea id="global" placeholder="Ta réponse"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const params = new URLSearchParams(location.search);
+  const frames = [];
+  let where = params.get('where') || 'pause';
+
+  // the slider's middle is today's speed; each end is four times slower or faster
+  const factor = x => Math.pow(4, 2 * x - 1);
+  const said = x => factor(x).toFixed(2).replace('.', ',');
+
+  function slider(fr, wide) {
+    const s = h('div', 'ss-sl' + (wide ? ' wide' : '') + (fr.c === 'C2' ? ' short' : ''), '<b class="ss-tr"></b><b class="ss-fi"></b><b class="ss-no"></b><b class="ss-kn"></b>');
+    const paw = fr.c === 'C3' ? s.appendChild(h('span', 'ss-num paw')) : null;
+    let hide = 0;
+    const show = () => {
+      s.querySelector('.ss-fi').style.width = (fr.v * 100) + '%';
+      s.querySelector('.ss-kn').style.left = (fr.v * 100) + '%';
+      if (paw) { paw.textContent = said(fr.v); paw.style.left = (fr.v * 100) + '%'; }
+      if (fr.side) fr.side.textContent = said(fr.v);
+    };
+    const at = e => {
+      const r = s.getBoundingClientRect();
+      let x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      if (Math.abs(x - 0.5) < 0.03) x = 0.5; // the paw catches on today's speed
+      fr.v = x; show();
+      if (paw) { paw.classList.add('on'); clearTimeout(hide); }
+    };
+    const drop = () => { if (paw) { clearTimeout(hide); hide = setTimeout(() => paw.classList.remove('on'), 500); } };
+    s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); at(e); });
+    s.addEventListener('pointermove', e => { if (e.buttons) at(e); });
+    s.addEventListener('pointerup', drop);
+    s.addEventListener('pointercancel', drop);
+    fr.show = show;
+    if (paw && params.has('tire')) paw.classList.add('on');
+    return s;
+  }
+
+  function row(list, label, right) {
+    const r = h('div', 'ss-row');
+    r.appendChild(h('span', 'ss-lab', label)); r.appendChild(right); list.appendChild(r); return r;
+  }
+  const value = text => h('span', 'ss-val', text);
+  const plain = x => {
+    const s = h('div', 'ss-sl wide', '<b class="ss-tr"></b><b class="ss-fi"></b><b class="ss-kn"></b>');
+    s.querySelector('.ss-fi').style.width = (x * 100) + '%'; s.querySelector('.ss-kn').style.left = (x * 100) + '%';
+    return s;
+  };
+
+  function mouse(fr, list, label) {
+    const r = row(list, label, slider(fr, label === 'Sensibilité'));
+    fr.side = fr.c === 'C2' ? r.appendChild(h('span', 'ss-num side')) : null;
+    fr.show();
+  }
+
+  function draw(fr) {
+    const st = fr.st;
+    st.innerHTML = '';
+    st.classList.toggle('ss-menu', where === 'menu');
+    const bg = h('div', 'ss-bg');
+    bg.style.backgroundImage = where === 'menu' ? 'url(../micro/captures/jeu/menu_affichage.jpg)' : 'url(../reglages-vocal/img/pause.jpg)';
+    st.appendChild(bg);
+    if (where === 'menu') st.appendChild(h('div', 'ss-cover'));
+    const panel = st.appendChild(h('div', 'ss-panel'));
+
+    const tabs = ['Audio', 'Vocal', fr.p === 'P3' ? 'Jeu' : 'Affichage'];
+    if (fr.p === 'P2') tabs.push('Souris');
+    if (where === 'pause') tabs.push('Essais'); // the trials only exist in a game
+    const home = fr.p === 'P1' ? 'Affichage' : fr.p === 'P2' ? 'Souris' : 'Jeu';
+    if (!tabs.includes(fr.tab)) fr.tab = home;
+    const bar = panel.appendChild(h('div', 'ss-tabs'));
+    tabs.forEach(t => {
+      const w = bar.appendChild(h('span', t === fr.tab ? 'on' : '', t));
+      w.onclick = () => { fr.tab = t; draw(fr); };
+    });
+
+    const list = panel.appendChild(h('div', 'ss-list'));
+    if (fr.tab === 'Audio') {
+      [['Principal', .5], ['Musique', .5], ['Effets', .5], ['Emotes', 1]].forEach(([n, x]) => row(list, n, plain(x)));
+    } else if (fr.tab === 'Vocal') {
+      row(list, 'Voix des autres', plain(1));
+      row(list, 'Ma voix', plain(.7));
+      row(list, 'Micro', value('‹ Maintenir V ›'));
+      row(list, 'Entrée', value('‹ Microphone (Realtek… ›'));
+      row(list, 'Bruit', value('‹ Réduit ›'));
+    } else if (fr.tab === 'Essais') {
+      row(list, 'Cartes levées en vue première personne', h('span')); row(list, 'Table ronde', h('span'));
+    } else if (fr.tab === 'Souris') {
+      mouse(fr, list, 'Sensibilité');
+    } else {
+      row(list, 'Langue', value('‹ Français ›'));
+      mouse(fr, list, 'Sensibilité de la souris');
+    }
+  }
+
+  document.querySelectorAll('.stage[data-c]').forEach(st => {
+    const fr = { st, p: st.dataset.p || 'P1', c: st.dataset.c, v: +(params.get('v') || st.dataset.v || .5), tab: '', side: null, show() {} };
+    frames.push(fr); draw(fr);
+  });
+
+  // the frames of section 2 are drawn in the place chosen in section 1
+  addEventListener('mockforme', e => {
+    frames.forEach(fr => {
+      if ('suivre' in fr.st.dataset && e.detail.section.contains(fr.st)) { fr.p = e.detail.forme; fr.tab = ''; draw(fr); }
+    });
+  });
+
+  document.querySelectorAll('#ss-where button').forEach(b => {
+    b.onclick = () => {
+      where = b.dataset.where;
+      document.querySelectorAll('#ss-where button').forEach(o => o.classList.toggle('on', o === b));
+      frames.forEach(draw);
+    };
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

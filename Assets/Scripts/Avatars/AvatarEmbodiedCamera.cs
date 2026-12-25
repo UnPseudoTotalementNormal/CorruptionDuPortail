@@ -255,7 +255,7 @@ namespace Avatars
             }
 
             // Accumulate the clamped look from the mouse delta (pure math, EditMode-tested).
-            Vector2 _look = (_lookEnabled && _lookAction != null) ? _lookAction.ReadValue<Vector2>() : Vector2.zero;
+            Vector2 _look = (_lookEnabled && _lookAction != null) ? _lookAction.ReadValue<Vector2>() * MouseSensitivity.Factor : Vector2.zero;
             EmbodiedLookAngles _angles = EmbodiedLookClamp.Apply(
                 _yaw, _pitch, _look, _yawSpeed, _pitchSpeed, _yawClamp, _pitchClamp);
             _yaw = _angles.Yaw;

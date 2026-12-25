@@ -15,6 +15,11 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
         /// <summary>Adapter-supplied CursedVision card-effect id (set on the prefab).</summary>
         public int CardEffectId;
 
+        /// <summary>The line the owner reads in the chat (his screen shows it once the ghost has gone through the card).</summary>
+        public static string VerdictLine(string pseudo, bool targetIsChosen) => targetIsChosen
+            ? Loc.Token("{0} est un innocent.", pseudo)
+            : Loc.Token("{0} n'est pas un innocent.", pseudo);
+
         public PowerId Id => PowerId.CursedVision;
         public bool IsPassive => false;
 
@@ -22,9 +27,7 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
         {
             bool targetIsChosen = ctx.Roster.FactionOf(ctx.TargetSlot) == FactionType.chosen;
             bool cardHidden = !targetIsChosen;
-            string verdict = targetIsChosen
-                ? Loc.Token("{0} est un innocent.", ctx.Roster.PseudoOf(ctx.TargetSlot))
-                : Loc.Token("{0} n'est pas un innocent.", ctx.Roster.PseudoOf(ctx.TargetSlot));
+            string verdict = VerdictLine(ctx.Roster.PseudoOf(ctx.TargetSlot), targetIsChosen);
 
             return PowerOutcome.Accept(
                 new NewTargeting(ctx.OwnerSlot, ctx.TargetSlot),

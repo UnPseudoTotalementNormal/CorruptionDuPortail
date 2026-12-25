@@ -225,6 +225,75 @@ namespace Tests.Editor
             Assert.AreEqual(RevealLevel.Personal, _revealer.charactersInfoRevealed[Target].isCorruptRevealed);
         }
 
+        // ---- only this player's screen: the night does not wait (Poyo, 2026-12-25) -------------------------------
+
+        [Test]
+        public void FallingAsleepDuringTheAct_ShowsOnlyWhenItIsOver()
+        {
+            var _object = new GameObject("Character");
+            _created.Add(_object);
+            var _character = _object.AddComponent<Characters.Character>();
+            var _shown = new List<bool>();
+            _character.onLooksAwakeChanged += _shown.Add;
+            MethodInfo _changed = typeof(Characters.Character).GetMethod("OnAwakenedForLooks", Any);
+
+            _character.KeepLookingAwake(60f);
+            _changed.Invoke(_character, new object[] { true, false });
+            Assert.IsFalse(_character.isAwakened.Value, "he really sleeps");
+            Assert.IsTrue(_character.LooksAwake, "his own screen still shows his turn");
+            Assert.IsEmpty(_shown);
+
+            _character.StopLookingAwake();
+            Assert.IsFalse(_character.LooksAwake);
+            CollectionAssert.AreEqual(new[] { false }, _shown, "lamp out and parchment once, when the act is over");
+        }
+
+        [Test]
+        public void FallingAsleepWithNoAct_ShowsAtOnce()
+        {
+            var _object = new GameObject("Character");
+            _created.Add(_object);
+            var _character = _object.AddComponent<Characters.Character>();
+            var _shown = new List<bool>();
+            _character.onLooksAwakeChanged += _shown.Add;
+            typeof(Characters.Character).GetMethod("OnAwakenedForLooks", Any).Invoke(_character, new object[] { true, false });
+            CollectionAssert.AreEqual(new[] { false }, _shown);
+        }
+
+        [Test]
+        public void TheServer_KnowsNothingOfTheAnimations()
+        {
+            string[] _serverSide = System.IO.Directory.GetFiles("Assets/Scripts/GameLogic", "*.cs", System.IO.SearchOption.AllDirectories)
+                .Concat(System.IO.Directory.GetFiles("Assets/Scripts/Characters/Powers/Runtime", "*.cs", System.IO.SearchOption.AllDirectories)).ToArray();
+            foreach (string _file in _serverSide)
+            {
+                string _code = System.IO.File.ReadAllText(_file);
+                StringAssert.DoesNotContain("PowerActTimeline", _code, $"{_file}: the night never waits for an animation");
+                StringAssert.DoesNotContain("ActKind", _code, $"{_file}: the night never waits for an animation");
+            }
+        }
+
+        [Test]
+        public void TheBar_IsNotBuiltAgain_BecauseOfAPassivePower()
+        {
+            // A client refreshes its bar each time the server updates the characters: a needless rebuild destroys the
+            // object that is playing its power (the animations never played on a client).
+            PowersBar _bar = NewComponent<PowersBar>("Bar");
+            Characters.Powers.Power _used = NewComponent<Characters.Powers.Power>("Used"), _passive = NewComponent<Characters.Powers.Power>("Passive");
+            _passive.isPassive = true;
+            var _object = NewComponent<PowerBarObjectUI>("Object");
+            _object.power = _used;
+            Assert.IsTrue(_bar.ArePowerSetsEqual(new List<Characters.Powers.Power> { _used, _passive }, new List<PowersBarObject> { _object }));
+            Assert.IsFalse(_bar.ArePowerSetsEqual(new List<Characters.Powers.Power> { _passive }, new List<PowersBarObject> { _object }));
+        }
+
+        private T NewComponent<T>(string _name) where T : Component
+        {
+            var _holder = new GameObject(_name);
+            _created.Add(_holder);
+            return _holder.AddComponent<T>();
+        }
+
         // ---- the seaweed of copied powers (H1) -------------------------------------------------------------------
 
         private static IEnumerable<string> Draped => SeaweedDraper.Objects;

@@ -104,7 +104,7 @@ namespace Board.UI
         {
             Character local = CharacterQuery.GetLocalCharacter(false);
             VoteState vote = CurrentVoteState();
-            bool isAwakened = local != null && local.isAwakened.Value;
+            bool isAwakened = local != null && local.LooksAwake;
             // Client-side mirror of VoteState.CanVote for the local player (a departed player has no button).
             bool canVote = local != null && !local.isEliminated.Value && !local.isFake;
             bool hasVoted = vote != null && local != null && HasVoted(vote, local.ownerClientId.Value);
@@ -139,6 +139,14 @@ namespace Board.UI
             {
                 // A skip is a vote for SKIP_VOTE_ID, through the working player-vote dispatch.
                 vote.OnPlayerVoted(VoteState.SKIP_VOTE_ID);
+                return;
+            }
+
+            if (!local.isAwakened.Value)
+            {
+                // He already sleeps, only his screen still showed his turn (his last power's animation): it stops there.
+                Diagnostics.Logs.GameLog.Info("ui", "ui.skip.local", "reason", "already-asleep");
+                local.StopLookingAwake();
                 return;
             }
 

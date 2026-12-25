@@ -23,13 +23,13 @@ namespace Tests.Editor
         }
 
         [Test]
-        public void ThePlayerStaysAwake_UntilTheCardHasTurned()
+        public void ThePlayersScreen_ShowsHimAwake_UntilTheCardHasTurned()
         {
             const float CardFlip = 0.75f; // CardVisualComponents.rotateTime x 0.75
             foreach (PowerActKind _kind in Kinds)
             {
-                Assert.GreaterOrEqual(PowerActTimeline.StayAwake(_kind), PowerActTimeline.Reveal(_kind, true) + CardFlip, _kind.ToString());
-                Assert.LessOrEqual(PowerActTimeline.StayAwake(_kind), 5f, $"{_kind}: the whole table waits for it");
+                Assert.GreaterOrEqual(PowerActTimeline.LookAwake(_kind), PowerActTimeline.Reveal(_kind, true) + CardFlip, _kind.ToString());
+                Assert.LessOrEqual(PowerActTimeline.LookAwake(_kind), PowerActTimeline.Length(_kind, true), $"{_kind}: nothing left to watch");
             }
         }
 
@@ -37,7 +37,7 @@ namespace Tests.Editor
         public void APowerWhoseObjectStaysStill_HoldsNothing()
         {
             Assert.AreEqual(0f, PowerActTimeline.Reveal(PowerActKind.None, true));
-            Assert.AreEqual(0f, PowerActTimeline.StayAwake(PowerActKind.None));
+            Assert.AreEqual(0f, PowerActTimeline.LookAwake(PowerActKind.None));
         }
 
         [Test]

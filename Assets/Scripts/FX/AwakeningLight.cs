@@ -85,7 +85,7 @@ namespace FX
         {
             if (_subscribedAwakeningCharacter != null)
             {
-                _subscribedAwakeningCharacter.isAwakened.OnValueChanged -= OnAwakeningChanged;
+                _subscribedAwakeningCharacter.onLooksAwakeChanged -= OnAwakeningChanged;
             }
             _subscribedAwakeningCharacter = CharacterQuery.GetLocalCharacter(false);
             if (_subscribedAwakeningCharacter == null)
@@ -93,9 +93,9 @@ namespace FX
                 GameLog.Warn("light", "light.turn-lamp.no-local-character");
                 return;
             }
-            _subscribedAwakeningCharacter.isAwakened.OnValueChanged += OnAwakeningChanged;
+            _subscribedAwakeningCharacter.onLooksAwakeChanged += OnAwakeningChanged;
             // Back in the game in the middle of their own turn: lit at once. Left lit by the game before: out.
-            OnAwakeningChanged(isTurnedOn, _subscribedAwakeningCharacter.isAwakened.Value);
+            OnAwakeningChanged(_subscribedAwakeningCharacter.LooksAwake);
         }
 
         private void OnDestroy()
@@ -107,7 +107,7 @@ namespace FX
             }
             if (_subscribedAwakeningCharacter != null)
             {
-                _subscribedAwakeningCharacter.isAwakened.OnValueChanged -= OnAwakeningChanged;
+                _subscribedAwakeningCharacter.onLooksAwakeChanged -= OnAwakeningChanged;
             }
             if (level > 0f)
             {
@@ -115,9 +115,9 @@ namespace FX
             }
         }
 
-        private void OnAwakeningChanged(bool _previousValue, bool _newValue)
+        private void OnAwakeningChanged(bool _awake)
         {
-            if (_newValue)
+            if (_awake)
             {
                 TurnOnLight();
             }

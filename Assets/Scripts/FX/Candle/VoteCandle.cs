@@ -310,23 +310,32 @@ namespace FX.Candle
             {
                 return new Timer(TimerKind.Vote, _vote.voteTimer, _vote.voteDuration);
             }
-            if (_state is AwakeningState _night && IsLocalAwake())
+            if (_state is AwakeningState _night && LocalLooksAwake())
             {
+                // Only his screen still shows him awake: the night's timer is already the next player's, his candle
+                // keeps the height it had.
+                if (!_localCharacter.isAwakened.Value && _lastOwnTurn.Kind == TimerKind.Awakening)
+                {
+                    return _lastOwnTurn;
+                }
                 // A client's maximum may arrive after its timer: never shorter than the time left.
                 float _max = Mathf.Max(_night.currentAwakeningMaxTime, _night.currentAwakeningTimer, 1f);
-                return new Timer(TimerKind.Awakening, _night.currentAwakeningTimer, _max);
+                _lastOwnTurn = new Timer(TimerKind.Awakening, _night.currentAwakeningTimer, _max);
+                return _lastOwnTurn;
             }
             return new Timer(TimerKind.None, 0f, 0f);
         }
 
-        private bool IsLocalAwake()
+        private Timer _lastOwnTurn;
+
+        private bool LocalLooksAwake()
         {
             if (_localCharacter == null && _characterManager != null && Time.unscaledTime >= _nextLocalLookup)
             {
                 _nextLocalLookup = Time.unscaledTime + 0.5f;
                 _localCharacter = CharacterQuery.GetLocalCharacter(false);
             }
-            return _localCharacter != null && _localCharacter.isAwakened.Value;
+            return _localCharacter != null && _localCharacter.LooksAwake;
         }
 
         // ---- a timer starts: the burnt-down candle makes itself new again (maquettes v3, B3), then lights

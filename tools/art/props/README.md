@@ -44,8 +44,8 @@ recomputes layout sizes: commit only the objects it changed, `python merge_scene
 
 **Objects that move** (maquettes objets-animes v1, `Assets/Scripts/Board/UI/PowerBar/Acts/`): `Moves` in `PowerObjects` gives a prefab
 its component (`CorruptorPairActor`, `ArcaneCubeActor`, `CrystalSkullActor`, `TotemGlitch`). Their poses are functions of the time;
-durations are in `PowerActTimeline` (Domain): the card's flip, its marks and the verdict wait for `Reveal`, the server keeps the
-player awake for `StayAwake`.
+durations are in `PowerActTimeline` (Domain): the card's flip, its marks and the verdict wait for `Reveal`, and the player's own
+screen still shows him awake for `LookAwake`. The server knows nothing of it: he sleeps at once, the night goes on.
 
 **Seaweed of the copied powers**: `Tools > Props > Drape seaweed` (also run by the rebuild, about 40 s) drops each strand on the
 object's real triangles and saves it hidden in the prefab. Its report must say `0 through` for every object; if not, move the

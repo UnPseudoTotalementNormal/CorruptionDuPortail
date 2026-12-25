@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using Board;
 using Characters.Powers;
 using Extensions;
@@ -59,6 +60,7 @@ namespace Characters
             lobbyPlayerInfoHolder = CompositionRoot.For(NetworkManager).LobbyPlayerInfoHolder;
 
             isBlessed.OnValueChanged += OnBlessed;
+            isAwakened.OnValueChanged += OnAwakenedForLooks;
             EnsureRosterSubscription();
 
             // NET-07: the role is replicated as state. A late or reordered value can no longer be lost: build it now
@@ -73,6 +75,7 @@ namespace Characters
         public override void OnNetworkDespawn()
         {
             roleId.OnValueChanged -= OnRoleIdChanged;
+            isAwakened.OnValueChanged -= OnAwakenedForLooks;
             RoleRegistry.onRegistered -= OnRoleRegistered;
             if (_rosterSubscription != null)
             {
@@ -244,6 +247,67 @@ namespace Characters
             onPowersUpdated?.Invoke();
         }
         
+        // ---- what this player's own screen shows of his turn ------------------------------------------------------
+        // His last power puts him to sleep at once for everyone; on his screen alone, the lamp, the candle and the
+        // « Vous vous rendormez » parchment wait until the power's object has finished (Poyo, 2026-12-25: « le client voit que
+        // sa nuit dure plus longtemps mais en réalité non »). Never read this for a rule: isAwakened is the truth.
+        private float _looksAwakeUntil = -1f;
+        private bool _onlyLooksAwake;
+
+        /// <summary>Awake, or still shown so on his own screen. Presentation only.</summary>
+        public bool LooksAwake => isAwakened.Value || _onlyLooksAwake;
+
+        /// <summary>Raised on this peer when <see cref="LooksAwake"/> changes.</summary>
+        public event Action<bool> onLooksAwakeChanged;
+
+        /// <summary>If he falls asleep within this long, this screen shows it only once the time is up.</summary>
+        public void KeepLookingAwake(float _seconds) => _looksAwakeUntil = Time.time + _seconds;
+
+        /// <summary>Shows the truth now: the animation is over or cut short.</summary>
+        public void StopLookingAwake()
+        {
+            _looksAwakeUntil = -1f;
+            if (!_onlyLooksAwake)
+            {
+                return;
+            }
+            _onlyLooksAwake = false;
+            onLooksAwakeChanged?.Invoke(isAwakened.Value);
+        }
+
+        private void OnAwakenedForLooks(bool _previous, bool _awake)
+        {
+            if (_previous == _awake)
+            {
+                return;
+            }
+            if (_awake)
+            {
+                bool _alreadyShown = _onlyLooksAwake;
+                _onlyLooksAwake = false;
+                _looksAwakeUntil = -1f;
+                if (!_alreadyShown)
+                {
+                    onLooksAwakeChanged?.Invoke(true);
+                }
+                return;
+            }
+            if (Time.time < _looksAwakeUntil)
+            {
+                _onlyLooksAwake = true;
+                GameLog.Info("night", "night.look.awake", "seat", ownerClientId.Value, "seconds", _looksAwakeUntil - Time.time);
+                FallAsleepOnScreen().Forget();
+                return;
+            }
+            onLooksAwakeChanged?.Invoke(false);
+        }
+
+        private async UniTaskVoid FallAsleepOnScreen()
+        {
+            await UniTask.WaitUntil(() => !_onlyLooksAwake || Time.time >= _looksAwakeUntil, cancellationToken: this.GetCancellationTokenOnDestroy());
+            StopLookingAwake();
+        }
+
         [Rpc(SendTo.Server)]
         public void AwakenCharacterServerRpc()
         {

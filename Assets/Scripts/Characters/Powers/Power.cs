@@ -38,6 +38,9 @@ namespace Characters.Powers
 
         /// <summary>Goes for this card. False when it cannot. <paramref name="_finished"/>: raised once, at the end or if cut short.</summary>
         bool TryAct(Card _target, bool _success, Action _finished);
+
+        /// <summary>Ends it now, if it is playing.</summary>
+        void Finish(string _reason);
     }
 
     [Serializable]
@@ -120,6 +123,7 @@ namespace Characters.Powers
         protected SelectionFlowService selectionFlowService;
         // Owner-local: the target's card, for the object's animation. Null in the network tests (no board).
         private BoardManager boardManager;
+        private GameManager gameManager; // the same: its state tells when the real night is over
         protected FocusManager focusManager;
 
         [Header("Sounds")] 
@@ -258,6 +262,7 @@ namespace Characters.Powers
         /// <summary>
         /// Owner side, before the server is told: the object goes for the card, and what the player is about to learn (the
         /// card's flip, its marks, the verdict) waits for it. False = nothing plays, everything shows at once.
+        /// Only this screen: the server is told nothing and waits for nothing, the night goes on for everyone meanwhile.
         /// </summary>
         protected bool PlayAct(Character _target, bool _success)
         {
@@ -272,10 +277,19 @@ namespace Characters.Powers
                 : boardManager.visibleCards.Find(_c => _c && _c.characterInfo && _c.characterInfo.ownerClientId.Value == _targetId);
             GameInfoRevealer _knowledge = gameInfoRevealer;
             CardEffectManager _marks = CardEffectManager.instance;
-            bool _plays = actPlayer != null && _card && actPlayer.TryAct(_card, _success, () =>
+            ChatManager _chat = chatManager;
+            Character _me = ownerCharacter;
+            GameManager _game = gameManager;
+            IPowerActPlayer _player = actPlayer;
+            // The real night may end while he watches: the table belongs to what comes next, the act stops there.
+            NetworkVariable<int>.OnValueChangedDelegate _nextState = (_, _) => _player?.Finish("night-over");
+            bool _plays = _player != null && _card && _player.TryAct(_card, _success, () =>
             {
+                if (_game) _game.currentGameStateIndex.OnValueChanged -= _nextState;
                 if (_knowledge) _knowledge.ReleaseHeldKnowledge();
                 if (_marks) _marks.ReleaseHeldEffects();
+                if (_chat) _chat.ReleaseHeldLines();
+                if (_me) _me.StopLookingAwake();
             });
             GameLog.Info("power", "power.act.start", "power", powerName.ToString(), "owner", _owner, "target", _targetId, "kind", _kind,
                 "success", _success, "plays", _plays, "object", actPlayer != null, "card", _card != null);
@@ -287,6 +301,8 @@ namespace Characters.Powers
             verdictHeldUntil = Time.time + _reveal;
             if (_knowledge) _knowledge.HoldKnowledge(_reveal);
             if (_marks) _marks.HoldEffects(_reveal);
+            if (_me) _me.KeepLookingAwake(PowerActTimeline.LookAwake(_kind));
+            if (_game) _game.currentGameStateIndex.OnValueChanged += _nextState;
             return true;
         }
 
@@ -314,6 +330,7 @@ namespace Characters.Powers
             selectionFlowService = CompositionRoot.For(NetworkManager).SelectionFlowService;
             focusManager = CompositionRoot.For(NetworkManager).FocusManager;
             boardManager = CompositionRoot.For(NetworkManager).BoardManager;
+            gameManager = CompositionRoot.For(NetworkManager).GameManager;
             if (IsServer)
             {
                 ownerClientId.Value = idHolderServer;
@@ -385,8 +402,7 @@ namespace Characters.Powers
                     "reason", outcome.RejectReason, "target", context.TargetSlot);
                 return PowerVerdict.None;
             }
-            PowerDispatcherHost.Dispatcher.Dispatch(outcome.Effects, new EffectRuntime(NetworkManager, state, localViewer, this,
-                viewerDelay: localViewer.HasValue && !localViewer.Value.IsFakeClientId() ? PowerActTimeline.Reveal(ActKind, true) : 0f));
+            PowerDispatcherHost.Dispatcher.Dispatch(outcome.Effects, new EffectRuntime(NetworkManager, state, localViewer, this));
             EmitVerdictServer(outcome.Verdict);
             return outcome.Verdict;
         }

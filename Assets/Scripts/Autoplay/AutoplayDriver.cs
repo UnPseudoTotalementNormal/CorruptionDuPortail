@@ -655,7 +655,9 @@ namespace Autoplay
                 }
             }
 
-            bool _someoneActing = turns.Values.Any(_t => _t.active != null) || inputBusy;
+            // The player's own object still plays on this screen while the night goes on: the bots wait, or possessing the next
+            // one would cut the film (in a real game the others play on their own screens).
+            bool _someoneActing = turns.Values.Any(_t => _t.active != null) || inputBusy || AnActIsPlaying();
 
             foreach (Character _character in characterManager.GetCharacters(false))
             {
@@ -716,8 +718,8 @@ namespace Autoplay
                     continue;
                 }
 
-                // The power's object is still on its way to a card: like a player, watch it before doing anything else.
-                if (WatchesAnAct(_character))
+                // An object is still on its way to a card: like a player, watch it before doing anything else.
+                if (actWatched != null)
                 {
                     _turn.idleSince = Time.time;
                     continue;
@@ -801,11 +803,11 @@ namespace Autoplay
 
         private Power actWatched;
 
-        // Journals power.act (start, end) and says whether one of this character's objects is playing its power.
-        private bool WatchesAnAct(Character _character)
+        // Journals power.act (start, end) and says whether an object is playing its power on this screen.
+        private bool AnActIsPlaying()
         {
-            Power _playing = _character.role?.powers.FirstOrDefault(_p =>
-                _p && _p.actPlayer is Board.UI.PowerBar.Acts.PowerObjectActor _actor && _actor && _actor.Acting);
+            Power _playing = characterManager.GetCharacters(false).Where(_c => _c && _c.role != null).SelectMany(_c => _c.role.powers)
+                .FirstOrDefault(_p => _p && _p.actPlayer is Board.UI.PowerBar.Acts.PowerObjectActor _actor && _actor && _actor.Acting);
             if (_playing != actWatched)
             {
                 if (actWatched != null) Journal.Record("power.act", $"end {actWatched.ActKind}");

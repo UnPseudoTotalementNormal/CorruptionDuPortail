@@ -1,0 +1,21 @@
+// Looks played in the real game by ask.py : "use <name>" puts everything back as built, then applies the lines; "with <name>" adds.
+// The looks of the mockup page v1 (X0, R1-R3, O1-O3) needed the trial build of 2026-12-25: they are in this file's git history.
+
+[built]
+
+[high]
+level High
+[normal]
+level Normal
+[light]
+level Light
+
+// Each part alone, to know what it costs (cout.sh 1.5 p-sans-msaa p-sans-ao ...).
+[p-sans-msaa]
+set asset.msaaSampleCount=1
+[p-sans-ao]
+feature ScreenSpaceAmbientOcclusion=0
+[p-sans-lissage]
+feature Late Antialiasing=0
+[p-ech75]
+set asset.renderScale=0.75

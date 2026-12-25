@@ -253,7 +253,7 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 ## 3D interaction
 
-- **Everything on a card takes the room's light** (Poyo, 2026-12-18): an `Image` of a world-space card uses a lit material, never the default UI one (it stays bright in a dark room). `UI_LitImageShader_Transparent` cuts alpha at 0.5: anything that fades (CanvasGroup, `DOFade`, colour alpha) uses `UI_LitImageShader_Fade` instead, or it pops in and out. An `Image` created by code gets the material too. Text in the room too: a TMP text uses its font's lit preset (`Assets/Art/Materials/TextLit/`, shader `Corruption/TMP_SDF-CardLit` = TMP's URP Lit + the card's day-row light), and its canvas sends TexCoord1, Normal and Tangent (without the normal it renders black or wrong). Exceptions on purpose: the tablet screen (it lights itself), smoke and fog, and the corruption/robot counters and the « Fin de tour » plank (outside every lamp, unreadable once lit; Poyo kept them unlit on maquettes icones-factions v5, X0, 2026-12-18).
+- **Everything on a card takes the room's light** (Poyo, 2026-12-18): an `Image` of a world-space card uses a lit material, never the default UI one (it stays bright in a dark room). `UI_LitImageShader_Transparent` and `UI_LitImageShader_Fade` both blend their edges since 2026-12-25 (the first one cut alpha at 0.5: jagged icons). An `Image` created by code gets the material too. Text in the room too: a TMP text uses its font's lit preset (`Assets/Art/Materials/TextLit/`, shader `Corruption/TMP_SDF-CardLit` = TMP's URP Lit + the card's day-row light), and its canvas sends TexCoord1, Normal and Tangent (without the normal it renders black or wrong). Exceptions on purpose: the tablet screen (it lights itself), smoke and fog, and the corruption/robot counters and the « Fin de tour » plank (outside every lamp, unreadable once lit; Poyo kept them unlit on maquettes icones-factions v5, X0, 2026-12-18).
 - Board objects are driven entirely through `IPointer*` (no `OnMouse*`): cursor mode = `InputSystemUIInputModule` + `PhysicsRaycaster` on CameraBrain; embodied mode = `ReticleInteractor`. Mutually exclusive: the reticle clicks only while `Cursor.lockState` is really Locked (the UI module ignores a locked pointer); with a free cursor (unfocused window, autoplay) both clicked the same button, every click arrived twice.
 - **A 3D clickable goes on layer `3DPhysical` (7).** The reticle's world ray (`_worldMask`) and CameraBrain's
   `PhysicsRaycaster` look at that layer only: a collider left on Default is never hovered nor clicked (the T23 cat vote
@@ -281,6 +281,15 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **`SystemInfo.graphicsMemorySize` does not tell a weak card**: an integrated one announces the PC's memory (a tester's Intel UHD
   says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`LampAir.Watch`);
   the testers' cards and speeds are in the logs (`python tools/logs/logs.py grep gpuMb`, `grep perf.sample`).
+- **Three picture levels, three URP assets, three renderers** (`ImageQuality`: `PC`, `PC Normal`, `PC Light` in Quality Settings, chosen
+  from the card's name then the real speed, or by the player in Options, Affichage). A renderer feature added or tuned on `PC_Renderer`
+  only disappears or changes at the two others: do it on the three (`ImageQualityTests` compares them, ambient occlusion aside).
+- **URP's antialiasing does nothing useful under our camera stack**: FXAA never runs, TAA is refused, SMAA and the MSAA average come
+  before the tonemapping (the lit fur stayed cut in stairs). `LateAntialiasingFeature` smooths the finished picture instead.
+- **A picture shown in the room needs mipmaps** (cards, portraits, marks: 1024 at most, trilinear, bias −0.6). A sprite imports without
+  them: drawn ten times smaller than its file, it sparkles, with no error.
+- **A card lying flat right under a lamp casts no shadow to its side.** The thin one it shows is `CardTableShadow`: a body never drawn,
+  only cast, a little to the right and below (Poyo, maquettes reglages-graphiques v1, R1 + O1: same light, cards flat).
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
 - **A power object that plays its power on a card (`PowerObjectActor`) holds what the player learns until it gets there**: call
   `Power.PlayAct` BEFORE the ServerRpc (on the host the answer comes back inside the call, the card would turn at once). It holds

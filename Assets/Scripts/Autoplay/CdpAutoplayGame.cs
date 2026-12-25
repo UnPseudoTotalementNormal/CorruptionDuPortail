@@ -255,6 +255,9 @@ namespace Autoplay
             // The bots turn the camera and the emote wheel with mouse moves measured at the default speed: the sensitivity
             // saved on this PC by its player does not reach them.
             Avatars.MouseSensitivity.UseForThisSession(Avatars.MouseSensitivity.Default);
+            // Same for the image quality: what the graphics card gets, or -autoplay-image-quality high|normal|light.
+            Presentation.ImageQuality.UseForThisSession(Enum.TryParse(_context.Config.Option("image-quality"), true, out CorruptionDuPortail.Domain.ImageQualityChoice _picture)
+                ? _picture : CorruptionDuPortail.Domain.ImageQualityChoice.Automatic);
             // Each process dresses its own cat (processes of one PC share the saved look): -autoplay-cat-look f.o.e.m.
             string _catLook = _context.Config.Option("cat-look");
             if (string.Equals(_catLook, "varied", StringComparison.OrdinalIgnoreCase))
@@ -522,6 +525,7 @@ namespace Autoplay
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
                 tourFreeCamera = _context.Config.Flag("tour-free-camera"),
                 tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
+                tourImageQuality = _context.Config.Flag("tour-image-quality"),
                 tourAudioSlider = true,
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardLayout = _context.Config.Option("card-layout"),
@@ -529,6 +533,7 @@ namespace Autoplay
                 seatedBlack = _context.Config.Option("seated-black"),
                 povTour = _context.Config.Flag("pov-tour"),
                 lampCost = _context.Config.Flag("lamp-cost"),
+                gfxLive = AutoplayDriver.GfxFolder(_context.Config),
                 povGazeHost = _context.Config.Flag("pov-gaze-host"),
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),
@@ -1829,6 +1834,7 @@ namespace Autoplay
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
                 tourFreeCamera = _context.Config.Flag("tour-free-camera"),
                 tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
+                tourImageQuality = _context.Config.Flag("tour-image-quality"),
                 tourAudioSlider = false, // PlayerPrefs are shared by every process: only the host moves a slider
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),
@@ -1852,6 +1858,7 @@ namespace Autoplay
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),
                 joinedMidPhase = _joinedMidPhase,
             };
+            AutoplayDriver.GfxFolder(_context.Config); // the bench holds the host's game: the client waits with it
             if (!string.IsNullOrEmpty(_clientOptions.cardVisibility))
             {
                 _context.Config.stallRealSeconds = Mathf.Max(_context.Config.stallRealSeconds, 1800f); // the probe holds the vote

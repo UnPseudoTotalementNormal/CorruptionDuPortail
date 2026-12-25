@@ -1697,6 +1697,26 @@
       "en": "Mouse sensitivity"
     },
     {
+      "fr": "Qualité de l'image",
+      "en": "Image quality"
+    },
+    {
+      "fr": "Automatique",
+      "en": "Automatic"
+    },
+    {
+      "fr": "Haute",
+      "en": "High"
+    },
+    {
+      "fr": "Normale",
+      "en": "Normal"
+    },
+    {
+      "fr": "Légère",
+      "en": "Low"
+    },
+    {
       "fr": "Essais",
       "en": "Trials"
     },

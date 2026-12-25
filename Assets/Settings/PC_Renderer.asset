@@ -17,6 +17,22 @@ MonoBehaviour:
   iterations: 2
   spread: 1.5
   blurShader: {fileID: 4800000, guid: c4981f9cfb1bb284a9ce3ecea387f682, type: 3}
+--- !u!114 &-936064485263844911
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6a9784cb457c30409a1f84f647255b4, type: 3}
+  m_Name: Late Antialiasing
+  m_EditorClassIdentifier: Game.Rendering::LateAntialiasingFeature
+  m_Active: 1
+  shader: {fileID: 4800000, guid: 5150ec0cbc911b74cb30ab7a069133fe, type: 3}
+  edge: 0.045
+  thinDetails: 0.35
 --- !u!114 &-250721136880589475
 MonoBehaviour:
   m_ObjectHideFlags: 1
@@ -90,7 +106,8 @@ MonoBehaviour:
   - {fileID: 6790877314974359186}
   - {fileID: -5590407290120132845}
   - {fileID: 5810050991360506363}
-  m_RendererFeatureMap: ad6b866f10d7b46ca8ffa904bf66416c5de58c52744285fc921e4e38f00a3e5e13a7a25a30e26ab2fbf9f2fa9772a150
+  - {fileID: -936064485263844911}
+  m_RendererFeatureMap: ad6b866f10d7b46ca8ffa904bf66416c5de58c52744285fc921e4e38f00a3e5e13a7a25a30e26ab2fbf9f2fa9772a150d159fd644f6e02f3
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -255,9 +272,9 @@ MonoBehaviour:
     AfterOpaque: 1
     Source: 1
     NormalSamples: 1
-    Intensity: 3
+    Intensity: 1.6
     DirectLightingStrength: 0.5
-    Radius: 0.3
+    Radius: 0.5
     Samples: 0
     BlurQuality: 0
     Falloff: 100

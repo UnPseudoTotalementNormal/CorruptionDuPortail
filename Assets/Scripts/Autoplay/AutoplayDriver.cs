@@ -133,6 +133,8 @@ namespace Autoplay
         public bool tourFreeCamera;
         [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
         public bool tourMouseSensitivity;
+        [Tooltip("Image quality tour (-autoplay-tour-image-quality): AutoplayDriverImageQuality.")]
+        public bool tourImageQuality;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]
@@ -178,6 +180,8 @@ namespace Autoplay
         [Tooltip("Lamp cost (-autoplay-lamp-cost): the time of a frame of the first vote with the day's lamp, its air coarser, " +
                  "without its air, without its dust, without the lamp (journal lamp.cost), at 1920 x 1080 and not held back by the screen's rate.")]
         public bool lampCost;
+        [Tooltip("Live bench of the graphics settings (-autoplay-gfx-live folder), AutoplayDriverGraphics.")]
+        public string gfxLive;
         [Tooltip("POV tour (-autoplay-pov-gaze-host): every client holds its head turned toward the host's cat instead of touring, " +
                  "so the host's captures show who looks at it (Wouh 2026-11-15: a cat looking at us seemed to look beside us).")]
         public bool povGazeHost;
@@ -420,6 +424,7 @@ namespace Autoplay
             UpdateCardVisibility(_state);
             UpdateSurroundings(_state);
             UpdateTurnCaptures(_state);
+            UpdateGraphicsBench(_state);
             UpdateLetter(_state);
             UpdateVoiceProbe(_state);
 

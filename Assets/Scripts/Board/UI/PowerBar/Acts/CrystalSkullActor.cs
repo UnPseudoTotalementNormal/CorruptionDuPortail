@@ -50,6 +50,8 @@ namespace Board.UI.PowerBar.Acts
         private float _loop;
 
         public override PowerActKind Kind => PowerActKind.Skull;
+        /// <summary>How wide the ghost is, in world units (tests).</summary>
+        public float GhostWidth => _ghostRenderer.bounds.size.x;
         /// <summary>How red its eyes are (tests).</summary>
         public float Eyes { get; private set; }
 
@@ -77,7 +79,8 @@ namespace Board.UI.PowerBar.Acts
             _mesh.transform.SetParent(_ghost, false);
             _mesh.transform.localPosition = body.InverseTransformPoint(_model.transform.position);
             _mesh.transform.localRotation = Quaternion.Inverse(body.rotation) * _model.transform.rotation;
-            _mesh.transform.localScale = _model.transform.lossyScale;
+            // Against the body, not in world units: the power bar gives its objects their size after they are built.
+            _mesh.transform.localScale = Vector3.one * (_model.transform.lossyScale.x / body.lossyScale.x);
             _mesh.AddComponent<MeshFilter>().sharedMesh = _model.sharedMesh;
             _ghostRenderer = _mesh.AddComponent<MeshRenderer>();
             _ghostRenderer.sharedMaterial = _smoke;
@@ -191,7 +194,10 @@ namespace Board.UI.PowerBar.Acts
             {
                 float _height = Mix(-1.5f, 2.4f, Smooth(_t, 0.6f, 1.9f)) + 3f * _fades;
                 float _grown = 1.28f * (1f + 0.5f * _fades);
-                _ghost.SetPositionAndRotation(Over(_card, _height), Facing(0.22f, Vector3.forward, 0.10f * Mathf.Sin(_t * 24f) * _laughs));
+                Vector3 _place = Over(_card, _height);
+                // Straight at the player, wherever its card is on the table.
+                Quaternion _atHim = Quaternion.FromToRotation(Vector3.up, (Eye - _place).normalized);
+                _ghost.SetPositionAndRotation(_place, _atHim * Facing(0.22f, Vector3.forward, 0.10f * Mathf.Sin(_t * 24f) * _laughs));
                 _ghost.localScale = Vector3.one * _grown;
                 _smoke.SetFloat(StrengthId, _there * 1.25f);
                 _smoke.SetFloat(DissolveId, _fades * 0.95f);

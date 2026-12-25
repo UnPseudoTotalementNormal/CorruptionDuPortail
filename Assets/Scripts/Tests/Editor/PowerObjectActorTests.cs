@@ -161,6 +161,24 @@ namespace Tests.Editor
         }
 
         [Test]
+        public void TheGhost_IsAsBigAsTheSkull_EvenBuiltBeforeTheBarGaveItsSize()
+        {
+            // The bar builds its objects at the canvas's scale (0.02), then sizes them: the ghost was 50 times too small.
+            _state = new PowerObjectState(1, true, false);
+            GameObject _bar = new GameObject("Bar");
+            _created.Add(_bar);
+            _bar.transform.localScale = Vector3.one * 0.02f;
+            GameObject _object = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>($"{ObjectsDir}/PowerObject_CrystalSkull.prefab"), _bar.transform);
+            var _skull = _object.GetComponent<CrystalSkullActor>();
+            _skull.EyeOverride = Vector3.up * 15f;
+            _skull.Bind(() => _state);
+            _bar.transform.localScale = Vector3.one;
+            _skull.TryAct(SpawnCard(), true, null);
+            Play(_skull, 2.2f);
+            Assert.That(_skull.GhostWidth, Is.InRange(1.2f, 4f));
+        }
+
+        [Test]
         public void TheTotem_IsWholeMostOfTheTime()
         {
             int _broken = 0;

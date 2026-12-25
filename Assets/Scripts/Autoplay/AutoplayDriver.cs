@@ -128,6 +128,8 @@ namespace Autoplay
         public bool tourPauseRecap;
         [Tooltip("Free camera (-autoplay-tour-free-camera, real input): Ctrl + Shift + F10 by the first night and at the first vote, the flight with the real keys and mouse, no interface in the picture, the game's keys blocked, then back with Escape or the shortcut (journal tour.free-camera-*).")]
         public bool tourFreeCamera;
+        [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
+        public bool tourMouseSensitivity;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]

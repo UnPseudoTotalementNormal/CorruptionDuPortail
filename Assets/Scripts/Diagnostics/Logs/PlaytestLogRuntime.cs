@@ -180,7 +180,7 @@ namespace Diagnostics.Logs
                 "screen", $"{Screen.width}x{Screen.height}@{Screen.currentResolution.refreshRateRatio.value:0}",
                 "fullscreen", Screen.fullScreenMode, "quality", QualitySettings.GetQualityLevel(),
                 "vsync", QualitySettings.vSyncCount, "targetFps", Application.targetFrameRate,
-                "lang", Application.systemLanguage);
+                "lang", Application.systemLanguage, "mouseSensitivity", Avatars.MouseSensitivity.Factor);
             // On disk now, not at the first flush: a launch that dies in its first second still says who and on what.
             FlushToFile(true);
 

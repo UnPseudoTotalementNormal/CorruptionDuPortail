@@ -169,7 +169,7 @@ namespace Avatars
             if (Cursor.lockState == CursorLockMode.Locked)
             {
                 Vector2 _delta = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
-                _stick += _delta * stickSensitivity;
+                _stick += _delta * (stickSensitivity * MouseSensitivity.Factor);
                 _stick = Vector2.ClampMagnitude(_stick, stickMaxRadius);
                 _direction = _stick;
             }

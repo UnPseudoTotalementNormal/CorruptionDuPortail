@@ -9,11 +9,13 @@
     "-autoplay-force-roles", "Dryade",
     "-autoplay-role-holder", "host",
     "-autoplay-letter-burn", "candle,candle-asleep",
-    "-autoplay-letter-only",
-    "-autoplay-fast-phases", "Intro",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-fast-phases", "Intro|Recap|Vote|Chaining",
     "-autoplay-fast-timescale", "12"
   ],
   "expect": [
+    {"type": "outcome", "value": "Completed"},
     {"type": "event", "kind": "letter.gone", "detail": "^ok .* left=0", "min": 2},
     {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
   ]

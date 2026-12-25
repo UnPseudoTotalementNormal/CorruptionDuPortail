@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="1f2bd0c7-e4b6-43a0-a8da-649883f37814">
+<title>Les réglages graphiques</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .rg-refs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 12px; }
+  .rg-refs a { color: var(--soft); text-decoration: none; font-size: 13px; }
+  .rg-refs img { width: 100%; display: block; border: 1px solid var(--line); margin-bottom: 3px; aspect-ratio: 16 / 9; object-fit: cover; }
+  .rg-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; }
+  .rg-barre div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rg-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .rg-barre button.on { border-color: var(--accent); color: var(--accent); }
+  .rg-barre button[data-loupe] { margin-left: auto; }
+  .rg-duel { touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+  .rg-duel[data-look="X0"] { cursor: default; }
+  .rg-zoom { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+  .rg-zoom img { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; max-width: none; pointer-events: none; }
+  .rg-zoom.gros img { image-rendering: pixelated; }
+  .rg-cache { position: absolute; left: 0; top: 0; height: 900px; overflow: hidden; }
+  .rg-trait { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--accent); pointer-events: none; }
+  .rg-trait span { position: absolute; left: 50%; top: 82%; width: 52px; height: 52px; margin: -26px 0 0 -26px; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 18px #000; }
+  .rg-duel b { position: absolute; bottom: 14px; padding: 4px 12px; font: 26px "Fell", serif; color: #fff; background: rgba(10, 7, 5, .78); pointer-events: none; }
+  .rg-g { left: 14px; } .rg-d { right: 14px; }
+  .rg-pres { margin-top: 8px; }
+  .rg-duel [hidden] { display: none; }
+  .rg-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 4px 0 16px; }
+  .rg-table th { text-align: left; font-weight: 600; color: var(--accent); padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  .rg-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .rg-table td + td { color: var(--soft); }
+  .rg-table .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .rg-table .mieux { color: #9ccf7a; } .rg-table .pire { color: #e08a5f; }
+  .rg-defile { overflow-x: auto; }
+  .rg-option { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+  .rg-ligne { position: absolute; left: 780px; top: 388px; width: 640px; font: 30px "Fell", serif; color: #f1e4cc; text-shadow: 0 2px 6px #000; }
+  .rg-ligne button { position: absolute; left: 340px; width: 260px; text-align: center; background: none; border: 0; color: inherit; font: inherit; text-shadow: inherit; cursor: pointer; padding: 0; }
+</style>
+</head>
+<body data-subject="reglages-graphiques">
+
+<header class="page">
+  <h1>Les réglages graphiques</h1>
+  <p><b>Aujourd’hui.</b> Pour les ombres des cartes, tu avais poussé l’occlusion ambiante : intensité 5, puis 3 le 12 octobre 2025
+     (« Fixing cards shadow »). Elle n’agit pas sur les cartes la nuit : vu de si haut, le moteur ignore tout relief de moins de
+     6 cm à l’échelle du jeu, et une carte en fait 4. Allumée ou éteinte, le bord d’une carte est le même, mais elle prend un quart du temps d’une petite carte graphique.
+     Les cascades d’ombre aux valeurs étranges (27 %, 38 %, 55 %) ne servent à rien non plus : elles règlent le soleil, et la pièce n’en a pas.</p>
+  <p><b>Ce que ça donne à l’écran.</b> Des cartes collées comme des autocollants, des bords en escalier, l’œil des cartes qui grésille, des
+     dégradés en paliers dans le noir.</p>
+  <p><b>Déjà choisi, et gardé.</b> La lampe et son orange léger (jolie-lumiere L1), la lampe de ton tour (T1), la brume, le noir autour, et
+     tout ce qui est dans la pièce prend sa lumière.</p>
+  <div class="rg-refs">
+    <a href="https://store.steampowered.com/app/2379780" target="_blank"><img src="video/ref_balatro.jpg" alt="">Balatro</a>
+    <a href="https://store.steampowered.com/app/1092790" target="_blank"><img src="video/ref_inscryption.jpg" alt="">Inscryption</a>
+    <a href="https://store.steampowered.com/app/2835570" target="_blank"><img src="video/ref_buckshot.jpg" alt="">Buckshot Roulette</a>
+  </div>
+  <p><b>Référence.</b> Dans Balatro, une petite ombre décalée suffit à poser chaque carte sur la table. Inscryption garde le noir autour et
+     éclaire les cartes. Buckshot Roulette pose chaque objet par son ombre.</p>
+  <p><b>La scène.</b> Une vraie partie à 8, captée dans le jeu : la même image, seuls les réglages changent. Glisse le trait pour comparer, sur l’écran entier puis de près.</p>
+  <p><b>Sans question.</b> On reste sur URP : HDRP obligerait à refaire les chats, les contours, la bougie et la lettre, et pèserait
+     bien plus lourd sur les petits PC, où le jeu rame déjà.</p>
+</header>
+
+<section data-forme="R1 R2 R3">
+  <h2>L’image du jeu</h2>
+  <nav class="rg-barre"></nav>
+  <div class="stack">
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd’hui</span></div>
+    <div class="screen rg-duel" data-look="X0"></div>
+  </div>
+
+  <div class="variant" data-id="R1">
+    <div class="vhead"><span class="vid">R1</span><span class="vname">Propre</span></div>
+    <p class="vdesc">Même ambiance, même lumière. Les bords sont lissés, les images des cartes ne grésillent plus, les dégradés sont continus.
+       Les cartes restent sans ombre.</p>
+    <div class="screen rg-duel" data-look="R1"></div>
+    <div class="screen rg-duel rg-pres" data-look="R1" data-gros></div>
+  </div>
+
+  <div class="variant" data-id="R2">
+    <div class="vhead"><span class="vid">R2</span><span class="vname">Propre, avec de vraies ombres (par défaut)</span></div>
+    <p class="vdesc">R1, et les cartes ont enfin leur ombre, celle de la lampe. Pour ça elles sont un peu soulevées et la lampe se décale en haut à
+       gauche : elle était pile au milieu dans ton T1.</p>
+    <div class="screen rg-duel" data-look="R2"></div>
+    <div class="screen rg-duel rg-pres" data-look="R2" data-gros></div>
+  </div>
+
+  <div class="variant" data-id="R3">
+    <div class="vhead"><span class="vid">R3</span><span class="vname">En plus, le plancher se devine</span></div>
+    <p class="vdesc">R2, et à ton tour la lampe laisse voir le plancher autour de la table. Il est déjà dans la scène, mais tout noir.
+       Le reste du temps il s’efface.</p>
+    <div class="screen rg-duel" data-look="R3"></div>
+  </div>
+
+  </div>
+</section>
+
+<section data-suit>
+  <h2>L’ombre sous les cartes</h2>
+  <nav class="rg-barre" data-moments="tour nuit survol" data-sans-loupe></nav>
+  <div class="stack">
+
+  <div class="variant" data-id="O1">
+    <div class="vhead"><span class="vid">O1</span><span class="vname">Fine</span></div>
+    <p class="vdesc">Un liseré sombre, les cartes sont posées à plat.</p>
+    <div class="screen rg-duel" data-gros data-look="O1" data-ombre="O1" data-moments="tour nuit survol"></div>
+  </div>
+
+  <div class="variant" data-id="O2">
+    <div class="vhead"><span class="vid">O2</span><span class="vname">Nette (par défaut)</span></div>
+    <p class="vdesc">Celle des écrans du dessus : on voit que la carte est un objet.</p>
+    <div class="screen rg-duel" data-gros data-look="R2" data-ombre="O2" data-moments="tour nuit survol"></div>
+  </div>
+
+  <div class="variant" data-id="O3">
+    <div class="vhead"><span class="vid">O3</span><span class="vname">Longue</span></div>
+    <p class="vdesc">Les cartes flottent au-dessus de la table, à la Balatro.</p>
+    <div class="screen rg-duel" data-gros data-look="O3" data-ombre="O3" data-moments="tour nuit survol"></div>
+  </div>
+
+  </div>
+</section>
+
+<section data-a-voir>
+  <h2>Ce que ça coûte</h2>
+  <p>Temps de calcul d’une image par la carte graphique, en 1920 × 1080. Sous 16 ms, le jeu tient 60 images par seconde.</p>
+  <div class="variant" data-id="C0">
+  <div class="rg-defile"><table class="rg-table">
+    <tr><th>Réglages, sur une petite carte graphique</th><th class="n">La nuit</th><th class="n">Le vote</th></tr>
+    <tr><td>Aujourd’hui</td><td class="n">18 ms</td><td class="n">11 ms</td></tr>
+    <tr><td>R2, niveau haut</td><td class="n pire">29 ms</td><td class="n pire">21 ms</td></tr>
+    <tr><td>R2, niveau normal</td><td class="n mieux">16 ms</td><td class="n mieux">9 ms</td></tr>
+    <tr><td>R2, niveau léger</td><td class="n mieux">8 ms</td><td class="n mieux">5 ms</td></tr>
+  </table></div>
+  <p class="vdesc">Mesuré sur la Radeon 780M intégrée à ton PC, avec deux jeux ouverts. Sur ta RTX 4060, le niveau haut passe de 2,3 à 3,7 ms au vote.
+     Chez vos testeurs ces trois dernières semaines : 9 images par seconde sur l’Intel UHD, 35 sur l’Intel Arc, 41 sur la GTX 960M,
+     56 et plus sur les autres.</p>
+  <p class="vdesc">Le niveau léger à droite : presque la même image, avec des pseudos un peu moins nets.</p>
+  <nav class="rg-barre" data-moments="aucun" style="position:static"></nav>
+  <div class="screen rg-duel" data-base="X0b" data-look="Lb" data-droite="Léger" data-moments="jour"></div>
+  </div>
+</section>
+
+<section>
+  <h2>Les petits PC</h2>
+  <div class="stack">
+
+  <div class="variant" data-id="P1">
+    <div class="vhead"><span class="vid">P1</span><span class="vname">Le jeu choisit tout seul (par défaut)</span></div>
+    <p class="vdesc">Trois niveaux : haut, normal, léger. Au lancement, le jeu prend celui de la carte graphique, et descend d’un cran si la partie rame.
+       Rien de nouveau à l’écran. L’Intel UHD devrait passer de 9 à une vingtaine d’images par seconde : une estimation, faite sur la petite
+       carte de ton PC.</p>
+  </div>
+
+  <div class="variant" data-id="P2">
+    <div class="vhead"><span class="vid">P2</span><span class="vname">Pareil, et réglable dans les options</span></div>
+    <p class="vdesc">Une ligne de plus dans Options, Affichage. Touche-la pour voir les choix.</p>
+    <div class="screen"><div class="stage">
+      <img class="rg-option" src="../sensibilite-souris/captures/jeu/pause.jpg" alt="Le menu Options du jeu">
+      <div class="rg-ligne">Qualité de l’image<button type="button" id="rg-qualite">‹ Automatique ›</button></div>
+    </div></div>
+  </div>
+
+  <div class="variant" data-id="P3">
+    <div class="vhead"><span class="vid">P3</span><span class="vname">Un seul niveau pour tous</span></div>
+    <p class="vdesc">Le niveau haut partout. Les trois testeurs qui rament rameraient plus.</p>
+  </div>
+
+  </div>
+</section>
+
+<section data-a-voir>
+  <h2>Les valeurs, avant et après</h2>
+  <div class="variant" data-id="V0">
+  <div class="rg-defile"><table class="rg-table">
+    <tr><th>Réglage</th><th>Aujourd’hui</th><th>Proposé</th></tr>
+    <tr><td>Lissage des bords</td><td>aucun</td><td>MSAA 4×, puis un lissage à nous sur l’image finie (celui d’URP ne marche pas avec nos caméras empilées)</td></tr>
+    <tr><td>Images des cartes</td><td>1790 × 2490 affichées en 140 × 195, sans versions réduites</td><td>versions réduites (mipmaps) et filtrage trilinéaire</td></tr>
+    <tr><td>Découpe des icônes</td><td>nette à la moitié, en escalier</td><td>fondue</td></tr>
+    <tr><td>Occlusion ambiante</td><td>intensité 3, rayon 0,3, plaquée après coup</td><td>intensité 1,6, rayon 0,5, prise dans la lumière</td></tr>
+    <tr><td>Cartes sur la table</td><td>à plat, donc sans ombre possible</td><td>soulevées d’un dixième de leur largeur (O2)</td></tr>
+    <tr><td>Lampes de la nuit</td><td>pile au-dessus</td><td>4 à 5 m en haut à gauche, tournées vers le centre</td></tr>
+    <tr><td>Décalage des ombres</td><td>0,1 et 0,5</td><td>0,05 et 0,2, l’ombre touche la carte</td></tr>
+    <tr><td>Couleurs</td><td>32 bits, étalonnage LDR</td><td>64 bits, étalonnage HDR, tramage fin</td></tr>
+    <tr><td>Cascades du soleil</td><td>4, avec des coupures bricolées</td><td>1, il n’y a pas de soleil</td></tr>
+    <tr><td>Copie de l’image à chaque image</td><td>faite, jamais lue</td><td>coupée</td></tr>
+    <tr><td>Niveaux de qualité</td><td>un seul</td><td>trois</td></tr>
+  </table></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l’ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

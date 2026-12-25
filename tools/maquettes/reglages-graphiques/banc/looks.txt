@@ -14,10 +14,13 @@ set cam.dithering=1
 clip 0
 mips -0.6
 
-// The two lamps of the night a little to the upper left, turned to the middle of the table: shadows fall one way.
+// The two lamps of the night a little to the upper left, turned to the middle of the table: shadows fall one way. The lamp of
+// the player's turn is a touch wider and stronger, so the right of the table keeps its light.
 [cote]
-set AwakeningLight.rest=-4.5,-0.8,3.5
-set place:AwakeningLight.eulerAngles=68.1,127.9,0
+set AwakeningLight.rest=-3.6,-0.8,2.9
+set place:AwakeningLight.eulerAngles=71.3,128.8,0
+set light:AwakeningLight.innerSpotAngle=34
+set light:AwakeningLight.spotAngle=92
 set place:MainLight.position=-4.5,0.76,3.5
 set place:MainLight.eulerAngles=70.1,127.9,0
 set asset.m_ShadowDepthBias=0.05
@@ -33,7 +36,11 @@ set ssao.AfterOpaque=0
 with net
 with cote
 with ao
-lift all 0.25
+lift all 0.3
+
+[plancher]
+with ombres
+floor 0.6
 
 // Small graphics cards.
 [leger]
@@ -71,3 +78,31 @@ set asset.upscalingFilter=FSR
 [p-ech60]
 set asset.renderScale=0.6
 set asset.upscalingFilter=FSR
+
+// By day the cards hang on the screen, not on the table: no lift.
+[ombres-jour]
+with net
+with ao
+
+// The three levels: the same picture (shadows, clean pictures), less finely drawn.
+[n-commun]
+feature Late Antialiasing=1
+set cam.dithering=1
+clip 0
+mips -0.6
+with cote
+set asset.supportsCameraOpaqueTexture=0
+[n-haute]
+with n-commun
+set asset.msaaSampleCount=4
+set asset.hdrColorBufferPrecision=_64Bits
+set asset.colorGradingMode=HighDynamicRange
+with ao
+[n-normale]
+with n-commun
+with ao
+set ssao.Downsample=1
+set asset.additionalLightsShadowmapResolution=2048
+[n-legere]
+with n-commun
+with leger

@@ -30,10 +30,15 @@ namespace UI.KeyHints
         public const int SortingOrder = 950;
 
         /// <summary>
-        /// The pause menu is open: the game's keys and clicks do nothing. A plain flag, not a locator: it is a local
-        /// screen state that the key readers spread across the scene only read.
+        /// The pause menu is open, or the free camera flies: the game's keys and clicks do nothing. A plain flag, not a
+        /// locator: it is a local screen state that the key readers spread across the scene only read.
         /// </summary>
-        public static bool GamePaused { get; private set; }
+        public static bool GamePaused => _menuOpen || FreeCameraOn;
+
+        private static bool _menuOpen;
+
+        /// <summary>The team's free camera films (<c>Avatars.FreeCamera</c>, which writes it): its keys are the game's own.</summary>
+        public static bool FreeCameraOn { get; set; }
 
         /// <summary>
         /// A page of the pause menu's options is open over its menu (« Voix par joueur », mockups reglages-vocal v2 S1):
@@ -45,7 +50,8 @@ namespace UI.KeyHints
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
-            GamePaused = false;
+            _menuOpen = false;
+            FreeCameraOn = false;
             OptionsPageOpen = false;
         }
 
@@ -98,18 +104,18 @@ namespace UI.KeyHints
             }
             Diagnostics.Logs.GameLog.Info("ui", "ui.pause.key", "open", !_pausePanel.isPanelOpen);
             _pausePanel.SwitchPanelOpen();
-            GamePaused = _pausePanel.isPanelOpen; // at once: the keys read later this frame already see it
+            _menuOpen = _pausePanel.isPanelOpen; // at once: the keys read later this frame already see it
         }
 
         // Polled, not evented: the menu's own button opens and closes it too.
         private void LateUpdate()
         {
             bool _open = _pausePanel.isPanelOpen;
-            if (_open != GamePaused)
+            if (_open != _menuOpen)
             {
                 Diagnostics.Logs.GameLog.Info("ui", "ui.pause.state", "open", _open, "tablet", _arbiter.IsTabletOpen);
             }
-            GamePaused = _open;
+            _menuOpen = _open;
             _arbiter.SetOverlayOpen(this, _open);
             // Kept for the next frame's Escape: an overlay that closes on that same Escape, in an Update that may run
             // before this one, was still up here.
@@ -120,7 +126,7 @@ namespace UI.KeyHints
         private void OnDisable()
         {
             if (_arbiter != null) _arbiter.SetOverlayOpen(this, false);
-            GamePaused = false;
+            _menuOpen = false;
         }
 
         private static bool IsTyping()

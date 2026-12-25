@@ -1,0 +1,39 @@
+{
+  "name": "free-camera",
+  "goal": "Wouh 2026-12-08 (« un mod caméra libre, pour faire plus facilement la cinématique ») and Poyo 2026-12-25 (« une touche secrète ctrl + shift + F10 »): in the lobby, on the first night, at the first vote and during the first chaining, the real shortcut opens the free camera, W A S D E Q + mouse + wheel fly it, no interface is left in the picture, the player's cat and the game's camera do not move, Tab and Enter do nothing, Escape or the shortcut gives everything back without opening the pause menu. Captures tour-free-camera-<phase>-before / start / flown / side / zoom / back, and -chaining-moment00.. (the client's cat chained, filmed from beside the host's chair).",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-tour-free-camera",
+    "-autoplay-force-roles", "Messager",
+    "-autoplay-role-holder", "seat:1",
+    "-autoplay-vote-focus", "Messager",
+    "-autoplay-vote-probability", "1",
+    "-autoplay-cat-look", "varied",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "tour.free-camera-night-on", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-night-flight", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-night-game-still", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-night-clean", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-night-keys-blocked", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-night-back", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-on", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-flight", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-game-still", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-zoom", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-clean", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-keys-blocked", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-day-back", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.free-camera-chaining-back", "detail": "^ok", "process": "clients", "min": 1},
+    {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

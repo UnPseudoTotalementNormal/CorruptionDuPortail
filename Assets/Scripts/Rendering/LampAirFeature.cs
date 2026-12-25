@@ -50,7 +50,9 @@ public class LampAirFeature : ScriptableRendererFeature
     public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
     {
         CameraData _camera = renderingData.cameraData;
+        // A mask of 0 = the game's own camera while the free camera films over it: never the effect twice.
         if (_material == null || Shader.GetGlobalVector(LampId).w <= 0.001f || _camera.renderType != CameraRenderType.Base
+            || _camera.camera.cullingMask == 0
             || _camera.cameraType != CameraType.Game && _camera.cameraType != CameraType.SceneView
             || _camera.camera.targetTexture != null && !IntoTextures && _camera.cameraType == CameraType.Game)
         {

@@ -252,6 +252,9 @@ namespace Autoplay
             {
                 RejoinSessionStore.Clear();
             }
+            // The bots turn the camera and the emote wheel with mouse moves measured at the default speed: the sensitivity
+            // saved on this PC by its player does not reach them.
+            Avatars.MouseSensitivity.UseForThisSession(Avatars.MouseSensitivity.Default);
             // Each process dresses its own cat (processes of one PC share the saved look): -autoplay-cat-look f.o.e.m.
             string _catLook = _context.Config.Option("cat-look");
             if (string.Equals(_catLook, "varied", StringComparison.OrdinalIgnoreCase))
@@ -490,6 +493,7 @@ namespace Autoplay
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
+                pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _backs) ? _backs : 0,
                 pickerBackStep2 = _context.Config.Flag("picker-back-step2"),
                 pickerBackPortal = _context.Config.Flag("picker-back-portal"),
@@ -515,6 +519,8 @@ namespace Autoplay
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
                 tourAudioSlider = true,
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardLayout = _context.Config.Option("card-layout"),
@@ -1793,6 +1799,7 @@ namespace Autoplay
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
+                pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _clientBacks) ? _clientBacks : 0,
                 pickerBackStep2 = _context.Config.Flag("picker-back-step2"),
                 pickerBackPortal = _context.Config.Flag("picker-back-portal"),
@@ -1818,6 +1825,8 @@ namespace Autoplay
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
                 tourAudioSlider = false, // PlayerPrefs are shared by every process: only the host moves a slider
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),

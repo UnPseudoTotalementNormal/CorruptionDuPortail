@@ -58,6 +58,9 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
+        [Tooltip("Scenario lever picker-fan-climb: before its pick, the mouse goes from each card's strip of a role " +
+                 "picker's fan up to the middle of the risen card, which must keep it.")]
+        public bool pickerFanClimb;
         [Tooltip("Scenario lever picker-back <n>: the first n picker steps that offer the back are left with it instead " +
                  "of picked (maquettes bouton-retour v1), alternately with Backspace and a click on its key hint; each step " +
                  "without a back is journaled picker.back.none. 0 = never.")]
@@ -123,6 +126,10 @@ namespace Autoplay
         public bool tourDayStand;
         [Tooltip("Pause over the recap (-autoplay-tour-pause-recap, real input): Escape opens the pause menu just before the night recap's journal, the journal arrives under it, Escape must close the menu and leave the journal (journal tour.pause-recap-*).")]
         public bool tourPauseRecap;
+        [Tooltip("Free camera (-autoplay-tour-free-camera, real input): Ctrl + Shift + F10 by the first night and at the first vote, the flight with the real keys and mouse, no interface in the picture, the game's keys blocked, then back with Escape or the shortcut (journal tour.free-camera-*).")]
+        public bool tourFreeCamera;
+        [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
+        public bool tourMouseSensitivity;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]
@@ -976,6 +983,10 @@ namespace Autoplay
             {
                 yield return HoverTourRolePicker(_picker, _opening);
             }
+            if (options.pickerFanClimb && _picker.IsRolePicker)
+            {
+                yield return ClimbRoleFan(_picker, _opening);
+            }
 
             // picker-back: leave this step with the back instead of picking (the next opening, if any, is the step before).
             if (options.pickerBack > 0)
@@ -1063,14 +1074,16 @@ namespace Autoplay
             int[] _captured = { 0, _fan.Count / 2, _fan.Count - 1 };
             bool _sweep = options.pickerHoverTourDwell > 0f;
             IEnumerable<int> _indexes = _sweep ? Enumerable.Range(0, _fan.Count) : _captured.Distinct();
+            if (options.realInput != null)
+            {
+                yield return options.realInput.MoveTo(OffTheFan, 0.05f); // a card already under the pointer is risen
+            }
             yield return new WaitForSeconds(_sweep ? options.pickerHoverTourDwell * 2f : 0.6f); // the fan at rest first
 
-            // Where each card shows at rest, measured on screen before anything rises: its centre. A card's strip runs
-            // from its left edge to its right neighbour's, aimed at mid-height.
+            // Where each card shows at rest, measured on screen before anything rises (its strip: TryRestStrip).
+            List<Vector2[]> _rest = _fan.Select(CardQuad).ToList();
             List<Vector2?> _centres = _fan.Select(_c => _c && AutoplayUiLocator.TryScreenRect(_c.gameObject, out Rect _r)
                 ? _r.center : (Vector2?)null).ToList();
-            float _halfWidth = _fan.Count > 0 && AutoplayUiLocator.TryScreenRect(_fan[_fan.Count / 2].gameObject, out Rect _mid)
-                ? _mid.width / 2f : 0f;
             foreach (int _c in _captured.Distinct().Append(Mathf.Max(0, _fan.Count - 2)))
             {
                 if (_c < _fan.Count && _centres[_c] is Vector2 _rc)
@@ -1086,10 +1099,8 @@ namespace Autoplay
                     yield break;
                 }
 
-                if (options.realInput != null && _centres[_i] is Vector2 _centre)
+                if (options.realInput != null && TryRestStrip(_rest, _i, out Vector2 _aim))
                 {
-                    Vector2 _aim = _i + 1 < _fan.Count && _centres[_i + 1] is Vector2 _next
-                        ? (_centre + _next) / 2f - new Vector2(_halfWidth, 0f) : _centre;
                     yield return options.realInput.MoveTo(_aim, _sweep ? options.pickerHoverTourDwell * 0.3f : 0.3f);
                 }
                 else

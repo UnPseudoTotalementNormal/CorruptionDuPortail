@@ -199,7 +199,7 @@ namespace Avatars
             }
 
             // Accumulate the orbit from the mouse delta (movement orbits — it never stops the emote).
-            Vector2 _delta = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
+            Vector2 _delta = Mouse.current != null ? Mouse.current.delta.ReadValue() * MouseSensitivity.Factor : Vector2.zero;
             _yaw += _delta.x * _yawSensitivity;
             _pitch = Mathf.Clamp(_pitch - _delta.y * _pitchSensitivity, _minPitch, _maxPitch);
 

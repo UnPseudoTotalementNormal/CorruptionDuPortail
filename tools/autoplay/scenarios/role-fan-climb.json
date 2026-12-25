@@ -1,0 +1,51 @@
+{
+  "name": "role-fan-climb",
+  "goal": "In the role picker's fan, the mouse going from a card's strip up onto the risen card keeps that card (report of 2026-12-25: L'Orpheline taken while the mouse was on the card to her right; 12 climbs out of 15 lost the card before the fix): every role picker of the first night, each card in turn, the outer ones first, and the risen card is drawn where the picker takes it to be (off= under 10 px), at the voted size (maquette H2, x1.22: grow= from 1.18 to 1.26).",
+  "mode": "build",
+  "seed": 4310,
+  "seedRetries": 0,
+  "timescale": 2,
+  "timeout": 600,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-players",
+    "9",
+    "-autoplay-force-roles",
+    "Mage,Abyss",
+    "-autoplay-role-holder",
+    "host,bot",
+    "-autoplay-picker-fan-climb",
+    "-autoplay-real-input",
+    "-autoplay-fast-fakes",
+    "-autoplay-max-days",
+    "1"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "picker.fan.climb",
+      "min": 10
+    },
+    {
+      "type": "event",
+      "kind": "picker.fan.climb",
+      "detail": "kept=false",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "picker.fan.climb",
+      "detail": "off=(-1|[0-9][0-9]+) ",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "picker.fan.climb",
+      "detail": "grow=(0|1[.](0|1[0-7]|2[7-9]|[3-9])|[2-9])",
+      "min": 0,
+      "max": 0
+    }
+  ]
+}

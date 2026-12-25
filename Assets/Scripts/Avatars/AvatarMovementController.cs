@@ -192,7 +192,7 @@ namespace Avatars
             // (eye pivot + the networked head-look that aims the rigged bone) turns immediately within a cone;
             // the body yaw eases toward the heading so the head re-centres. Others see BOTH (body via
             // NetworkTransform, head tilt/lead via SeatedYaw/Pitch). Embodied clamped look is the seated path.
-            Vector2 _look = _lookEnabled ? _lookAction.ReadValue<Vector2>() : Vector2.zero;
+            Vector2 _look = _lookEnabled ? _lookAction.ReadValue<Vector2>() * MouseSensitivity.Factor : Vector2.zero;
             // Keep the accumulated heading bounded to [0,360) so it never drifts into coarse float ulps over a
             // long session (all consumers go through DeltaAngle, so the wrap is transparent).
             _lookYaw = Mathf.Repeat(_lookYaw + _look.x * _lookYawSpeed, 360f);

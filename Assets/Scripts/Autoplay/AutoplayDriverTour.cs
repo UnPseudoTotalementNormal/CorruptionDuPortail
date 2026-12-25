@@ -58,6 +58,10 @@ namespace Autoplay
                 RunPauseRecapTour().Forget();
                 return;
             }
+            if (UpdateFreeCameraTour(_state) || UpdateMouseSensitivityTour(_state))
+            {
+                return;
+            }
             if (!options.realInputTour || options.realInput == null || inputBusy)
             {
                 return;

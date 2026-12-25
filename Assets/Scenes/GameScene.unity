@@ -17722,13 +17722,11 @@ MonoBehaviour:
   rolePickerEdgeDrop: 2
   rolePickerCardWidth: 6.3
   rolePickerCardHeight: 8.8
-  rolePickerHoverScale: 0.84
-  rolePickerHoverLift: 2.6
-  rolePickerHoverForwardRise: 2.9
-  rolePickerCardHoverGrowth: 1.45
+  rolePickerHoverSize: 1.22
+  rolePickerHoverRise: 4
   rolePickerHoverRaise: 0.3
-  rolePickerHoverPerspective: 1.32
   rolePickerPinnedOffsetX: -3
+  rolePickerHoverMargin: 0.01
   instructionCanvasGroup: {fileID: 36138300}
   instructionParent: {fileID: 962588891}
   instructionTitle: {fileID: 1149569087}
@@ -24072,7 +24070,7 @@ Transform:
   m_GameObject: {fileID: 1946462601}
   serializedVersion: 2
   m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 8.5, y: -0.25, z: 0}
+  m_LocalPosition: {x: 9.75, y: -0.25, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26169,7 +26167,7 @@ Transform:
   m_GameObject: {fileID: 1946462487}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 17, y: 9.5, z: 0}
+  m_LocalPosition: {x: 19.5, y: 9.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

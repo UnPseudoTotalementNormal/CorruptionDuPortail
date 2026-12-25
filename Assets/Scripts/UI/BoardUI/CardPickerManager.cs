@@ -57,20 +57,16 @@ namespace UI.BoardUI
         [SerializeField] private float rolePickerCardWidth = 6.3f;
         [Tooltip("Hauteur d'une carte de rôle dans l'éventail.")]
         [SerializeField] private float rolePickerCardHeight = 8.8f;
-        [Tooltip("Échelle donnée par l'éventail à la carte survolée (s'ajoute au grossissement de son propre survol : 0,84 × 1,45 = 1,22 à l'écran, maquette H2).")]
-        [SerializeField] private float rolePickerHoverScale = 0.84f;
-        [Tooltip("De combien la carte survolée sort de l'éventail, le long de sa pente (maquette H2 : 0,39 hauteur de carte à l'écran).")]
-        [SerializeField] private float rolePickerHoverLift = 2.6f;
-        [Tooltip("De combien le survol d'une carte (son avancée vers la caméra) la fait déjà monter à l'écran, mesuré en jeu (155 px sur 1600).")]
-        [SerializeField] private float rolePickerHoverForwardRise = 2.9f;
-        [Tooltip("Grossissement à l'écran que le survol de la carte donne déjà (zoom et avancée vers la caméra), mesuré en jeu.")]
-        [SerializeField] private float rolePickerCardHoverGrowth = 1.45f;
+        [Tooltip("Taille à l'écran de la carte survolée, par rapport à la même carte au repos (maquette H2 : 1,22). Son propre survol (CardRoleAnimation) est compris.")]
+        [SerializeField] private float rolePickerHoverSize = 1.22f;
+        [Tooltip("De combien la carte survolée monte à l'écran le long de sa pente, son propre survol compris (il en fait CardRoleAnimation.HOVER_LIFT).")]
+        [SerializeField] private float rolePickerHoverRise = 4f;
         [Tooltip("De combien la carte survolée passe au-dessus de la plus haute des autres, vers la caméra.")]
         [SerializeField] private float rolePickerHoverRaise = 0.3f;
-        [Tooltip("De combien le survol d'une carte (avancée vers la caméra) l'écarte du centre de l'écran, mesuré en jeu (1,45 / 1,1 de zoom).")]
-        [SerializeField] private float rolePickerHoverPerspective = 1.32f;
         [Tooltip("Décalage de l'éventail quand une carte est épinglée à droite (joueur visé).")]
         [SerializeField] private float rolePickerPinnedOffsetX = -3f;
+        [Tooltip("Ce que la carte survolée laisse libre avant le bord de l'écran et avant la carte épinglée, en part de la largeur de l'écran.")]
+        [SerializeField] private float rolePickerHoverMargin = 0.01f;
 
         [Header("Instruction UI")]
         [SerializeField] private CanvasGroup instructionCanvasGroup;
@@ -123,6 +119,10 @@ namespace UI.BoardUI
         private RoleFanLayout.Slot[] fanRestSlots = Array.Empty<RoleFanLayout.Slot>();
         private Vector2 lastFanPointer = new(float.NaN, float.NaN);
         private Card fanPressedCard;
+        // Where the pointer came onto the hovered card, or its lowest point since (in that card's plane at rest): going up
+        // from there onto the risen card keeps it. Null when the hover was not set by the mouse.
+        private Vector2? fanClimbFrom;
+        private bool fanClimbLogged;
         private readonly List<RaycastResult> fanRaycastResults = new();
 
         /// <summary>What the last pointer reading found under the pointer (autoplay journal when a hover is lost).</summary>
@@ -299,6 +299,7 @@ namespace UI.BoardUI
             fanRestSlots = RoleFanLayout.Compute(spawnedRoleCards.Count, -1, rolePickerFanCenter, FanSettings());
             lastFanPointer = new Vector2(float.NaN, float.NaN);
             fanPressedCard = null;
+            fanClimbFrom = null;
             LayoutRoleFan(TWEEN_DURATION);
 
             if (cardClickHandlers.Count == 0)
@@ -312,24 +313,59 @@ namespace UI.BoardUI
                 "step", RoleFanLayout.Step(spawnedRoleCards.Count, FanSettings()), "pinned", currentPinnedCardInstance != null);
         }
 
-        private RoleFanLayout.Settings FanSettings() => new()
+        private RoleFanLayout.Settings FanSettings()
         {
-            spacing = rolePickerCardSpacing,
-            spacingAngle = rolePickerCardSpacingAngle,
-            maxSpan = currentPinnedCardInstance ? rolePickerPinnedMaxSpan : rolePickerMaxSpan,
-            maxTotalAngle = rolePickerMaxTotalAngle,
-            edgeDrop = rolePickerEdgeDrop,
-            heightStep = rolePickerCardHeightOffset,
-            cardWidth = rolePickerCardWidth,
-            hoverScale = rolePickerHoverScale,
-            cardHoverScale = rolePickerCardHoverGrowth,
-            hoverRaise = rolePickerHoverRaise,
-            cardHeight = rolePickerCardHeight,
-            hoverLift = rolePickerHoverLift,
-            hoverForwardRise = rolePickerHoverForwardRise,
-            hoverPerspective = rolePickerHoverPerspective,
-            perspectiveCenterX = rolePickerCenter ? rolePickerCenter.localPosition.x : 0f,
-        };
+            FanHoverLimits(out float _minX, out float _maxX, out float _eyeHeight);
+            return new RoleFanLayout.Settings
+            {
+                spacing = rolePickerCardSpacing,
+                spacingAngle = rolePickerCardSpacingAngle,
+                maxSpan = currentPinnedCardInstance ? rolePickerPinnedMaxSpan : rolePickerMaxSpan,
+                maxTotalAngle = rolePickerMaxTotalAngle,
+                edgeDrop = rolePickerEdgeDrop,
+                heightStep = rolePickerCardHeightOffset,
+                cardWidth = rolePickerCardWidth,
+                cardHeight = rolePickerCardHeight,
+                hoverSize = rolePickerHoverSize,
+                eyeHeight = _eyeHeight,
+                cardHoverScale = CardRoleAnimation.HOVER_ZOOM,
+                hoverLift = rolePickerHoverRise,
+                cardHoverLift = CardRoleAnimation.HOVER_LIFT,
+                hoverRaise = rolePickerHoverRaise,
+                minX = _minX,
+                maxX = _maxX,
+            };
+        }
+
+        // What the risen card stays between, in the fan's space at its own height: the screen's edges, and the pinned card
+        // on the right, whatever the screen's shape. And the camera's height above the fan.
+        private void FanHoverLimits(out float _minX, out float _maxX, out float _eyeHeight)
+        {
+            _minX = _maxX = _eyeHeight = 0f;
+            float _margin = Screen.width * rolePickerHoverMargin, _right = Screen.width;
+            Camera _camera = FanCamera();
+            if (currentPinnedCardInstance && _camera)
+            {
+                foreach (float _side in new[] { -0.5f, 0.5f })
+                {
+                    Vector3 _edge = currentPinnedCardInstance.transform.TransformPoint(_side * rolePickerCardWidth, 0f, 0f);
+                    _right = Mathf.Min(_right, _camera.WorldToScreenPoint(_edge).x);
+                }
+            }
+            Card _first = spawnedRoleCards.FirstOrDefault(_c => _c);
+            if (_first && _camera)
+            {
+                Vector3 _eye = _camera.transform.position;
+                _eyeHeight = _first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye).y : _eye.y;
+            }
+            float _height = rolePickerFanCenter.y + Mathf.Max(0, spawnedRoleCards.Count - 1) * Mathf.Abs(rolePickerCardHeightOffset) + rolePickerHoverRaise;
+            if (TryFanRay(new Vector2(_margin, Screen.height / 2f), out Func<float, Vector2> _leftAt)
+                && TryFanRay(new Vector2(_right - _margin, Screen.height / 2f), out Func<float, Vector2> _rightAt))
+            {
+                _minX = _leftAt(_height).x;
+                _maxX = _rightAt(_height).x;
+            }
+        }
 
         /// <summary>Tweens every role card to its place in the fan, the hovered one risen along its slant.</summary>
         private void LayoutRoleFan(float _duration)
@@ -354,8 +390,8 @@ namespace UI.BoardUI
         }
 
         // Maquettes eventail-roles v2, Z1. The fan's cards ignore their own pointer events: the card hovered is the one
-        // whose place AT REST is under the pointer (above the fan, the risen card keeps it), so sliding along the fan
-        // goes card by card even under the risen card; a press then a release on the same card chooses it. Read only
+        // whose place AT REST is under the pointer, so sliding along the fan goes card by card even under the risen card,
+        // and going up onto the risen card keeps it; a press then a release on the same card chooses it. Read only
         // when the pointer moves or the button changes: a hover set otherwise (autoplay) is not undone by a still mouse.
         private void Update()
         {
@@ -397,6 +433,7 @@ namespace UI.BoardUI
             {
                 SetFanHover(_under);
             }
+            TrackFanClimb(_screen);
             if (_pressed)
             {
                 fanPressedCard = _under;
@@ -417,17 +454,63 @@ namespace UI.BoardUI
             }
         }
 
-        /// <summary>The fan card whose place at rest is under <paramref name="_screen"/> (Z1), null when none or when
+        // From where the pointer goes up onto the hovered card: where it came onto it, then its lowest point since.
+        private void TrackFanClimb(Vector2 _screen)
+        {
+            int _hovered = hoveredRoleCard ? spawnedRoleCards.IndexOf(hoveredRoleCard) : -1;
+            if (_hovered < 0 || _hovered >= fanRestSlots.Length || !TryFanRay(_screen, out Func<float, Vector2> _pointAt))
+            {
+                fanClimbFrom = null;
+                return;
+            }
+            RoleFanLayout.Slot _rest = fanRestSlots[_hovered];
+            Vector2 _point = _pointAt(_rest.position.y);
+            fanClimbFrom = fanClimbFrom.HasValue ? RoleFanLayout.Lowest(fanClimbFrom.Value, _point, _rest.yaw) : _point;
+        }
+
+        // The camera the cards' canvases are raycast with (Camera.main can be another one later in a game: the right cards
+        // came out one off, autoplay probe of 2026-11-21).
+        private Camera FanCamera()
+        {
+            Card _first = spawnedRoleCards.FirstOrDefault(_c => _c);
+            Canvas _cardCanvas = _first ? _first.GetComponentInChildren<Canvas>() : null;
+            return _cardCanvas && _cardCanvas.worldCamera ? _cardCanvas.worldCamera : Camera.main;
+        }
+
+        // The pointer's ray in the fan's plane (the cards' parent space: x right, z up on screen, y to the camera), as the
+        // point where it crosses a given height.
+        private bool TryFanRay(Vector2 _screen, out Func<float, Vector2> _pointAt)
+        {
+            _pointAt = null;
+            Card _first = spawnedRoleCards.FirstOrDefault(_c => _c);
+            Camera _camera = FanCamera();
+            if (_first == null || _camera == null)
+            {
+                return false;
+            }
+            Transform _space = _first.transform.parent;
+            Ray _ray = _camera.ScreenPointToRay(_screen);
+            Vector3 _origin = _space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin;
+            Vector3 _direction = _space ? _space.InverseTransformVector(_ray.direction) : _ray.direction;
+            if (Mathf.Abs(_direction.y) < 1e-6f)
+            {
+                return false;
+            }
+            _pointAt = _height =>
+            {
+                Vector3 _p = _origin + _direction * ((_height - _origin.y) / _direction.y);
+                return new Vector2(_p.x, _p.z);
+            };
+            return true;
+        }
+
+        /// <summary>The fan card whose place at rest is under <paramref name="_screen"/> (Z1), or the risen card the pointer
+        /// went up onto; null when none or when
         /// something drawn in front of the fan (a menu) takes the pointer (<paramref name="_blocked"/> says why).</summary>
         private Card FanCardUnder(Vector2 _screen, out string _blocked)
         {
             _blocked = null;
-            Card _first = spawnedRoleCards.FirstOrDefault(_c => _c);
-            // The camera the cards' canvases are raycast with (Camera.main can be another one later in a game: the
-            // right cards came out one off, autoplay probe of 2026-11-21).
-            Canvas _cardCanvas = _first ? _first.GetComponentInChildren<Canvas>() : null;
-            Camera _camera = _cardCanvas && _cardCanvas.worldCamera ? _cardCanvas.worldCamera : Camera.main;
-            if (_camera == null || _first == null || fanRestSlots.Length != spawnedRoleCards.Count)
+            if (fanRestSlots.Length != spawnedRoleCards.Count || !TryFanRay(_screen, out Func<float, Vector2> _pointAt))
             {
                 _blocked = "no-fan";
                 return null;
@@ -456,39 +539,49 @@ namespace UI.BoardUI
                 }
             }
 
-            // The pointer's ray met in the fan's plane (the cards' parent space: x right, z up on screen, y to the camera).
-            Transform _space = _first.transform.parent;
-            Ray _ray = _camera.ScreenPointToRay(_screen);
-            Vector3 _origin = _space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin;
-            Vector3 _direction = _space ? _space.InverseTransformVector(_ray.direction) : _ray.direction;
-            if (Mathf.Abs(_direction.y) < 1e-6f)
-            {
-                _blocked = "parallel";
-                return null;
-            }
-            Vector2 PointAt(float _height)
-            {
-                Vector3 _p = _origin + _direction * ((_height - _origin.y) / _direction.y);
-                return new Vector2(_p.x, _p.z);
-            }
-            Vector3 _point = _origin + _direction * ((rolePickerFanCenter.y - _origin.y) / _direction.y);
-
-            RoleFanLayout.Settings _settings = FanSettings();
             int _hovered = hoveredRoleCard ? spawnedRoleCards.IndexOf(hoveredRoleCard) : -1;
-            RoleFanLayout.Slot _slot = default;
-            if (_hovered >= 0)
+            RoleFanLayout.Slot _drawn = _hovered >= 0 ? DrawnFanSlot(_hovered) : default;
+            bool _climbed = _hovered >= 0 && fanClimbFrom.HasValue && RoleFanLayout.Climbed(fanClimbFrom.Value,
+                _pointAt(fanRestSlots[_hovered].position.y), fanRestSlots[_hovered].yaw);
+            RoleFanLayout.Settings _settings = FanSettings();
+            int _index = RoleFanLayout.HitTest(fanRestSlots, _pointAt, _settings, _hovered, _drawn, _climbed);
+            Vector2 _point = _pointAt(rolePickerFanCenter.y);
+            LastFanProbe = $"screen={_screen.x:0},{_screen.y:0} plane={_point.x:0.00},{_point.y:0.00} climbed={_climbed} " +
+                $"top={(fanRaycastResults.Count > 0 ? fanRaycastResults[0].gameObject.name : "none")} index={_index}";
+            if (_climbed && _index == _hovered && !fanClimbLogged)
             {
-                // Where the risen card appears: its own hover spreads it from the screen's centre.
-                _slot = RoleFanLayout.Compute(spawnedRoleCards.Count, _hovered, rolePickerFanCenter, _settings)[_hovered];
-                _slot.position.x = _settings.perspectiveCenterX
-                    + (_slot.position.x - _settings.perspectiveCenterX) * Mathf.Max(1f, _settings.hoverPerspective);
-                _slot.position.z += _settings.hoverForwardRise;
+                int _place = RoleFanLayout.HitTest(fanRestSlots, _pointAt, _settings, -1, default, false);
+                if (_place >= 0 && _place != _hovered)
+                {
+                    fanClimbLogged = true; // once per hover: a « wrong card » report reads here which one was under it
+                    Diagnostics.Logs.GameLog.Info("picker", "picker.fan.kept", "role", RoleNameOf(hoveredRoleCard),
+                        "over", RoleNameOf(spawnedRoleCards[_place]));
+                }
             }
-            int _index = RoleFanLayout.HitTest(fanRestSlots, PointAt, new Vector2(_point.x, _point.z), _settings, _hovered, _slot,
-                _settings.hoverScale * _settings.cardHoverScale);
-            LastFanProbe = $"screen={_screen.x:0},{_screen.y:0} plane={_point.x:0.00},{_point.z:0.00} y={_point.y:0.00} " +
-                $"top={(fanRaycastResults.Count > 0 ? fanRaycastResults[0].gameObject.name : "none")} cam={_camera.name} index={_index}";
             return _index >= 0 ? spawnedRoleCards[_index] : null;
+        }
+
+        private RoleFanLayout.Slot DrawnFanSlot(int _hovered)
+        {
+            RoleFanLayout.Settings _settings = FanSettings();
+            return RoleFanLayout.DrawnHovered(
+                RoleFanLayout.Compute(spawnedRoleCards.Count, _hovered, rolePickerFanCenter, _settings)[_hovered], _settings);
+        }
+
+        /// <summary>Diagnostics (autoplay): the middle of the risen card on screen, where the picker takes it to be.</summary>
+        public bool TryHoveredFanCentre(out Vector2 _screen)
+        {
+            _screen = default;
+            int _hovered = hoveredRoleCard ? spawnedRoleCards.IndexOf(hoveredRoleCard) : -1;
+            Camera _camera = FanCamera();
+            if (_hovered < 0 || _camera == null)
+            {
+                return false;
+            }
+            Vector3 _local = DrawnFanSlot(_hovered).position;
+            Transform _space = hoveredRoleCard.transform.parent;
+            _screen = _camera.WorldToScreenPoint(_space ? _space.TransformPoint(_local) : _local);
+            return true;
         }
 
         /// <summary>Diagnostics (autoplay): where the picker maps a screen point in the fan's plane, and the place at rest
@@ -514,6 +607,8 @@ namespace UI.BoardUI
 
         private void SetFanHover(Card _card)
         {
+            fanClimbFrom = null;
+            fanClimbLogged = false;
             Card _previous = hoveredRoleCard;
             if (_previous)
             {
@@ -794,6 +889,7 @@ namespace UI.BoardUI
             }
             fanRestSlots = Array.Empty<RoleFanLayout.Slot>();
             fanPressedCard = null;
+            fanClimbFrom = null;
             foreach (Card _card in spawnedRoleCards)
             {
                 if (!_card) continue;

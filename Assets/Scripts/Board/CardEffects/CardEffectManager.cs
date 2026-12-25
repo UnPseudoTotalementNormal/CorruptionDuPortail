@@ -72,8 +72,46 @@ namespace Board
             AddCardEffect(_cardEffectID, _card.characterInfo.ownerClientId.Value, _effectData);
         }
 
+        // Held while a power's object is on its way to the card (maquettes objets-animes v1): the mark it leaves appears
+        // when the object is done, not when the server answers.
+        private readonly List<(CardEffectID effect, ulong target, object data)> heldEffects = new();
+        private float effectsHeldUntil = -1f;
+
+        /// <summary>Marks asked during this long wait for its end (or for <see cref="ReleaseHeldEffects"/>).</summary>
+        public void HoldEffects(float _seconds)
+        {
+            ReleaseHeldEffects();
+            effectsHeldUntil = Time.time + _seconds;
+        }
+
+        /// <summary>Shows at once the marks that were held.</summary>
+        public void ReleaseHeldEffects()
+        {
+            effectsHeldUntil = -1f;
+            var _held = heldEffects.ToArray();
+            heldEffects.Clear();
+            foreach (var _mark in _held)
+            {
+                AddCardEffect(_mark.effect, _mark.target, _mark.data);
+            }
+        }
+
+        private void Update()
+        {
+            if (effectsHeldUntil >= 0f && Time.time >= effectsHeldUntil)
+            {
+                ReleaseHeldEffects();
+            }
+        }
+
         public void AddCardEffect(CardEffectID _cardEffectID, ulong _targetId, object _effectData = null)
         {
+            if (Time.time < effectsHeldUntil)
+            {
+                heldEffects.Add((_cardEffectID, _targetId, _effectData));
+                return;
+            }
+
             if (!cardEffects.ContainsKey(_cardEffectID))
             {
                 Debug.LogError($"CardEffectManager: AddCardEffect: No card effect found for ID {_cardEffectID}");

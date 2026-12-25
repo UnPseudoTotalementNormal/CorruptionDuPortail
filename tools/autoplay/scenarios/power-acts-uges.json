@@ -1,0 +1,38 @@
+{
+  "name": "power-acts-uges",
+  "goal": "Ugës's copies wear slime and seaweed draped on each object (maquettes objets-animes v1, H1), filmed on his own turns.",
+  "mode": "build",
+  "seed": 4242,
+  "timescale": 1,
+  "timeout": 900,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-force-roles",
+    "Imposteur",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "2",
+    "-autoplay-fast-fakes",
+    "-autoplay-vote-duration",
+    "5",
+    "-autoplay-fast-phases",
+    "Vote|Discussion|Day|Recap",
+    "-autoplay-fast-timescale",
+    "4",
+    "-autoplay-record-fps",
+    "30",
+    "-autoplay-record-width",
+    "1600",
+    "-autoplay-record",
+    "mine\\.awake:10"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "mine.awake",
+      "detail": "",
+      "min": 1
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 using System;
+using Characters;
 using ChatSystem;
 using CorruptionDuPortail.Domain;
+using Cysharp.Threading.Tasks;
 using GameLogic;
 
 namespace Characters.Powers.Runtime.Executors
@@ -18,12 +20,29 @@ namespace Characters.Powers.Runtime.Executors
             if (runtime.RoutesToViewer && chat != null && chat.IsSpawned)
             {
                 var message = new ChatMessage(ChatManager.SERVER_CLIENT_ID, e.Message, e.WindowId);
-                chat.ReceiveChatMessageRpc(message,
-                    CompositionRoot.For(runtime.NetworkManager).CharacterManager.GetSafeRpcTarget(runtime.LocalViewer.Value));
+                var characters = CompositionRoot.For(runtime.NetworkManager).CharacterManager;
+                ulong viewer = runtime.LocalViewer.Value;
+                if (runtime.ViewerDelay > 0f)
+                {
+                    SendLater(chat, characters, message, viewer, runtime.ViewerDelay).Forget();
+                    return;
+                }
+                chat.ReceiveChatMessageRpc(message, characters.GetSafeRpcTarget(viewer));
                 return;
             }
 
             chat.AddMessageLocal(e.Message, ChatManager.SERVER_CLIENT_ID, e.WindowId);
+        }
+
+        // The line tells the result: it comes when the power's object has reached the card, not before (maquettes
+        // objets-animes v1, the Repentant's ghost). The target is asked again then: the player may have rejoined.
+        private static async UniTaskVoid SendLater(ChatManager chat, CharacterManager characters, ChatMessage message, ulong viewer, float seconds)
+        {
+            await UniTask.Delay(TimeSpan.FromSeconds(seconds), cancellationToken: chat.GetCancellationTokenOnDestroy());
+            if (chat.IsSpawned && characters != null)
+            {
+                chat.ReceiveChatMessageRpc(message, characters.GetSafeRpcTarget(viewer));
+            }
         }
     }
 }

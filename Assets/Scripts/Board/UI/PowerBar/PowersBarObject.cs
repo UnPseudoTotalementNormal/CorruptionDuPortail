@@ -95,8 +95,23 @@ namespace Board.UI.PowerBar
             }
             _isAnimatingOut = true;
 
-            OnAnimateOut();
             SetInteractable(false);
+            // A copied power whose object is still on its way to the card finishes what it does first.
+            float _busy = BusySeconds;
+            if (_busy > 0f)
+            {
+                DOVirtual.DelayedCall(_busy, ShrinkThenDestroy, false).SetLink(gameObject);
+                return;
+            }
+            ShrinkThenDestroy();
+        }
+
+        /// <summary>How long this object still needs before it may leave the bar.</summary>
+        protected virtual float BusySeconds => 0f;
+
+        private void ShrinkThenDestroy()
+        {
+            OnAnimateOut();
             transform.DOKill();
             transform.DOScale(Vector3.zero, animateOutDuration)
                 .SetEase(Ease.InBack)

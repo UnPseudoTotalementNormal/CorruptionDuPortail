@@ -1,0 +1,9 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planche</title>
+<script type="importmap">{"imports":{"three":"./trois/three.module.min.js"}}</script><style>body{margin:0;background:#111;color:#fff;font:14px sans-serif}#g{display:flex;flex-wrap:wrap;gap:4px}#g canvas{display:block}#v{position:absolute;left:0;top:0;width:1200px;height:675px;opacity:0}</style></head><body>
+<div id="v"></div><div id="g"></div><pre id="e"></pre><script type="module">
+// one variant at several moments on one sheet: planche.html?id=B1&ts=0,1.5,3&w=480, or id=B1@3,C1@2.7
+import { Vue, etat } from "./moteur.js"; import { VARIANTES } from "./scenes.js";
+const q = new URLSearchParams(location.search), w = +(q.get("w") || 480), g = document.getElementById("g"); onerror = e => document.getElementById("e").textContent += e;
+try { for (const bloc of q.get("id").split(",")) { const [id, au] = bloc.split("@"), d = VARIANTES[id], h = document.getElementById("v"); h.textContent = ""; const v = new Vue(h, d); v.lit = false; await v.prepare(); if (v.erreur) throw v.erreur; v.z = q.get("vue") === "entier" ? 0 : 1;
+  for (const t of (au || q.get("ts") || "0").split(",")) { v.image(+t); const c = document.createElement("canvas"); c.width = w; c.height = w * 9 / 16; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(v.c, 0, 0, w, c.height); x.fillStyle = "#fff"; x.fillText(id + " " + t, 6, 12); g.append(c); } } } catch (e) { document.getElementById("e").textContent = e.stack; }
+</script></body></html>

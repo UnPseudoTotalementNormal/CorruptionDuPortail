@@ -14,7 +14,8 @@ namespace Board.UI.PowerBar
     /// stolen Réincarnation's grants) is coated in slime on the table so the player reads it as "used once, then gone".
     /// Board T26: green for a copy under Ugës's one-per-night budget, red for a copy usable at once.
     /// Client-only cosmetic: a glossy translucent coat appended as the last material of each model renderer (a renderer
-    /// with more materials than submeshes redraws its last submesh with the extra one) + drips emitted from the model.
+    /// with more materials than submeshes redraws its last submesh with the extra one) + drips emitted from the model +
+    /// the seaweed draped on it (maquettes objets-animes v1, H1: <see cref="SeaweedStrands"/>, already in the prefab).
     /// The look lives on the two assets (placeholder, design-owned), not here.
     /// </summary>
     public static class SingleUseSlimeMark
@@ -50,6 +51,11 @@ namespace Board.UI.PowerBar
                 }
             }
 
+            foreach (SeaweedStrands _seaweed in _visual.GetComponentsInChildren<SeaweedStrands>(true))
+            {
+                _seaweed.Wear(_coat);
+            }
+
             if (_dripPrefab && _meshSource && !_existingDrips)
             {
                 AddDrips(_visual, _dripPrefab, _meshSource);
@@ -65,6 +71,10 @@ namespace Board.UI.PowerBar
             if (!_visual)
             {
                 return;
+            }
+            foreach (SeaweedStrands _seaweed in _visual.GetComponentsInChildren<SeaweedStrands>(true))
+            {
+                _seaweed.TakeOff();
             }
             Transform _existingDrips = _visual.Find(DRIPS_OBJECT_NAME);
             if (_coat)
@@ -100,7 +110,7 @@ namespace Board.UI.PowerBar
             {
                 return false;
             }
-            if (_renderer.GetComponent<TMP_Text>())
+            if (_renderer.GetComponent<TMP_Text>() || _renderer.GetComponent<SeaweedStrands>() || _renderer.GetComponent<NotCoated>())
             {
                 return false;
             }

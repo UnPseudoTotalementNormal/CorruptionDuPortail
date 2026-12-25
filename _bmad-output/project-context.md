@@ -282,6 +282,12 @@ A text written the old way compiles, reads fine in French and stays French for a
   says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`LampAir.Watch`);
   the testers' cards and speeds are in the logs (`python tools/logs/logs.py grep gpuMb`, `grep perf.sample`).
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
+- **A power object that plays its power on a card (`PowerObjectActor`) holds what the player learns until it gets there**: call
+  `Power.PlayAct` BEFORE the ServerRpc (on the host the answer comes back inside the call, the card would turn at once). It holds
+  the local knowledge slices, the card marks, the verdict and the server's chat line; a new way of showing a power's result must
+  wait too (`verdictHeldUntil`, `GameInfoRevealer.HoldKnowledge`), or it spoils the animation with no error.
+- **Anything added under a power object's prefab is outlined, coated in slime, hovered and cloned as a collider.** Particles and
+  ghosts live outside it (`ActParticles.Create`); a part that must stay dry has `NotCoated`, one that flies off `OutlineIgnore`.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.
 - **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).
 - **A shadow or a backdrop under see-through UI follows its shape, never its box**: under an icon and a number on nothing

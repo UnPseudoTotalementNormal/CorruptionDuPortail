@@ -32,6 +32,7 @@ namespace Board.UI.PowerBar.EditorTools
             public float Alpha = 1f;
             public bool AlphaFromTexture; // blended by the base map's alpha (the board's translucent slime)
             public float AlphaClip; // above 0: cut out by the base map's alpha at this threshold, opaque (the heart's leaf cards)
+            public string Shader = "Universal Render Pipeline/Lit";
             public bool DoubleSided; // thin sheets seen from both sides (the corruptor's wings)
             // Prop_<Texture>_Normal / _Gloss / _Emission are picked up when tools/art/props/prepare_textures.py made them.
         }
@@ -43,9 +44,9 @@ namespace Board.UI.PowerBar.EditorTools
 
         private static readonly Dictionary<string, Look> Looks = new Dictionary<string, Look>
         {
-            // The file reaches its hot pink by burning a pale pink at 13.6 under a filmic view; plain URP burns it to white, so
-            // the pink goes in the colour instead.
-            ["Arcane Cube"] = new Look { Texture = "Prop_ArcaneCube", Emission = new Color(1f, 0.25f, 0.5f) * 3f },
+            // Its cracks are black in the texture (prepare_textures.py): their red is only light, which ArcaneCubeActor raises,
+            // lowers and puts out.
+            ["Arcane Cube"] = new Look { Texture = "Prop_ArcaneCube", Roughness = 0.7f, Emission = new Color(3.4f, 0.03f, 0.02f) },
             ["Beacon"] = new Look { Texture = "Prop_Beacon", Roughness = 0.276f, Emission = Color.white * 4.2f },
             // Not a slot of the file: the Technomancer's beacon on a card is off until its target is corrupted (tracker).
             // Its bulb is red in the texture too: darkened, so an off beacon never reads as a red one.
@@ -74,36 +75,38 @@ namespace Board.UI.PowerBar.EditorTools
             ["Teddy Bear"] = new Look { Texture = "Prop_TeddyBear" },
             ["Timer"] = new Look { Texture = "Prop_Timer", Roughness = 0.363f },
             ["Timer Glass"] = new Look { Colour = new Color(0.8f, 0.8f, 0.8f), Alpha = 0.23f },
-            ["Totem"] = new Look { Texture = "Prop_Totem", Emission = Color.white * 14.8f },
+            ["Totem"] = new Look { Texture = "Prop_Totem", Shader = "Corruption/Totem Glitch", Emission = Color.white * 14.8f },
             ["Wooden Board"] = new Look { Texture = "Prop_WoodenBoard", AlphaFromTexture = true },
         };
+
+        private enum Build { Still, Corruptors, Cube, Skull, Totem }
 
         private sealed class PowerObject
         {
             public string Model;
             public float Size; // longest side on the table, world units (BasePower = 2)
+            public Build Moves; // how the moving ones are put together (their own component poses them)
             public Vector3 Euler; // its pose on the table, as a real object would rest (no tilt to face the camera): yaw 180 turns
             // the front towards the table's middle, where the night's camera is; what cannot stand lies flat
         }
 
         private static readonly Dictionary<string, PowerObject> PowerObjects = new Dictionary<string, PowerObject>
         {
-            ["PowerObject_ArcaneCube"] = new PowerObject { Model = "ArcaneCube", Size = 2.2f, Euler = new Vector3(0f, 25f, 0f) },
+            ["PowerObject_ArcaneCube"] = new PowerObject { Model = "ArcaneCube", Moves = Build.Cube, Size = 2.2f, Euler = new Vector3(0f, 25f, 0f) },
             ["PowerObject_Bell"] = new PowerObject { Model = "Bell", Size = 2f, Euler = new Vector3(0f, 0f, 0f) },
             ["PowerObject_ChainPile"] = new PowerObject { Model = "ChainPile", Size = 2.6f, Euler = new Vector3(0f, 0f, 0f) },
-            // A creature floating over the table, not an object resting on it: the night camera looks down from above the
-            // table, so it lies back, face (eyes, mouth, teeth) up and the top of its head towards the table's middle, upright
-            // on screen. Level and turned to the middle, only its crown showed (autoplay 2026-12-18).
-            ["PowerObject_Corruptor"] = new PowerObject { Model = "Corruptor", Size = 2.2f, Euler = new Vector3(90f, 0f, 0f) },
+            // Two small creatures that circle over the table, one per try (maquettes objets-animes v1, A1): the night camera looks
+            // down from above, so they lie back, face up and the top of the head towards the table's middle. The size is wings spread: the body alone is under a unit.
+            ["PowerObject_Corruptor"] = new PowerObject { Model = "Corruptor", Moves = Build.Corruptors, Size = 2.43f, Euler = new Vector3(90f, 0f, 0f) },
             ["PowerObject_CrystalBall"] = new PowerObject { Model = "CrystalBall", Size = 2.2f, Euler = new Vector3(0f, 180f, 0f) },
-            ["PowerObject_CrystalSkull"] = new PowerObject { Model = "CrystalSkull", Size = 2.1f, Euler = new Vector3(0f, 180f, 0f) },
+            ["PowerObject_CrystalSkull"] = new PowerObject { Model = "CrystalSkull", Moves = Build.Skull, Size = 2.1f, Euler = new Vector3(72f, 0f, 0f) }, // leans back: its eyes (F1)
             ["PowerObject_LeafHeart"] = new PowerObject { Model = "LeafHeart", Size = 2.3f, Euler = new Vector3(90f, 0f, 0f) },
             ["PowerObject_PurpleHand"] = new PowerObject { Model = "PurpleHand", Size = 2.3f, Euler = new Vector3(-90f, 180f, 0f) },
             ["PowerObject_Sniper"] = new PowerObject { Model = "Sniper", Size = 3f, Euler = new Vector3(90f, 25f, 0f) },
             ["PowerObject_TeddyBear"] = new PowerObject { Model = "TeddyBear", Size = 2.1f, Euler = new Vector3(0f, 180f, 0f) },
             ["PowerObject_WoodenBoard"] = new PowerObject { Model = "WoodenBoard", Size = 2.8f, Euler = new Vector3(0f, 0f, 0f) },
             ["PowerObject_BeaconRobot"] = new PowerObject { Model = "BeaconRobot", Size = 2.3f, Euler = new Vector3(0f, 180f, 0f) },
-            ["PowerObject_Totem"] = new PowerObject { Model = "Totem", Size = 2.4f, Euler = new Vector3(0f, 180f, 0f) },
+            ["PowerObject_Totem"] = new PowerObject { Model = "Totem", Moves = Build.Totem, Size = 2.4f, Euler = new Vector3(0f, 180f, 0f) },
         };
 
         // Who gets which object: the asset tracker of the board task T33 (Corrompu_Suivi_Assets_3D.xlsx, one row per role's
@@ -170,6 +173,7 @@ namespace Board.UI.PowerBar.EditorTools
             {
                 BuildPowerPrefab(_power.Key, _power.Value);
             }
+            SeaweedDraper.DrapeAll();
             foreach (string _prop in SceneProps)
             {
                 BuildPropPrefab(_prop);
@@ -428,8 +432,12 @@ namespace Board.UI.PowerBar.EditorTools
             var _material = AssetDatabase.LoadAssetAtPath<Material>(_path);
             if (!_material)
             {
-                _material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                _material = new Material(Shader.Find(_look.Shader));
                 AssetDatabase.CreateAsset(_material, _path);
+            }
+            if (_material.shader.name != _look.Shader)
+            {
+                _material.shader = Shader.Find(_look.Shader);
             }
             Texture2D _texture = _look.Texture == null
                 ? null
@@ -507,11 +515,14 @@ namespace Board.UI.PowerBar.EditorTools
             var _importer = (ModelImporter)AssetImporter.GetAtPath(_path);
             _importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             _importer.materialLocation = ModelImporterMaterialLocation.InPrefab;
-            _importer.importAnimation = false;
-            _importer.importBlendShapes = false;
+            // The corruptor alone is animated (its wings, its mouth): legacy clip, CorruptorPairActor plays it by hand.
+            bool _rigged = Path.GetFileNameWithoutExtension(_path) == "Corruptor";
+            _importer.importAnimation = _rigged;
+            _importer.importBlendShapes = _rigged;
+            _importer.importConstraints = false;
             _importer.importCameras = false;
             _importer.importLights = false;
-            _importer.animationType = ModelImporterAnimationType.None;
+            _importer.animationType = _rigged ? ModelImporterAnimationType.Legacy : ModelImporterAnimationType.None;
             // The candle melts and the chain is laid on the CPU, the slime of copied powers emits from a model's mesh.
             _importer.isReadable = true;
             _importer.useFileScale = true;
@@ -540,6 +551,11 @@ namespace Board.UI.PowerBar.EditorTools
 
         private static void BuildPowerPrefab(string _name, PowerObject _power)
         {
+            if (_power.Moves == Build.Corruptors || _power.Moves == Build.Cube || _power.Moves == Build.Skull)
+            {
+                BuildMovingPrefab(_name, _power);
+                return;
+            }
             GameObject _root = new GameObject(_name);
             // The FBX's root keeps its own pose (a one-part model carries its half turn there): size and tilt go on a parent.
             GameObject _holder = new GameObject("Holder");
@@ -559,6 +575,15 @@ namespace Board.UI.PowerBar.EditorTools
             _collider.center = _bounds.center;
             _collider.size = _bounds.size;
 
+            if (_power.Moves == Build.Totem)
+            {
+                _root.AddComponent<Board.UI.PowerBar.Acts.TotemGlitch>();
+            }
+            FinishPowerPrefab(_root, _name);
+        }
+
+        private static void FinishPowerPrefab(GameObject _root, string _name)
+        {
             SetLayer(_root, BoardClickableLayer);
             // The power bar is a canvas lying on the table (90 degrees about x) and PowerBarObject3D keeps this rotation:
             // it undoes the canvas's, so the tilt above is the one seen in the world.
@@ -566,6 +591,117 @@ namespace Board.UI.PowerBar.EditorTools
             string _path = $"{PowerPrefabsDir}/{_name}.prefab";
             PrefabUtility.SaveAsPrefabAsset(_root, _path);
             Object.DestroyImmediate(_root);
+        }
+
+        private const float CreatureSpread = 0.74f; // the circle of the two corruptors (CorruptorPairActor)
+        private const float CreatureHeight = 0.9f;
+        private const string ActMaterialsDir = "Assets/Art/Materials/PowerActs";
+
+        /// <summary>
+        /// An object that moves (maquettes objets-animes v1): under the root, a pivot at the middle of each model, looking along
+        /// -Z and standing along +Y, that the object's own component turns and carries. The pose saved here is only the one of
+        /// the prefab, and of its collider, which does not move.
+        /// </summary>
+        private static void BuildMovingPrefab(string _name, PowerObject _power)
+        {
+            var _root = new GameObject(_name);
+            int _count = _power.Moves == Build.Corruptors ? 2 : 1;
+            var _bodies = new Transform[_count];
+            var _models = new GameObject[_count];
+            for (int _i = 0; _i < _count; _i++)
+            {
+                _bodies[_i] = new GameObject(_count > 1 ? $"Creature{_i}" : "Body").transform;
+                _bodies[_i].SetParent(_root.transform, false);
+                _models[_i] = InstantiateModel(_power.Model, _bodies[_i]);
+                Bounds _own = BoundsOf(_models[_i]);
+                float _scale = _power.Size / Mathf.Max(_own.size.x, Mathf.Max(_own.size.y, _own.size.z));
+                Transform _model = _models[_i].transform;
+                _model.localScale *= _scale;
+                _model.position = (_model.position - _own.center) * _scale;
+                _bodies[_i].localRotation = Quaternion.Euler(_power.Euler);
+                _bodies[_i].localPosition = _count > 1 ? new Vector3((_i == 0 ? 1f : -1f) * CreatureSpread, CreatureHeight, 0f) : Vector3.zero;
+            }
+            Bounds _bounds = BoundsOf(_root);
+            if (_count == 1)
+            {
+                _bodies[0].localPosition = Vector3.down * _bounds.min.y; // resting on the table
+                _bounds = BoundsOf(_root);
+            }
+            var _collider = _root.AddComponent<BoxCollider>();
+            _collider.center = _bounds.center;
+            _collider.size = _bounds.size;
+
+            Board.UI.PowerBar.Acts.PowerObjectActor _actor = _power.Moves switch
+            {
+                Build.Corruptors => _root.AddComponent<Board.UI.PowerBar.Acts.CorruptorPairActor>(),
+                Build.Cube => _root.AddComponent<Board.UI.PowerBar.Acts.ArcaneCubeActor>(),
+                _ => _root.AddComponent<Board.UI.PowerBar.Acts.CrystalSkullActor>(),
+            };
+            var _so = new SerializedObject(_actor);
+            _so.FindProperty("particleMaterial").objectReferenceValue = ActMaterial("ActParticles", "Corruption/Act Particles");
+            _so.FindProperty("cardRotMaterial").objectReferenceValue = ActMaterial("CardRot", "Corruption/Card Rot");
+            if (_power.Moves == Build.Corruptors)
+            {
+                SerializedProperty _creatures = _so.FindProperty("creatures");
+                _creatures.arraySize = _count;
+                for (int _i = 0; _i < _count; _i++)
+                {
+                    SerializedProperty _creature = _creatures.GetArrayElementAtIndex(_i);
+                    _creature.FindPropertyRelative("body").objectReferenceValue = _bodies[_i];
+                    _creature.FindPropertyRelative("wings").objectReferenceValue = _models[_i].GetComponentInChildren<Animation>();
+                    SerializedProperty _mouths = _creature.FindPropertyRelative("mouths");
+                    _mouths.arraySize = 0;
+                    foreach (SkinnedMeshRenderer _skin in _models[_i].GetComponentsInChildren<SkinnedMeshRenderer>())
+                    {
+                        if (_skin.sharedMesh.blendShapeCount > 0)
+                        {
+                            _mouths.arraySize++;
+                            _mouths.GetArrayElementAtIndex(_mouths.arraySize - 1).objectReferenceValue = _skin;
+                        }
+                    }
+                }
+            }
+            else
+            {
+                _so.FindProperty("body").objectReferenceValue = _bodies[0];
+            }
+            if (_power.Moves == Build.Skull)
+            {
+                _so.FindProperty("ghostMaterial").objectReferenceValue = ActMaterial("GhostSkull", "Corruption/Ghost Skull");
+                AddDarkInside(_bodies[0], _power.Size / 2.1f);
+            }
+            _so.ApplyModifiedPropertiesWithoutUndo();
+            FinishPowerPrefab(_root, _name);
+        }
+
+        // The skull's nose is a hole through a thin shell: darkness behind it.
+        private static void AddDarkInside(Transform _body, float _scale)
+        {
+            GameObject _inside = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            Object.DestroyImmediate(_inside.GetComponent<Collider>());
+            _inside.name = "Inside";
+            _inside.AddComponent<NotCoated>();
+            _inside.transform.SetParent(_body, false);
+            _inside.transform.localPosition = new Vector3(0f, -0.12f, -0.05f) * _scale;
+            _inside.transform.localScale = new Vector3(1.24f, 1.18f, 1.30f) * _scale; // Unity's sphere is 1 across
+            Material _dark = ActMaterial("SkullInside", "Universal Render Pipeline/Unlit");
+            _dark.SetColor("_BaseColor", new Color(0.07f, 0.012f, 0.008f));
+            EditorUtility.SetDirty(_dark);
+            _inside.GetComponent<MeshRenderer>().sharedMaterial = _dark;
+        }
+
+        /// <summary>A material of the animations, made once: its look is tuned on the asset.</summary>
+        internal static Material ActMaterial(string _name, string _shader)
+        {
+            Directory.CreateDirectory(ActMaterialsDir);
+            string _path = $"{ActMaterialsDir}/{_name}.mat";
+            var _material = AssetDatabase.LoadAssetAtPath<Material>(_path);
+            if (!_material)
+            {
+                _material = new Material(Shader.Find(_shader));
+                AssetDatabase.CreateAsset(_material, _path);
+            }
+            return _material;
         }
 
         private static void BuildPropPrefab(string _name)
@@ -586,11 +722,30 @@ namespace Board.UI.PowerBar.EditorTools
         private static Bounds BoundsOf(GameObject _model)
         {
             Renderer[] _renderers = _model.GetComponentsInChildren<Renderer>();
-            Bounds _bounds = _renderers[0].bounds;
+            Bounds _bounds = TrueBounds(_renderers[0]);
             foreach (Renderer _renderer in _renderers)
             {
-                _bounds.Encapsulate(_renderer.bounds);
+                _bounds.Encapsulate(TrueBounds(_renderer));
             }
+            return _bounds;
+        }
+
+        // A skinned renderer's own bounds cover all its animation, twice the creature: measured on the skin itself.
+        private static Bounds TrueBounds(Renderer _renderer)
+        {
+            if (!(_renderer is SkinnedMeshRenderer _skin))
+            {
+                return _renderer.bounds;
+            }
+            var _baked = new Mesh();
+            _skin.BakeMesh(_baked, true);
+            Vector3[] _vertices = _baked.vertices;
+            var _bounds = new Bounds(_skin.transform.TransformPoint(_vertices[0]), Vector3.zero);
+            foreach (Vector3 _vertex in _vertices)
+            {
+                _bounds.Encapsulate(_skin.transform.TransformPoint(_vertex));
+            }
+            Object.DestroyImmediate(_baked);
             return _bounds;
         }
 

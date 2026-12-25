@@ -31,7 +31,7 @@ PROPS = {
     "CrystalSkull": "Red Crystal Skull",
     "WoodenBoard": "Board",
     "Sniper": "Sniper",
-    "Corruptor": "Corruptor Rig",  # 2026-12-17: rigged (body, eyes, teeth, wings), exported in its rest pose
+    "Corruptor": "Corruptor Rig",  # 2026-12-17: rigged (body, eyes, teeth, wings); see RIGGED
     "ChainPile": "Chain Pile",
     "ChainLink": "Individual Chain",
     "TeddyBear": "Teddy Bear Head",
@@ -44,6 +44,11 @@ PROPS = {
 
 
 ONE_LINK = "ChainLink"
+# Exported with its armature, its wing flap (one loop, constraints baked on the bones) and its mouth (shape key "Key 1",
+# 1 = closed): the game animates it (objets-animes v1, 2026-12-25). The shape keys forbid applying the modifiers.
+RIGGED = {"Corruptor": "Corruptor Wings Flap"}
+# Cut into its loose stones, one object each, the biggest first: the game spreads them while the power is cast.
+IN_PIECES = "ArcaneCube"
 
 # Moves a prop's origin (Blender units, before the half turn). The chair without a backrest is 0.3335 shallower than the
 # one with a backrest it replaces: its origin goes where the old footprint's centre was, so the seat stays under the cat.
@@ -72,10 +77,79 @@ def bounds(objects):
     return low, high
 
 
+def pieces_of(root):
+    """The object's loose parts as objects of their own, origins at their centres, the biggest first."""
+    if root.data.shape_keys:
+        root.shape_key_clear()
+    bpy.ops.object.select_all(action="DESELECT")
+    root.hide_set(False)
+    root.select_set(True)
+    bpy.context.view_layer.objects.active = root
+    for modifier in list(root.modifiers):
+        bpy.ops.object.modifier_apply(modifier=modifier.name)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.separate(type="LOOSE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    parts = sorted(bpy.context.selected_objects, key=lambda part: -len(part.data.vertices))
+    bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
+    for index, part in enumerate(parts):
+        part.name = f"Stone{index:02d}"
+    return parts
+
+
+def export_rigged(name, root, objects):
+    """The armature and its skins, moved like the other props (its root alone carries the move), one loop of its action."""
+    low, high = bounds(objects)
+    pivot = mathutils.Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z))
+    for track in root.animation_data.nla_tracks:
+        track.mute = True
+    root.matrix_world = FACE_THE_PLAYER @ mathutils.Matrix.Translation(-pivot) @ root.matrix_world
+    action = bpy.data.actions[RIGGED[name]]
+    root.animation_data.action = action
+    if hasattr(root.animation_data, "action_slot") and not root.animation_data.action_slot:
+        root.animation_data.action_slot = action.slots[0]
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = (int(frame) for frame in action.frame_range)
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in objects:
+        obj.hide_set(False)
+        obj.hide_viewport = False
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = root
+    bpy.ops.export_scene.fbx(
+        filepath=os.path.join(OUT, name + ".fbx"),
+        use_selection=True,
+        object_types={"ARMATURE", "MESH"},
+        use_mesh_modifiers=False,
+        mesh_smooth_type="FACE",
+        add_leaf_bones=False,
+        bake_anim=True,
+        bake_anim_use_all_bones=True,
+        bake_anim_use_nla_strips=False,
+        bake_anim_use_all_actions=False,
+        bake_anim_simplify_factor=0.0,
+        apply_scale_options="FBX_SCALE_ALL",
+        axis_forward="-Z",
+        axis_up="Y",
+        path_mode="STRIP",
+    )
+    print("EXPORTED", name, "size (m)", [round(v, 3) for v in (high - low)], "frames", scene.frame_start, scene.frame_end)
+
+
 os.makedirs(OUT, exist_ok=True)
+ONLY = [name for name in os.environ.get("ONLY", "").split(",") if name]  # ONLY=Corruptor,ArcaneCube: just these
 for name, root_name in PROPS.items():
+    if ONLY and name not in ONLY:
+        continue
     root = bpy.data.objects[root_name]
     objects = tree(root)
+    if name in RIGGED:
+        export_rigged(name, root, objects)
+        continue
+    if name == IN_PIECES:
+        objects = pieces_of(root)
+        root = objects[0]
     if name == ONE_LINK:
         for modifier in root.modifiers:
             modifier.show_viewport = False

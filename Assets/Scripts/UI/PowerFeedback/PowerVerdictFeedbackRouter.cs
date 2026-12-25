@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Characters;
 using Characters.Powers;
 using CorruptionDuPortail.Domain.Powers;
+using DG.Tweening;
 using GameLogic;
 using Unity.Netcode;
 using UnityEngine;
@@ -77,6 +78,19 @@ namespace UI.PowerFeedback
             CharacterManager _characters = ResolveCharacterManager();
             if (_characters == null || _characters.GetLocalClientId() != _power.ownerClientId.Value) return;
 
+            // The power's object is still on its way to the card: the verdict flashes when it gets there. A copied power
+            // is gone by then, so nothing below reads it.
+            float _wait = _power.verdictHeldUntil - Time.time;
+            if (_wait > 0f)
+            {
+                DOVirtual.DelayedCall(_wait, () => Play(_verdict), false).SetLink(gameObject);
+                return;
+            }
+            Play(_verdict);
+        }
+
+        private void Play(PowerVerdict _verdict)
+        {
             foreach (IPowerVerdictFeedback _feedback in _feedbacks)
             {
                 _feedback.Play(_verdict);

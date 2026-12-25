@@ -1,108 +1,21 @@
 // Looks played in the real game by ask.py : "use <name>" puts everything back as built, then applies the lines; "with <name>" adds.
+// The looks of the mockup page v1 (X0, R1-R3, O1-O3) needed the trial build of 2026-12-25: they are in this file's git history.
 
-// The game of Dev, exactly: the pictures always read at their full size, as before they had mipmaps.
-[X0]
-mips -10
+[built]
 
-// Edges, gradients, pictures: nothing of the mood changes.
-[net]
-set asset.msaaSampleCount=4
-feature Late Antialiasing=1
-set asset.hdrColorBufferPrecision=_64Bits
-set asset.colorGradingMode=HighDynamicRange
-set cam.dithering=1
-clip 0
-mips -0.6
+[high]
+level High
+[normal]
+level Normal
+[light]
+level Light
 
-// The two lamps of the night a little to the upper left, turned to the middle of the table: shadows fall one way. The lamp of
-// the player's turn is a touch wider and stronger, so the right of the table keeps its light.
-[cote]
-set AwakeningLight.rest=-3.6,-0.8,2.9
-set place:AwakeningLight.eulerAngles=71.3,128.8,0
-set light:AwakeningLight.innerSpotAngle=34
-set light:AwakeningLight.spotAngle=92
-set place:MainLight.position=-4.5,0.76,3.5
-set place:MainLight.eulerAngles=70.1,127.9,0
-set asset.m_ShadowDepthBias=0.05
-set asset.m_ShadowNormalBias=0.2
-
-[ao]
-set ssao.Intensity=1.6
-set ssao.Radius=0.5
-set ssao.DirectLightingStrength=0.35
-set ssao.AfterOpaque=0
-
-[ombres]
-with net
-with cote
-with ao
-lift all 0.3
-
-[plancher]
-with ombres
-floor 0.6
-
-// Small graphics cards.
-[leger]
-set asset.renderScale=0.75
-set asset.upscalingFilter=FSR
-set asset.supportsCameraOpaqueTexture=0
-set asset.additionalLightsShadowmapResolution=1024
-set asset.softShadowQuality=Low
+// Each part alone, to know what it costs (cout.sh 1.5 p-sans-msaa p-sans-ao ...).
+[p-sans-msaa]
+set asset.msaaSampleCount=1
+[p-sans-ao]
 feature ScreenSpaceAmbientOcclusion=0
-
-// Each part of the settings alone, to know what it costs.
-[p-msaa2]
-set asset.msaaSampleCount=2
-[p-msaa4]
-set asset.msaaSampleCount=4
-[p-64]
-set asset.hdrColorBufferPrecision=_64Bits
-set asset.colorGradingMode=HighDynamicRange
-set cam.dithering=1
-[p-sansao]
-feature ScreenSpaceAmbientOcclusion=0
-[p-ao-moitie]
-set ssao.Downsample=1
-[p-sansopaque]
-set asset.supportsCameraOpaqueTexture=0
-[p-ombres-petites]
-set asset.additionalLightsShadowmapResolution=2048
-set asset.softShadowQuality=Medium
-[p-ombres-min]
-set asset.additionalLightsShadowmapResolution=1024
-set asset.softShadowQuality=Low
+[p-sans-lissage]
+feature Late Antialiasing=0
 [p-ech75]
 set asset.renderScale=0.75
-set asset.upscalingFilter=FSR
-[p-ech60]
-set asset.renderScale=0.6
-set asset.upscalingFilter=FSR
-
-// By day the cards hang on the screen, not on the table: no lift.
-[ombres-jour]
-with net
-with ao
-
-// The three levels: the same picture (shadows, clean pictures), less finely drawn.
-[n-commun]
-feature Late Antialiasing=1
-set cam.dithering=1
-clip 0
-mips -0.6
-with cote
-set asset.supportsCameraOpaqueTexture=0
-[n-haute]
-with n-commun
-set asset.msaaSampleCount=4
-set asset.hdrColorBufferPrecision=_64Bits
-set asset.colorGradingMode=HighDynamicRange
-with ao
-[n-normale]
-with n-commun
-with ao
-set ssao.Downsample=1
-set asset.additionalLightsShadowmapResolution=2048
-[n-legere]
-with n-commun
-with leger

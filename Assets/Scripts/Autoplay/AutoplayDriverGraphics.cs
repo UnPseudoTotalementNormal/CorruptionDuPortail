@@ -9,6 +9,7 @@ using System.Reflection;
 using Avatars;
 using Board.BoardCameraSystem;
 using Characters;
+using CorruptionDuPortail.Domain;
 using GameLogic;
 using GameLogic.GameStates;
 using Presentation;
@@ -19,11 +20,12 @@ using UnityEngine.Rendering.Universal;
 namespace Autoplay
 {
     /// <summary>
-    /// Live bench of the graphics settings, host only (<c>-autoplay-gfx-live folder</c>): the first night is held, then each
+    /// Live bench of the graphics settings (maquettes reglages-graphiques v1), host only (<c>-autoplay-gfx-live folder</c>): the first night is held, then each
     /// <c>folder/ask.txt</c> dropped there is played line by line in the real game and answered by <c>folder/done.txt</c>.
     /// <c>set target.member=value</c> (targets: asset, ssao, cam, camera, rs, vol.Bloom, light:Name, ldata:Name, mat:Name),
     /// <c>reset</c> (everything back as built), <c>turn 1|0</c> (the player's own turn), <c>day</c> (on to the vote, held),
-    /// <c>look yaw pitch</c>, <c>rows 0|1</c>, <c>lift card metres</c>, <c>wait s</c>, <c>shot path</c>, <c>cost label seconds</c>,
+    /// <c>look yaw pitch</c>, <c>rows 0|1</c>, <c>lift card|all metres</c>, <c>hover card 0|1</c>, <c>feature Name=0|1</c>,
+    /// <c>level High|Normal|Light</c>, <c>tree</c>, <c>wait s</c>, <c>shot path</c>, <c>cost label seconds</c>,
     /// <c>size w h</c>, <c>get target.member</c>, <c>lights</c>, <c>quit</c>.
     /// </summary>
     public sealed partial class AutoplayDriver
@@ -103,11 +105,8 @@ namespace Autoplay
                 case "rows": FindFirstObjectByType<DayScreenRows>()?.SetAway(_words[0] == "0"); return null;
                 case "lift": GfxLift(_words); return null;
                 case "hover": GfxCards()[int.Parse(_words[0])].DriveHover(_words[1] == "1"); return null;
+                case "level": ImageQuality.UseForThisSession(Enum.Parse<ImageQualityChoice>(_words[0])); return null;
                 case "feature": GfxFeature(_rest); return null;
-                case "clip": GfxClip(_words[0] == "1"); return null;
-                case "mips": GfxMips(GfxNumber(_words[0]), _words[1..]); return null;
-                case "reflect": GfxReflect(GfxNumber(_words[0])); return null;
-                case "floor": GfxFloor(GfxNumber(_words[0])); return null;
                 case "wait": return GfxWait(GfxNumber(_words[0]));
                 case "size": Screen.SetResolution(int.Parse(_words[0]), int.Parse(_words[1]), FullScreenMode.Windowed); return GfxWait(1f);
                 case "shot": return GfxShot(_rest);
@@ -168,84 +167,6 @@ namespace Autoplay
             bool _was = _feature.isActive;
             gfxUndo.TryAdd("feature" + _name, () => _feature.SetActive(_was));
             _feature.SetActive(_on);
-        }
-
-        // The pictures of the cards: cut at half their transparency (as built) or blended.
-        private void GfxClip(bool _cut)
-        {
-            foreach (Material _m in Resources.FindObjectsOfTypeAll<Material>().Where(_m => _m.shader && _m.shader.name.Contains("UI_LitImageShader") && _m.HasProperty("_AlphaClip")))
-            {
-                bool _was = _m.IsKeywordEnabled("_ALPHATEST_ON");
-                if (_was == _cut || !_was && !gfxUndo.ContainsKey("clip" + _m.GetEntityId())) continue;
-                Material _own = _m;
-                gfxUndo.TryAdd("clip" + _m.GetEntityId(), () => { _own.EnableKeyword("_ALPHATEST_ON"); _own.SetFloat("_AlphaClip", 1f); });
-                if (_cut) _m.EnableKeyword("_ALPHATEST_ON"); else _m.DisableKeyword("_ALPHATEST_ON");
-                _m.SetFloat("_AlphaClip", _cut ? 1f : 0f);
-            }
-        }
-
-        // "mips -10 Portraits" is the picture of the build before the mipmaps (always the full size one); names or "all".
-        private static void GfxMips(float _bias, string[] _names)
-        {
-            foreach (Sprite _s in Resources.FindObjectsOfTypeAll<Sprite>().Where(_s => _s.texture && _s.texture.mipmapCount > 1 && (_names.Length == 0 || _names.Contains(_s.texture.name))))
-                _s.texture.mipMapBias = _bias;
-        }
-
-        // The room's own floor, black today for want of anything to reflect: a probe that holds it alone, so the cards keep their black.
-        private void GfxFloor(float _strength)
-        {
-            ReflectionProbe _probe = GameObject.Find("GfxFloorProbe") is { } _there ? _there.GetComponent<ReflectionProbe>() : null;
-            if (_probe == null)
-            {
-                _probe = new GameObject("GfxFloorProbe").AddComponent<ReflectionProbe>();
-                _probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
-                _probe.transform.position = new Vector3(0f, -23f, 0f);
-                _probe.size = new Vector3(200f, 3f, 200f);
-                _probe.blendDistance = 0f;
-                _probe.importance = 10;
-                _probe.customBakedTexture = GfxRoom();
-            }
-            _probe.enabled = _strength > 0f;
-            _probe.intensity = _strength;
-            gfxUndo.TryAdd("floor", () => _probe.enabled = false);
-        }
-
-        // What shiny things see around them: a dark warm room, the lamp overhead. Never the red sky of the background.
-        private Cubemap gfxRoom;
-        private Cubemap GfxRoom()
-        {
-            if (gfxRoom == null)
-            {
-                const int _size = 64;
-                gfxRoom = new Cubemap(_size, TextureFormat.RGBAHalf, true);
-                foreach (CubemapFace _face in new[] { CubemapFace.PositiveX, CubemapFace.NegativeX, CubemapFace.PositiveY, CubemapFace.NegativeY, CubemapFace.PositiveZ, CubemapFace.NegativeZ })
-                    for (int y = 0; y < _size; y++)
-                        for (int x = 0; x < _size; x++)
-                        {
-                            float u = 2f * (x + .5f) / _size - 1f, v = 1f - 2f * (y + .5f) / _size;
-                            Vector3 _d = (_face switch
-                            {
-                                CubemapFace.PositiveX => new Vector3(1, v, -u), CubemapFace.NegativeX => new Vector3(-1, v, u), CubemapFace.PositiveY => new Vector3(u, 1, -v),
-                                CubemapFace.NegativeY => new Vector3(u, -1, v), CubemapFace.PositiveZ => new Vector3(u, v, 1), _ => new Vector3(-u, v, -1),
-                            }).normalized;
-                            float _lamp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, Vector3.Dot(_d, new Vector3(-.28f, .93f, .22f).normalized)));
-                            float _around = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(_d.y - .1f)), 2f);
-                            Color _c = new Color(.03f, .022f, .018f) + new Color(.16f, .1f, .06f) * _around + new Color(4f, 3.1f, 2.1f) * _lamp;
-                            gfxRoom.SetPixel(_face, x, y, _c);
-                        }
-                gfxRoom.Apply(true);
-                gfxRoom.SmoothEdges(2);
-            }
-            return gfxRoom;
-        }
-
-        private void GfxReflect(float _strength)
-        {
-            (DefaultReflectionMode mode, Texture texture, float intensity) _was = (RenderSettings.defaultReflectionMode, RenderSettings.customReflectionTexture, RenderSettings.reflectionIntensity);
-            gfxUndo.TryAdd("reflect", () => { RenderSettings.defaultReflectionMode = _was.mode; RenderSettings.customReflectionTexture = _was.texture; RenderSettings.reflectionIntensity = _was.intensity; });
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = GfxRoom();
-            RenderSettings.reflectionIntensity = _strength;
         }
 
         private IEnumerator GfxShot(string _path)

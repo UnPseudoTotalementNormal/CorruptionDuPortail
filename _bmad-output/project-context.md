@@ -217,6 +217,10 @@ A text written the old way compiles, reads fine in French and stays French for a
   The open role book keeps the arrows too (`InputManager.ArrowRefusal`): they turned its pages and slid the tablet behind it.
   Escape always closes the open menu, whatever the game opens under it meanwhile (the night recap, 2026-12-22): only a
   window drawn over the menu keeps the key, by passing `_abovePause: true` to `AvatarCameraArbiter.SetOverlayOpen`.
+- **The team's free camera** (`Avatars.FreeCamera`, Ctrl + Shift + F10, to film the cinematic; compiled in the Editor and playtest builds
+  only) is a camera of its own: never move `Camera.main` for a shot, the day's cards hang under it and the chained cat floats where
+  it looks from. It raises `PauseMenuInput.GamePaused` like the menu (a key reader that checks it is covered) and sends every overlay
+  canvas to a display nobody has: a fade the world changes under (`DayTransitionBlack`) is let through in `ScreenInterfaceHider`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
   UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
   pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the

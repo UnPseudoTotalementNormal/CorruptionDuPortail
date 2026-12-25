@@ -107,6 +107,7 @@ namespace Autoplay
                 case "clip": GfxClip(_words[0] == "1"); return null;
                 case "mips": GfxMips(GfxNumber(_words[0]), _words[1..]); return null;
                 case "reflect": GfxReflect(GfxNumber(_words[0])); return null;
+                case "floor": GfxFloor(GfxNumber(_words[0])); return null;
                 case "wait": return GfxWait(GfxNumber(_words[0]));
                 case "size": Screen.SetResolution(int.Parse(_words[0]), int.Parse(_words[1]), FullScreenMode.Windowed); return GfxWait(1f);
                 case "shot": return GfxShot(_rest);
@@ -190,12 +191,29 @@ namespace Autoplay
                 _s.texture.mipMapBias = _bias;
         }
 
+        // The room's own floor, black today for want of anything to reflect: a probe that holds it alone, so the cards keep their black.
+        private void GfxFloor(float _strength)
+        {
+            ReflectionProbe _probe = GameObject.Find("GfxFloorProbe") is { } _there ? _there.GetComponent<ReflectionProbe>() : null;
+            if (_probe == null)
+            {
+                _probe = new GameObject("GfxFloorProbe").AddComponent<ReflectionProbe>();
+                _probe.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+                _probe.transform.position = new Vector3(0f, -23f, 0f);
+                _probe.size = new Vector3(200f, 3f, 200f);
+                _probe.blendDistance = 0f;
+                _probe.importance = 10;
+                _probe.customBakedTexture = GfxRoom();
+            }
+            _probe.enabled = _strength > 0f;
+            _probe.intensity = _strength;
+            gfxUndo.TryAdd("floor", () => _probe.enabled = false);
+        }
+
         // What shiny things see around them: a dark warm room, the lamp overhead. Never the red sky of the background.
         private Cubemap gfxRoom;
-        private void GfxReflect(float _strength)
+        private Cubemap GfxRoom()
         {
-            (DefaultReflectionMode mode, Texture texture, float intensity) _was = (RenderSettings.defaultReflectionMode, RenderSettings.customReflectionTexture, RenderSettings.reflectionIntensity);
-            gfxUndo.TryAdd("reflect", () => { RenderSettings.defaultReflectionMode = _was.mode; RenderSettings.customReflectionTexture = _was.texture; RenderSettings.reflectionIntensity = _was.intensity; });
             if (gfxRoom == null)
             {
                 const int _size = 64;
@@ -218,8 +236,15 @@ namespace Autoplay
                 gfxRoom.Apply(true);
                 gfxRoom.SmoothEdges(2);
             }
+            return gfxRoom;
+        }
+
+        private void GfxReflect(float _strength)
+        {
+            (DefaultReflectionMode mode, Texture texture, float intensity) _was = (RenderSettings.defaultReflectionMode, RenderSettings.customReflectionTexture, RenderSettings.reflectionIntensity);
+            gfxUndo.TryAdd("reflect", () => { RenderSettings.defaultReflectionMode = _was.mode; RenderSettings.customReflectionTexture = _was.texture; RenderSettings.reflectionIntensity = _was.intensity; });
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
-            RenderSettings.customReflectionTexture = gfxRoom;
+            RenderSettings.customReflectionTexture = GfxRoom();
             RenderSettings.reflectionIntensity = _strength;
         }
 

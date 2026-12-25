@@ -1,40 +1,18 @@
 // Looks played in the real game by ask.py : "use <name>" puts everything back as built, then applies the lines; "with <name>" adds.
 
+// The game of Dev, exactly: the pictures always read at their full size, as before they had mipmaps.
 [X0]
+mips -10
 
-// Edges, gradients: nothing of the mood changes.
+// Edges, gradients, pictures: nothing of the mood changes.
 [net]
 set asset.msaaSampleCount=4
-set cam.antialiasing=SubpixelMorphologicalAntiAliasing
-set cam.antialiasingQuality=High
+feature Late Antialiasing=1
 set asset.hdrColorBufferPrecision=_64Bits
 set asset.colorGradingMode=HighDynamicRange
 set cam.dithering=1
-
-[sans-ao]
-set ssao.Intensity=0.001
-
-[ao-doux]
-set ssao.Intensity=1.2
-set ssao.Radius=0.6
-set ssao.DirectLightingStrength=0.3
-set ssao.AfterOpaque=0
-
-[ao-large]
-set ssao.Intensity=1.5
-set ssao.Radius=1.2
-set ssao.DirectLightingStrength=0.4
-set ssao.AfterOpaque=0
-
-[leve]
-lift 0 0.25
-lift 1 0.25
-lift 2 0.25
-lift 3 0.25
-lift 4 0.25
-lift 5 0.25
-lift 6 0.25
-lift 7 0.25
+clip 0
+mips -0.6
 
 // The two lamps of the night a little to the upper left, turned to the middle of the table: shadows fall one way.
 [cote]
@@ -45,7 +23,7 @@ set place:MainLight.eulerAngles=70.1,127.9,0
 set asset.m_ShadowDepthBias=0.05
 set asset.m_ShadowNormalBias=0.2
 
-[ao-juste]
+[ao]
 set ssao.Intensity=1.6
 set ssao.Radius=0.5
 set ssao.DirectLightingStrength=0.35
@@ -53,25 +31,43 @@ set ssao.AfterOpaque=0
 
 [ombres]
 with net
-with leve
 with cote
-with ao-juste
+with ao
+lift all 0.25
 
-[msaa4]
-set asset.msaaSampleCount=4
-[msaa2]
+// Small graphics cards.
+[leger]
+set asset.renderScale=0.75
+set asset.upscalingFilter=FSR
+set asset.supportsCameraOpaqueTexture=0
+set asset.additionalLightsShadowmapResolution=1024
+set asset.softShadowQuality=Low
+feature ScreenSpaceAmbientOcclusion=0
+
+// Each part of the settings alone, to know what it costs.
+[p-msaa2]
 set asset.msaaSampleCount=2
-[smaa]
-set cam.antialiasing=SubpixelMorphologicalAntiAliasing
-set cam.antialiasingQuality=High
-[fxaa]
-set cam.antialiasing=FastApproximateAntialiasing
-[hdr64]
+[p-msaa4]
+set asset.msaaSampleCount=4
+[p-64]
 set asset.hdrColorBufferPrecision=_64Bits
 set asset.colorGradingMode=HighDynamicRange
 set cam.dithering=1
-
-[ss15]
-set asset.renderScale=1.5
-[ss2]
-set asset.renderScale=2
+[p-sansao]
+feature ScreenSpaceAmbientOcclusion=0
+[p-ao-moitie]
+set ssao.Downsample=1
+[p-sansopaque]
+set asset.supportsCameraOpaqueTexture=0
+[p-ombres-petites]
+set asset.additionalLightsShadowmapResolution=2048
+set asset.softShadowQuality=Medium
+[p-ombres-min]
+set asset.additionalLightsShadowmapResolution=1024
+set asset.softShadowQuality=Low
+[p-ech75]
+set asset.renderScale=0.75
+set asset.upscalingFilter=FSR
+[p-ech60]
+set asset.renderScale=0.6
+set asset.upscalingFilter=FSR

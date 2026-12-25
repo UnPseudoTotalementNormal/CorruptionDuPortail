@@ -9,7 +9,7 @@ Shader "Hidden/CdP/Late Antialiasing"
         ZWrite Off ZTest Always Cull Off Blend Off
 
         HLSLINCLUDE
-        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Common.hlsl"
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
         float4 _LateAaTexel; // xy: size of a pixel, z: smallest contrast that is an edge, w: how much thin details are softened

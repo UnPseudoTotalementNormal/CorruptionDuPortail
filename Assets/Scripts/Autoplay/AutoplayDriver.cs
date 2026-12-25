@@ -211,6 +211,9 @@ namespace Autoplay
         [Tooltip("Voice probe (-autoplay-voice-record): this process writes everything its FMOD mixer plays into " +
                  "fmodoutput.wav in its run folder instead of the speakers, to listen to a voice as a player hears it.")]
         public bool voiceRecord;
+        [Tooltip("-autoplay-record-sound: this process writes everything its FMOD mixer plays, the whole game, into " +
+                 "fmodoutput.wav in its run folder instead of the speakers. Real time only: not together with a film.")]
+        public bool soundRecord;
         [Tooltip("Voice probe (-autoplay-voice-mic <FMOD device name>): the talker opens this real microphone with the " +
                  "game's own capture (FMOD recording, cleaning, Opus), e.g. a virtual microphone a voice is played into.")]
         public string voiceMic;
@@ -427,6 +430,7 @@ namespace Autoplay
             UpdateGraphicsBench(_state);
             UpdateLetter(_state);
             UpdateVoiceProbe(_state);
+            UpdateSounds();
 
             switch (_state)
             {

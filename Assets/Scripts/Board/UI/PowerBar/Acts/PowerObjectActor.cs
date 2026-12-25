@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using AudioSystem;
 using Characters.Powers;
 using CorruptionDuPortail.Domain;
 using Diagnostics.Logs;
+using FMODUnity;
 using UI.BoardUI;
 using UnityEngine;
 
@@ -14,12 +17,15 @@ namespace Board.UI.PowerBar.Acts
         public readonly bool Usable;
         /// <summary>Targeted Corruption will also tell the target's role (Embrace of Shadows not used this turn).</summary>
         public readonly bool TellsRole;
+        /// <summary>The player took it and is picking his target.</summary>
+        public readonly bool InUse;
 
-        public PowerObjectState(int _usesLeft, bool _usable, bool _tellsRole)
+        public PowerObjectState(int _usesLeft, bool _usable, bool _tellsRole, bool _inUse = false)
         {
             UsesLeft = _usesLeft;
             Usable = _usable;
             TellsRole = _tellsRole;
+            InUse = _inUse;
         }
     }
 
@@ -34,20 +40,37 @@ namespace Board.UI.PowerBar.Acts
     /// </summary>
     public abstract class PowerObjectActor : MonoBehaviour, IPowerActPlayer
     {
+        /// <summary>The FMOD event of one of its sounds.</summary>
+        [Serializable]
+        public struct Voice
+        {
+            public PowerActSound sound;
+            public EventReference reference;
+        }
+
         [SerializeField] protected Material particleMaterial;
         [SerializeField] protected Material cardRotMaterial;
+        [Tooltip("Its sounds (skill sound-maker, recipe power-acts), set by PropsAssetBuilder.")]
+        [SerializeField] private Voice[] voices = Array.Empty<Voice>();
 
         private Func<PowerObjectState> _read;
         private Action _onFinished;
         private bool _pickerSeenClosed;
         private bool _destroyed;
+        private int _cuesHeard;
 
         public abstract PowerActKind Kind { get; }
 
         /// <summary>The camera's place: the night's camera by default (still renders and tests give their own).</summary>
         public Vector3? EyeOverride { get; set; }
 
+        /// <summary>Each sound it makes, with its volume from 0 to 1 (tests, autoplay).</summary>
+        public event Action<PowerActSound, float> onSound;
+
         public bool Acting => ActTime >= 0f;
+        /// <summary>Seconds since the target was picked, -1 between two uses (autoplay).</summary>
+        public float ActSeconds => ActTime;
+        public bool InUse => State.InUse;
         public float ActSecondsLeft => Acting ? Mathf.Max(0f, PowerActTimeline.Length(Kind, ActSuccess) - ActTime) : 0f;
 
         protected float Clock { get; private set; }
@@ -62,7 +85,7 @@ namespace Board.UI.PowerBar.Acts
         protected Vector3 Eye => EyeOverride ?? (Camera.main ? Camera.main.transform.position : Foot + Vector3.up * 15f);
 
         public void Bind(Power _power) => Bind(() => _power
-            ? new PowerObjectState(_power.powerUseLeft.Value, _power.CanUse(true), _power.TellsRoleNow)
+            ? new PowerObjectState(_power.powerUseLeft.Value, _power.CanUse(true), _power.TellsRoleNow, _power.isCurrentlyUsed)
             : new PowerObjectState(0, false, false));
 
         public void Bind(Func<PowerObjectState> _state)
@@ -92,6 +115,7 @@ namespace Board.UI.PowerBar.Acts
             ActSuccess = _success;
             _onFinished = _finished;
             _pickerSeenClosed = false;
+            _cuesHeard = 0;
             Target = CardRot.On(_target, cardRotMaterial);
             OnActStarted();
             return true;
@@ -127,6 +151,7 @@ namespace Board.UI.PowerBar.Acts
             if (Acting)
             {
                 ActTime += _seconds;
+                PlayCues();
                 if (ActTime >= PowerActTimeline.Length(Kind, ActSuccess))
                 {
                     Finish("played");
@@ -143,7 +168,8 @@ namespace Board.UI.PowerBar.Acts
             {
                 return;
             }
-            GameLog.Info("power", "power.act.end", "object", name, "seconds", ActTime, "reason", _reason);
+            GameLog.Info("power", "power.act.end", "object", name, "seconds", ActTime, "reason", _reason, "sounds", _cuesHeard);
+            StopCues();
             ActTime = -1f;
             if (Target)
             {
@@ -189,6 +215,64 @@ namespace Board.UI.PowerBar.Acts
 
         /// <summary>Puts every part where it is at this instant. <paramref name="_seconds"/>: since the last call.</summary>
         protected abstract void Pose(float _seconds);
+
+        // ---- what is heard: only by the player who used the power, like all the rest -----------------------------------
+
+        // The act's sounds, each at its moment. Kept by name so that an act cut short fades them out (StopCues).
+        private void PlayCues()
+        {
+            IReadOnlyList<PowerActCue> _cues = PowerActTimeline.Cues(Kind, ActSuccess);
+            for (; _cuesHeard < _cues.Count && ActTime >= _cues[_cuesHeard].At; _cuesHeard++)
+            {
+                PowerActSound _sound = _cues[_cuesHeard].Sound;
+                onSound?.Invoke(_sound, 1f);
+                bool _known = TryGetVoice(_sound, out EventReference _reference);
+                if (_known && GameAudioManager.instance != null)
+                {
+                    GameAudioManager.instance.PlayEventInstance(_reference, KeyOf(_sound));
+                }
+                GameLog.Info("power", "power.act.sound", "sound", _sound, "seconds", ActTime, "planned", _cues[_cuesHeard].At, "known", _known);
+            }
+        }
+
+        private void StopCues()
+        {
+            if (GameAudioManager.instance == null)
+            {
+                return;
+            }
+            IReadOnlyList<PowerActCue> _cues = PowerActTimeline.Cues(Kind, ActSuccess);
+            for (int _i = 0; _i < _cuesHeard && _i < _cues.Count; _i++)
+            {
+                GameAudioManager.instance.StopEventInstance(KeyOf(_cues[_i].Sound));
+            }
+        }
+
+        /// <summary>A short sound that is not at a moment of the act, at this volume (0 to 1).</summary>
+        protected void PlayShort(PowerActSound _sound, float _volume)
+        {
+            onSound?.Invoke(_sound, _volume);
+            if (TryGetVoice(_sound, out EventReference _reference) && GameAudioManager.instance != null)
+            {
+                GameAudioManager.instance.PlayOneShot(_reference, _volume);
+            }
+        }
+
+        private static string KeyOf(PowerActSound _sound) => "PowerAct" + _sound;
+
+        private bool TryGetVoice(PowerActSound _sound, out EventReference _reference)
+        {
+            foreach (Voice _voice in voices)
+            {
+                if (_voice.sound == _sound && !_voice.reference.IsNull)
+                {
+                    _reference = _voice.reference;
+                    return true;
+                }
+            }
+            _reference = default;
+            return false;
+        }
 
         // ---- where things are ------------------------------------------------------------------------------------
 

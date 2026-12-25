@@ -70,6 +70,55 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Board.UI.PowerBar.Acts.CorruptorPairActor
   particleMaterial: {fileID: 2100000, guid: b0bcfa14e6f0ce6498b8a8ee65323c05, type: 2}
   cardRotMaterial: {fileID: 2100000, guid: 080688b4850b02144863e8444b2f4570, type: 2}
+  voices:
+  - sound: 0
+    reference:
+      Guid:
+        Data1: -1787939505
+        Data2: 1247249078
+        Data3: 1093636009
+        Data4: -1696792306
+      Path: event:/Powers/CorruptorWing
+  - sound: 1
+    reference:
+      Guid:
+        Data1: -1389226735
+        Data2: 1320452959
+        Data3: -1778632810
+        Data4: 623883177
+      Path: event:/Powers/CorruptorDive
+  - sound: 2
+    reference:
+      Guid:
+        Data1: 1464509100
+        Data2: 1313414555
+        Data3: 105838749
+        Data4: 1827930625
+      Path: event:/Powers/CorruptorBite
+  - sound: 3
+    reference:
+      Guid:
+        Data1: 1340586514
+        Data2: 1318052354
+        Data3: -71960427
+        Data4: -334748766
+      Path: event:/Powers/CorruptorBump
+  - sound: 4
+    reference:
+      Guid:
+        Data1: 616870736
+        Data2: 1117286736
+        Data3: -1492689244
+        Data4: 1303610355
+      Path: event:/Powers/CorruptorFall
+  - sound: 5
+    reference:
+      Guid:
+        Data1: 914510964
+        Data2: 1193958427
+        Data3: 1063529148
+        Data4: -1451938314
+      Path: event:/Powers/CorruptorFlee
   creatures:
   - body: {fileID: 8553109607876838817}
     wings: {fileID: 5832307295912601952}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace CorruptionDuPortail.Domain
 {
@@ -12,6 +13,35 @@ namespace CorruptionDuPortail.Domain
         Cube,
         /// <summary>The Repentant's skull sends its ghost through the card.</summary>
         Skull,
+    }
+
+    /// <summary>What a power object is heard doing (maquettes objets-animes-sons v1: A2, R1, B2, C1, D1, E3, V2).</summary>
+    public enum PowerActSound
+    {
+        /// <summary>One beat of a corruptor's wings: not at a moment of the act but on each beat.</summary>
+        Wing,
+        Dive,
+        Bite,
+        Bump,
+        Fall,
+        Flee,
+        Embers,
+        Crackle,
+        Ghost,
+    }
+
+    /// <summary>A sound of the act and when it starts.</summary>
+    public readonly struct PowerActCue
+    {
+        public readonly PowerActSound Sound;
+        /// <summary>Seconds since the player picked the target.</summary>
+        public readonly float At;
+
+        public PowerActCue(PowerActSound _sound, float _at)
+        {
+            Sound = _sound;
+            At = _at;
+        }
     }
 
     /// <summary>
@@ -28,6 +58,8 @@ namespace CorruptionDuPortail.Domain
         public const float CorruptorBump = 1.77f;
         /// <summary>One loop of the skull begging to be used.</summary>
         public const float BeggingLoop = 5.8f;
+        /// <summary>Where the wings push the air in the artist's loop, as a share of it: their beat is heard there.</summary>
+        public const float WingClap = 0.25f;
 
         /// <summary>When what the player learnt shows: the card turns, its marks appear, the verdict flashes.</summary>
         public static float Reveal(PowerActKind _kind, bool _success) => _kind switch
@@ -53,6 +85,35 @@ namespace CorruptionDuPortail.Domain
         {
             PowerActKind.Corruptors => _success ? CorruptorImpact : CorruptorBump,
             _ => 0f,
+        };
+
+        // Each take starts a little before what it goes with: its attack falls on the picture.
+        private static readonly PowerActCue[] Guessed =
+        {
+            new PowerActCue(PowerActSound.Dive, CorruptorImpact - 0.30f),
+            new PowerActCue(PowerActSound.Bite, CorruptorImpact - 0.04f),
+        };
+        private static readonly PowerActCue[] Missed =
+        {
+            new PowerActCue(PowerActSound.Bump, CorruptorBump - 0.06f),
+            new PowerActCue(PowerActSound.Fall, CorruptorBump + 0.70f),
+            new PowerActCue(PowerActSound.Flee, CorruptorBump + 1.41f),
+        };
+        private static readonly PowerActCue[] Poured =
+        {
+            new PowerActCue(PowerActSound.Embers, 0.10f),
+            new PowerActCue(PowerActSound.Crackle, 1.15f),
+        };
+        private static readonly PowerActCue[] Haunted = { new PowerActCue(PowerActSound.Ghost, 0.55f) };
+        private static readonly PowerActCue[] Silent = Array.Empty<PowerActCue>();
+
+        /// <summary>The sounds of this act, in order. The wings are not in it: they follow the beat.</summary>
+        public static IReadOnlyList<PowerActCue> Cues(PowerActKind _kind, bool _success) => _kind switch
+        {
+            PowerActKind.Corruptors => _success ? Guessed : Missed,
+            PowerActKind.Cube => Poured,
+            PowerActKind.Skull => Haunted,
+            _ => Silent,
         };
 
         /// <summary>

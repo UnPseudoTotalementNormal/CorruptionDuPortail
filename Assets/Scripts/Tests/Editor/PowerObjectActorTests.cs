@@ -132,6 +132,143 @@ namespace Tests.Editor
             Assert.AreEqual(2, _pair.Shown);
         }
 
+        // ---- what is heard (maquettes objets-animes-sons v1) -----------------------------------------------------
+
+        private readonly List<(PowerActSound sound, float volume, float at)> _heard = new();
+        private float _clock;
+
+        private T Listen<T>(T _actor) where T : PowerObjectActor
+        {
+            _heard.Clear();
+            _clock = 0f;
+            _actor.onSound += (_sound, _volume) => _heard.Add((_sound, _volume, _clock));
+            return _actor;
+        }
+
+        private void PlayHeard(PowerObjectActor _actor, float _seconds)
+        {
+            for (float _t = 0f; _t < _seconds; _t += Frame)
+            {
+                _clock += Frame;
+                _actor.Step(Frame);
+            }
+        }
+
+        [Test]
+        public void Wings_AreSilent_UntilThePowerIsBeingUsed()
+        {
+            _state = new PowerObjectState(2, true, false);
+            var _pair = Listen(Spawn<CorruptorPairActor>("PowerObject_Corruptor"));
+            PlayHeard(_pair, 6f);
+            Assert.IsEmpty(_heard, "circling on the table, nobody using them: no noise in the background");
+
+            _state = new PowerObjectState(2, true, false, true);
+            PlayHeard(_pair, 6f);
+            Assert.That(_heard.Count, Is.InRange(7, 10), "two pairs of wings, 0.7 beat a second");
+            Assert.IsTrue(_heard.All(_h => _h.sound == PowerActSound.Wing && _h.volume < 0.6f), "softly while he picks");
+
+            _state = new PowerObjectState(2, true, false);
+            _heard.Clear();
+            PlayHeard(_pair, 6f);
+            Assert.IsEmpty(_heard, "backed out of the power: silent again");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)] // flying to the card: they beat twice as fast
+        public void Wings_AreHeardOnTheirOwnBeat(bool _flying)
+        {
+            const float TakeToClap = 0.08f; // recipe power-acts: the three takes clap there
+            _state = new PowerObjectState(1, true, false, true);
+            var _pair = Listen(Spawn<CorruptorPairActor>("PowerObject_Corruptor"));
+            Animation _wings = _pair.GetComponentsInChildren<Animation>(true).Last(); // the one left for the last try
+            if (_flying)
+            {
+                _pair.TryAct(SpawnCard(), true, null);
+            }
+            var _claps = new List<float>();
+            float _before = _wings[_wings.clip.name].normalizedTime;
+            for (float _t = 0f; _t < (_flying ? 1.8f : 6f); _t += Frame)
+            {
+                _clock += Frame;
+                _pair.Step(Frame);
+                float _now = _wings[_wings.clip.name].normalizedTime;
+                if (_before < PowerActTimeline.WingClap && _now >= PowerActTimeline.WingClap)
+                {
+                    _claps.Add(_clock);
+                }
+                _before = _now;
+            }
+            List<float> _sounds = _heard.Where(_h => _h.sound == PowerActSound.Wing).Select(_h => _h.at + TakeToClap).ToList();
+            Assert.GreaterOrEqual(_claps.Count, 2);
+            foreach (float _clap in _claps.Skip(1)) // the first may have begun before we listened
+            {
+                Assert.IsTrue(_sounds.Any(_s => Mathf.Abs(_s - _clap) <= 0.034f), $"wings clap at {_clap:0.00} s, heard at {string.Join(" ", _sounds)}");
+            }
+        }
+
+        [TestCase("PowerObject_Corruptor", true)]
+        [TestCase("PowerObject_Corruptor", false)]
+        [TestCase("PowerObject_ArcaneCube", true)]
+        [TestCase("PowerObject_CrystalSkull", true)]
+        public void TheAct_IsHeard_EachSoundAtItsMoment_ThenSilence(string _object, bool _success)
+        {
+            _state = new PowerObjectState(1, true, true);
+            PowerObjectActor _actor = Listen(Spawn<PowerObjectActor>(_object));
+            _actor.TryAct(SpawnCard(), _success, null);
+            PlayHeard(_actor, PowerActTimeline.Length(_actor.Kind, _success) + 3f);
+            var _cues = PowerActTimeline.Cues(_actor.Kind, _success);
+            var _played = _heard.Where(_h => _h.sound != PowerActSound.Wing).ToList();
+            CollectionAssert.AreEqual(_cues.Select(_c => _c.Sound).ToList(), _played.Select(_h => _h.sound).ToList());
+            for (int _i = 0; _i < _cues.Count; _i++)
+            {
+                Assert.AreEqual(_cues[_i].At, _played[_i].at, 2f * Frame, _cues[_i].Sound.ToString());
+            }
+            Assert.Less(_heard.Max(_h => _h.at), PowerActTimeline.Length(_actor.Kind, _success), "nothing once it is over");
+        }
+
+        [Test]
+        public void AnActCutShort_MakesNoMoreSound()
+        {
+            _state = new PowerObjectState(1, true, true);
+            var _cube = Listen(Spawn<ArcaneCubeActor>("PowerObject_ArcaneCube"));
+            _cube.TryAct(SpawnCard(), true, null);
+            PlayHeard(_cube, 0.5f);
+            _cube.Finish("test");
+            PlayHeard(_cube, 3f);
+            CollectionAssert.AreEqual(new[] { PowerActSound.Embers }, _heard.Select(_h => _h.sound));
+        }
+
+        [TestCase("PowerObject_Corruptor")]
+        [TestCase("PowerObject_ArcaneCube")]
+        [TestCase("PowerObject_CrystalSkull")]
+        public void EverySound_HasItsEventInTheBanks(string _object)
+        {
+            var _actor = AssetDatabase.LoadAssetAtPath<GameObject>($"{ObjectsDir}/{_object}.prefab").GetComponent<PowerObjectActor>();
+            var _needed = PowerActTimeline.Cues(_actor.Kind, true).Concat(PowerActTimeline.Cues(_actor.Kind, false)).Select(_c => _c.Sound).Distinct().ToList();
+            if (_actor.Kind == PowerActKind.Corruptors)
+            {
+                _needed.Add(PowerActSound.Wing);
+            }
+            SerializedProperty _voices = new SerializedObject(_actor).FindProperty("voices");
+            var _wired = new Dictionary<PowerActSound, System.Guid>();
+            for (int _i = 0; _i < _voices.arraySize; _i++)
+            {
+                SerializedProperty _voice = _voices.GetArrayElementAtIndex(_i), _guid = _voice.FindPropertyRelative("reference.Guid");
+                byte[] _bytes = new[] { "Data1", "Data2", "Data3", "Data4" }
+                    .SelectMany(_p => System.BitConverter.GetBytes(_guid.FindPropertyRelative(_p).intValue)).ToArray();
+                _wired[(PowerActSound)_voice.FindPropertyRelative("sound").intValue] = new System.Guid(_bytes);
+            }
+            foreach (PowerActSound _sound in _needed)
+            {
+                Assert.IsTrue(_wired.ContainsKey(_sound), $"{_object}: {_sound} has no event, Tools > Props > Wire power sounds");
+                Assert.IsTrue(System.IO.File.Exists("FMODProject/Corrupted/Metadata/Event/{" + _wired[_sound] + "}.xml"),
+                    $"{_object}: {_sound} is not in the FMOD project");
+            }
+            // FMOD's settings list the banks the game loads.
+            StringAssert.IsMatch(@"\n  Banks:\r?\n(  - \w+\r?\n)*  - PowerActs\r?\n",
+                System.IO.File.ReadAllText("Assets/Plugins/FMOD/Resources/FMODStudioSettings.asset"), "the game does not load their bank");
+        }
+
         [Test]
         public void TheCard_IsCleanAgain_WhenTheActEndsOrIsCutShort()
         {

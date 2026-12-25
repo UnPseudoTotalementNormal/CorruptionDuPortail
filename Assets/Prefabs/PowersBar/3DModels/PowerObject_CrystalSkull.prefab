@@ -309,6 +309,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Board.UI.PowerBar.Acts.CrystalSkullActor
   particleMaterial: {fileID: 2100000, guid: b0bcfa14e6f0ce6498b8a8ee65323c05, type: 2}
   cardRotMaterial: {fileID: 2100000, guid: 080688b4850b02144863e8444b2f4570, type: 2}
+  voices:
+  - sound: 8
+    reference:
+      Guid:
+        Data1: 1766228310
+        Data2: 1216437016
+        Data3: 1127592633
+        Data4: 982039509
+      Path: event:/Powers/SkullGhost
   body: {fileID: 4207659676114401098}
   ghostMaterial: {fileID: 2100000, guid: 0c72aa8523ae16e4fa61fee563ef1352, type: 2}
 --- !u!1001 &6069780904890815584

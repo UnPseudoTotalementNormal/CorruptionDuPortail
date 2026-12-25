@@ -308,7 +308,7 @@ namespace Autoplay
                 Directory.SetCurrentDirectory(Journal.OutputDirectory);
                 FMOD.RESULT _result = FMODUnity.RuntimeManager.CoreSystem.setOutput(FMOD.OUTPUTTYPE.WAVWRITER);
                 FMODUnity.RuntimeManager.CoreSystem.getSoftwareFormat(out int _rate, out FMOD.SPEAKERMODE _mode, out _);
-                Journal.Record("voice.record", $"result={_result} rate={_rate} mode={_mode} file={Path.Combine(Journal.OutputDirectory, "fmodoutput.wav")}");
+                Journal.Record("voice.record", $"result={_result} rate={_rate} mode={_mode} clock={MixerClock()} file={Path.Combine(Journal.OutputDirectory, "fmodoutput.wav")}");
             }
             catch (Exception _exception)
             {

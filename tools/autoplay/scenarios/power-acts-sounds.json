@@ -1,0 +1,89 @@
+{
+  "name": "power-acts-sounds",
+  "goal": "What the Occult Mage's objects make him hear (maquettes objets-animes-sons v1): the wings only while the power is being used, the crunch of a right guess, the bump of a wrong one, the embers of the cube. Real time, no film: the host's mixer is written to fmodoutput.wav, journal power.sound says when the game started each sound.",
+  "mode": "build",
+  "seed": 4242,
+  "timescale": 1,
+  "timeout": 900,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-force-roles",
+    "Mage",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-vote-duration",
+    "5",
+    "-autoplay-fast-phases",
+    "Vote|Discussion|Day|Recap",
+    "-autoplay-fast-timescale",
+    "4",
+    "-autoplay-role-guess",
+    "right,wrong",
+    "-autoplay-record-sound"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "voice.record",
+      "detail": "result=OK",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Dive",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Bite",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Bump",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Fall",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Flee",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Embers",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Crackle",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^Wing .*act=-1.*in-use=True",
+      "min": 2
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "act=-1.*in-use=False",
+      "max": 0
+    }
+  ]
+}

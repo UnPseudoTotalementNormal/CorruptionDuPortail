@@ -150,6 +150,11 @@ namespace Avatars
             }
 
             OnGameStateChanged(Query.currentGameStateIndex.Value, Query.currentGameStateIndex.Value);
+
+#if UNITY_EDITOR || CDP_PLAYTEST_LOGS
+            // The team's camera to film the game (Ctrl + Shift + F10): not in a public build.
+            FreeCamera.Create(this);
+#endif
         }
 
         private void OnDestroy()
@@ -260,6 +265,7 @@ namespace Avatars
             // during the day"); FreeRoam (lobby) / Embodied (day = vote + recap) show everyone except the local
             // first-person body. This is the ONLY thing that now distinguishes night (Board) from day (Embodied).
             _visibility.SetMode(_currentMode);
+            ApplyLocalBody();
 
             // Broadcast the mode on the reusable channel (cards gate their first-person look-at hover on it).
             _cameraModeChannel?.Set(_currentMode);
@@ -283,7 +289,7 @@ namespace Avatars
             // First-person targeting: the center-screen reticle is live only on the seated first-person node so
             // cards/buttons can be hovered + clicked without an OS cursor.
             _embodiedCamera.SetActive(_embodied);
-            _reticle.SetActive(_embodied);
+            _reticle.SetActive(_embodied && !_freeCamera);
             // Broadcast whether the seated first-person node is the live camera so consumers (the card look-at
             // hover) don't aim a card at an OVERHEAD board-overview camera — which would lay it flat. Tracks
             // both mode transitions and arrow-nav (this method runs on both). Null-tolerant.
@@ -335,12 +341,48 @@ namespace Avatars
         }
 
         /// <summary>Whether an overlay drawn over the pause menu is up: Escape closes it first, the menu stays.</summary>
-        public bool IsOverlayOpenAbovePause => _holdersAbovePause.Count > 0;
+        public bool IsOverlayOpenAbovePause => _holdersAbovePause.Count > 0 || _freeCamera;
 
         /// <summary>Whether an overlay other than <paramref name="_holder"/> holds the cursor (Escape does not open the pause
         /// menu while another overlay is up).</summary>
         public bool IsOverlayOpenBesides(object _holder) =>
-            _overlayHolders.Count > (_overlayHolders.Contains(_holder) ? 1 : 0);
+            _overlayHolders.Count > (_overlayHolders.Contains(_holder) ? 1 : 0) || _freeCamera;
+
+        // The team's camera films (FreeCamera): the mouse and the keys are its own, Escape leaves it before anything else.
+        private bool _freeCamera;
+        private bool _ownCatFilmed;
+
+        /// <summary>The free camera takes the player's hands and eyes, then gives them back: no walk, no look, no reticle,
+        /// a locked cursor. The game's camera itself stays as the mode put it.</summary>
+        public void SetFreeCamera(bool _on)
+        {
+            if (_freeCamera == _on)
+            {
+                return;
+            }
+            _freeCamera = _on;
+            _ownCatFilmed = false;
+            ApplyMovementEnabled();
+            ApplyLocalBody();
+            _reticle.SetActive(!_on && _currentMode != CameraMode.FreeRoam && _firstPersonActive);
+            ApplyCursorAndLook();
+        }
+
+        /// <summary>The free camera is out of the player's own cat (true) or in its head, where the film starts.</summary>
+        public void SetOwnCatFilmed(bool _filmed)
+        {
+            if (_ownCatFilmed == _filmed)
+            {
+                return;
+            }
+            _ownCatFilmed = _filmed;
+            ApplyLocalBody();
+        }
+
+        // The player's own body: seen while they emote (even at night) and from the free camera, where it follows the
+        // others (hidden at night).
+        private void ApplyLocalBody()
+            => _visibility.SetLocalBodyVisibleOverride(_emoteActive || (_ownCatFilmed && _currentMode != CameraMode.Board));
 
         /// <summary>Whether the tablet is up (mirrored from its open/close events).</summary>
         public bool IsTabletOpen => _tabletOpen;
@@ -388,7 +430,7 @@ namespace Avatars
             }
             _emoteActive = true;
             _orbitCamera.SetActive(true);
-            _visibility.SetLocalBodyVisibleOverride(true);
+            ApplyLocalBody();
             ApplyCursorAndLook();
         }
 
@@ -397,7 +439,7 @@ namespace Avatars
         {
             _emoteActive = false;
             _orbitCamera?.SetActive(false);
-            _visibility.SetLocalBodyVisibleOverride(false);
+            ApplyLocalBody();
             ApplyCursorAndLook();
         }
 
@@ -419,12 +461,12 @@ namespace Avatars
         {
             bool _firstPerson = _currentMode == CameraMode.FreeRoam
                 || ((_currentMode == CameraMode.Board || _currentMode == CameraMode.Embodied) && _firstPersonActive);
-            bool _lockCursor = _firstPerson && !_tabletOpen && !_overlayOpen;
+            bool _lockCursor = _freeCamera || (_firstPerson && !_tabletOpen && !_overlayOpen);
 
             if (WantsLockedCursor != _lockCursor)
             {
                 Diagnostics.Logs.GameLog.Info("camera", "camera.cursor", "locked", _lockCursor, "mode", _currentMode, "firstPerson", _firstPerson,
-                    "tablet", _tabletOpen, "overlay", _overlayOpen);
+                    "tablet", _tabletOpen, "overlay", _overlayOpen, "free", _freeCamera);
             }
             WantsLockedCursor = _lockCursor;
             Cursor.lockState = _lockCursor ? CursorLockMode.Locked : CursorLockMode.None;
@@ -433,7 +475,7 @@ namespace Avatars
             // Freeze the look whenever the tablet OR the emote wheel is open OR an emote is playing (all three
             // look-readers ignore it; default-on otherwise). The wheel/emote keep the cursor LOCKED (above) but
             // take the mouse for the wheel's virtual stick / the emote orbit, so the character must not also turn.
-            bool _lookEnabled = !_tabletOpen && !_wheelOpen && !_emoteActive && !_overlayOpen;
+            bool _lookEnabled = !_tabletOpen && !_wheelOpen && !_emoteActive && !_overlayOpen && !_freeCamera;
             if (TryBindLocalMovement())
             {
                 _localMovement.SetLookEnabled(_lookEnabled);
@@ -448,7 +490,7 @@ namespace Avatars
                 // Avatar not spawned yet — re-applied when it binds (Update).
                 return;
             }
-            _localMovement.SetMovementEnabled(_currentMode == CameraMode.FreeRoam);
+            _localMovement.SetMovementEnabled(_currentMode == CameraMode.FreeRoam && !_freeCamera);
         }
 
         private void Update()

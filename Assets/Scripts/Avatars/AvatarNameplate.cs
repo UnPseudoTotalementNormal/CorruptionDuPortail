@@ -209,7 +209,8 @@ namespace Avatars
                 return;
             }
 
-            bool _show = NameplatePolicy.ShouldShow(false, IsFirstPerson()) && !_hiddenForReveal;
+            bool _show = NameplatePolicy.ShouldShow(false, IsFirstPerson()) && !_hiddenForReveal
+                         && !UI.KeyHints.PauseMenuInput.FreeCameraOn; // filmed without the names
             SetLabelActive(_show);
             TickMic(_show);
             if (!_show)

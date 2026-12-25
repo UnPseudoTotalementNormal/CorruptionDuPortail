@@ -924,6 +924,25 @@ namespace Presentation
             ReadKeys();
         }
 
+        /// <summary>
+        /// The free camera films the taken card with the room (the chained player's, in front of its cat): for this frame
+        /// its objects are on their own layers, <see cref="KeepOnScreenLayer"/> takes them back on the next one.
+        /// </summary>
+        public void FilmSpotlight()
+        {
+            if (_spotlit == null)
+            {
+                return;
+            }
+            _spotlit.GetComponentsInChildren(true, _transformBuffer);
+            foreach (Transform _part in _transformBuffer)
+            {
+                if (_screenLayerOriginals.TryGetValue(_part.gameObject, out int _layer)) _part.gameObject.layer = _layer;
+            }
+        }
+
+        private readonly List<Transform> _transformBuffer = new();
+
         // Every frame: a card dealt or an icon added to the bar during the day joins the layer too. What a picker lifts
         // above the blur (AboveBlur) is left where it is.
         private void KeepOnScreenLayer()

@@ -516,6 +516,7 @@ namespace Autoplay
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
                 tourAudioSlider = true,
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardLayout = _context.Config.Option("card-layout"),
@@ -1818,6 +1819,7 @@ namespace Autoplay
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
                 tourDayStand = _context.Config.Flag("tour-day-stand"),
                 tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
                 tourAudioSlider = false, // PlayerPrefs are shared by every process: only the host moves a slider
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),

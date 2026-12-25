@@ -1,6 +1,6 @@
 {
   "name": "letter-burns",
-  "goal": "Board (Wouh, 2026-12) and Poyo 2026-12-25: a sent anonymous letter burns, then is no longer on the small table. On the first night the host sends two real messages through the real panel: on their own turn (the letter takes fire at the lit candle), then while another one plays (the candle is out: it lights up for the letter, then goes out). Each time the envelope is gone afterwards and no message is left. GameLog: letter.burn.start / letter.burn.end / letter.table there=False.",
+  "goal": "Board (Wouh, 2026-12) and Poyo 2026-12-25: a sent anonymous letter burns, then is no longer on the small table. On the first night the host sends three real messages through the real panel: on their own turn (the letter takes fire at the lit candle), as if the candle were not on the table yet (it takes fire by itself), then while another one plays (the candle is out: it lights up for the letter, then goes out). Each time the envelope is gone afterwards and no message is left. GameLog: letter.burn.start / letter.burn.catch (its sound) / letter.burn.end / letter.table there=False.",
   "mode": "build",
   "seed": 777,
   "timescale": 1,
@@ -8,7 +8,7 @@
   "args": [
     "-autoplay-force-roles", "Dryade",
     "-autoplay-role-holder", "host",
-    "-autoplay-letter-burn", "candle,candle-asleep",
+    "-autoplay-letter-burn", "candle,front,candle-asleep",
     "-autoplay-max-days", "1",
     "-autoplay-fast-fakes",
     "-autoplay-fast-phases", "Intro|Recap|Vote|Chaining",
@@ -16,7 +16,7 @@
   ],
   "expect": [
     {"type": "outcome", "value": "Completed"},
-    {"type": "event", "kind": "letter.gone", "detail": "^ok .* left=0", "min": 2},
+    {"type": "event", "kind": "letter.gone", "detail": "^ok .* left=0", "min": 3},
     {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
   ]
 }

@@ -1,5 +1,4 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-using System;
 using System.Collections;
 using System.Linq;
 using Characters;
@@ -12,10 +11,10 @@ using UnityEngine;
 namespace Autoplay
 {
     /// <summary>
-    /// The burning letter (<see cref="LetterSendOff"/>), host only: <c>-autoplay-letter-burn candle,front,table</c> holds the
-    /// first night on the host's own turn and sends one real anonymous message per word, through the real panel, the letter
-    /// burning there; <c>candle-asleep</c> sends it while another one plays (dark table, candle out). Each one is journalled
-    /// <c>letter.film</c> just before it is sent (film it with <c>-autoplay-record letter.film:4.5</c>), then
+    /// The burning letter (<see cref="LetterSendOff"/>), host only: <c>-autoplay-letter-burn candle,front</c> holds the
+    /// first night on the host's own turn and sends one real anonymous message per word, through the real panel (<c>front</c>:
+    /// as if the candle were not on the table yet); <c>candle-asleep</c> sends it while another one plays (dark table, candle
+    /// out). Each one is journalled <c>letter.film</c> just before it is sent (film it with <c>-autoplay-record letter.film:4.5</c>), then
     /// <c>letter.gone</c> says whether the envelope left the table. The night goes on afterwards.
     /// </summary>
     public sealed partial class AutoplayDriver
@@ -64,7 +63,7 @@ namespace Autoplay
             foreach (string _word in options.letterBurn.Split(',').Select(_w => _w.Trim()))
             {
                 string[] _parts = _word.Split('-');
-                _letter.Stage = (LetterStage)Enum.Parse(typeof(LetterStage), _parts[0], true);
+                _letter.WithoutCandle = _parts[0] == "front";
                 bool _asleep = _parts.Length > 1 && _parts[1] == "asleep";
                 if (_asleep == _seat.isAwakened.Value)
                 {
@@ -86,6 +85,7 @@ namespace Autoplay
                 bool _gone = !GameObject.Find("Envelope3D_Send");
                 Journal.Record("letter.gone", $"{(_gone ? "ok" : "miss")} {_word} left={_seat.messageLeft.Value}");
             }
+            _letter.WithoutCandle = false;
             letterHeld = false;
             inputBusy = false;
             Journal.Record("letter.done", options.letterBurn);

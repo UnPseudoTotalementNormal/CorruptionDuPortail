@@ -6413,8 +6413,21 @@ MonoBehaviour:
   _characterManager: {fileID: 1541735909}
   _candle: {fileID: 1254257204}
   _day: {fileID: 1466880946}
-  _stage: 0
   _delay: 0.25
+  _leaveSound:
+    Guid:
+      Data1: -1134762536
+      Data2: 1117754362
+      Data3: -403003761
+      Data4: -35795040
+    Path: event:/Interface/LetterLeave
+  _catchSound:
+    Guid:
+      Data1: 761592106
+      Data2: 1223958511
+      Data3: -132780401
+      Data4: -223647699
+    Path: event:/Interface/LetterCatch
   _kit:
     mesh: {fileID: 4300000, guid: df9aa71dfa134ab41bf351df13d85291, type: 2}
     fluid: {fileID: 7200000, guid: 0a5aa8568cfed35439927b64a8e05b56, type: 3}
@@ -6424,7 +6437,6 @@ MonoBehaviour:
     ash: {fileID: 2100000, guid: 6e794a47b342482489f9f397312b748a, type: 2}
     seconds: 1.75
     roomLight: 105
-    tableLight: 5
     flames:
       lift: 12
       swirl: 13

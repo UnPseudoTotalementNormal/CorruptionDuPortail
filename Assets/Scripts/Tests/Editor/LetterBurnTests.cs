@@ -34,7 +34,6 @@ namespace Tests.Editor
 
         [TestCase(LetterStage.Candle)]
         [TestCase(LetterStage.Front)]
-        [TestCase(LetterStage.Table)]
         public void TheLetterLeavesFromWhereItLay_WithoutAJump(LetterStage _stage)
         {
             Quaternion _lying = Quaternion.Euler(90f, 0f, 0f);

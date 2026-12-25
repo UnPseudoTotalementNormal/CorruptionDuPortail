@@ -1,6 +1,8 @@
+using AudioSystem;
 using Characters;
 using CorruptionDuPortail.Domain;
 using Diagnostics.Logs;
+using FMODUnity;
 using FX.Candle;
 using GameLogic;
 using GameLogic.GameStates;
@@ -28,14 +30,19 @@ namespace FX.Letter
         [SerializeField] private CharacterManager _characterManager;
         [SerializeField] private VoteCandle _candle;
         [SerializeField] private DayTableTransition _day;
-        [SerializeField] private LetterStage _stage = LetterStage.Candle;
         [Tooltip("The writing panel fades out first (seconds).")]
         [SerializeField] private float _delay = 0.25f;
+        [Header("Sounds (skill sound-maker, recipe letter-burn: S1 voted by Poyo)")]
+        [Tooltip("The paper lifted from the small table.")]
+        [SerializeField] private EventReference _leaveSound;
+        [Tooltip("It takes fire and crackles, to the end.")]
+        [SerializeField] private EventReference _catchSound;
         [SerializeField] private LetterBurnKit _kit = new LetterBurnKit();
 
         private const float FlameLent = 1.05f; // the candle's flame, from the letter's start to its corner leaving it
         private static readonly Vector2 FirstCorner = new Vector2(0.995f, 0.01f); // the corner that goes in the candle
         private const float PaperGrain = 2f;
+        private const float CatchSoundLead = 0.04f; // the flame is heard just before it is seen
 
         private IGameStateQuery Query => _gameManager;
         private IGameLoop Loop => _gameManager;
@@ -46,12 +53,13 @@ namespace FX.Letter
         private LetterBurnField _field;
         private LetterBurn _burn;
         private float _waiting = -1f;
+        private float _catchSoundAt;
         private bool _isThere = true;
         private int _pictures;
         private float _slowest; // seconds: what the burn costs on this PC, told by the log
 
-        /// <summary>Trials and autoplay films only: another place to burn than the one of the scene.</summary>
-        public LetterStage Stage { get => _stage; set => _stage = value; }
+        /// <summary>Autoplay only: as if the candle were not on the table yet, so the letter takes fire by itself.</summary>
+        public bool WithoutCandle { get; set; }
         public bool IsBurning => _burn != null || _waiting >= 0f;
 
         private void Awake()
@@ -122,6 +130,12 @@ namespace FX.Letter
             if (_burn != null)
             {
                 _burn.Step(Time.deltaTime);
+                if (_burn.Clock >= _catchSoundAt)
+                {
+                    PlaySound(_catchSound);
+                    GameLog.Info("message", "letter.burn.catch", "seconds", _burn.Clock);
+                    _catchSoundAt = float.PositiveInfinity;
+                }
                 _pictures++;
                 _slowest = Mathf.Max(_slowest, Time.unscaledDeltaTime);
                 if (_burn.IsOver || _day.TableHidden)
@@ -165,8 +179,8 @@ namespace FX.Letter
                 GameLog.Warn("message", "letter.burn.skipped", "reason", "no-camera");
                 return;
             }
-            // Out of sight or on the floor, the candle cannot light it: the letter takes fire by itself before the player's eyes.
-            LetterStage _where = _stage == LetterStage.Candle && !_candle.CanLight ? LetterStage.Front : _stage;
+            // The candle waits for the cards to land before it stands on the table: until then the letter takes fire by itself.
+            LetterStage _where = _candle.CanLight && !WithoutCandle ? LetterStage.Candle : LetterStage.Front;
             var _view = new LetterFlight.View(_camera.transform.position, _camera.transform.rotation, _camera.fieldOfView);
             bool _lit = _candle.IsLit;
             if (_where == LetterStage.Candle)
@@ -178,11 +192,21 @@ namespace FX.Letter
             // Like the lamps' air: finer flames where the game runs fast enough.
             bool _fine = Time.smoothDeltaTime < 1f / 45f;
             _burn = new LetterBurn(_kit, _flight, _field, _view.Eye, null, _fine);
+            _catchSoundAt = _flight.LitAt - CatchSoundLead;
             _pictures = 0;
             _slowest = 0f;
             _isThere = false;
             _envelope.SetActive(false);
+            PlaySound(_leaveSound);
             GameLog.Info("message", "letter.burn.start", "stage", _where, "candleLit", _lit, "fine", _fine, "flames", LetterFireSim.Supported);
+        }
+
+        private static void PlaySound(EventReference _event)
+        {
+            if (!_event.IsNull && GameAudioManager.instance != null)
+            {
+                GameAudioManager.instance.PlayOneShot(_event, 1f);
+            }
         }
     }
 }

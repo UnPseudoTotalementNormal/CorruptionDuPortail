@@ -553,6 +553,7 @@ MonoBehaviour:
   Banks:
   - Cats
   - ChainReveal
+  - LetterBurn
   - VoteCandle
   BanksToLoad: []
   LiveUpdatePort: 9264

@@ -17,9 +17,8 @@ namespace FX.Letter
         public Material ash;
         [Tooltip("Seconds from the first corner to the last one.")]
         public float seconds = 1.75f;
-        [Tooltip("Light thrown on the room at its fullest, before the player's eyes / on the small table.")]
+        [Tooltip("Light thrown on the room at its fullest.")]
         public float roomLight = 105f;
-        public float tableLight = 5f;
         public LetterFireSim.Tuning flames = new LetterFireSim.Tuning();
     }
 
@@ -65,7 +64,6 @@ namespace FX.Letter
             this._flight = _flight;
             this._field = _field;
             this._eye = _eye;
-            bool _onTable = _flight.OnTable;
             _root = new GameObject("BurningLetter") { hideFlags = HideFlags.DontSave };
             _root.transform.SetParent(_parent, false);
             _fieldTexture = _field.ToTexture();
@@ -74,13 +72,12 @@ namespace FX.Letter
             _fire = Copy(_kit.fire);
             _ash = Copy(_kit.ash);
             _letter = Part("Letter", _kit.mesh, true, _paper, _seal);
-            _ashes = new LetterAshes(_field, _onTable ? 150 : 190, _onTable ? 70 : 90, 0.22f, 7);
+            _ashes = new LetterAshes(_field, 190, 90, 0.22f, 7);
             Part("Ashes", _ashes.Mesh, false, _ash);
             _sheet = new Mesh { name = "LetterFlames", hideFlags = HideFlags.DontSave };
             if (LetterFireSim.Supported && _kit.fluid != null)
             {
-                _flames = new LetterFireSim(_kit.fluid, _fieldTexture, _kit.flames, _onTable ? new Vector2(2.6f, 2.6f) : new Vector2(2.1f, 2.5f),
-                    new Vector2(0.5f, _onTable ? 0.34f : 0.30f), _fine ? 192 : 112, _fine ? 576 : 320);
+                _flames = new LetterFireSim(_kit.fluid, _fieldTexture, _kit.flames, new Vector2(2.1f, 2.5f), new Vector2(0.5f, 0.30f), _fine ? 192 : 112, _fine ? 576 : 320);
                 Part("Flames", _sheet, false, _fire);
             }
             _light = new GameObject("Light").AddComponent<Light>();
@@ -90,7 +87,7 @@ namespace FX.Letter
             _light.intensity = 0f;
             _light.shadows = LightShadows.None;
             // Behind the letter and turned to the room: from in front of it, it would burn the paper out white.
-            _light.type = _onTable ? LightType.Point : LightType.Spot;
+            _light.type = LightType.Spot;
             _light.spotAngle = 165f;
             _light.innerSpotAngle = 90f;
             Advance(0f);
@@ -183,10 +180,9 @@ namespace FX.Letter
         // The light follows what burns, flickers with it and goes out with it.
         private void Shine(float _dt, float _now, float _width, Vector3 _corner, Vector3 _side, Vector3 _top, Vector3 _rise, Vector3 _toEye)
         {
-            float _power = _flight.OnTable ? _kit.tableLight : _kit.roomLight;
             if (_now > 0f && _field.Middle(_now, out Vector2 _middle))
             {
-                Vector3 _to = _corner + _side * _middle.x + _top * _middle.y + _rise * (0.22f * _width) + _toEye * ((_flight.OnTable ? 0.35f : -0.06f) * _width);
+                Vector3 _to = _corner + _side * _middle.x + _top * _middle.y + _rise * (0.22f * _width) - _toEye * (0.06f * _width);
                 _light.transform.position = _lightPlaced ? Vector3.Lerp(_light.transform.position, _to, 1f - Mathf.Exp(-_dt * 26f)) : _to;
                 _light.transform.rotation = Quaternion.LookRotation(-_toEye, _side);
                 _lightPlaced = true;
@@ -194,7 +190,7 @@ namespace FX.Letter
             float _flicker = 0.75f + 0.36f * Mathf.PerlinNoise(Clock * 9f, 0.3f) + 0.14f * Mathf.PerlinNoise(Clock * 23f, 4f);
             float _want = _now < 0f ? 0f : Mathf.Min(1.4f, _field.Burning(_now)) * _flicker;
             _level = Mathf.Lerp(_level, _want, 1f - Mathf.Exp(-_dt * 14f));
-            _light.intensity = _level * _power;
+            _light.intensity = _level * _kit.roomLight;
             _light.enabled = _level > 0.001f;
             _ash.SetColor(FireLightId, _light.color * (Mathf.Min(1f, _level) * 1.2f));
         }

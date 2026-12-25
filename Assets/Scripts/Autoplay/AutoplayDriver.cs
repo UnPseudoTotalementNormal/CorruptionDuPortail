@@ -189,7 +189,7 @@ namespace Autoplay
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
                  "wakes (turn-mine-*) and while it sleeps through another layer (turn-other-*).")]
         public bool turnCaptures;
-        [Tooltip("The burning letter (-autoplay-letter-burn candle,front,table,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
+        [Tooltip("The burning letter (-autoplay-letter-burn candle,front,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
         public string letterBurn;
         [Tooltip("-autoplay-letter-only: the run stops once the letters have burnt.")]
         public bool letterOnly;

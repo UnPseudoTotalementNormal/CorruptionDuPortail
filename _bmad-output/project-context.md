@@ -286,6 +286,8 @@ A text written the old way compiles, reads fine in French and stays French for a
   `Power.PlayAct` BEFORE the ServerRpc (on the host the answer comes back inside the call, the card would turn at once). It holds
   the local knowledge slices, the card marks, the verdict and the server's chat line; a new way of showing a power's result must
   wait too (`verdictHeldUntil`, `GameInfoRevealer.HoldKnowledge`), or it spoils the animation with no error.
+  All of it on that player's screen only (Poyo, 2026-12-25): the server is told nothing and waits for nothing. What shows « my
+  turn » (lamp, candle, parchment, fog, plank) reads `Character.LooksAwake`; a rule reads `isAwakened`, never the other.
 - **Anything added under a power object's prefab is outlined, coated in slime, hovered and cloned as a collider.** Particles and
   ghosts live outside it (`ActParticles.Create`); a part that must stay dry has `NotCoated`, one that flies off `OutlineIgnore`.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.

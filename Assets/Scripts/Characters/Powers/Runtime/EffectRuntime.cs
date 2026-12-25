@@ -24,20 +24,13 @@ namespace Characters.Powers.Runtime
         /// <summary>NET-09: routes viewer-local effects that have no networked form of their own (card effects).</summary>
         public IViewerEffectRelay ViewerRelay { get; }
 
-        /// <summary>
-        /// Seconds the viewer's own power object takes to reach the card: a chat line that tells the result waits for it
-        /// (0 = none, sent at once).
-        /// </summary>
-        public float ViewerDelay { get; }
-
         public EffectRuntime(NetworkManager networkManager, IPowerStateResolver powerState = null,
-            ulong? localViewer = null, IViewerEffectRelay viewerRelay = null, float viewerDelay = 0f)
+            ulong? localViewer = null, IViewerEffectRelay viewerRelay = null)
         {
             NetworkManager = networkManager;
             PowerState = powerState;
             LocalViewer = localViewer;
             ViewerRelay = viewerRelay;
-            ViewerDelay = viewerDelay;
         }
 
         /// <summary>True when viewer-local effects must be sent to <see cref="LocalViewer"/> instead of applied here.</summary>

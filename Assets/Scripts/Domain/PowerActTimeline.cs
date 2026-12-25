@@ -16,8 +16,9 @@ namespace CorruptionDuPortail.Domain
 
     /// <summary>
     /// Timing of the power objects' animations (maquettes objets-animes v1: A1, B2, C2, D1, E1, F1, G2, H1, J1, Poyo
-    /// 2026-12-25), in seconds since the player picked the target. Pure: the objects draw them, the card's flip and the
-    /// verdict wait for <see cref="Reveal"/>, and the server lets them finish before it puts the player to sleep.
+    /// 2026-12-25), in seconds since the player picked the target. Pure, and only ever used by the screen of the player who
+    /// used the power: the objects draw them, the card's flip and the verdict wait for <see cref="Reveal"/>, his lamp for
+    /// <see cref="LookAwake"/>. The server knows nothing of them.
     /// </summary>
     public static class PowerActTimeline
     {
@@ -55,10 +56,10 @@ namespace CorruptionDuPortail.Domain
         };
 
         /// <summary>
-        /// How long the server keeps the player awake after his last power, so his lamp does not die and the parchment does
-        /// not unroll over the animation. The same whatever the outcome: nothing to read in how long a turn lasts.
+        /// How long the player's own screen still shows him awake after his last power, so his lamp does not die and the
+        /// parchment does not unroll over the animation. He really sleeps at once: the night does not wait for him.
         /// </summary>
-        public static float StayAwake(PowerActKind _kind) => _kind switch
+        public static float LookAwake(PowerActKind _kind) => _kind switch
         {
             PowerActKind.Corruptors => 4.2f,
             PowerActKind.Cube => 3.6f,

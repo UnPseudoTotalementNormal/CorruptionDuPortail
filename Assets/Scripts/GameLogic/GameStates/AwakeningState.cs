@@ -6,7 +6,6 @@ using System.Linq;
 using AudioSystem;
 using Characters;
 using Characters.Powers;
-using CorruptionDuPortail.Domain;
 using Extensions;
 using FMODUnity;
 using Network;
@@ -149,7 +148,6 @@ namespace GameLogic.GameStates
         private void SleepCurrentlyAwakenedCharacters()
         {
             _sleepingPreviousLayer = true;
-            stayingAwake.Clear();
             try
             {
                 foreach (var _awakenedCharacter in currentlyAwakenedCharacters)
@@ -200,9 +198,10 @@ namespace GameLogic.GameStates
                         GameAudioManager.instance.PlayOneShot(awakeningAnnouncementSound);
                         GameAudioManager.instance.PlayEventInstance(awakenedLoopSound, AWAKENED_LOOP_KEY);
                     };
-                    _localCharacter.onCharacterSleep += () =>
+                    // With the lamp and the parchment: this player's own screen may still show him awake (Character.LooksAwake).
+                    _localCharacter.onLooksAwakeChanged += _awake =>
                     {
-                        GameAudioManager.instance.StopEventInstance(AWAKENED_LOOP_KEY);
+                        if (!_awake) GameAudioManager.instance.StopEventInstance(AWAKENED_LOOP_KEY);
                     };
                 }
             };
@@ -341,7 +340,6 @@ namespace GameLogic.GameStates
         public override void StateUpdateServer()
         {
             base.StateUpdateServer();
-            LetTheWatchersSleep(Time.deltaTime);
             currentAwakeningTimer -= Time.deltaTime;
             updateAwakeningTimer -= Time.deltaTime;
             
@@ -535,49 +533,9 @@ namespace GameLogic.GameStates
                 return;
             }
             
-            // His power's object is on its way to the card (maquettes objets-animes v1): he stays awake long enough to see
-            // it, his lamp and the « Vous vous rendormez » parchment wait. A simulated bot has nothing to look at.
-            float _stay = _character.ownerClientId.Value.IsFakeClientId() ? 0f : PowerActTimeline.StayAwake(_newPower.ActKind);
-            if (_stay > 0f)
-            {
-                stayingAwake[_character] = _stay;
-                Diagnostics.Logs.GameLog.Info("night", "night.stay.awake", "seat", _character.ownerClientId.Value, "layer", currentAwakeningIndex,
-                    "seconds", _stay, "reason", _newPower.ActKind);
-                return;
-            }
-            SleepAfterLastPower(_character);
-        }
-
-        private void SleepAfterLastPower(Character _character)
-        {
             Diagnostics.Logs.GameLog.Info("night", "night.autosleep", "seat", _character.ownerClientId.Value, "layer", currentAwakeningIndex,
                 "reason", "no-usable-power");
             _character.SleepCharacterServerRpc();
-        }
-
-        // Server: who has played his last power and is still watching it, and for how long.
-        private readonly Dictionary<Character, float> stayingAwake = new();
-
-        private void LetTheWatchersSleep(float _seconds)
-        {
-            if (stayingAwake.Count == 0)
-            {
-                return;
-            }
-            foreach (Character _character in stayingAwake.Keys.ToList())
-            {
-                float _left = stayingAwake[_character] - _seconds;
-                if (_left > 0f)
-                {
-                    stayingAwake[_character] = _left;
-                    continue;
-                }
-                stayingAwake.Remove(_character);
-                if (_character && _character.isAwakened.Value) // he may have pressed « Se rendormir », or left
-                {
-                    SleepAfterLastPower(_character);
-                }
-            }
         }
     }
 }

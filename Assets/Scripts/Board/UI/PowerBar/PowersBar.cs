@@ -200,6 +200,7 @@ namespace Board.UI.PowerBar
 
         public void CreatePowerBar(List<Power> _powers, Character _fromCharacter)
         {
+            Diagnostics.Logs.GameLog.Info("ui", "ui.powerbar.build", "powers", _powers.Count, "before", powersBarObjects.Count);
             foreach (var _powersBarObject in powersBarObjects)
             {
                 Destroy(_powersBarObject.gameObject);
@@ -264,7 +265,9 @@ namespace Board.UI.PowerBar
 
         public bool ArePowerSetsEqual(List<Power> _powers, List<PowersBarObject> _powersBarObjects)
         {
-            var _leftIds = _powers?.Where(_p => _p && !IsSpentStolenCopy(_p)).Select(_p => _p.NetworkObjectId).ToList() ??
+            // Without the passive powers, which have no object: counted, the two sets never matched, and on a client the
+            // whole bar was built again at every refresh of the server, cutting the object that was playing its power.
+            var _leftIds = _powers?.Where(_p => _p && !_p.IsPassive && !IsSpentStolenCopy(_p)).Select(_p => _p.NetworkObjectId).ToList() ??
                            new List<ulong>();
             var _rightIds = _powersBarObjects?
                 .Where(_pbo => _pbo.power)

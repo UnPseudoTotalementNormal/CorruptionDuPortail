@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Board.CardComponents;
 using NUnit.Framework;
 using UI.BoardUI;
 using UnityEngine;
@@ -9,16 +11,81 @@ namespace Tests.Editor
     /// The role picker's fan. Maquettes eventail-roles v1 (A1): with 9 roles the fixed spacing put Luma and Ugës off
     /// screen (report of 2026-11-20). v2 (H2 + Z1): the cards moved aside on hover, so sliding the mouse to the next
     /// card landed on another one that had moved (Poyo, 2026-11-21): now nothing moves but the hovered card, and the
-    /// places at rest decide which card is under the pointer.
+    /// places at rest decide which card is under the pointer. 2026-12-25: going up onto the risen card lost it to a
+    /// neighbour (L'Orpheline taken for the card on her right), it keeps it now.
     /// </summary>
     public class RoleFanLayoutTests
     {
-        // The GameScene values (rolePickerCardSpacing 5, angle 8, height 0.15) and the new fields' defaults.
-        private static RoleFanLayout.Settings Scene() => new()
+        // The GameScene values, and what CardRoleAnimation does to the hovered card.
+        private static RoleFanLayout.Settings Scene(bool _pinned = false) => new()
         {
-            spacing = 5f, spacingAngle = 8f, maxSpan = 24f, maxTotalAngle = 36f, edgeDrop = 2f, heightStep = 0.15f,
-            cardWidth = 6.3f, cardHeight = 8.8f, hoverScale = 0.84f, cardHoverScale = 1.45f, hoverLift = 2.6f, hoverRaise = 0.3f,
+            spacing = 5f, spacingAngle = 8f, maxSpan = _pinned ? 19f : 24f, maxTotalAngle = 36f, edgeDrop = 2f, heightStep = 0.15f,
+            cardWidth = 6.3f, cardHeight = 8.8f, hoverScale = 0.84f, hoverLift = 4.4f, hoverRaise = 0.3f,
+            rightMargin = _pinned ? 1.2f : 0f,
+            cardHoverScale = CardRoleAnimation.HOVER_ZOOM, cardHoverLift = CardRoleAnimation.HOVER_LIFT,
         };
+
+        // The picker's centre in GameScene, seen by a camera 30 above the board looking straight down (measured in game on
+        // 2026-12-25), and the pointer as CardPickerManager drives it: the hover, and from where it climbs.
+        private static readonly Vector3 Eye = new(0f, 30.3f, 0f);
+        private static Vector3 Centre(bool _pinned = false) => new(_pinned ? -3f : 0f, 13.5f, -5.28f);
+
+        private sealed class Pointer
+        {
+            public readonly RoleFanLayout.Settings settings;
+            public readonly RoleFanLayout.Slot[] rest;
+            private readonly Vector3 centre;
+            private Vector2 climbFrom;
+            public int hovered = -1;
+
+            public Pointer(int _n, bool _pinned)
+            {
+                settings = Scene(_pinned);
+                centre = Centre(_pinned);
+                rest = RoleFanLayout.Compute(_n, -1, centre, settings);
+            }
+
+            public RoleFanLayout.Slot Drawn(int _i) =>
+                RoleFanLayout.DrawnHovered(RoleFanLayout.Compute(rest.Length, _i, centre, settings)[_i], settings);
+
+            /// <summary>A point of the screen, as the point of the plane at height 0 the eye sees there.</summary>
+            public static Vector2 Seen(Vector3 _world) =>
+                new Vector2(_world.x, _world.z) * (Eye.y / (Eye.y - _world.y));
+
+            /// <summary>On a card of the fan at rest: <paramref name="_right"/> and <paramref name="_up"/> from its middle.</summary>
+            public Vector2 On(int _i, float _right, float _up)
+            {
+                Vector2 _p = RoleFanLayout.Right(rest[_i].yaw) * _right + RoleFanLayout.Up(rest[_i].yaw) * _up;
+                return Seen(rest[_i].position + new Vector3(_p.x, 0f, _p.y));
+            }
+
+            /// <summary>The middle of a card's visible strip at rest (the last one: the middle of the card).</summary>
+            public Vector2 Strip(int _i, float _up = 0f) => On(_i,
+                _i == rest.Length - 1 ? 0f : (-settings.cardWidth + rest[_i + 1].position.x - rest[_i].position.x) / 2f, _up);
+
+            public void MoveTo(Vector2 _screen)
+            {
+                Vector2 PointAt(float _y) => _screen * ((Eye.y - _y) / Eye.y);
+                bool _climbed = hovered >= 0 && RoleFanLayout.Climbed(climbFrom, PointAt(rest[hovered].position.y), rest[hovered].yaw);
+                int _hit = RoleFanLayout.HitTest(rest, PointAt, settings, hovered, hovered >= 0 ? Drawn(hovered) : default, _climbed);
+                bool _new = _hit != hovered;
+                hovered = _hit;
+                if (hovered < 0) return;
+                Vector2 _point = PointAt(rest[hovered].position.y);
+                climbFrom = _new ? _point : RoleFanLayout.Lowest(climbFrom, _point, rest[hovered].yaw);
+            }
+
+            public void Slide(Vector2 _from, Vector2 _to, List<int> _seen = null)
+            {
+                int _steps = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(_from, _to) / 0.1f));
+                for (int _k = 0; _k <= _steps; _k++)
+                {
+                    int _before = hovered;
+                    MoveTo(Vector2.Lerp(_from, _to, (float)_k / _steps));
+                    if (hovered >= 0 && hovered != _before) _seen?.Add(hovered);
+                }
+            }
+        }
 
         [Test]
         public void EveryCountFitsTheMaxSpan()
@@ -72,96 +139,99 @@ namespace Tests.Editor
         }
 
         [Test]
-        public void TheHoveredCardRisesAlongItsSlantAndStaysInTheFan([Values(3, 9, 11, 18)] int _n)
+        public void TheHoveredCardIsDrawnAlongItsSlantAndInsideTheFan([Values(3, 9, 11, 18)] int _n, [Values] bool _pinned)
         {
-            RoleFanLayout.Settings _s = Scene();
-            RoleFanLayout.Slot[] _rest = RoleFanLayout.Compute(_n, -1, Vector3.zero, _s);
-            float _half = (_n - 1) * RoleFanLayout.Step(_n, _s) / 2f;
+            var _pointer = new Pointer(_n, _pinned);
+            RoleFanLayout.Settings _s = _pointer.settings;
             float _grown = _s.cardWidth * _s.hoverScale * _s.cardHoverScale;
+            float _half = (_n - 1) * RoleFanLayout.Step(_n, _s) / 2f;
             for (int _h = 0; _h < _n; _h++)
             {
-                RoleFanLayout.Slot _hov = RoleFanLayout.Compute(_n, _h, Vector3.zero, _s)[_h];
+                RoleFanLayout.Slot _rest = _pointer.rest[_h], _drawn = _pointer.Drawn(_h);
+                Vector2 _up = RoleFanLayout.Up(_rest.yaw);
                 string _at = $"{_n} roles, card {_h} hovered";
-                Assert.AreEqual(_rest[_h].yaw, _hov.yaw, 1e-5f, $"{_at}: keeps its angle");
-                Assert.AreEqual(_s.hoverScale, _hov.scale, 1e-5f, _at);
-                Assert.Greater(_hov.position.z, _rest[_h].position.z + _s.hoverLift * 0.9f, $"{_at}: rises");
-                _s.hoverForwardRise = 2.9f; // what its own hover already raises it on screen is taken off
-                float _expected = _rest[_h].position.z + Mathf.Max(RoleFanLayout.Up(_rest[_h].yaw).y * _s.hoverLift - 2.9f, RoleFanLayout.MinLift);
-                Assert.AreEqual(_expected, RoleFanLayout.Compute(_n, _h, Vector3.zero, _s)[_h].position.z, 1e-4f, _at);
-                _s.hoverForwardRise = 0f;
+                Assert.AreEqual(_rest.yaw, _drawn.yaw, 1e-5f, $"{_at}: keeps its angle");
+                Assert.AreEqual(_rest.position.z + _up.y * _s.hoverLift, _drawn.position.z, 1e-3f, $"{_at}: rises");
+                float _edge = _half + (_s.cardWidth - _grown) / 2f, _centreX = Centre(_pinned).x;
+                Assert.AreEqual(Mathf.Clamp(_rest.position.x + _up.x * _s.hoverLift, _centreX - _edge, _centreX + _edge - _s.rightMargin),
+                    _drawn.position.x, 1e-3f, $"{_at}: along its slant, inside the fan");
                 for (int _i = 0; _i < _n; _i++)
                 {
-                    if (_i != _h) Assert.Greater(_hov.position.y, _rest[_i].position.y, $"{_at}: drawn over card {_i}");
+                    if (_i != _h) Assert.Greater(_drawn.position.y, _pointer.rest[_i].position.y, $"{_at}: drawn over card {_i}");
                 }
-                Assert.LessOrEqual(Mathf.Abs(_hov.position.x) + _grown / 2f, _half + _s.cardWidth / 2f + 1e-3f, $"{_at}: inside the fan");
             }
         }
 
         [Test]
-        public void TheHoveredCardAppearsWhereTheFlatLayoutPutsIt([Values(0, 4, 10)] int _h)
+        public void GoingUpOntoTheRisenCardKeepsIt([Values(2, 3, 7, 8, 9, 10, 11, 14, 18)] int _n, [Values] bool _pinned)
         {
-            // Hovered, a card comes towards the camera and spreads away from the screen's centre (x = 3 here: the
-            // fan pushed left by a pinned card): placed closer to it, it appears where the flat layout wants it.
-            RoleFanLayout.Settings _flat = Scene();
-            RoleFanLayout.Settings _persp = Scene();
-            _persp.hoverPerspective = 1.32f;
-            _persp.perspectiveCenterX = 3f;
-            RoleFanLayout.Slot[] _a = RoleFanLayout.Compute(11, _h, Vector3.zero, _flat);
-            RoleFanLayout.Slot[] _b = RoleFanLayout.Compute(11, _h, Vector3.zero, _persp);
-            Assert.AreEqual(_a[_h].position.x, 3f + (_b[_h].position.x - 3f) * 1.32f, 1e-3f);
-        }
-
-        [Test]
-        public void SlidingAlongTheFanGoesCardByCard([Values(3, 9, 11, 18)] int _n)
-        {
-            // The pointer slides from left to right through the middle of the cards, the fan reacting at each step:
-            // every card is hovered once, in order, even under the grown card.
-            RoleFanLayout.Settings _s = Scene();
-            RoleFanLayout.Slot[] _rest = RoleFanLayout.Compute(_n, -1, Vector3.zero, _s);
-            float _apparent = _s.hoverScale * _s.cardHoverScale;
-            var _seen = new List<int>();
-            int _hovered = -1;
-            float _from = _rest[0].position.x - _s.cardWidth, _to = _rest[_n - 1].position.x + _s.cardWidth / 2f - 0.1f;
-            for (float _x = _from; _x <= _to; _x += 0.05f)
+            // From the card's strip, straight to the middle of the card where it is drawn. Past 11 roles the strips are so
+            // narrow that from low on a card, that line first crosses the neighbour where it SHOWS, under the risen card:
+            // it takes the neighbour, rightly.
+            for (int _i = 0; _i < _n; _i++)
             {
-                RoleFanLayout.Slot _slot = _hovered >= 0 ? RoleFanLayout.Compute(_n, _hovered, Vector3.zero, _s)[_hovered] : default;
-                int _hit = RoleFanLayout.HitTest(_rest, new Vector2(_x, -1f), _s, _hovered, _slot, _apparent);
-                if (_hit != _hovered && _hit >= 0) _seen.Add(_hit);
-                _hovered = _hit;
+                foreach (float _height in _n > 11 ? new[] { 0f, 1f } : new[] { -1.5f, 0f, 1f })
+                {
+                    var _pointer = new Pointer(_n, _pinned);
+                    Vector2 _strip = _pointer.Strip(_i, _height), _middle = Pointer.Seen(_pointer.Drawn(_i).position);
+                    _pointer.MoveTo(_strip);
+                    Assert.AreEqual(_i, _pointer.hovered, $"{_n} roles: the strip of card {_i}");
+                    _pointer.Slide(_strip, _middle);
+                    Assert.AreEqual(_i, _pointer.hovered, $"{_n} roles: card {_i}, climbed from {_height}");
+                }
             }
-            CollectionAssert.AreEqual(System.Linq.Enumerable.Range(0, _n), _seen, $"{_n} roles: {string.Join(",", _seen)}");
+        }
+
+        [Test]
+        public void TheReportedCase_UgesKeepsThePointerFromTheOrphan()
+        {
+            // 7 roles, L'Orpheline 6th, Ugës last: the mouse goes from the middle of Ugës to the middle of Ugës risen.
+            var _pointer = new Pointer(7, false);
+            _pointer.MoveTo(_pointer.On(6, 0f, 0f));
+            _pointer.Slide(_pointer.On(6, 0f, 0f), Pointer.Seen(_pointer.Drawn(6).position));
+            Assert.AreEqual(6, _pointer.hovered);
+        }
+
+        [Test]
+        public void SlidingAlongTheFanGoesCardByCard([Values(3, 7, 9, 11, 18)] int _n, [Values] bool _pinned, [Values] bool _backwards,
+            [Values(-3.5f, -1f, 0f, 2f, 3.8f)] float _height)
+        {
+            // Along the strips, from low on the cards to their names: every card is hovered once, in order, even under the
+            // risen card.
+            var _pointer = new Pointer(_n, _pinned);
+            List<int> _order = Enumerable.Range(0, _n).ToList();
+            if (_backwards) _order.Reverse();
+            var _seen = new List<int>();
+            for (int _k = 0; _k + 1 < _n; _k++)
+            {
+                _pointer.Slide(_pointer.Strip(_order[_k], _height), _pointer.Strip(_order[_k + 1], _height), _seen);
+            }
+            CollectionAssert.AreEqual(_order, _seen, $"{_n} roles: {string.Join(",", _seen)}");
         }
 
         [Test]
         public void EachCardIsLookedForAtItsOwnHeight()
         {
-            // A camera above the fan's centre: the ray through a card's strip (the last ones stacked 1.5 higher) crosses
-            // the base plane further out. Looked for at its own height, it is that card; in the base plane, not always.
-            RoleFanLayout.Settings _s = Scene();
-            RoleFanLayout.Slot[] _rest = RoleFanLayout.Compute(11, -1, Vector3.zero, _s);
-            var _eye = new Vector3(0f, 30f, 0f);
+            // The last cards are stacked 1.5 higher than the first: in one plane, the pointer came out one card off.
+            var _pointer = new Pointer(11, false);
             for (int _i = 0; _i < 11; _i++)
             {
-                // on its visible strip: just inside its left edge, at mid-height
-                Vector2 _r = RoleFanLayout.Right(_rest[_i].yaw);
-                Vector3 _target = _rest[_i].position + new Vector3(_r.x, 0f, _r.y) * (-_s.cardWidth / 2f + 0.4f);
-                Vector3 _dir = _target - _eye;
-                Vector2 PointAt(float _y) { Vector3 _p = _eye + _dir * ((_y - _eye.y) / _dir.y); return new Vector2(_p.x, _p.z); }
-                int _hit = RoleFanLayout.HitTest(_rest, PointAt, PointAt(0f), _s, -1, default, 1f);
-                Assert.AreEqual(_i, _hit, $"card {_i}");
+                _pointer.hovered = -1;
+                _pointer.MoveTo(_pointer.On(_i, -_pointer.settings.cardWidth / 2f + 0.4f, 0f)); // just inside its left edge
+                Assert.AreEqual(_i, _pointer.hovered, $"card {_i}");
             }
         }
 
         [Test]
-        public void GoingUpOntoTheGrownCardKeepsIt()
+        public void AboveTheFanOnlyTheRisenCardTakesThePointer()
         {
-            RoleFanLayout.Settings _s = Scene();
-            RoleFanLayout.Slot[] _rest = RoleFanLayout.Compute(11, -1, Vector3.zero, _s);
-            RoleFanLayout.Slot _hov = RoleFanLayout.Compute(11, 5, Vector3.zero, _s)[5];
-            // Just above the fan's middle card at rest, on the risen card.
-            var _above = new Vector2(_hov.position.x, _rest[5].position.z + _s.cardHeight / 2f + 1f);
-            Assert.AreEqual(5, RoleFanLayout.HitTest(_rest, _above, _s, 5, _hov, _s.hoverScale * _s.cardHoverScale));
-            Assert.AreEqual(-1, RoleFanLayout.HitTest(_rest, _above, _s, -1, default, 1f), "nothing hovered: nothing there");
+            var _pointer = new Pointer(11, false);
+            Vector2 _above = Pointer.Seen(_pointer.Drawn(5).position + new Vector3(0f, 0f, 3f));
+            _pointer.MoveTo(_above);
+            Assert.AreEqual(-1, _pointer.hovered, "nothing hovered: nothing there");
+            _pointer.MoveTo(_pointer.Strip(5));
+            _pointer.MoveTo(_above);
+            Assert.AreEqual(5, _pointer.hovered);
         }
     }
 }

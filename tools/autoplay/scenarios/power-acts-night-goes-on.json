@@ -1,6 +1,6 @@
 {
   "name": "power-acts-night-goes-on",
-  "goal": "A real client is the Occult Mage: his last power's animation plays on his screen (he still looks awake there) while the host puts him to sleep at once and the night goes on (Poyo, 2026-12-25). Compare in the logs power.used -> player.sleep on the host with night.look.awake on the client.",
+  "goal": "A real client is the Occult Mage: his last power's animation plays on his screen (he still looks awake there) while the host puts him to sleep at once and the night goes on (Poyo, 2026-12-25). Compare in the logs power.used -> player.sleep on the host with night.look.awake on the client. Speed 1: at 4 the host's 60 s turn lasts 15 s, too short for a client slowed down by its own film.",
   "mode": "net",
   "clients": 1,
   "seed": 4242,
@@ -18,11 +18,7 @@
     "wrong",
     "-autoplay-fast-fakes",
     "-autoplay-vote-duration",
-    "5",
-    "-autoplay-fast-phases",
-    "Vote|Discussion|Day|Recap",
-    "-autoplay-fast-timescale",
-    "4"
+    "5"
   ],
   "clientArgs": [
     "-autoplay-record",
@@ -46,6 +42,13 @@
       "detail": "start Cube",
       "process": "client1",
       "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.sound",
+      "detail": "^(Bump|Embers)",
+      "process": "client1",
+      "min": 2
     },
     {
       "type": "desync",

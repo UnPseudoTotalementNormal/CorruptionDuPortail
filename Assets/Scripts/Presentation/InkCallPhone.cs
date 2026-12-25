@@ -137,7 +137,6 @@ namespace Presentation
                 _call = new Call { Power = _power, Seat = _seat };
                 _calls.Add(_call);
             }
-            if (_step == InkCallStep.Open && _call.Step != InkCallStep.Open && IsHere(_call)) Play(_pickUpSound, "pick-up");
             _call.IsCaller = _isCaller;
             _call.Other = _other;
             _call.Step = _step;
@@ -238,6 +237,8 @@ namespace Presentation
 
             bool _wanted = _night && (_docked != null || _ringing != null || _talking);
             float _handset = Mathf.MoveTowards(_lifted, _talking && IsOut ? 1f : 0f, Time.deltaTime / HandsetSeconds);
+            // On the picture, for both: the caller takes his handset when he calls, the other when he picks up.
+            if (_handset > 0f && _lifted <= 0f) Play(_pickUpSound, "pick-up");
             if (_handset <= 0f && _lifted > 0f) Play(_hangUpSound, "hang-up");
             _lifted = _handset;
             // Everything back on the shelf and the lamp out first.

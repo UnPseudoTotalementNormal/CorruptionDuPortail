@@ -172,6 +172,30 @@ public class BoardManager : NetworkBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Where the Messager's phone cord plugs into a player's card on the table (world), and the lane between the lines it
+    /// follows (world z). False when he has no card there.
+    /// </summary>
+    public bool TryGetCordPlug(ulong _seat, out Vector3 _plug, out float _laneZ, out bool _fromLeft)
+    {
+        _plug = default;
+        _laneZ = 0f;
+        _fromLeft = false;
+        int _index = visibleCards.FindIndex(_c => _c && _c.characterInfo && _c.characterInfo.ownerClientId.Value == _seat);
+        if (_index < 0)
+        {
+            return false;
+        }
+        Vector3 _origin = spawnCardPosition.localPosition;
+        float _centreX = (_origin.x + maxCardPosition.localPosition.x) / 2f;
+        CordPlug _end = _cardLayout.PlugFor(_index, visibleCards.Count, _cardLayout.GridFor(visibleCards.Count, cardGridPreset),
+            _origin.x, _origin.y, _origin.z, _centreX);
+        _plug = transform.TransformPoint(new Vector3(_end.X, _origin.y, _end.Z));
+        _laneZ = transform.TransformPoint(new Vector3(_end.X, _origin.y, _end.LaneZ)).z;
+        _fromLeft = _end.FromLeft;
+        return true;
+    }
+
     public void PlaceAllCardsToPosition()
     {
         if (cardLayoutOverride != null && cardLayoutOverride.PlaceCards(visibleCards))

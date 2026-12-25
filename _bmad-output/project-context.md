@@ -299,6 +299,8 @@ A text written the old way compiles, reads fine in French and stays French for a
   turn » (lamp, candle, parchment, fog, plank) reads `Character.LooksAwake`; a rule reads `isAwakened`, never the other.
   Its sounds are `PowerActTimeline.Cues`, one FMOD event per moment. An object that only waits on the table makes **no** noise
   (Poyo, 2026-12-25: a sound in the background while nobody does anything is a nuisance): idle sounds need `State.InUse`.
+- **A power object is not always a child of the bar**: the Messager's stands on the shelf of the small table (`InkCallPhone.Dock`).
+  Look one up with `PowersBar.GetPowerBarObject`, never through the bar's children: the phone is missed with no error.
 - **Anything added under a power object's prefab is outlined, coated in slime, hovered and cloned as a collider.** Particles and
   ghosts live outside it (`ActParticles.Create`); a part that must stay dry has `NotCoated`, one that flies off `OutlineIgnore`.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.
@@ -380,5 +382,9 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 - Wake-up is sequential (`awakeningOrder`), so heal/corrupt never race; there is no victory tie-break.
 - Mage auto-skip after its 2 powers is by design.
+- « Lié par l'encre » is a phone call at night (Wouh, 2026-12-25): it rings 20 s, the player called picks up or not, and is not told who
+  calls before. The link (channel, voice, marks) is made at the pick up, never at the click of the Messager (`InkCall`, `PBoundByInk`).
+- A stolen copy leaves the board the frame it is spent, and everything it holds with it. A copied power with something still going on
+  (that call) overrides `Power.KeepsSpentCopy` and despawns itself when it is over.
 - Every player or role choice has a back, except a step whose mere opening reveals hidden state (Luma's « who holds it? »): each `Start*Selection` call sets `backAllowed` (`.claude/rules/selection-back.md`, `SelectionBackGuardTests`).
 - By day the vote is skipped on the button in the middle of the circle (`DaySkipTable`, T27); at night the board's button is sleep only.

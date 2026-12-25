@@ -759,7 +759,7 @@ namespace Characters.Powers
             // OnUsed() (Vision of the Impossible, Lack of Affection); despawning now would drop that RPC and lose
             // the effect. The frame's incoming RPCs run before the next-frame despawn, and clients get a frame to
             // catch powerUseLeft==0 for the bar's scale-out animation.
-            if (isStolenCopy.Value && powerUseLeft.Value <= 0)
+            if (isStolenCopy.Value && powerUseLeft.Value <= 0 && !KeepsSpentCopy)
             {
                 DespawnSpentCopyNextFrameServer().Forget();
             }
@@ -767,7 +767,11 @@ namespace Characters.Powers
 
         private bool _despawnScheduled;
 
-        private async UniTaskVoid DespawnSpentCopyNextFrameServer()
+        /// <summary>Server: a spent one-shot copy still has something going on (a call). It must then leave by itself, with
+        /// <see cref="DespawnSpentCopyNextFrameServer"/>. The power bar already hides it: nobody can use it again.</summary>
+        protected virtual bool KeepsSpentCopy => false;
+
+        protected async UniTaskVoid DespawnSpentCopyNextFrameServer()
         {
             if (_despawnScheduled)
             {

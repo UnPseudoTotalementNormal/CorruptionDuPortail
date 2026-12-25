@@ -62,6 +62,7 @@ namespace Board.UI.PowerBar.EditorTools
             ["PowerObject_CrystalSkull"] = new Plan { Body = "Body", Only = new[] { "CrystalSkull" },
                 Strands = new[] { S(10f, -0.62f, 2.9f, 0.40f), S(80f, 0.52f, 2.6f, 0.32f) } },
             ["PowerObject_LeafHeart"] = new Plan { Strands = new[] { S(32f, 0.12f, 2.9f, 0.42f), S(112f, 0.30f, 2.4f, 0.32f) } },
+            ["PowerObject_Phone"] = new Plan { Only = new[] { "Corps" }, Strands = new[] { S(0f, -0.62f, 2.8f, 0.40f), S(96f, 0.62f, 2.5f, 0.34f) } },
             ["PowerObject_PurpleHand"] = new Plan { Strands = new[] { S(12f, 0.10f, 2.7f, 0.42f), S(62f, -0.42f, 2.3f, 0.32f) } },
             ["PowerObject_Sniper"] = new Plan { Strands = new[] { S(65f, -0.35f, 1.9f, 0.36f), S(98f, 0.45f, 1.8f, 0.30f) } },
             ["PowerObject_TeddyBear"] = new Plan { Strands = new[] { S(20f, -0.34f, 2.9f, 0.44f), S(118f, 0.34f, 2.6f, 0.34f) } },

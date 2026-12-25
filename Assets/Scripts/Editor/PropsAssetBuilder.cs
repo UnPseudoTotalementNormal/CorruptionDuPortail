@@ -71,6 +71,13 @@ namespace Board.UI.PowerBar.EditorTools
             ["Crystal Ball"] = new Look { Texture = "Prop_CrystalBall", Roughness = 0.05f, Alpha = 0.55f, EmissionFromTexture = true, Emission = Color.white * 0.35f },
             ["Crystal Ball Base"] = new Look { Texture = "Prop_CrystalBallBase", Metallic = 0.84f, Roughness = 0.374f },
             ["Crystal Skull"] = new Look { Texture = "Prop_CrystalSkull", Roughness = 0.532f },
+            // The provisional old phone (Blender, tools/maquettes/messager-appel/telephone.py fbx), after the game designer's
+            // sticker: burgundy body, brass handset and dial. The artist's « Old Phone » (tracker, row 50) will replace it.
+            ["Phone Red"] = new Look { Colour = new Color(0.42f, 0.055f, 0.06f), Roughness = 0.38f },
+            ["Phone Brass"] = new Look { Colour = new Color(0.80f, 0.56f, 0.20f), Metallic = 0.6f, Roughness = 0.38f },
+            ["Phone Dark"] = new Look { Colour = new Color(0.10f, 0.055f, 0.05f), Roughness = 0.6f },
+            // Not a slot of the file: the coiled cord, drawn by the game. A little light of its own, it runs over a dark table.
+            ["Phone Cord"] = new Look { Colour = new Color(0.86f, 0.17f, 0.13f), Roughness = 0.65f, Emission = new Color(0.09f, 0.010f, 0.007f) },
             ["Purple Hand"] = new Look { Texture = "Prop_PurpleHand" },
             ["Robot"] = new Look { Texture = "Prop_BeaconRobot", Emission = Color.white * 27f },
             ["Sniper"] = new Look { Texture = "Prop_Sniper", Roughness = 0.361f },
@@ -104,6 +111,8 @@ namespace Board.UI.PowerBar.EditorTools
             ["PowerObject_CrystalBall"] = new PowerObject { Model = "CrystalBall", Size = 2.2f, Euler = new Vector3(0f, 180f, 0f) },
             ["PowerObject_CrystalSkull"] = new PowerObject { Model = "CrystalSkull", Moves = Build.Skull, Size = 2.1f, Euler = new Vector3(72f, 0f, 0f) }, // leans back: its eyes (F1)
             ["PowerObject_LeafHeart"] = new PowerObject { Model = "LeafHeart", Size = 2.3f, Euler = new Vector3(90f, 0f, 0f) },
+            // Shown at its own size on the small table's shelf (PhoneShelf), which moves its handset, the child « Combine ».
+            ["PowerObject_Phone"] = new PowerObject { Model = "Phone", Size = 2.86f, Euler = new Vector3(0f, 180f, 0f) },
             ["PowerObject_PurpleHand"] = new PowerObject { Model = "PurpleHand", Size = 2.3f, Euler = new Vector3(-90f, 180f, 0f) },
             ["PowerObject_Sniper"] = new PowerObject { Model = "Sniper", Size = 3f, Euler = new Vector3(90f, 25f, 0f) },
             ["PowerObject_TeddyBear"] = new PowerObject { Model = "TeddyBear", Size = 2.1f, Euler = new Vector3(0f, 180f, 0f) },
@@ -129,7 +138,7 @@ namespace Board.UI.PowerBar.EditorTools
             ["PersonalBeacons"] = "PowerObject_BeaconRobot", // Technomancer
             ["LackOfAffection"] = "PowerObject_TeddyBear", // Orphan
             ["Reincarnation"] = "PowerObject_PurpleHand", // Incomplete
-            ["BoundByInk"] = "PowerObject_Bell", // Doorman / Messenger
+            ["BoundByInk"] = "PowerObject_Phone", // Messenger: he calls (Poyo, 2026-12-25); the bell is the Doorman's
             ["CursedVision"] = "PowerObject_CrystalSkull", // Repentant
             ["ClandestineObservation"] = "PowerObject_Sniper", // Bounty Hunter
             ["HighPriorityBounty"] = "PowerObject_Sniper",

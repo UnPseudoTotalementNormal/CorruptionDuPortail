@@ -126,7 +126,8 @@ def main():
             seen_night.add(day)
         for seat, copies in seats.items():
             for name, kind, marque, u in copies:
-                if kind == "S" and u <= 0 and settled:
+                # The Messager's call lasts longer than its use: that copy stays until its channel closes, at the next night.
+                if kind == "S" and u <= 0 and settled and name != "Lié par l'encre":
                     failures.append(f"husk: {phase} seat {seat} still lists spent one-shot '{name}'")
                 if not marque:
                     continue

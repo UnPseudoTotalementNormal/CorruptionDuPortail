@@ -149,6 +149,9 @@ namespace Board.UI.PowerBar
             }
         }
 
+        /// <summary>The model shown (the one that grows under the pointer, wears the slime and the outline).</summary>
+        public Transform Visual => powerViusalTransform;
+
         protected override float BusySeconds => actor ? actor.ActSecondsLeft : 0f;
         
         private static void ResetLocalPositionAndScale(Transform _transform)

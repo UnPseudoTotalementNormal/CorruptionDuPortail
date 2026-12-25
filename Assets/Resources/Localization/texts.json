@@ -2075,6 +2075,26 @@
     {
       "fr": "sain",
       "en": "healthy"
+    },
+    {
+      "fr": "Vous êtes en correspondance avec le Messager, {0}.",
+      "en": "You are on the line with the Messenger, {0}."
+    },
+    {
+      "fr": "Vous êtes en correspondance avec {0} ({1}).",
+      "en": "You are on the line with {0} ({1})."
+    },
+    {
+      "fr": "Vous êtes en correspondance avec {0}.",
+      "en": "You are on the line with {0}."
+    },
+    {
+      "fr": "{0} n'a pas répondu.",
+      "en": "{0} did not answer."
+    },
+    {
+      "fr": "Décrocher",
+      "en": "Pick up"
     }
   ]
 }

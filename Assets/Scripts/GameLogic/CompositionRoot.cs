@@ -46,6 +46,8 @@ namespace GameLogic
         // scene-placed spawned NetworkBehaviour, NOT de-singletonised (no static), so the root carries it as
         // a lane-A scene ref and resolves it from the registered scene root (mirrors gameInfoRevealer).
         [SerializeField] private GameSettings.GameSettingsManager gameSettings;
+        // The Messager's call: the old phone of the small table, scene-placed, read by PBoundByInk (lane C) on each client.
+        [SerializeField] private Presentation.InkCallPhone inkCallPhone;
 
         private NetworkManager _networkManager;
 
@@ -138,6 +140,10 @@ namespace GameLogic
             // is legitimate for many consumers and the warning would cry wolf — see deferred-work.md.)
             return null;
         }
+
+        // The Messager's phone: same scene-root resolution. Null for an NM with no registered root (the network tests).
+        private static Presentation.InkCallPhone ResolveInkCallPhone(NetworkManager _networkManager) =>
+            _networkManager != null && s_byNetworkManager.TryGetValue(_networkManager, out var _root) && _root != null ? _root.inkCallPhone : null;
 
         // Quick-dev gamesettings-refonte: same scene-root resolution as GameInfoRevealer (the settings
         // backbone has no per-NM registry of its own). Returns null for an NM with no registered root
@@ -319,6 +325,7 @@ namespace GameLogic
             public GameInfoRevealer GameInfoRevealer => ResolveGameInfoRevealer(_networkManager);
             // Quick-dev gamesettings-refonte: the role-settings backbone, served from the registered scene root.
             public GameSettings.GameSettingsManager GameSettingsManager => ResolveGameSettings(_networkManager);
+            public Presentation.InkCallPhone InkCallPhone => ResolveInkCallPhone(_networkManager);
             // Story 10.1 (Epic 10 / D4): the chat surface, served from the still-singleton ChatManager
             // (not de-singletonised; no per-NM registry), same as the instance accessor above.
             public ChatManager ChatManager => ChatSystem.ChatManager.instance;

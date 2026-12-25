@@ -33,7 +33,7 @@ namespace Tests.Editor
             ("PersonalBeacons", "PowerObject_BeaconRobot"), // Technomancer: one-wheeled robot with beacons
             ("LackOfAffection", "PowerObject_TeddyBear"), // Orphan: teddy bear
             ("Reincarnation", "PowerObject_PurpleHand"), // Incomplete: divine purple hand
-            ("BoundByInk", "PowerObject_Bell"), // Doorman's bell, Messenger's animation
+            ("BoundByInk", "PowerObject_Phone"), // Messenger: the phone he calls with (Wouh's sticker; Poyo, 2026-12-25)
             ("CursedVision", "PowerObject_CrystalSkull"), // Repentant: crystal skull
             ("ClandestineObservation", "PowerObject_Sniper"), // Bounty Hunter: sniper rifle
         };

@@ -102,6 +102,11 @@ namespace Autoplay
                 case "look": SetEmbodiedLook(GfxNumber(_words[0]), GfxNumber(_words[1])); return WaitStillCamera();
                 case "rows": FindFirstObjectByType<DayScreenRows>()?.SetAway(_words[0] == "0"); return null;
                 case "lift": GfxLift(_words); return null;
+                case "hover": GfxCards()[int.Parse(_words[0])].DriveHover(_words[1] == "1"); return null;
+                case "feature": GfxFeature(_rest); return null;
+                case "clip": GfxClip(_words[0] == "1"); return null;
+                case "mips": GfxMips(GfxNumber(_words[0]), _words[1..]); return null;
+                case "reflect": GfxReflect(GfxNumber(_words[0])); return null;
                 case "wait": return GfxWait(GfxNumber(_words[0]));
                 case "size": Screen.SetResolution(int.Parse(_words[0]), int.Parse(_words[1]), FullScreenMode.Windowed); return GfxWait(1f);
                 case "shot": return GfxShot(_rest);
@@ -140,13 +145,82 @@ namespace Autoplay
         // A card held above the table, as when the mouse is on it: "lift 2 1.5" (its number on the table, metres).
         private void GfxLift(string[] _words)
         {
-            Transform[] _cards = FindObjectsByType<Board.Card>(FindObjectsInactive.Exclude).OrderBy(_c => -_c.transform.position.z).ThenBy(_c => _c.transform.position.x).Select(_c => _c.transform).ToArray();
-            Transform _card = _cards[int.Parse(_words[0])];
+            if (_words[0] == "all")
+            {
+                for (int i = 0; i < GfxCards().Length; i++) GfxLift(new[] { i.ToString(), _words[1] });
+                return;
+            }
+            Transform _card = GfxCards()[int.Parse(_words[0])].transform;
             Transform _pivot = _card.GetComponentsInChildren<Transform>().First(_t => _t.name == "Displacer");
-            Vector3 _before = _pivot.position;
             gfxUndo.TryAdd("lift" + _card.GetEntityId(), () => _pivot.localPosition = Vector3.zero);
             _pivot.position = _pivot.parent.position + Vector3.up * GfxNumber(_words[1]);
-            gfxAnswer.Add($"{_card.name} {_before} -> {_pivot.position}");
+        }
+
+        private static Board.Card[] GfxCards() => FindObjectsByType<Board.Card>(FindObjectsInactive.Exclude).OrderBy(_c => -Mathf.Round(_c.transform.position.z)).ThenBy(_c => _c.transform.position.x).ToArray();
+
+        // "feature Late Antialiasing=1"
+        private void GfxFeature(string _rest)
+        {
+            string _name = _rest[.._rest.LastIndexOf('=')].Trim();
+            bool _on = _rest.EndsWith("1");
+            ScriptableRendererFeature _feature = ((UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline).rendererDataList[0].rendererFeatures.First(_f => _f.name == _name);
+            bool _was = _feature.isActive;
+            gfxUndo.TryAdd("feature" + _name, () => _feature.SetActive(_was));
+            _feature.SetActive(_on);
+        }
+
+        // The pictures of the cards: cut at half their transparency (as built) or blended.
+        private void GfxClip(bool _cut)
+        {
+            foreach (Material _m in Resources.FindObjectsOfTypeAll<Material>().Where(_m => _m.shader && _m.shader.name.Contains("UI_LitImageShader") && _m.HasProperty("_AlphaClip")))
+            {
+                bool _was = _m.IsKeywordEnabled("_ALPHATEST_ON");
+                if (_was == _cut || !_was && !gfxUndo.ContainsKey("clip" + _m.GetEntityId())) continue;
+                Material _own = _m;
+                gfxUndo.TryAdd("clip" + _m.GetEntityId(), () => { _own.EnableKeyword("_ALPHATEST_ON"); _own.SetFloat("_AlphaClip", 1f); });
+                if (_cut) _m.EnableKeyword("_ALPHATEST_ON"); else _m.DisableKeyword("_ALPHATEST_ON");
+                _m.SetFloat("_AlphaClip", _cut ? 1f : 0f);
+            }
+        }
+
+        // "mips -10 Portraits" is the picture of the build before the mipmaps (always the full size one); names or "all".
+        private static void GfxMips(float _bias, string[] _names)
+        {
+            foreach (Sprite _s in Resources.FindObjectsOfTypeAll<Sprite>().Where(_s => _s.texture && _s.texture.mipmapCount > 1 && (_names.Length == 0 || _names.Contains(_s.texture.name))))
+                _s.texture.mipMapBias = _bias;
+        }
+
+        // What shiny things see around them: a dark warm room, the lamp overhead. Never the red sky of the background.
+        private Cubemap gfxRoom;
+        private void GfxReflect(float _strength)
+        {
+            (DefaultReflectionMode mode, Texture texture, float intensity) _was = (RenderSettings.defaultReflectionMode, RenderSettings.customReflectionTexture, RenderSettings.reflectionIntensity);
+            gfxUndo.TryAdd("reflect", () => { RenderSettings.defaultReflectionMode = _was.mode; RenderSettings.customReflectionTexture = _was.texture; RenderSettings.reflectionIntensity = _was.intensity; });
+            if (gfxRoom == null)
+            {
+                const int _size = 64;
+                gfxRoom = new Cubemap(_size, TextureFormat.RGBAHalf, true);
+                foreach (CubemapFace _face in new[] { CubemapFace.PositiveX, CubemapFace.NegativeX, CubemapFace.PositiveY, CubemapFace.NegativeY, CubemapFace.PositiveZ, CubemapFace.NegativeZ })
+                    for (int y = 0; y < _size; y++)
+                        for (int x = 0; x < _size; x++)
+                        {
+                            float u = 2f * (x + .5f) / _size - 1f, v = 1f - 2f * (y + .5f) / _size;
+                            Vector3 _d = (_face switch
+                            {
+                                CubemapFace.PositiveX => new Vector3(1, v, -u), CubemapFace.NegativeX => new Vector3(-1, v, u), CubemapFace.PositiveY => new Vector3(u, 1, -v),
+                                CubemapFace.NegativeY => new Vector3(u, -1, v), CubemapFace.PositiveZ => new Vector3(u, v, 1), _ => new Vector3(-u, v, -1),
+                            }).normalized;
+                            float _lamp = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.86f, 0.97f, Vector3.Dot(_d, new Vector3(-.28f, .93f, .22f).normalized)));
+                            float _around = Mathf.Pow(Mathf.Clamp01(1f - Mathf.Abs(_d.y - .1f)), 2f);
+                            Color _c = new Color(.03f, .022f, .018f) + new Color(.16f, .1f, .06f) * _around + new Color(4f, 3.1f, 2.1f) * _lamp;
+                            gfxRoom.SetPixel(_face, x, y, _c);
+                        }
+                gfxRoom.Apply(true);
+                gfxRoom.SmoothEdges(2);
+            }
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = gfxRoom;
+            RenderSettings.reflectionIntensity = _strength;
         }
 
         private IEnumerator GfxShot(string _path)

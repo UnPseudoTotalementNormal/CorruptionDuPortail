@@ -1853,6 +1853,7 @@ namespace Autoplay
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),
                 joinedMidPhase = _joinedMidPhase,
             };
+            AutoplayDriver.GfxFolder(_context.Config); // the bench holds the host's game: the client waits with it
             if (!string.IsNullOrEmpty(_clientOptions.cardVisibility))
             {
                 _context.Config.stallRealSeconds = Mathf.Max(_context.Config.stallRealSeconds, 1800f); // the probe holds the vote

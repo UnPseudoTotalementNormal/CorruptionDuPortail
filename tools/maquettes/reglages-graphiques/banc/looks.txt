@@ -1,0 +1,77 @@
+// Looks played in the real game by ask.py : "use <name>" puts everything back as built, then applies the lines; "with <name>" adds.
+
+[X0]
+
+// Edges, gradients: nothing of the mood changes.
+[net]
+set asset.msaaSampleCount=4
+set cam.antialiasing=SubpixelMorphologicalAntiAliasing
+set cam.antialiasingQuality=High
+set asset.hdrColorBufferPrecision=_64Bits
+set asset.colorGradingMode=HighDynamicRange
+set cam.dithering=1
+
+[sans-ao]
+set ssao.Intensity=0.001
+
+[ao-doux]
+set ssao.Intensity=1.2
+set ssao.Radius=0.6
+set ssao.DirectLightingStrength=0.3
+set ssao.AfterOpaque=0
+
+[ao-large]
+set ssao.Intensity=1.5
+set ssao.Radius=1.2
+set ssao.DirectLightingStrength=0.4
+set ssao.AfterOpaque=0
+
+[leve]
+lift 0 0.25
+lift 1 0.25
+lift 2 0.25
+lift 3 0.25
+lift 4 0.25
+lift 5 0.25
+lift 6 0.25
+lift 7 0.25
+
+// The two lamps of the night a little to the upper left, turned to the middle of the table: shadows fall one way.
+[cote]
+set AwakeningLight.rest=-4.5,-0.8,3.5
+set place:AwakeningLight.eulerAngles=68.1,127.9,0
+set place:MainLight.position=-4.5,0.76,3.5
+set place:MainLight.eulerAngles=70.1,127.9,0
+set asset.m_ShadowDepthBias=0.05
+set asset.m_ShadowNormalBias=0.2
+
+[ao-juste]
+set ssao.Intensity=1.6
+set ssao.Radius=0.5
+set ssao.DirectLightingStrength=0.35
+set ssao.AfterOpaque=0
+
+[ombres]
+with net
+with leve
+with cote
+with ao-juste
+
+[msaa4]
+set asset.msaaSampleCount=4
+[msaa2]
+set asset.msaaSampleCount=2
+[smaa]
+set cam.antialiasing=SubpixelMorphologicalAntiAliasing
+set cam.antialiasingQuality=High
+[fxaa]
+set cam.antialiasing=FastApproximateAntialiasing
+[hdr64]
+set asset.hdrColorBufferPrecision=_64Bits
+set asset.colorGradingMode=HighDynamicRange
+set cam.dithering=1
+
+[ss15]
+set asset.renderScale=1.5
+[ss2]
+set asset.renderScale=2

@@ -1,0 +1,21 @@
+{
+ "bank": "LetterBurn",
+ "events": [
+  {
+   "path": "event:/Interface/LetterLeave",
+   "files": ["SoundMaker/letter-burn/letter_leave.wav"],
+   "bus": "bus:/Sfx",
+   "volume": -8.8
+  },
+  {
+   "path": "event:/Interface/LetterCatch",
+   "bus": "bus:/Sfx",
+   "volume": -1.8,
+   "layers": [
+    {"name": "Catch", "files": ["SoundMaker/letter-burn/letter_catch.wav"], "start": 0, "volume": -5},
+    {"name": "Paper", "files": ["SoundMaker/letter-burn/letter_crackle.wav"], "start": 0.06, "volume": -0.2},
+    {"name": "Breath", "files": ["SoundMaker/letter-burn/letter_breath.wav"], "start": 0.19, "volume": -11}
+   ]
+  }
+ ]
+}

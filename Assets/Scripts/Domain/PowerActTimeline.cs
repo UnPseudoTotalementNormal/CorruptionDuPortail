@@ -31,7 +31,8 @@ namespace CorruptionDuPortail.Domain
         /// <summary>When what the player learnt shows: the card turns, its marks appear, the verdict flashes.</summary>
         public static float Reveal(PowerActKind _kind, bool _success) => _kind switch
         {
-            PowerActKind.Corruptors => _success ? 2.75f : 2.0f,
+            // Missed: once they flee. The big cross is in the middle of the screen, it hid the dizzy corruptor.
+            PowerActKind.Corruptors => _success ? 2.75f : 3.2f,
             PowerActKind.Cube => 2.4f,
             PowerActKind.Skull => 3.7f,
             _ => 0f,

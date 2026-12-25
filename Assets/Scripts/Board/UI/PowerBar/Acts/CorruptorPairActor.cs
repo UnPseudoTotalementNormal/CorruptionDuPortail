@@ -262,7 +262,8 @@ namespace Board.UI.PowerBar.Acts
             const float Hit = PowerActTimeline.CorruptorBump, Off = Hit + 0.06f;
             Vector3 _card = Target.Middle, _above = Over(_card, 2.7f, 0.33f), _high = Over(_card, 3.7f, 0.13f);
             Vector3 _onIt = _card + Vector3.up * 0.62f;
-            Vector3 _landing = new Vector3(_card.x - 1.9f, Foot.y + 1.0f, _card.z - 1.9f);
+            // Down and to the left, but never among the power objects when the card is in the row next to them.
+            Vector3 _landing = new Vector3(_card.x - 1.9f, Foot.y + 1.0f, Mathf.Max(_card.z - 1.9f, Foot.z + 3.1f));
             float _back = Share(_t, Off, 2.50f), _flees = Mathf.Pow(Share(_t, 3.20f, 4.65f), 1.6f);
             Vector3 _place;
             if (_t < 1.10f)

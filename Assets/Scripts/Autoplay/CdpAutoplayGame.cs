@@ -529,6 +529,7 @@ namespace Autoplay
                 seatedBlack = _context.Config.Option("seated-black"),
                 povTour = _context.Config.Flag("pov-tour"),
                 lampCost = _context.Config.Flag("lamp-cost"),
+                gfxLive = AutoplayDriver.GfxFolder(_context.Config),
                 povGazeHost = _context.Config.Flag("pov-gaze-host"),
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),

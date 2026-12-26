@@ -46,7 +46,7 @@ Python game tools use `tools/autoplay/autoplay_pkg.py`; a scenario's analyzer co
 
 `play-build` / `play-net` refuse to start (exit 6) when a script, scene, prefab, shader or UI file under `Assets/` is newer than the last build (`Builds/Autoplay/build-result.json`; a rebase or a pull counts): run `build` first. `AUTOPLAY_STALE_OK=1` plays the old build anyway and marks the run `BUILD-STALE.txt`: its captures show the old code, never present them as the branch or Dev. Every run gets `build.txt` (commit, branch, uncommitted files of its build): read it before saying what a capture shows.
 
-Environment: `AUTOPLAY_MAX_PARALLEL` (runs allowed at once, 1; give each lane its own port: `run_scenario.py --port`), `AUTOPLAY_ARGS` (every process), `AUTOPLAY_CLIENT_ARGS` (every client), `AUTOPLAY_CLIENT1_ARGS` (client 1
+Environment: `AUTOPLAY_MAX_PARALLEL` (exactly N runs at once, no memory condition; 1 = alone; unset = two when the memory allows it; give each lane its own port: `run_scenario.py --port`), `AUTOPLAY_ARGS` (every process), `AUTOPLAY_CLIENT_ARGS` (every client), `AUTOPLAY_CLIENT1_ARGS` (client 1
 only), `AUTOPLAY_TIMESCALE`, `AUTOPLAY_TIMEOUT`, `AUTOPLAY_SCENARIO`, `AUTOPLAY_VISUAL_PICKER=1`, `AUTOPLAY_PROJECT`,
 `AUTOPLAY_GUARDED_FILES`.
 
@@ -216,10 +216,11 @@ capture. The runner runs every step as its own coroutine, so a failed run stops 
   fail now, report written), `dump` (alert + capture now). `watchdog.json` there = heartbeat every 2 s.
 - Launchers relay every `watchdog.*` / `run.fail` line, as it happens, to `<run>/alerts.log` and `AutoplayRuns/alerts.log`
   (with the folder to write the control file into). `launch-net.ps1`: a client that dies on its own (non-zero exit, not a
-  `crash-at`) → `DIED`, run aborted 5 s later (exit 125). One run at a time on the machine, first come first served
-  (`Tools~/launcher-queue.ps1`): a launcher waits (`BUSY`, 60 min max) for the active runs (a game process alive) and the
-  launchers queued before it, never for a younger waiter, so two launchers waiting together (two lanes, two sessions) no
-  longer wait for each other. When nothing has played for 15 s, waiters go one by one anyway (`queue: nothing played…`):
+  `crash-at`) → `DIED`, run aborted 5 s later (exit 125). First come first served on the machine
+  (`Tools~/launcher-queue.ps1`): the second launcher in line plays beside the first when it comes from another worktree
+  and the free memory covers both runs plus 3 GB (1.4 GB per game process); otherwise it waits (`BUSY (<reason>…)`, 60 min
+  max), never for a younger waiter. Each start is a line of `%LOCALAPPDATA%/com.unpseudo.autoplay/queue.jsonl` (wait,
+  reasons, free memory, runs beside): read it before changing the rule. When nothing has played for 15 s, waiters go one by one anyway (`queue: nothing played…`):
   covers launchers of another checkout still on the old rule.
 - During any long run or campaign, watch `AutoplayRuns/alerts.log` (Monitor) and decide on each alert: extend or abort.
 - Breakage tests: `watchdog-stall`, `watchdog-died` (`Tools~/check_alerts.py <run> <regex>…` checks the relay).

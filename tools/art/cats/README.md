@@ -64,6 +64,10 @@ nodes, the warm light of its renders comes from its orange sun (the seated view'
   `Apply toon look`.
 - `Tools > Cat Cosmetics > Apply toon look` (`CatToonLook`): every cat material on `Corruption/Cat Toon` with the values
   of the .blend's nodes (share of the flat two-tone, shadow value, glowing parts). A new material needs its line there.
+- `Tools > Cat Cosmetics > Close the skin` (`CatSkinCloser`, part of `Rebuild assets`): the artist's body is open at the neck and
+  its arms at the shoulder, and the inside showed as soon as the head tipped. The cat wears `Cat_Body_Closed.asset` and
+  `Cat_Arms_Closed.asset`: the same meshes plus a dome on each hole. Run it again after a new export of
+  `Cat_Animations_v1.fbx` (`CatSkinClosedTests` fails otherwise).
 - `Tools > Cat Cosmetics > Rebuild animations`: clip settings, the `Cat_Avatar` Animator (rebuilt from scratch), the
   emote wheel's entries.
 - `Wire main menu` / `Wire game scene` once. Opening a scene in batchmode recomputes layout-driven RectTransform sizes

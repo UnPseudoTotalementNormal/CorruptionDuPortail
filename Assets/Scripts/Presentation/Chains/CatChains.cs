@@ -286,7 +286,8 @@ namespace Presentation.Chains
                     {
                         _bodyPoints.Add(_point);
                         _bottom = Mathf.Min(_bottom, _p.y);
-                        _bodyMax = Mathf.Max(_bodyMax, _p.y);
+                        // The skin itself goes on inside the head (its neck, CatSkinCloser): the fur and the clothes end with the body.
+                        if (!_skin) _bodyMax = Mathf.Max(_bodyMax, _p.y);
                     }
                 }
             }
@@ -294,6 +295,7 @@ namespace Presentation.Chains
             {
                 return false;
             }
+            _bodyPoints.RemoveAll(_p => _p.Position.y > _bodyMax);
 
             float _catHeight = _catHeightAtScale1 * transform.lossyScale.y;
             ChainGeometry.LinkSize _size = ChainGeometry.LinkSize.ForCatHeight(_catHeight);

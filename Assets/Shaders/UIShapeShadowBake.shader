@@ -1,5 +1,5 @@
 // Bakes the shadow of a small piece of interface (the day's counters) in its own shape, once each time it changes: its
-// silhouette, blurred copies of it falling down, and a soft veil around it. Never drawn on screen itself: ShapeShadow
+// silhouette, spread a little, and blurred copies of it. Never drawn on screen itself: ShapeShadow
 // runs the passes, and the result (black, the shadow in alpha) is shown by a plain UI image.
 Shader "Hidden/UI/ShapeShadowBake"
 {
@@ -73,14 +73,36 @@ Shader "Hidden/UI/ShapeShadowBake"
             ENDCG
         }
 
-        // 2: a Gaussian blur along _Axis (one texel, in uv), read _Shift further (uv).
+        // 2: the silhouette spread by _Radius texels on every side (_Texel: one texel, in uv).
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float2 _Texel;
+            float _Radius;
+            float4 frag(v2f i) : SV_Target
+            {
+                const int Reach = 8;
+                float most = 0;
+                [loop] for (int y = -Reach; y <= Reach; y++)
+                [loop] for (int x = -Reach; x <= Reach; x++)
+                {
+                    float within = saturate(_Radius + 0.5 - length(float2(x, y))); // a round spread, soft on its last texel
+                    most = max(most, tex2Dlod(_MainTex, float4(i.uv + _Texel * float2(x, y), 0, 0)).r * within);
+                }
+                return most.xxxx;
+            }
+            ENDCG
+        }
+
+        // 3: a Gaussian blur along _Axis (one texel, in uv).
         Pass
         {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
             float2 _Axis;
-            float2 _Shift;
             float _Sigma;
             float4 frag(v2f i) : SV_Target
             {
@@ -89,7 +111,7 @@ Shader "Hidden/UI/ShapeShadowBake"
                 [loop] for (int k = -Reach; k <= Reach; k++)
                 {
                     float weight = exp(-(k * k) / (2 * _Sigma * _Sigma));
-                    float2 uv = i.uv + _Shift + _Axis * k;
+                    float2 uv = i.uv + _Axis * k;
                     float inside = all(uv >= 0) && all(uv <= 1) ? 1 : 0;
                     sum += tex2Dlod(_MainTex, float4(uv, 0, 0)).r * weight * inside;
                     weights += weight;
@@ -99,7 +121,7 @@ Shader "Hidden/UI/ShapeShadowBake"
             ENDCG
         }
 
-        // 3: laid over what is already there, _Strength strong.
+        // 4: laid over what is already there, _Strength strong.
         Pass
         {
             Blend One OneMinusSrcAlpha
@@ -114,22 +136,15 @@ Shader "Hidden/UI/ShapeShadowBake"
             ENDCG
         }
 
-        // 4: the shadow to show: the shape's shadows (_MainTex) and the veil (_Veil, the wide blur of the shape), black.
-        // _Gamma: strengths are chosen for a picture blended as displayed; in linear light the same black needs more alpha.
+        // 5: the shadow to show, black. Its alpha blends in linear light like the cards' own (SoftShadowGraphic): same numbers, same look.
         Pass
         {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            sampler2D _Veil;
-            float _VeilGain;
-            float _VeilStrength;
-            float _Gamma;
             float4 frag(v2f i) : SV_Target
             {
-                float veil = (1 - exp(-_VeilGain * tex2D(_Veil, i.uv).r)) * _VeilStrength;
-                float clear = (1 - saturate(tex2D(_MainTex, i.uv).r)) * (1 - veil);
-                return float4(0, 0, 0, 1 - pow(max(clear, 0), _Gamma));
+                return float4(0, 0, 0, saturate(tex2D(_MainTex, i.uv).r));
             }
             ENDCG
         }

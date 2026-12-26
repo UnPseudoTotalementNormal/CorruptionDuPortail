@@ -319,7 +319,9 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).
 - **A shadow or a backdrop under see-through UI follows its shape, never its box**: under an icon and a number on nothing
   (the day's counters), a dark rectangle passes unseen on black, then reads as an opaque black box once the room is lit
-  (2026-12-23). `ShapeShadow` bakes the shape's own shadow and a soft veil; `SoftShadowGraphic` is for opaque boxes (cards, cork).
+  (2026-12-23). `ShapeShadow` bakes the shape's own shadow and a soft veil; `SoftShadowGraphic` is for opaque boxes (a card's body, the cork).
+  Same trap on the cards (2026-12-26): their box took in "Moi" and the vote line, so the shadow follows the body alone and those words have
+  their own veil. A strength chosen on the black room is checked again looking down at the lit floor.
 - **`CanvasRenderer.GetMesh()` gives a mesh with no vertex buffer**: `DrawMesh` with it draws nothing and says nothing.
   Copy its vertices, colours, UVs and triangles into a mesh of your own first (`ShapeShadow.Drawable`).
 - **The characters bar's portraits are nested canvases** (`CharacterBarObject`: `overrideSorting`, order −1). A graphic

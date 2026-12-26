@@ -1415,6 +1415,7 @@ MonoBehaviour:
   rectTransform: {fileID: 3428621639006220774}
   voteButton: {fileID: 7289259543965384217}
   votesText: {fileID: 5603932826659328728}
+  panel: {fileID: 6799664813270249984}
   moveDirection: {x: 0, y: 1}
 --- !u!223 &4869765104758050816
 Canvas:
@@ -1703,7 +1704,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.8}
+  m_Color: {r: 0, g: 0, b: 0, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1

@@ -82,7 +82,7 @@ only), `AUTOPLAY_TIMESCALE`, `AUTOPLAY_TIMEOUT`, `AUTOPLAY_SCENARIO`, `AUTOPLAY_
 | Arg | Meaning |
 |---|---|
 | `role host\|client` · `connect <ip>` | process role in `play-net` (set by the launcher) |
-| `players N` · `bots N` · `clients N` | seats; the host waits for N clients, then fills with bots |
+| `players N` · `bots N` · `clients N` | seats; the host waits for N clients, then fills with bots. 5 to 14 players in all (the classic presets): fewer fails at the start with « no classic RolePreset », about two minutes lost |
 | `force-roles A,B` | role-name fragments guaranteed in the composition |
 | `role-holder host\|client\|bot` | who holds the forced roles (a comma list gives one holder per forced role, in order, e.g. `force-roles Dryade,Messager` + `role-holder host,bot`; `seat:<id>` = that exact seat, e.g. `seat:1` with client1 connecting first through `connect-delay` on the others): they are SEATED there (dev seam `RoleAttributionState.DevSeatOrder` reorders who receives the drawn roles, the draw is untouched; journal `composition.seat`), then checked; a mismatch (role not drawn) fails fast and `run_scenario` retries the next seed |
 | `vote-focus <role text>[,<role text>…]` | every bot votes the holder of that role; a comma list is a priority order (first listed role whose holder is still free: `Mage,Abyss` = the Mage, then Abyss) |

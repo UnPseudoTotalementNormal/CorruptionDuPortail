@@ -33,6 +33,9 @@ namespace UI.CardUI
         private bool isMe;
         private CardOwnMotion motion;
 
+        /// <summary>Whether « Moi » stands over this card: what opens above the card goes above it (the marks' bubble).</summary>
+        public bool StandsOver => isMe && isActiveAndEnabled;
+
         private void Awake()
         {
             if (canvasGroup != null) canvasGroup.alpha = 0;

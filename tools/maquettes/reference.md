@@ -86,7 +86,7 @@ maquettes skill, in its folder.
 - One per variant in `<subject>/captures/v<N>/<id>.jpg` (headless Edge, own profile):
   ```bash
   E="/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-  "$E" --headless=new --disable-gpu --user-data-dir="$TEMP/mock-shot" --hide-scrollbars \
+  "$E" --headless=new --use-angle=d3d11 --ignore-gpu-blocklist --user-data-dir="$TEMP/mock-shot" --hide-scrollbars \
     --force-device-scale-factor=1 --window-size=1600,900 --virtual-time-budget=3000 \
     --screenshot="$(cygpath -w $PWD/E1.png)" "http://127.0.0.1:5198/<subject>/v1.html?only=E1"
   ```

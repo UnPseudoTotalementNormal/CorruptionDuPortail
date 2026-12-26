@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="d29ee804-bcf9-4392-859b-12ce6e0adb72">
+<meta name="choix" content="v1 : A3, 2026-12-26">
+<title>L’ombre des cartes le jour</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .oc-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; }
+  .oc-barre div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .oc-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .oc-barre button.on { border-color: var(--accent); color: var(--accent); }
+  .oc-barre button[data-loupe] { margin-left: auto; }
+  .oc-duel { touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+  .oc-duel[data-look="X0"] { cursor: default; }
+  .oc-zoom { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; transform-origin: 0 0; }
+  .oc-zoom img { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; max-width: none; pointer-events: none; }
+  .oc-cache { position: absolute; left: 0; top: 0; height: 900px; overflow: hidden; }
+  .oc-trait { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--accent); pointer-events: none; }
+  .oc-trait span { position: absolute; left: 50%; top: 16%; width: 44px; height: 44px; margin: -22px 0 0 -22px; background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 18px #000; }
+  .oc-duel b { position: absolute; top: 14px; padding: 4px 12px; font: 26px "Fell", serif; color: #fff; background: rgba(10, 7, 5, .78); pointer-events: none; }
+  .oc-g { left: 14px; } .oc-d { right: 14px; }
+  .oc-duel [hidden] { display: none; }
+</style>
+</head>
+<body data-subject="ombre-cartes-jour">
+
+<header class="page">
+  <h1>L’ombre des cartes le jour</h1>
+  <p><b>Voté et codé (26/12).</b> A3, le liseré doux. Captures du jeu :</p>
+  <p><img src="captures/jeu/avant_apres.jpg" alt="Les cartes avant et maintenant" style="width:100%;border:1px solid var(--line)"></p>
+  <p><b>Aujourd’hui.</b> Cette ombre est ton choix O6 (ui-jour-ombre, tour 2, le 16 décembre). Le fond était alors tout noir : on ne voyait pas
+     sa force. Depuis la lampe du jour, le sol est éclairé et elle fait un bloc noir. Un panneau noir caché derrière « N’a pas voté »
+     le renforce : il change ici avec l’ombre.</p>
+  <p><b>Déjà dit.</b> « L’ombre est beaucoup trop forte sur les cartes ici, c’est beaucoup mieux le reste par contre ».</p>
+  <p><b>Référence.</b> <a href="https://store.steampowered.com/app/2379780" target="_blank">Balatro</a> : une petite ombre décalée suffit à
+     détacher chaque carte. C’est aussi l’ombre fine de tes cartes sur la table la nuit (réglages graphiques, O1).</p>
+  <p><b>La scène.</b> Le vote, dans une vraie partie : la même image du jeu, seule l’ombre des cartes change. Glisse sur une image pour
+     retrouver celle d’aujourd’hui.</p>
+  <p><b>Sans question.</b> Le liège et les deux compteurs gardent leur ombre actuelle.</p>
+</header>
+
+<section>
+  <h2>L’ombre sous les cartes</h2>
+  <nav class="oc-barre"></nav>
+  <div class="stack">
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd’hui</span></div>
+    <div class="screen oc-duel" data-look="X0"></div>
+  </div>
+
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span><span class="vname">La même, bien plus légère</span></div>
+    <p class="vdesc">Un voile sombre autour de la carte et de ses textes. Le sol se voit à travers.</p>
+    <div class="screen oc-duel" data-look="A1"></div>
+  </div>
+
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span><span class="vname">Une ombre fine, sous la carte seule (par défaut)</span></div>
+    <p class="vdesc">La carte projette une petite ombre en bas à droite, comme sur la table la nuit. Les textes sont posés sur le sol, avec
+       juste de quoi les lire.</p>
+    <div class="screen oc-duel" data-look="A2"></div>
+  </div>
+
+  <div class="variant" data-id="A3">
+    <div class="vhead"><span class="vid">A3</span><span class="vname">Un liseré doux autour de la carte</span></div>
+    <p class="vdesc">La même ombre fine de tous les côtés, sans direction.</p>
+    <div class="screen oc-duel" data-look="A3"></div>
+  </div>
+
+  <div class="variant" data-id="A4">
+    <div class="vhead"><span class="vid">A4</span><span class="vname">Aucune ombre</span></div>
+    <p class="vdesc">La carte et ses textes, posés tels quels sur l’image. Défait ton O6 : les cartes risquent de flotter à nouveau.</p>
+    <div class="screen oc-duel" data-look="A4"></div>
+  </div>
+
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l’ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

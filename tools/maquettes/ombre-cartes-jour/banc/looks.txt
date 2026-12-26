@@ -1,0 +1,37 @@
+// The cards' shadow by day, played in the real game (reglages-graphiques/banc/play.sh, then serie.py here).
+// Played with a trial build of 2026-12-26 whose shadow could be set live: those fields are gone, A3 was voted and its numbers are in
+// DayRowShadows (CardLayers, WordsLayers). Kept as the record of what each picture shows.
+// x: the halo, y: the shadow falling under it, z: its wide soft end.
+[X0]
+set DayRowShadows._cardBodyOnly=0
+
+// The same shadow, about half as dark on the screen.
+[A1]
+set DayRowShadows._cardStrength=0.55,0.45,0.35
+set DayRowShadows._votePanel=0.35
+
+// The card alone casts it, down and to the right like the cards of the night's table; the words have a light veil of their own.
+[A2]
+set DayRowShadows._cardBodyOnly=1
+set DayRowShadows._cardStrength=0.4,0.85,0
+set DayRowShadows._cardBlur=3,6,1
+set DayRowShadows._cardDown=0,8,0
+set DayRowShadows._cardRight=0,8,0
+set DayRowShadows._votePanel=0
+set DayRowShadows._textStrength=0.85
+set DayRowShadows._textBlur=11
+
+// A soft dark edge all around the card, no direction.
+[A3]
+set DayRowShadows._cardBodyOnly=1
+set DayRowShadows._cardStrength=0.95,0.9,0
+set DayRowShadows._cardBlur=9,22,1
+set DayRowShadows._cardDown=0,0,0
+set DayRowShadows._votePanel=0
+set DayRowShadows._textStrength=0.85
+set DayRowShadows._textBlur=11
+
+// None.
+[A4]
+set DayRowShadows._cardStrength=0,0,0
+set DayRowShadows._votePanel=0

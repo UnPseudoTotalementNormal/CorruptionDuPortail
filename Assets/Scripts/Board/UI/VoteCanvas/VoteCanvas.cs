@@ -7,6 +7,7 @@ using GameLogic.GameStates;
 using TMPro;
 using UI;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Board.UI.VoteCanvas
 {
@@ -18,6 +19,9 @@ namespace Board.UI.VoteCanvas
         
         public CustomButton voteButton;
         public TMP_Text votesText;
+        [Tooltip("The dark panel behind the vote line: only drawn with the vote button. Without it (by day) the words stand on the room, over their own light veil (DayRowShadows).")]
+        [SerializeField] private Graphic panel;
+        private const float PanelAlphaWithButton = 0.8f;
         
         public Vector2 moveDirection = Vector2.up;
         
@@ -48,6 +52,7 @@ namespace Board.UI.VoteCanvas
             isChainedOnVoteStart = card.characterInfo.isChained.Value;
             isEliminatedOnVoteStart = card.characterInfo.isEliminated.Value;
             voteButton.gameObject.SetActive(_withVoteButton);
+            SetPanelShown(_withVoteButton);
             ShowCanvas();
             card.onCardHovered += OnCardHovered;
             card.onCardUnhovered += OnCardUnhovered;
@@ -77,6 +82,7 @@ namespace Board.UI.VoteCanvas
         {
             HideCanvas();
             voteButton.gameObject.SetActive(true);
+            SetPanelShown(false);
             card.onCardHovered -= OnCardHovered;
             card.onCardUnhovered -= OnCardUnhovered;
             voteButton.onButtonClicked -= OnVoteButtonClicked;
@@ -84,6 +90,15 @@ namespace Board.UI.VoteCanvas
             {
                 voteState.onVoteRefresh -= OnVoteRefresh;
             }
+        }
+
+        // Transparent rather than off: pointing at the vote line still points at the card.
+        private void SetPanelShown(bool _shown)
+        {
+            if (panel == null) return;
+            Color _colour = panel.color;
+            _colour.a = _shown ? PanelAlphaWithButton : 0f;
+            panel.color = _colour;
         }
 
         public void ResetVoteText()

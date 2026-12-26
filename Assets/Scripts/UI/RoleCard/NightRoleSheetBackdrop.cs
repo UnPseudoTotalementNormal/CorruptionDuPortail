@@ -186,6 +186,14 @@ namespace UI.RoleCard
                 screenTopLeft.y * _rt.height / Mathf.Max(1, Screen.height));
         }
 
+        // The scene camera draws it, and not on the ScreenUI layer: it is in the world, under the sheet.
+        private bool IsDrawnWithTheWorld(RaycastResult hit) =>
+            hit.module.eventCamera != null && hit.gameObject != null && hit.gameObject.layer != Presentation.ScreenUiLayer.Index
+            && (_camera.cullingMask & (1 << hit.gameObject.layer)) != 0;
+
+        /// <summary>What covered the sheet at the last point asked, null when nothing did (autoplay checks).</summary>
+        public string LastCover => _cacheReason == null ? null : _cover ?? _cacheReason;
+
         /// <summary>
         /// What is drawn over the sheet at this top-left screen point, null when nothing is: the blur, the pause menu, a
         /// canvas or another panel that takes the pointer there (cards, tablet, buttons).
@@ -217,7 +225,9 @@ namespace UI.RoleCard
                         // asking where the pointer is: the sheet then counted as its own cover, the release fell nowhere and
                         // the click on a red word was lost, though its hover worked (Poyo, 2026-12-26).
                         if (hit.module is PanelRaycaster own && own.panel == _document.rootVisualElement?.panel) continue;
-                        // 3D objects are under the sheet; canvases and the other panels are over it.
+                        // 3D objects are under the sheet; canvases and the other panels are over it, except what lies on the
+                        // table (cards, cork, the power bar and its invisible background): drawn with the world, before it.
+                        if (IsDrawnWithTheWorld(hit)) continue;
                         if (hit.module is GraphicRaycaster || hit.module is PanelRaycaster)
                         {
                             reason = "ui";

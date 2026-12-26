@@ -28,6 +28,7 @@ namespace Tests.PlayMode
         private Unpseudo.Autoplay.AutoplayVirtualInput _mouse;
         private NightRoleSheetBackdrop _backdrop;
         private UIDocument _document;
+        private Camera _camera;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -43,10 +44,10 @@ namespace Tests.PlayMode
             _document = Make("Sheet").AddComponent<UIDocument>();
             _document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/UI/PanelSettings/PS_ScreenOverlay.asset");
             _document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/UI/Screens/NightRoleSheet/NightRoleSheet.uxml");
-            var camera = Make("Camera").AddComponent<Camera>();
+            _camera = Make("Camera").AddComponent<Camera>();
             var frost = Make("Frost").AddComponent<CanvasGroup>();
             frost.alpha = 0f;
-            _backdrop = new NightRoleSheetBackdrop(_document, camera, Shader.Find("UI/Premultiplied"), frost);
+            _backdrop = new NightRoleSheetBackdrop(_document, _camera, Shader.Find("UI/Premultiplied"), frost);
             _backdrop.Install();
 
             VisualElement root = _document.rootVisualElement.Q("night-role");
@@ -81,20 +82,53 @@ namespace Tests.PlayMode
         [UnityTest]
         public IEnumerator SomethingDrawnOverTheWord_KeepsTheClick()
         {
-            var cover = Make("Cover").AddComponent<Canvas>();
-            cover.renderMode = RenderMode.ScreenSpaceOverlay;
-            cover.gameObject.AddComponent<GraphicRaycaster>();
-            var image = new GameObject("Image", typeof(RectTransform)).AddComponent<UnityEngine.UI.Image>();
-            image.transform.SetParent(cover.transform, false);
-            image.rectTransform.anchorMin = Vector2.zero;
-            image.rectTransform.anchorMax = Vector2.one;
-            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
+            FullScreenCanvas(null, 0);
             yield return null;
 
             yield return _mouse.MoveTo(WordOnScreen(), 0.1f);
             yield return HandClick();
 
             Assert.That(_asked, Is.Empty);
+        }
+
+        // The invisible background of the power bar lies on the table: drawn before the sheet, it took its clicks all the same.
+        [UnityTest]
+        public IEnumerator SomethingOnTheTable_UnderTheSheet_LeavesItTheClick()
+        {
+            FullScreenCanvas(_camera, LayerMask.NameToLayer("UI"));
+            yield return null;
+
+            yield return _mouse.MoveTo(WordOnScreen(), 0.1f);
+            yield return HandClick();
+
+            Assert.That(_asked, Is.EqualTo(new[] { "enchaine/night-sheet" }));
+        }
+
+        [UnityTest]
+        public IEnumerator TheTablet_DrawnByItsOwnCamera_KeepsTheClick()
+        {
+            _camera.cullingMask &= ~(1 << LayerMask.NameToLayer("Phone"));
+            FullScreenCanvas(_camera, LayerMask.NameToLayer("Phone"));
+            yield return null;
+
+            yield return _mouse.MoveTo(WordOnScreen(), 0.1f);
+            yield return HandClick();
+
+            Assert.That(_asked, Is.Empty);
+        }
+
+        private void FullScreenCanvas(Camera camera, int layer)
+        {
+            var canvas = Make("Canvas").AddComponent<Canvas>();
+            canvas.renderMode = camera == null ? RenderMode.ScreenSpaceOverlay : RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.gameObject.AddComponent<GraphicRaycaster>();
+            var image = new GameObject("Image", typeof(RectTransform)).AddComponent<UnityEngine.UI.Image>();
+            image.transform.SetParent(canvas.transform, false);
+            image.gameObject.layer = canvas.gameObject.layer = layer;
+            image.rectTransform.anchorMin = Vector2.zero;
+            image.rectTransform.anchorMax = Vector2.one;
+            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
         }
 
         // A hand holds the button for several frames.

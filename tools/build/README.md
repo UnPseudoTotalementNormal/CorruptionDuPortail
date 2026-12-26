@@ -26,6 +26,7 @@ The build runs in its own process, so notifications keep flowing during a build.
 | Changelog | `claude -p` (Opus), then `codex exec`, then `gemini -p`, with `.github/changelog-prompt.md`, commits since the last successful build |
 | « ✅ Builds réussies » / « ⚠️ n builds sur 3 » | webhook **Builder** (#builds), download links = Drive |
 | « ❌ Builds échouées » | webhook **Dev**, link = the build's Drive folder (logs) |
+| Sounds waiting for Wouh | `tools/sound/drive.py push` each time the FMOD project changes on Dev, tried again after 30 min if it fails (`sounds drive` in `local_ci.log`) |
 | Cleanup | the 3 newest builds stay on Drive, older ones deleted (not trashed) |
 | Anti-crack | once all 3 builds are out, Firestore `config/version` (`minVersion`) is raised to this build's version: every older build stops at its next launch (`MinimumVersionCheck.cs`, blocked too when the minimum cannot be read). A failed flavor keeps the old minimum. Admin write with `gcloud auth print-access-token` |
 
@@ -40,6 +41,9 @@ Setup (done once on Poyo's PC, 2026-11-09):
 - rclone remote `gdrive` (`rclone config create gdrive drive scope=drive.file`, account azertizeryt@gmail.com):
   sees only the files it created. rclone warns its shared Google client id retires during 2026: when uploads stop,
   create an own client id (https://rclone.org/drive/#making-your-own-client-id) and `rclone config update gdrive`.
+  An own client exists since 2026-12-26 (Google Cloud project `corruption-du-portail`, « Corruption du Portail sons »),
+  used by the remote `gdrive-sons` for the sounds (`tools/sound/README.md`). Moving the builds to it means a new
+  `Corruption du Portail - Builds` folder: with `drive.file` a client only sees the files it created itself.
 - `python tools/build/local_ci.py install`: starts the watcher with the PC's own Python (`pythonw`, not a venv)
   and puts `CdP Local CI.cmd` in the Startup folder (an ONLOGON scheduled task needs admin rights).
 

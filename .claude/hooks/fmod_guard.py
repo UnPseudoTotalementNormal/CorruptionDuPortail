@@ -19,6 +19,7 @@ COMMIT = re.compile(r"\bgit\b(\s+-C\s+\S+)?(\s+-c\s+\S+)*\s+commit\b", re.I)
 REPO_C = re.compile(r"""\bgit\s+-C\s+("([^"]+)"|'([^']+)'|(\S+))""", re.I)
 REPO_CD = re.compile(r"""(?:^|[;&|]\s*)(?:cd|Set-Location)\s+("([^"]+)"|'([^']+)'|([^\s;&|]+))""", re.I)
 ALL = re.compile(r"\scommit\b.*\s(-a\b|--all\b|-[a-zA-Z]*a[a-zA-Z]*\s)", re.I)
+ADD = re.compile(r"[\"'\s]add\s|^git add\s", re.I)
 WHY = """FMOD guard: the banks in Assets/FMODBanks and the project in FMODProject/ disagree (tools/fmod/banks.py diff):
 {out}
 
@@ -33,18 +34,27 @@ def run(*cmd: str) -> tuple[int, str]:
     return p.returncode, p.stdout
 
 
-def problem(payload: dict) -> str:
+def commit_changes(payload: dict, *paths: str) -> tuple[str, list[str]]:
+    """(repository, files under `paths` that this command commits); ("", []) when it is not a commit."""
     cmd = str((payload.get("tool_input") or {}).get("command") or "")
     if not COMMIT.search(cmd) or re.search("--dry-run", cmd, re.I):
-        return ""
+        return "", []
     # Repository the commit runs in: `git -C <dir>`, else `cd <dir> &&`, else the hook cwd.
     m = REPO_C.search(cmd) or REPO_CD.search(cmd)
     repo = re.sub(r"^/([a-zA-Z])/(.*)$", r"\1:/\2", next(g for g in m.groups()[1:] if g) if m else str(payload.get("cwd") or ""))
     if not repo or not os.path.exists(repo):
-        return ""
-    code, changed = run("git", "-C", repo, "diff", "HEAD" if ALL.search(cmd) else "--cached", "--name-only", "--", "Assets/FMODBanks", "FMODProject")
+        return "", []
+    if ADD.search(cmd[:COMMIT.search(cmd).start()]):  # `git add … && git commit`: nothing is staged yet
+        code, changed = run("git", "-C", repo, "status", "--porcelain", "-uall", "--", *paths)
+    else:
+        code, changed = run("git", "-C", repo, "diff", "HEAD" if ALL.search(cmd) else "--cached", "--name-only", "--", *paths)
+    return repo, [] if code else changed.splitlines()
+
+
+def problem(payload: dict) -> str:
+    repo, changed = commit_changes(payload, "Assets/FMODBanks", "FMODProject")
     script = os.path.join(repo, "tools", "fmod", "banks.py")
-    if code or not changed.strip() or not os.path.isfile(script):
+    if not changed or not os.path.isfile(script):
         return ""
     code, out = run(shutil.which("python") or sys.executable, script, "diff")
     return WHY.format(out=out.strip()) if code == 1 else ""  # another code: the checker itself broke, let the commit through

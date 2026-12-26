@@ -53,6 +53,28 @@ rendered as played; otherwise `--files` on the project's audio files) and a targ
 by hand from the reference (median per category is the default) and say why in `targets_why`. Placeholders go in
 `exclude`. A short click is measured padded with silence: the 400 ms window needs it.
 
+## Sounds waiting for Wouh (`drive.py`)
+
+Every sound of the game Wouh has not approved is in the team's sounds Drive, folder [« Ajout de l'IA / Placeholder
+dev »](https://drive.google.com/drive/folders/1cpS-sggUEdglMW09x3cNfZB5SxfljnXH), sorted like his own folders next to it
+(role or `Générale`, then the moment). Asked by Poyo on 2026-12-26 for the sounds of that day and all the next ones.
+
+- `drive.json`: every FMOD event is either in `sounds` (where it goes, French name), or plays only files listed in
+  `wouh` (his own, or approved by him), or in `unused`. `drive.py check` says what is missing; the `sound_drive_guard`
+  hook runs it on each commit that touches the FMOD project.
+- Upload: by itself, by the watcher of `tools/build/local_ci.py`, when the FMOD project changes on Dev. By hand:
+  `python tools/sound/drive.py push` (`--dry-run` to look).
+- A layered event is sent as the game plays it, its parts in `Morceaux`. Random takes are numbered.
+- **Wouh moves a sound to one of his folders, or removes it**: it is never sent again as long as it does not change.
+- **Wouh approves or replaces a sound**: its audio files go in `wouh`, its event leaves `sounds`, then
+  `drive.py push --prune` puts our leftover in the Drive's trash.
+- rclone remote `gdrive-sons` (scope `drive.file`: it only sees the files it created), with the game's own Google client
+  « Corruption du Portail sons » (Google Cloud project `corruption-du-portail`, published: a client left in test mode
+  loses its access after 7 days). Google asks a published client for a home page and a privacy page:
+  `firebase/hosting/` (`cd firebase && firebase deploy --only hosting`). To set it up again on another PC: the client's
+  id and secret are in the Google Cloud console (Google Auth Platform, Clients), then `rclone config create gdrive-sons
+  drive scope=drive.file client_id=… client_secret=…`.
+
 ## This project: FMOD (`engine.py`)
 
 `engine.py` makes `sound.py` speak FMOD: `reference` and `check` render events from the built banks with the game's

@@ -123,11 +123,13 @@ not a game bug — check before concluding.
 Measured costs: ~45-60 s of start-up per run (player boot + GameScene + clients joining), so prefer fewer, richer runs.
 Levers that keep the test's value: `role-holder` SEATS the forced role (no re-roll of whole games); clients capped at
 30 fps (`-ClientFps`); `-autoplay-fast-phases "Intro|Chaining"` on network / desync runs (nobody acts there; keep recaps
-at normal speed when the goal samples them); 2 days for a power / role sweep. **One game at a time on the whole PC**:
-several sessions share it (2026-11-26, two sessions with two games each and two editors: CPU 83-100 %, memory 96 %).
-Before launching, look for games or headless editors of other sessions (`Get-CimInstance Win32_Process` for
-`Unity.exe` / `CorruptionDuPortail.exe`, command line with `-batchmode` or `-autoplay`) and wait for them; no parallel
-lanes. Stop your headless editor as soon as you no longer compile or build (relaunch costs ~1 min). Do not raise the global time scale for desync hunts (latency weighs more than in a real game) and never run
+at normal speed when the goal samples them); 2 days for a power / role sweep. **Several sessions share
+the PC: launch and let the launcher wait** (`BUSY`). It plays two games at once when they come from two worktrees and
+the memory covers both plus 3 GB, else one, first come first served. Never write your own loop that waits for "no game
+running" before launching: it only loses your place (2026-12-26: 14 min lost by one session). No parallel lanes of your
+own while another session works; `AUTOPLAY_MAX_PARALLEL=1` when the goal is a timing or a frame rate. Waiting to open an
+editor: test the free memory only, never a count of `Unity.exe` (one editor shows as 2 to 4). Stop your headless editor
+as soon as you no longer compile or build (relaunch costs ~1 min). Do not raise the global time scale for desync hunts (latency weighs more than in a real game) and never run
 clients in batchmode (end of frame never comes).
 
 `-autoplay-fast-fakes` (fake roles sleep after ~1 s: night time 77 s → 12 s on 3 days, seed 777) and

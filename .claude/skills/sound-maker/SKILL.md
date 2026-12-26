@@ -107,6 +107,13 @@ One commit with the recipe and its spec, the finished `.wav`, `FMODProject/` (Me
 `Assets/FMODBanks/`, `credits.json` + `CREDITS.md`, the listening page and its captures. The `fmod_guard` hook and
 the CI job `FMOD project in sync` refuse banks that disagree with the project. Body: `UX:` line (what the player
 now hears).
+
+**The sound also goes in Wouh's sounds Drive** (Poyo, 2026-12-26: every sound Wouh has not approved, now and later; a
+vote by Poyo is not Wouh's approval). Give each new event its line in `tools/sound/drive.json` → `sounds`, in the same
+commit (`python tools/sound/drive.py check`; the `sound_drive_guard` hook blocks without it): same folders as Wouh's
+(role or `Générale`, then the moment), a clear French name, `"as": "mix"` for a layered event and a French name per
+part in `pieces`. It is uploaded by itself once on Dev. Before searching a sound, look at Wouh's own folders in that
+Drive: he may already have one for this moment.
 <!-- /local -->
 
 ## Traps

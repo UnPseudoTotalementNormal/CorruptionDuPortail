@@ -141,3 +141,6 @@ BackupToolkit/
 /tools/logs/__pycache__/
 /tools/sound/work/
 /tools/sound/__pycache__/
+
+# Firebase CLI deploy cache
+firebase/.firebase/

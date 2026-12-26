@@ -18,6 +18,7 @@ Needs: Unity (version of ProjectSettings/ProjectVersion.txt, licensed on this PC
 DISCORD_BUILD_WEBHOOK in the repo's .env (gitignored). State and logs: %LOCALAPPDATA%\\CdpLocalCI.
 Details: tools/build/README.md.
 """
+import contextlib
 import datetime
 import json
 import os
@@ -54,6 +55,8 @@ LOCK_FILE = os.path.join(STATE_DIR, "build.lock")
 DRIVE_ROOT = "gdrive:Corruption du Portail - Builds"
 KEEP_BUILDS = 3
 POLL_SECONDS = 120
+SOUNDS_RETRY_SECONDS = 1800
+PYTHON = sys.executable.replace("pythonw.exe", "python.exe")
 TITLE_SUFFIX = " — Corruption du Portail"
 CHANGELOG_ASK = ("Lis changelog_prompt.md : ce sont tes consignes de rédaction. Les commits sont dans commits.txt. "
                  "Rédige le changelog en suivant ces consignes et écris-le, et rien d'autre, dans le fichier changelog.txt.")
@@ -535,39 +538,64 @@ def pull_requests(state):
     save_state(state)
 
 
+@contextlib.contextmanager
+def fmod_tree(sha, *more):
+    """A temporary folder with what the FMOD tools need from that commit (and `more` paths)."""
+    work = tempfile.mkdtemp(prefix="cdp-fmod-")
+    try:
+        archive = os.path.join(work, "src.tar")
+        run(["git", "archive", "-o", archive, sha, "FMODProject", "Assets/FMODBanks",
+             "Assets/Plugins/FMOD/platforms/win/lib/x86_64", "tools/fmod", *more], cwd=CHECKOUT)
+        run(["tar", "-xf", archive, "-C", work])
+        yield work
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def fmod_check(sha, base):
     """fmod-sync.yml: when a push / PR touches the FMOD project or the banks, tools/fmod/banks.py diff on that commit,
     reported as a commit status (the check the workflow put on the commit / PR)."""
     changed = git("diff", "--name-only", f"{base}...{sha}", check=False).splitlines()
     if not any(f.startswith(FMOD_PATHS) for f in changed):
         return
-    work = tempfile.mkdtemp(prefix="cdp-fmod-")
-    try:
-        archive = os.path.join(work, "src.tar")
-        run(["git", "archive", "-o", archive, sha, "FMODProject", "Assets/FMODBanks",
-             "Assets/Plugins/FMOD/platforms/win/lib/x86_64", "tools/fmod"], cwd=CHECKOUT)
-        run(["tar", "-xf", archive, "-C", work])
-        python = sys.executable.replace("pythonw.exe", "python.exe")
-        done = run([python, "tools/fmod/banks.py", "diff"], cwd=work, check=False)
+    with fmod_tree(sha) as work:
+        done = run([PYTHON, "tools/fmod/banks.py", "diff"], cwd=work, check=False)
         ok = done.returncode == 0
         tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
         run(["gh", "api", f"repos/{REPO_SLUG}/statuses/{sha}", "-f", f"state={'success' if ok else 'failure'}",
              "-f", f"context={FMOD_CONTEXT}", "-f", f"description={('ok' if ok else tail[0])[:140]}"],
             cwd=MAIN_REPO, check=False)
         log(f"fmod check {sha[:8]}: {'ok' if ok else 'FAILED'}")
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+
+
+def sounds_drive(state):
+    """tools/sound/drive.py push each time the FMOD project (or drive.json) changes on Dev: every sound Wouh has not
+    approved is in the team's sounds Drive, whoever made it. A failed push (network, Drive) is tried again later."""
+    key = git("rev-parse", "origin/Dev:FMODProject", "origin/Dev:tools/sound/drive.json", check=False)
+    if not re.fullmatch(r"[0-9a-f]{40}\n[0-9a-f]{40}", key) or key == state.get("sounds_key"):
+        return
+    if time.time() < state.get("sounds_retry_at", 0):
+        return
+    with fmod_tree("origin/Dev", "tools/sound") as work:
+        done = run([PYTHON, "tools/sound/drive.py", "push"], cwd=work, check=False)
+    ok = done.returncode == 0
+    new = {"sounds_key": key} if ok else {"sounds_retry_at": time.time() + SOUNDS_RETRY_SECONDS}
+    state.update(new)
+    save_state({**load_state(), **new})  # fresh read: a build may have written its own keys during the push
+    said = (done.stdout if ok else done.stderr or done.stdout).strip().splitlines()
+    log(f"sounds drive {'ok' if ok else 'FAILED'}: {(said or ['?'])[-1][:300]}")
 
 
 def watch():
-    """Every 2 min: Dev pushes, PRs into Dev, FMOD checks, and a build (its own process) for each new Main head."""
+    """Every 2 min: Dev pushes, PRs into Dev, FMOD checks, new sounds sent to the Drive, and a build (its own process)
+    for each new Main head."""
     log("watching origin/Main, origin/Dev and the PRs into Dev")
     while True:
         try:
             ensure_checkout()
             run(["git", "fetch", "-q", "origin", "Main", "Dev"], cwd=CHECKOUT)
             state = load_state()
-            for job in (dev_push, pull_requests):
+            for job in (dev_push, pull_requests, sounds_drive):
                 try:
                     job(state)
                 except Exception as e:

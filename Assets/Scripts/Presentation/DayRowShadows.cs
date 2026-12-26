@@ -10,33 +10,29 @@ namespace Presentation
 {
     /// <summary>
     /// The shadows the day rows cast on the room behind them (mockups ui-jour-ombre v2 O6, Poyo 2026-12-16: the day UI
-    /// seemed to float). Under the framed cork, a tight dark halo all around plus a soft shadow falling down, as if lit from
-    /// above. Under a card, a soft dark edge all around its body and nothing more (mockups ombre-cartes-jour v1 A3, Poyo
-    /// 2026-12-26: chosen on a black room, the cork's shadow was a black block around the cards once the day's lamp lit the
-    /// floor); the words outside the card ("Moi", "N'a pas voté") get a light veil of their own to be read. The counters
-    /// have no body of their own, only an icon and a number: theirs follows that shape (<see cref="ShapeShadow"/>), a
-    /// rectangle there was an opaque black box on the lit floor. Drawn on a world canvas a few centimetres behind the rows,
-    /// under them (sorting order), each shadow the screen rectangle of its element as the camera sees it, every frame: it
-    /// follows the slides (keys 1 / 2), the raised card and the flights to and from the table by itself. An element far
-    /// from the camera (a card on the table, flying, or gone to its cat's front, T19) casts none: the shadow belongs to the
-    /// screen plane. Local presentation only.
+    /// seemed to float). One and the same shadow for the cards, the framed cork and the counters (Poyo, 2026-12-26: "sinon
+    /// c'est différent pour rien"): a soft dark edge, the same on every side (mockups ombre-cartes-jour v1 A3), drawn from
+    /// <see cref="Layers"/> and <see cref="Grow"/> only. It follows what is really there: a card's body, not the words
+    /// around it ("Moi", "N'a pas voté" have a light veil of their own to be read), the cork's frame, a counter's icon and
+    /// number (<see cref="ShapeShadow"/>). Anything wider is a black block on the floor the day's lamp lights. Drawn on a
+    /// world canvas a few centimetres behind the rows, under them (sorting order), each shadow the screen rectangle of its
+    /// element as the camera sees it, every frame: it follows the slides (keys 1 / 2), the raised card and the flights to
+    /// and from the table by itself. An element far from the camera (a card on the table, flying, or gone to its cat's
+    /// front, T19) casts none: the shadow belongs to the screen plane. Local presentation only.
     /// </summary>
     [DefaultExecutionOrder(330)] // after the rows and their tweens have placed everything for this frame
     public class DayRowShadows : MonoBehaviour
     {
-        // The layers, in screen pixels of a 900-pixel-high screen (the mockups' numbers): offset down, blur, strength.
-        private static readonly (float down, float blur, float alpha)[] CorkLayers =
+        // In screen pixels of a 900-pixel-high screen (the mockups' numbers): how far the shadow spreads past what casts it
+        // ("un poil plus d'ombre", Poyo 2026-12-26: 0 in the mockup), then each layer's blur and strength.
+        public const float Grow = 4f;
+        public static readonly (float blur, float alpha)[] Layers =
         {
-            (0f, 5f, 1f),      // the halo, tight, all around
-            (16f, 12f, 0.95f), // the shadow falling under it
-            (34f, 30f, 0.85f), // and its wide soft end
+            (9f, 0.95f), // the edge, against it
+            (22f, 0.9f), // fading into the room
         };
-        private static readonly (float down, float blur, float alpha)[] CardLayers =
-        {
-            (0f, 9f, 0.95f), // the edge, against the card
-            (0f, 22f, 0.9f), // fading into the room
-        };
-        private static readonly (float down, float blur, float alpha)[] WordsLayers = { (0f, 11f, 0.85f) };
+        private const float WordsBlur = 11f;
+        private const float WordsStrength = 0.85f;
         private const float ScreenPixels = 900f;
         // Under everything the rows draw on the ScreenUI layer: the cork's backdrop (-2), the roles' row (-1), the cards, and the card's vote line
         // ("N'a pas voté", Card.prefab VoteCanvas at -100), which a shadow drawn after it would cover.
@@ -188,12 +184,12 @@ namespace Presentation
                     // Full on the screen plane, none once the element is far into the room.
                     float _alpha = _fade * Nearness(_depth);
                     if (_alpha <= 0.001f) continue;
-                    Draw(_target.Model != null ? CardLayers : CorkLayers, _rect, _alpha, _unit);
+                    foreach (var _layer in Layers) Draw(_rect, Grow * _unit, _layer.blur * _unit, _layer.alpha * _alpha);
                     if (_target.Words == null) continue;
                     foreach (Graphic _word in _target.Words)
                     {
                         if (!TryWordRect(_word, out Rect _wordRect)) continue;
-                        Draw(WordsLayers, _wordRect, _alpha * _word.canvasRenderer.GetInheritedAlpha(), _unit);
+                        Draw(_wordRect, 0f, WordsBlur * _unit, WordsStrength * _alpha * _word.canvasRenderer.GetInheritedAlpha());
                     }
                 }
             }
@@ -204,17 +200,13 @@ namespace Presentation
             }
         }
 
-        private void Draw((float down, float blur, float alpha)[] _layers, Rect _rect, float _alpha, float _unit)
+        private void Draw(Rect _rect, float _grow, float _blur, float _alpha)
         {
-            foreach (var _layer in _layers)
-            {
-                SoftShadowGraphic _shadow = Next();
-                RectTransform _r = _shadow.rectTransform;
-                _r.anchoredPosition = new Vector2(_rect.center.x, _rect.center.y - _layer.down * _unit);
-                _r.sizeDelta = _rect.size;
-                _shadow.Blur = _layer.blur * _unit;
-                _shadow.color = new Color(0f, 0f, 0f, _layer.alpha * _alpha);
-            }
+            SoftShadowGraphic _shadow = Next();
+            _shadow.rectTransform.anchoredPosition = _rect.center;
+            _shadow.rectTransform.sizeDelta = _rect.size + Vector2.one * (2f * _grow);
+            _shadow.Blur = _blur;
+            _shadow.color = new Color(0f, 0f, 0f, _alpha);
         }
 
         private float Nearness(float _depth) => Mathf.InverseLerp(_distance * 2.5f, _distance * 1.3f, _depth);

@@ -45,6 +45,7 @@ namespace UI.RoleCard
         private Vector2 _cachePosition;
         private string _cacheReason;
         private string _loggedReason;
+        private string _cover;
         private float _loggedAt = float.NegativeInfinity;
         private int _changes;
 
@@ -196,6 +197,7 @@ namespace UI.RoleCard
             if (_cacheFrame == Time.frameCount && _cachePosition == screenTopLeft) return _cacheReason;
 
             string reason = null;
+            _cover = null;
             if (UI.KeyHints.PauseMenuInput.GamePaused) reason = "paused";
             else if (_frost != null && _frost.alpha > 0.01f) reason = "blur";
             else
@@ -211,10 +213,15 @@ namespace UI.RoleCard
                     finally { _checking = false; }
                     foreach (RaycastResult hit in _hits)
                     {
+                        // Never over itself. While a button is held Unity answers with the panel that took the press without
+                        // asking where the pointer is: the sheet then counted as its own cover, the release fell nowhere and
+                        // the click on a red word was lost, though its hover worked (Poyo, 2026-12-26).
+                        if (hit.module is PanelRaycaster own && own.panel == _document.rootVisualElement?.panel) continue;
                         // 3D objects are under the sheet; canvases and the other panels are over it.
                         if (hit.module is GraphicRaycaster || hit.module is PanelRaycaster)
                         {
                             reason = "ui";
+                            _cover = hit.gameObject != null ? hit.gameObject.name : hit.module.name;
                             break;
                         }
                     }
@@ -231,7 +238,7 @@ namespace UI.RoleCard
                 _changes++;
                 if (Time.unscaledTime - _loggedAt >= 1f)
                 {
-                    GameLog.Info("ui", "ui.nightrole.backdrop.covered", "by", reason ?? "none", "changes", _changes);
+                    GameLog.Info("ui", "ui.nightrole.backdrop.covered", "by", reason ?? "none", "what", _cover ?? "-", "changes", _changes);
                     _loggedReason = reason;
                     _loggedAt = Time.unscaledTime;
                     _changes = 0;

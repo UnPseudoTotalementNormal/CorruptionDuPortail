@@ -121,6 +121,11 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
+                if (options.tourSheetWord)
+                {
+                    await TourSheetWord();
+                    return;
+                }
                 if (options.tourRolePage)
                 {
                     await TourBarRole();
@@ -760,6 +765,53 @@ namespace Autoplay
             if (BookOpen()) Book().Close(); // never leave it over the game
             TourStep("bar-role-escape", _closed);
             await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+        }
+
+        // The role on the right at night (Poyo, 2026-12-26: « le texte fait rien quand on clique dessus »): one of its red words
+        // shows its card under the pointer, and a click as long as a hand's opens the book on it. Twice: the second click comes
+        // after the book was opened and closed.
+        private async UniTask TourSheetWord()
+        {
+            var _sheet = FindAnyObjectByType<UI.RoleCard.NightRoleSheetController>();
+            UnityEngine.UIElements.VisualElement _root = _sheet != null ? _sheet.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement : null;
+            var _word = _root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(_root, null, UI.RoleBook.RoleBookTextFlow.KeywordClass) : null;
+            if (_word == null || CursorLocked || !_sheet.IsAvailable)
+            {
+                TourStep("sheet-word", false, $"reason={(_word == null ? "no-word" : CursorLocked ? "cursor-locked" : "no-sheet")} role={_sheet?.BoundRole?.roleName}");
+                return;
+            }
+            bool _wasAway = _sheet.IsSlidAway; // the player's own choice (PlayerPrefs): given back below
+            if (_wasAway)
+            {
+                _sheet.Toggle("autoplay");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            for (int _try = 1; _try <= 2; _try++)
+            {
+                float _scale = Screen.width / _word.panel.visualTree.layout.width;
+                Vector2 _centre = _word.worldBound.center * _scale;
+                await VirtualInput.MoveTo(new Vector2(_centre.x, Screen.height - _centre.y), 0.5f).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                var _card = UnityEngine.UIElements.UQueryExtensions.Q(_root, "night-sheet-keyword-card");
+                bool _hover = _card != null && _card.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex;
+                capture.Request($"tour-sheet-word-hover-{_try}", 0f);
+                await TourDwell();
+
+                await VirtualInput.LeftDown().WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.1f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await VirtualInput.LeftUp().WithCancellation(Cancel);
+                float _deadline = Time.realtimeSinceStartup + options.clickEffectTimeout;
+                while (!BookOpen() && Time.realtimeSinceStartup < _deadline) await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+
+                bool _opened = BookOpen();
+                await UniTask.Delay(TimeSpan.FromSeconds(1.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request($"tour-sheet-word-click-{_try}", 0f);
+                TourStep("sheet-word", _opened && _hover, $"try={_try} word={_word.text} card={_hover} book={_opened} page={(_opened ? Book().CurrentPage : "-")} phase={PhaseName()}");
+                await TourDwell();
+                if (_opened && !await PressKeyFor(Key.Escape, "sheet-word-escape", () => !BookOpen())) Book().Close();
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            if (_wasAway) _sheet.Toggle("autoplay");
         }
 
         // The book just asked for: one capture on the way, one on the page, once nothing moves any more.

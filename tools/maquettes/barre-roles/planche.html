@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="../common/mock.css"><style>@font-face { font-family: "Aurore"; src: url("../fonts/LaBelleAurore-Regular.ttf"); } @font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); } body { background: #333; margin: 0; } canvas { position: absolute; }</style>
+<script type="importmap">{"imports":{"three":"./trois/three.module.min.js"}}</script>
+<body><script type="module">
+// planche.html?v=F1.P1.T1,F2.P1.T1&at=4.6&n=8 : the rereading sheet, night + close + day of several boards in one picture
+import { charge, dessine } from "./moteur.js"; import { Barre, FILS, PHOTOS, TOURS, TABLES, ZONES, prets } from "./barre.js";
+const P = new URLSearchParams(location.search), n = +(P.get("n") || 8), T = +(P.get("at") || 4.6), sv = P.has("survol") ? +P.get("survol") : -1, img = u => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = u; }); await Promise.all([charge(), prets()]);
+const fonds = { nuit: await img("img/nuit.webp"), jour: await img("img/jour.webp") };
+let X = 0; for (const v of (P.get("v") || "F1.P1.T1").split(",")) { const [F, Ph, To] = v.split("."), s = new Barre(TABLES[n], { ...FILS[F], photo: PHOTOS[Ph], tour: TOURS[To] }); let Y = 0;
+  for (const vue of ["nuit", "gros", "jour"]) { const m = vue === "jour" ? "jour" : "nuit", c = document.createElement("canvas"), o = document.createElement("canvas"); let z = ZONES[vue]; const TT = m === "jour" ? n + 99 : T;
+    for (let k = 0; k < 40; k++) s.maj(vue, m, 3 + k * .05, .05, { T: TT, survol: s.photos[sv] || null, factice: P.has("factice") });
+    if (vue === "gros") { const p = s.photos[Math.min(s.n - 1, Math.floor(TT))]; z = [Math.max(345, Math.min(910, 800 + p.base.x * 1.2 - 158)), ...z.slice(1)]; }
+    const L = +(P.get("L") || 800), ech = L / z[2]; dessine(s, c, z, ech); o.width = L; o.height = Math.round(z[3] * ech); const g = o.getContext("2d"); if (vue !== "gros") g.drawImage(fonds[m], z[0], z[1], z[2], z[3], 0, 0, L, o.height);
+    g.drawImage(c, 0, 0); o.style.cssText = `left:${X}px;top:${Y}px`; document.body.append(o); Y += o.height + 4; }
+  X += +(P.get("L") || 800) + 6; }
+</script></body>

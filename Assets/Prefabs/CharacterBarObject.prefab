@@ -402,7 +402,9 @@ MonoBehaviour:
   portraitTable: {fileID: 11400000, guid: 60ad95a6ca4f42344af418149260738c, type: 2}
   canvasObject: {fileID: 7457916283588836762}
   hoverVisual: {fileID: 8300000000000000002}
-  hoverCameraZoomDistance: 9
+  hoverGrowth: 1.95
+  hoverApproach: 0.1
+  hoverSlide: 0.3
   hoverFaceCamera: 1
   hoverTweenDuration: 0.35
   hoverHaloColor: {r: 1, g: 0.806, b: 0.325, a: 1}

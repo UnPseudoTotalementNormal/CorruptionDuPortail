@@ -52,3 +52,43 @@ MonoBehaviour:
       Value: {fileID: 21300000, guid: 8da3eddb0a457bf6899d2998959eddad, type: 3}
     - Key: 787665622
       Value: {fileID: 21300000, guid: a87bffb8f1cdb374e825c8c2eee3a4fb, type: 3}
+  faces:
+    _serializedList:
+    - Key: 1048685107
+      Value: {x: 0.5, y: 0.539, z: 0.82}
+    - Key: 890829750
+      Value: {x: 0.53, y: 0.58, z: 0.8}
+    - Key: 295621807
+      Value: {x: 0.47, y: 0.653, z: 0.94}
+    - Key: 1970802544
+      Value: {x: 0.5, y: 0.463, z: 0.75}
+    - Key: 1605640824
+      Value: {x: 0.43, y: 0.464, z: 0.72}
+    - Key: 787665622
+      Value: {x: 0.5, y: 0.613, z: 0.94}
+    - Key: 883583601
+      Value: {x: 0.53, y: 1.02, z: 0.8}
+    - Key: 1124117774
+      Value: {x: 0.5, y: 0.613, z: 0.94}
+    - Key: 1256501025
+      Value: {x: 0.5, y: 0.51, z: 0.8}
+    - Key: 683198692
+      Value: {x: 0.5, y: 0.613, z: 0.94}
+    - Key: 632219777
+      Value: {x: 0.53, y: 0.613, z: 0.94}
+    - Key: 864506531
+      Value: {x: 0.5, y: 0.463, z: 0.74}
+    - Key: 1384333719
+      Value: {x: 0.5, y: 0.613, z: 0.94}
+    - Key: 1959347720
+      Value: {x: 0.5, y: 0.5, z: 0.9}
+    - Key: 1886328777
+      Value: {x: 0.5, y: 0.5, z: 0.85}
+    - Key: 403389003
+      Value: {x: 0.5, y: 0.5, z: 0.9}
+    - Key: 1674237905
+      Value: {x: 0.5, y: 0.5, z: 0.9}
+    - Key: 823899898
+      Value: {x: 0.5, y: 0.45, z: 0.85}
+    - Key: 148354486
+      Value: {x: 0.5, y: 0.5, z: 0.9}

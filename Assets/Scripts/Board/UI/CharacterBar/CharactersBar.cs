@@ -1,11 +1,10 @@
-using Localization;
 #region
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using AYellowpaper.SerializedCollections;
-using Cysharp.Threading.Tasks;
+using CorruptionDuPortail.Domain;
 using Characters;
 using GameLogic;
 using GameLogic.GameStates;
@@ -22,7 +21,6 @@ namespace Board.UI.CharacterBar
         public Transform charactersBarParent;
         
         [SerializeField] private GameObject characterBarObjectPrefab;
-        [SerializeField] private GameObject factionGroupPrefab;
 
         // Story 7.4 lane A: scene-wired CharacterManager, replacing the GameManager hub-hop.
         [SerializeField] private CharacterManager characterManager;
@@ -35,15 +33,16 @@ namespace Board.UI.CharacterBar
         [SerializeField] private GameManager gameManager;
         private IGameStateQuery Query => gameManager;
 
-        [Header("Faction Visuals")]
+        [Header("Investigation board (mockups barre-roles v1, F1 + P2)")]
+        [Tooltip("The camps' badges, above their roles.")]
         [SerializeField] private SerializedDictionary<FactionType, Sprite> factionIcons = new();
-        [SerializeField] private SerializedDictionary<FactionType, Color> factionTextColors = new();
+        [Tooltip("Paper, nails, thread: the pictures of the board.")]
+        [SerializeField] private RoleBoardArt boardArt;
+        [Tooltip("The cork's face (DetectiveWall) in this bar's units: what the prints are laid out on. RoleBoardTests measures it.")]
+        [SerializeField] private Vector2 boardSize = new Vector2(1223f, 183.4f);
 
-        [Header("Spacing Settings")]
-        [SerializeField] private float intraGroupSpacing = 5f;
-        [SerializeField] private float interGroupSpacing = 40f;
-        [SerializeField] private float titleToGroupSpacing = 10f;
-        
+        private RoleBoard _board;
+
         public List<CharactersBarObject> charactersBarObjects = new();
         
         public event Action<Character> onCharacterBarClicked;
@@ -106,14 +105,6 @@ namespace Board.UI.CharacterBar
                 .ThenBy(_c => _c.ownerClientId.Value);
         }
 
-        // The camps' titles: Innocents and Loners by their names (the role book's, D1), the others by the enum name.
-        private static string FactionTitle(FactionType _faction) => _faction switch
-        {
-            FactionType.chosen => "INNOCENT", // loc
-            FactionType.marginal => "SOLITAIRE", // loc
-            _ => _faction.ToString().ToUpper(),
-        };
-
         private static FactionType GetFaction(Character _character)
         {
             return _character != null && _character.role != null ? _character.role.factionType : FactionType.unknown;
@@ -151,171 +142,50 @@ namespace Board.UI.CharacterBar
             // (rematch) cannot keep a stale reference to a previous state instance.
             _awakeningState = null;
 
-            // Set inter-group spacing on the main parent layout
-            if (charactersBarParent.TryGetComponent<UnityEngine.UI.HorizontalLayoutGroup>(out var _parentHlg))
-            {
-                _parentHlg.spacing = interGroupSpacing;
-            }
+            Clear();
 
+            List<List<Character>> _groups = GroupConsecutiveByFaction(SortCharacters(_characters).ToList());
+            var _boardGroups = new List<RoleBoard.Group>();
+            foreach (List<Character> _group in _groups)
+            {
+                var _prints = new List<CharactersBarObject>();
+                foreach (Character _character in _group) _prints.Add(AddPrint(_character));
+                factionIcons.TryGetValue(GetFaction(_group[0]), out Sprite _badge);
+                _boardGroups.Add(new RoleBoard.Group(_badge, _prints));
+            }
+            if (boardArt == null)
+            {
+                Debug.LogError("[CharactersBar] boardArt is not wired: the roles' board has no prints nor threads. Wire Assets/ScriptableObjects/RoleBoardArt.asset.", this);
+                return;
+            }
+            RoleBoardPlan _plan = RoleBoardLayout.For(_groups.Select(_g => _g.Count).ToList(), boardSize.x, boardSize.y);
+            if (_board == null) _board = charactersBarParent.gameObject.AddComponent<RoleBoard>();
+            _board.Build(boardArt, _plan, _boardGroups);
+            Diagnostics.Logs.GameLog.Info("ui", "roles.board.built", "roles", charactersBarObjects.Count, "groups", _groups.Count,
+                "print", _plan.PrintSize, "threads", _board.ThreadCount);
+        }
+
+        private CharactersBarObject AddPrint(Character _character)
+        {
+            var _print = Instantiate(characterBarObjectPrefab, charactersBarParent).GetComponent<CharactersBarObject>();
+            _print.SetCharacter(_character);
+            _print.onCharacterBarObjectClicked += _clicked => onCharacterBarClicked?.Invoke(_clicked);
+            _print.onCharacterBarObjectHovered += _hovered => onCharacterBarHovered?.Invoke(_hovered);
+            _print.onCharacterBarObjectUnhovered += _unhovered => onCharacterBarUnhovered?.Invoke(_unhovered);
+            charactersBarObjects.Add(_print);
+            return _print;
+        }
+
+        public void DestroyCharactersBar() => Clear();
+
+        // The board's own objects first: its threads follow the prints.
+        private void Clear()
+        {
+            if (_board != null) _board.Clear();
             for (int i = 0; i < charactersBarParent.childCount; i++)
             {
                 Destroy(charactersBarParent.GetChild(i).gameObject);
             }
-
-            charactersBarObjects.Clear();
-            
-            var _sortedCharacters = SortCharacters(_characters).ToList();
-            var _groups = GroupConsecutiveByFaction(_sortedCharacters);
-
-            foreach (var _group in _groups)
-            {
-                FactionType _faction = GetFaction(_group[0]);
-                Transform _currentGroupContainer = null;
-
-                if (factionGroupPrefab != null)
-                {
-                    GameObject _groupObj = Instantiate(factionGroupPrefab, charactersBarParent);
-                    
-                    // Set vertical spacing between title and icons
-                    if (_groupObj.TryGetComponent<UnityEngine.UI.VerticalLayoutGroup>(out var _groupVlg))
-                    {
-                        _groupVlg.spacing = titleToGroupSpacing;
-                    }
-
-                    // Set faction title
-                    var _tmp = _groupObj.GetComponentInChildren<TMPro.TextMeshProUGUI>();
-                    if (_tmp != null)
-                    {
-                        _tmp.SetLoc(FactionTitle(_faction));
-
-                        // Tint the faction title per faction (e.g. green for chosen, orange
-                        // for marginal). Falls back to the prefab's color when unmapped.
-                        if (factionTextColors.TryGetValue(_faction, out var _factionColor))
-                        {
-                            _tmp.color = _factionColor;
-                        }
-                    }
-
-                    // Set the dynamic faction icon (hidden when no sprite is mapped for this faction)
-                    var _iconTransform = _groupObj.transform.Find("FactionTitleWrapper/FactionIcon");
-                    if (_iconTransform != null && _iconTransform.TryGetComponent<UnityEngine.UI.Image>(out var _iconImage))
-                    {
-                        if (factionIcons.TryGetValue(_faction, out var _factionSprite) && _factionSprite != null)
-                        {
-                            _iconImage.sprite = _factionSprite;
-                            _iconImage.enabled = true;
-                        }
-                        else
-                        {
-                            _iconImage.enabled = false;
-                        }
-                    }
-
-                    // Find the container for icons and set intra-group spacing
-                    _currentGroupContainer = _groupObj.transform.Find("CharactersContainer");
-                    if (_currentGroupContainer != null)
-                    {
-                        if (_currentGroupContainer.TryGetComponent<UnityEngine.UI.HorizontalLayoutGroup>(out var _groupHlg))
-                        {
-                            _groupHlg.spacing = intraGroupSpacing;
-                        }
-                    }
-                    else
-                    {
-                        Debug.LogWarning($"[CharactersBar] '{factionGroupPrefab.name}' has no 'CharactersContainer' child; " +
-                                         "character icons will be parented to the group root instead.", _groupObj);
-                        _currentGroupContainer = _groupObj.transform; // Fallback
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning("[CharactersBar] factionGroupPrefab is not assigned; " +
-                                     "characters will be shown flat without faction grouping.", this);
-                    _currentGroupContainer = charactersBarParent;
-                }
-
-                foreach (Character _character in _group)
-                {
-                    GameObject _characterBarChild = Instantiate(characterBarObjectPrefab, _currentGroupContainer);
-
-                    var _characterBarObject = _characterBarChild.GetComponent<CharactersBarObject>();
-                    _characterBarObject.SetCharacter(_character);
-                    _characterBarObject.onCharacterBarObjectClicked += (_characterClicked) =>
-                    {
-                        onCharacterBarClicked?.Invoke(_characterClicked);
-                    };
-                    _characterBarObject.onCharacterBarObjectHovered += (_characterHovered) =>
-                    {
-                        onCharacterBarHovered?.Invoke(_characterHovered);
-                    };
-                    _characterBarObject.onCharacterBarObjectUnhovered += (_characterUnhovered) =>
-                    {
-                        onCharacterBarUnhovered?.Invoke(_characterUnhovered);
-                    };
-                    
-                    charactersBarObjects.Add(_characterBarObject);
-                }
-            }
-
-            // The bar is populated once at game intro (GameIntroductionState) into nested
-            // HorizontalLayoutGroups on a world-space canvas, where each leaf carries its own
-            // nested Canvas (a layout-rebuild boundary). On some frames Unity's automatic layout
-            // pass is missed/mis-registered and every RectTransform stays at its origin, so the
-            // whole bar renders as one overlapping pile at the centre. Force the rebuild explicitly.
-            // A deferred second pass covers the case where the subtree is (re)activated the same frame.
-            RebuildLayout();
-            RebuildLayoutDeferred().Forget();
-        }
-
-        private void RebuildLayout()
-        {
-            if (charactersBarParent is RectTransform _parentRect)
-            {
-                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_parentRect);
-                FitToAvailableWidth(_parentRect);
-            }
-        }
-
-        // Large tables (12+ seats: 4-5 faction groups) are wider than the plank: the icons ran past its right end and
-        // over the robot panel (the Mask does not clip the icons' nested Canvases). Shrink the whole row to fit,
-        // widening the stretched rect by the same factor so the layout keeps the full plank width to work with.
-        private void FitToAvailableWidth(RectTransform _layoutRect)
-        {
-            if (!(_layoutRect.parent is RectTransform _container))
-            {
-                return;
-            }
-
-            float _available = _container.rect.width;
-            float _content = UnityEngine.UI.LayoutUtility.GetPreferredWidth(_layoutRect);
-            float _scale = _content > _available && _content > 0f ? _available / _content : 1f;
-            if (Mathf.Approximately(_scale, _layoutRect.localScale.x))
-            {
-                return;
-            }
-
-            float _extra = _available / _scale - _available;
-            _layoutRect.localScale = new Vector3(_scale, _scale, 1f);
-            _layoutRect.offsetMin = new Vector2(-_extra / 2f, _layoutRect.offsetMin.y);
-            _layoutRect.offsetMax = new Vector2(_extra / 2f, _layoutRect.offsetMax.y);
-            UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_layoutRect);
-        }
-
-        private async UniTaskVoid RebuildLayoutDeferred()
-        {
-            await UniTask.NextFrame();
-            // The bar may have been destroyed/rebuilt in the meantime (rematch, lobby return).
-            if (this == null || charactersBarParent == null) return;
-            RebuildLayout();
-        }
-
-        public void DestroyCharactersBar()
-        {
-            for (int i = 0; i < charactersBarParent.childCount; i++)
-            {
-                Destroy(charactersBarParent.GetChild(i).gameObject);
-            }
-            
             charactersBarObjects.Clear();
         }
     }

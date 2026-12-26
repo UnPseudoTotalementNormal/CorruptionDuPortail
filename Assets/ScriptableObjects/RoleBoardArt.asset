@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a61630c09cef0e4e87a0b36fe82e716, type: 3}
+  m_Name: RoleBoardArt
+  m_EditorClassIdentifier: Game::Board.UI.CharacterBar.RoleBoardArt
+  material: {fileID: 2100000, guid: 45628272c7b74d9f81ab50a20e01d064, type: 2}
+  paper: {fileID: 21300000, guid: 1dff4e247c1eede41816db92557fd3cf, type: 3}
+  shade: {fileID: 21300000, guid: 6f3ab8c662a48064e9d91967be22e302, type: 3}
+  printShadow: {fileID: 21300000, guid: ea1c2dde19086e248a3fff6e758d287a, type: 3}
+  paperEdge: 0.044303797
+  nail: {fileID: 21300000, guid: d7e527ea008528d44a3ebc754cc2cbc6, type: 3}
+  nailHead: 6.6
+  badgeEdge: {fileID: 21300000, guid: a45cef6b7bd2f764c9d46b6685cb1ad3, type: 3}
+  badgeShadow: {fileID: 21300000, guid: 7f1ebeefd1e071c4a859cfc06152322e, type: 3}
+  thread: {fileID: 2800000, guid: 1e95fc02d8101a840b623bcf9c47366c, type: 3}
+  threadShadow: {fileID: 2800000, guid: 42a561f980c8c7d45bcbf549f2f1e339, type: 3}
+  threadColour: {r: 0.88235295, g: 0.047058824, b: 0.11764706, a: 1}
+  threadWidth: 3.5
+  linkWidth: 2.7
+  glow: {fileID: 21300000, guid: 44fb87b154939064e90983eae021e4de, type: 3}
+  glowColour: {r: 1, g: 0.7, b: 0.37, a: 0.3}
+  othersShade: 0.8

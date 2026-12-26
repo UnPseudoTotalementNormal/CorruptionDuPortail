@@ -1,20 +1,23 @@
-using System.Text;
 using Characters;
-using Extensions;
+using CorruptionDuPortail.Domain;
+using FX.Letter;
 using GameLogic;
 using MessageSystem;
-using TMPro;
 using UI.Panel;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Assertions;
 
+/// <summary>
+/// The anonymous message, from the click on the envelope to the server. What the player sees and does (the sheet, its field, the
+/// slide into the envelope) is <see cref="LetterWriting"/>; here is whether a message may be written and sent.
+/// </summary>
 public class SendMessagePanel : NetworkBehaviour, IPanelComponent
 {
-    [SerializeField] private CanvasGroup canvasGroup;
-    [SerializeField] private TMP_InputField messageInputField;
-    public bool isPanelOpen { get; private set; }
+    [Tooltip("The sheet the player writes on, on this same object.")]
+    [SerializeField] private LetterWriting letter;
+    public bool isPanelOpen => letter.IsOpen;
 
     // Story 7.4 lane C: NGO-spawned NetworkBehaviour resolves its CharacterManager once from the
     // composition root in OnNetworkSpawn, replacing the GameManager hub-hop and the CharacterManager
@@ -35,45 +38,52 @@ public class SendMessagePanel : NetworkBehaviour, IPanelComponent
         Assert.IsNotNull(characterManager, "SendMessagePanel.characterManager could not be resolved from the composition root.");
         messageManager = CompositionRoot.For(NetworkManager).MessageManager;
         Assert.IsNotNull(messageManager, "SendMessagePanel.messageManager could not be resolved from the composition root.");
+        Assert.IsNotNull(letter, "SendMessagePanel.letter is not wired — wire the LetterWriting in GameScene.");
+        letter.Send = TrySend;
     }
 
-    public void TrySendMessageToServer()
+    public override void OnNetworkDespawn()
+    {
+        if (letter != null) letter.Send = null;
+        base.OnNetworkDespawn();
+    }
+
+    /// <summary>Sends what is on the sheet, as « Envoyer » does.</summary>
+    public void TrySendMessageToServer() => letter.AskSend("panel", 0f);
+
+    // The message leaves at once: the letter folding and burning afterwards is only for the eyes, the night may end meanwhile.
+    private bool TrySend(string _text)
     {
         var _localCharacter = characterManager.GetLocalCharacter(false);
         if (_localCharacter == null)
         {
             Diagnostics.Logs.GameLog.Warn("message", "message.send.error", "reason", "no-local-character");
-            return;
+            return false;
         }
         if (_localCharacter.messageLeft.Value <= 0)
         {
-            Debug.Log("You have no messages left to send.");
             Diagnostics.Logs.GameLog.Info("message", "message.send.refused", "reason", "none-left");
-            return;
+            return false;
         }
-        
-        if (_localCharacter.hasSentMessageThisTurn.Value == true)
+        if (_localCharacter.hasSentMessageThisTurn.Value)
         {
-            Debug.Log("You have already sent a message this turn.");
             Diagnostics.Logs.GameLog.Info("message", "message.send.refused", "reason", "already-sent-this-turn");
-            return;
+            return false;
         }
-        
-        if (Encoding.UTF8.GetByteCount(messageInputField.text) > 512)
+        if (AnonymousLetter.IsBlank(_text) || AnonymousLetter.BytesOf(_text) > AnonymousLetter.MaxBytes)
         {
-            Debug.Log("Message is too long. Maximum length is 512 bytes.");
-            Diagnostics.Logs.GameLog.Info("message", "message.send.refused", "reason", "too-long",
-                "bytes", Encoding.UTF8.GetByteCount(messageInputField.text));
-            return;
+            Diagnostics.Logs.GameLog.Warn("message", "message.send.refused", "reason", AnonymousLetter.IsBlank(_text) ? "blank" : "too-long",
+                "bytes", AnonymousLetter.BytesOf(_text));
+            return false;
         }
-        
+
         Diagnostics.Logs.GameLog.Info("message", "message.send", "from", characterManager.GetLocalClientId(),
-            "chars", messageInputField.text.Length, "left", _localCharacter.messageLeft.Value);
-        messageManager.SendMessageRpc(characterManager.GetLocalClientId(), messageInputField.text);
-        OnMessageSentRpc(characterManager.GetLocalClientId(), messageInputField.text);
-        ClosePanel();
+            "chars", _text.Length, "left", _localCharacter.messageLeft.Value);
+        messageManager.SendMessageRpc(characterManager.GetLocalClientId(), _text);
+        OnMessageSentRpc(characterManager.GetLocalClientId(), _text);
+        return true;
     }
-    
+
     [Rpc(SendTo.Server)]
     public void OnMessageSentRpc(ulong _senderId, FixedString512Bytes _message)
     {
@@ -96,28 +106,16 @@ public class SendMessagePanel : NetworkBehaviour, IPanelComponent
 
     public void TryOpenPanel()
     {
-        if (characterManager.GetLocalCharacter(false).messageLeft.Value <= 0)
+        Character _localCharacter = characterManager.GetLocalCharacter(false);
+        if (_localCharacter == null || _localCharacter.messageLeft.Value <= 0)
         {
-            Debug.Log("You have no messages left to send.");
-            Diagnostics.Logs.GameLog.Info("message", "message.panel.refused", "reason", "none-left");
+            Diagnostics.Logs.GameLog.Info("message", "message.panel.refused", "reason", _localCharacter == null ? "no-local-character" : "none-left");
             return;
         }
-        
         OpenPanel();
-        return;
     }
 
-    public void OpenPanel()
-    {
-        if (!isPanelOpen) Diagnostics.Logs.GameLog.Info("ui", "ui.panel.open", "panel", name);
-        isPanelOpen = true;
-        canvasGroup.DoShowGroup(0.5f);
-    }
+    public void OpenPanel() => letter.Open();
 
-    public void ClosePanel()
-    {
-        if (isPanelOpen) Diagnostics.Logs.GameLog.Info("ui", "ui.panel.close", "panel", name);
-        isPanelOpen = false;
-        canvasGroup.DoHideGroup(0.5f);
-    }
+    public void ClosePanel() => letter.RequestBack("panel");
 }

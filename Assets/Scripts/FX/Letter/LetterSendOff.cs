@@ -16,7 +16,8 @@ namespace FX.Letter
     /// <summary>
     /// The anonymous letter once it is sent (board, Wouh, 2026-12: « une animation de la lettre qui s'envoie, s'envole (ou
     /// brûle…) Et après, elle n'est plus là pour les tours d'après (sauf pour le Robot) »; Poyo, 2026-12-25: it burns). The
-    /// envelope leaves the small table, burns (<see cref="LetterBurn"/>) and is gone (<see cref="LetterOnTable"/>).
+    /// envelope leaves the small table, burns (<see cref="LetterBurn"/>) and is gone (<see cref="LetterOnTable"/>). While the
+    /// player writes it, <see cref="LetterWriting"/> has taken it from the table: the envelope then arrives from their hands.
     /// Local only: nobody else sees who sent a letter.
     /// </summary>
     public sealed class LetterSendOff : MonoBehaviour
@@ -56,11 +57,38 @@ namespace FX.Letter
         private float _catchSoundAt;
         private bool _isThere = true;
         private int _pictures;
+        private LetterStage _stage;
+        private Vector3 _eye;
         private float _slowest; // seconds: what the burn costs on this PC, told by the log
 
         /// <summary>Autoplay only: as if the candle were not on the table yet, so the letter takes fire by itself.</summary>
         public bool WithoutCandle { get; set; }
         public bool IsBurning => _burn != null || _waiting >= 0f;
+
+        /// <summary>The player has the envelope before them (<see cref="LetterWriting"/>): it is not on the small table.</summary>
+        public bool Taken { get; private set; }
+        public bool TableHidden => _day.TableHidden;
+        /// <summary>The envelope left for the flame while another player plays: the table is in the dark.</summary>
+        public bool InTheDark { get; private set; }
+        /// <summary>Where the envelope lies on the small table, and which way.</summary>
+        public Vector3 TablePlace { get; private set; }
+        public Quaternion Lying => Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
+
+        /// <summary>The instant of its flight when a letter just written meets the flame.</summary>
+        public static float MeetsAt(LetterFlight _flight) => _flight.LitAt - CatchSoundLead;
+
+        public void Take()
+        {
+            TablePlace = _envelopePaper.bounds.center;
+            Taken = true;
+            _envelope.SetActive(false);
+        }
+
+        public void PutBack()
+        {
+            Taken = false;
+            _envelope.SetActive(_isThere);
+        }
 
         private void Awake()
         {
@@ -117,6 +145,11 @@ namespace FX.Letter
             {
                 return;
             }
+            if (Taken)
+            {
+                GameLog.Info("message", "letter.burn.deferred", "reason", "in-hand"); // LetterWriting brings it to the flame
+                return;
+            }
             if (_day.TableHidden || Query.GetGameState(Query.currentGameStateIndex.Value) is not AwakeningState)
             {
                 GameLog.Info("message", "letter.burn.skipped", "reason", "table-out-of-sight");
@@ -167,38 +200,67 @@ namespace FX.Letter
                 return;
             }
             _isThere = _there;
-            _envelope.SetActive(_there);
+            _envelope.SetActive(_there && !Taken);
             GameLog.Info("message", "letter.table", "there", _there, "unlimited", MessageAvailability.IsUnlimited(_localCharacter.messageLeft.Value));
         }
 
         private void Begin()
         {
+            TablePlace = _envelopePaper.bounds.center;
+            LetterFlight _flight = Aim();
+            if (_flight != null)
+            {
+                Burn(_flight, 0f);
+            }
+        }
+
+        /// <summary>The envelope leaves for the flame: its way there, the candle lit for it. Null without a camera.</summary>
+        public LetterFlight Aim()
+        {
             Camera _camera = Camera.main;
             if (_camera == null)
             {
                 GameLog.Warn("message", "letter.burn.skipped", "reason", "no-camera");
-                return;
+                return null;
             }
             // The candle waits for the cards to land before it stands on the table: until then the letter takes fire by itself.
             LetterStage _where = _candle.CanLight && !WithoutCandle ? LetterStage.Candle : LetterStage.Front;
             var _view = new LetterFlight.View(_camera.transform.position, _camera.transform.rotation, _camera.fieldOfView);
-            bool _lit = _candle.IsLit;
+            GameLog.Info("message", "letter.burn.aim", "stage", _where, "candleLit", _candle.IsLit, "inHand", Taken);
+            InTheDark = !_candle.IsLit;
             if (_where == LetterStage.Candle)
             {
                 _candle.LendFlame(FlameLent);
             }
-            Quaternion _lying = Quaternion.Euler(90f, transform.eulerAngles.y, 0f);
-            var _flight = new LetterFlight(_where, _view, _envelopePaper.bounds.center, _lying, _where == LetterStage.Candle ? _candle.FlameHeart : Vector3.zero);
+            PlaySound(_leaveSound);
+            _stage = _where;
+            _eye = _view.Eye;
+            return new LetterFlight(_where, _view, TablePlace, Lying, _where == LetterStage.Candle ? _candle.FlameHeart : Vector3.zero);
+        }
+
+        /// <summary>A letter just written reaches the flame: it takes fire there and then.</summary>
+        public void Burn(LetterFlight _flight)
+        {
+            Taken = false;
+            if (_flight == null)
+            {
+                _isThere = false;
+                return;
+            }
+            Burn(_flight, MeetsAt(_flight));
+        }
+
+        private void Burn(LetterFlight _flight, float _from)
+        {
             // Like the lamps' air: finer flames where the game runs fast enough.
             bool _fine = Time.smoothDeltaTime < 1f / 45f;
-            _burn = new LetterBurn(_kit, _flight, _field, _view.Eye, null, _fine);
+            _burn = new LetterBurn(_kit, _flight, _field, _eye, null, _fine, _from);
             _catchSoundAt = _flight.LitAt - CatchSoundLead;
             _pictures = 0;
             _slowest = 0f;
             _isThere = false;
             _envelope.SetActive(false);
-            PlaySound(_leaveSound);
-            GameLog.Info("message", "letter.burn.start", "stage", _where, "candleLit", _lit, "fine", _fine, "flames", LetterFireSim.Supported);
+            GameLog.Info("message", "letter.burn.start", "stage", _stage, "from", _from, "fine", _fine, "flames", LetterFireSim.Supported);
         }
 
         private static void PlaySound(EventReference _event)

@@ -36,6 +36,8 @@ if [ "${1:-}" = "build" ]; then
   # Asked again until it says "queued"; the token makes a second ask harmless. Any other failure is fatal and said.
   token="build-$(date +%s)"
   ask='if (UnityEditor.SessionState.GetString("autoplay.build", "") != "'"$token"'") { UnityEditor.SessionState.SetString("autoplay.build", "'"$token"'"); UnityEditor.EditorApplication.delayCall += CdpBuild.'"$method"'; } return "queued";'
+  # An editor already building answers nothing: its log says so (2026-12-26: a loaded PC, the script gave up on a build in progress).
+  log="$ROOT/Logs/batch-editor.log"; from=$(( $(wc -c < "$log" 2>/dev/null || echo 0) + 1 ))
   for try in $(seq 1 12); do
     queued=$(UNITY_NO_BANNER=1 unity command --project-path "$ROOT" eval --result-only --code "$ask" 2>&1) && break
     if ! echo "$queued" | grep -q "timed out"; then
@@ -45,6 +47,9 @@ if [ "${1:-}" = "build" ]; then
     [ "$try" = 1 ] && echo "build: the editor is busy; asking again until it takes the build" >&2
     sleep 5
     [ -f "$result" ] && break
+    if tail -c +"$from" "$log" 2>/dev/null | grep -q "CdpBuild:$method"; then
+      echo "build: the editor is building (it stopped answering meanwhile)" >&2; queued='"queued"'; break
+    fi
   done
   if [ ! -f "$result" ] && ! echo "$queued" | grep -q '"queued"'; then
     echo "build: the editor never took the build (busy for over a minute)" >&2; exit 3

@@ -58,8 +58,10 @@ namespace FX.Letter
         public bool IsOver => Now > 1.35f && _ashes.Alive == 0 && _level < 0.01f;
         public Transform Letter => _letter.transform;
 
-        public LetterBurn(LetterBurnKit _kit, LetterFlight _flight, LetterBurnField _field, Vector3 _eye, Transform _parent, bool _fine)
+        /// <param name="_from">Where in the flight it starts (seconds): not from the small table when the player has just written it.</param>
+        public LetterBurn(LetterBurnKit _kit, LetterFlight _flight, LetterBurnField _field, Vector3 _eye, Transform _parent, bool _fine, float _from = 0f)
         {
+            Clock = _from;
             this._kit = _kit;
             this._flight = _flight;
             this._field = _field;

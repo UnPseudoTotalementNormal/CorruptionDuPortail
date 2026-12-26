@@ -127,6 +127,8 @@ namespace Autoplay
         public int tourFromDay;
         [Tooltip("Real-input tour (-autoplay-tour-after-turn): the night tour waits until this process's own seat has had its turn that night (then for a moment where no seat it plays is awake: a fake-role layer) (what its power did is then on the board, e.g. the Robot's hack).")]
         public bool tourAfterTurn;
+        [Tooltip("Real-input tour (-autoplay-tour-tooltip-on-turn): only the tooltips, while this process's own seat plays its turn (its power objects have their uses and move), before it acts.")]
+        public bool tourTooltipOnTurn;
         [Tooltip("Day stand (-autoplay-tour-day-stand, real input): at the first vote, from the chair, the reticle takes what lies on the small table beside it: the letter's bubble, the rule book and the tablet opened then closed (journal tour.day-*).")]
         public bool tourDayStand;
         [Tooltip("Pause over the recap (-autoplay-tour-pause-recap, real input): Escape opens the pause menu just before the night recap's journal, the journal arrives under it, Escape must close the menu and leave the journal (journal tour.pause-recap-*).")]

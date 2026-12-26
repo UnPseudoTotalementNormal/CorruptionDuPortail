@@ -1,0 +1,25 @@
+{
+  "name": "me-mark",
+  "goal": "« Moi » over the player's own card stays while the head turns and while the pointer is on the card (Poyo, 2026-12-26: « le mouvement 3D doit pas l'impacter, c'est seulement si la carte elle même bouge », « quand on hover elle disparaît c'est trop sensible »). First night, top view: pointer on the card and off, twice (the mark never fades). First vote, from the chair: head from side to side for 6 s (it never fades), pointer on the card and off again, key 1 twice (it goes with the card, then returns). Captures tour-me-mark-night / over-0..1 / still / turning-0..3 / day-over-0..1 / back.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-tour-me-mark",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "tour.me-mark-still", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.me-mark-turning", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.me-mark-over", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.me-mark-day-over", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.me-mark-card-leaves", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.me-mark-card-back", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

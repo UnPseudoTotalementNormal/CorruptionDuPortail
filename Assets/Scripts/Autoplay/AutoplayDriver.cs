@@ -135,6 +135,8 @@ namespace Autoplay
         public bool tourFreeCamera;
         [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
         public bool tourMouseSensitivity;
+        [Tooltip("« Moi » over the player's own card (-autoplay-tour-me-mark, real input): on the first night the pointer on the card and off (the mark stays), at the first vote the head turned from side to side (it stays), then the row of cards put away and back (it goes with the card, then returns) (journal tour.me-mark-*).")]
+        public bool tourMeMark;
         [Tooltip("Image quality tour (-autoplay-tour-image-quality): AutoplayDriverImageQuality.")]
         public bool tourImageQuality;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]

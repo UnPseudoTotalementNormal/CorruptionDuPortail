@@ -266,7 +266,9 @@ A text written the old way compiles, reads fine in French and stays French for a
   stop it. Missed twice: push-to-talk V opened the mic, E played an emote per letter typed (report 2026-11-13).
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around
   the camera hits them wherever it moves: skip colliders under `Camera.main` (the emote orbit walked into the cat's
-  head, 2026-11-13).
+  head, 2026-11-13). Turning the head moves those cards through the room while they stay put on screen, and a card
+  lifts where it lies under the pointer: « has this card left its place? » is `CardOwnMotion`, never a speed read in the
+  world (« Moi » faded at each look around and each hover, 2026-12-26).
 - **Cat materials are on `Corruption/Cat Toon`**, set by `CatToonLook` (`Tools > Cat Cosmetics > Apply toon look`). A new
   cat material made by hand or by an import stays on another shader: old look, no glow, and no emote dither fade. Add
   it to `CatToonLook`'s table (`CatToonLookTests` fails otherwise). Its flat half is lit by the game only: an unlit cat

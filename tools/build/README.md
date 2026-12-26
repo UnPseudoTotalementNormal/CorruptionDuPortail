@@ -38,12 +38,11 @@ State and logs: `%LOCALAPPDATA%\CdpLocalCI\` (`state.json`: last build number, l
 Setup (done once on Poyo's PC, 2026-11-09):
 - `.env` (gitignored): `DISCORD_DEV_WEBHOOK`, `DISCORD_BUILD_WEBHOOK` (the webhooks « Dev » and « Builder » of the
   workflow, read through the bot: `GET /guilds/{id}/webhooks`).
-- rclone remote `gdrive` (`rclone config create gdrive drive scope=drive.file`, account azertizeryt@gmail.com):
-  sees only the files it created. rclone warns its shared Google client id retires during 2026: when uploads stop,
-  create an own client id (https://rclone.org/drive/#making-your-own-client-id) and `rclone config update gdrive`.
-  An own client exists since 2026-12-26 (Google Cloud project `corruption-du-portail`, « Corruption du Portail sons »),
-  used by the remote `gdrive-sons` for the sounds (`tools/sound/README.md`). Moving the builds to it means a new
-  `Corruption du Portail - Builds` folder: with `drive.file` a client only sees the files it created itself.
+- rclone remote `gdrive-sons` (account azertizeryt@gmail.com, scope `drive.file`), the game's own Google client since
+  2026-12-26, shared with the sounds: how to set it up again is in `tools/sound/README.md`. It writes in the same
+  « Corruption du Portail - Builds » folder as before, reached by its id. The old remote `gdrive` (rclone's shared
+  client, overloaded and retired during 2026) only prunes b40 and older, which no other client can see; if it dies
+  before, delete them by hand on the Drive (`NOT pruned` / `not listed` in `local_ci.log`).
 - `python tools/build/local_ci.py install`: starts the watcher with the PC's own Python (`pythonw`, not a venv)
   and puts `CdP Local CI.cmd` in the Startup folder (an ONLOGON scheduled task needs admin rights).
 

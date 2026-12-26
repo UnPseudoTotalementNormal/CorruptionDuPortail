@@ -13,8 +13,11 @@ namespace UI.KeyHints
         private float _rest;
         private float _hover;
 
-        public void Init(CanvasGroup _canvasGroup, float _restOpacity, float _hoverOpacity)
+        private System.Action _back;
+
+        public void Init(CanvasGroup _canvasGroup, float _restOpacity, float _hoverOpacity, System.Action _onBack)
         {
+            _back = _onBack;
             _group = _canvasGroup;
             _rest = _restOpacity;
             _hover = _hoverOpacity;
@@ -26,12 +29,7 @@ namespace UI.KeyHints
             {
                 return;
             }
-            if (global::UI.BoardUI.CardPickerManager.instance == null)
-            {
-                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", "hint", "reason", "no-picker-manager");
-                return;
-            }
-            global::UI.BoardUI.CardPickerManager.instance.RequestBack("hint");
+            _back?.Invoke();
         }
 
         public void OnPointerEnter(PointerEventData _eventData)

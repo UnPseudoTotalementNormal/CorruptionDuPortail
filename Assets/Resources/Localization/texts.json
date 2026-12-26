@@ -1341,10 +1341,6 @@
       "en": "Back"
     },
     {
-      "fr": "Enter text...",
-      "en": "Enter text..."
-    },
-    {
       "fr": "Attribution de rôle",
       "en": "Role assignment"
     },
@@ -1489,8 +1485,8 @@
       "en": "Enter your nickname..."
     },
     {
-      "fr": "Envoyer un message anonyme",
-      "en": "Send an anonymous message"
+      "fr": "Écrivez votre message anonyme…",
+      "en": "Write your anonymous message…"
     },
     {
       "fr": "Tableau des interactions",

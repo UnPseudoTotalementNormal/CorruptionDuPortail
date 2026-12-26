@@ -1,0 +1,30 @@
+{
+  "name": "letter-writing",
+  "goal": "The anonymous letter written by a player (maquettes message-anonyme v1, F1 + E2 + G1 and G2 together, 2026-12-26). First night, the host's own turn, virtual mouse and keyboard: a click on the envelope brings the sheet; « Envoyer » does nothing on a blank sheet; two lines are written; Escape puts it away and the draft is found again; the back's key hint puts it away too; the sheet pulled half way comes back; pulled all the way it goes in, the envelope closes, flies to the candle and burns. Then one letter sent with « Envoyer » while another one plays (dark table). The words are set, not typed (a TMP field reads IMGUI events). GameLog: letter.open / letter.putaway / letter.pull.end / letter.send / message.send / letter.burn.start.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 420,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-force-roles", "Dryade",
+    "-autoplay-role-holder", "host",
+    "-autoplay-letter-burn", "hand,candle-asleep",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-fast-phases", "Intro|Recap|Vote|Chaining",
+    "-autoplay-fast-timescale", "12"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "tour.letter-open", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-blank-stays", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-escape", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-draft", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-hint", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-half", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "tour.letter-pull", "detail": "^ok", "min": 1},
+    {"type": "event", "kind": "letter.gone", "detail": "^ok .* left=0", "min": 2},
+    {"type": "noErrors", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

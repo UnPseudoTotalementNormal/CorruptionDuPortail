@@ -301,6 +301,12 @@ A text written the old way compiles, reads fine in French and stays French for a
   (Poyo, 2026-12-25: a sound in the background while nobody does anything is a nuisance): idle sounds need `State.InUse`.
 - **A power object is not always a child of the bar**: the Messager's stands on the shelf of the small table (`InkCallPhone.Dock`).
   Look one up with `PowersBar.GetPowerBarObject`, never through the bar's children: the phone is missed with no error.
+- **The anonymous letter is written on a sheet, not in a panel** (`FX/Letter/LetterWriting`, maquettes message-anonyme v1, 2026-12-26): the
+  envelope and the sheet are meshes on `AboveBlur`, laid out in the mockup's pixels (`LetterStageView`: depth is squeezed, or the night's
+  70 degree camera swells whatever comes towards it), lit by their own shader. The field on the canvas only takes the keyboard: its text is
+  hidden by a CanvasGroup and drawn into the paper (`LetterInk`), so a change of its font, size or place shows on the sheet, never on screen.
+- **A `FixedString512Bytes` holds 509 bytes of text**, not 512 (`UTF8MaxLengthInBytes`): a longer string throws at the conversion, in the RPC
+  call. Limit what the player types (`AnonymousLetter.Cut`), in bytes: an accent is two.
 - **Anything added under a power object's prefab is outlined, coated in slime, hovered and cloned as a collider.** Particles and
   ghosts live outside it (`ActParticles.Create`); a part that must stay dry has `NotCoated`, one that flies off `OutlineIgnore`.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.

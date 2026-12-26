@@ -701,7 +701,7 @@ namespace Autoplay
                     }
                 }
 
-                if (_turn.done || _turn.clicking)
+                if (_turn.done || _turn.clicking || LetterComesFirst(_id))
                 {
                     continue;
                 }

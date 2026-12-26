@@ -53,6 +53,7 @@ namespace Avatars.Cosmetics.EditorTools
             RemapCosmeticsModel(materials);
             CatCosmeticsCatalog catalog = BuildCatalog(materials);
             WireCatPrefab(catalog, materials);
+            CatSkinCloser.Apply();
             WirePlayerAvatarPrefab();
             RenderMissingIcons(catalog);
             AssetDatabase.SaveAssets();

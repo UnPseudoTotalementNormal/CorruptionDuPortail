@@ -112,7 +112,7 @@ now hears).
 vote by Poyo is not Wouh's approval). Give each new event its line in `tools/sound/drive.json` → `sounds`, in the same
 commit (`python tools/sound/drive.py check`; the `sound_drive_guard` hook blocks without it): same folders as Wouh's
 (role or `Générale`, then the moment), a clear French name, `"as": "mix"` for a layered event and a French name per
-part in `pieces`. It is uploaded by itself once on Dev. Before searching a sound, look at Wouh's own folders in that
+part in `pieces`. It is uploaded by itself once on Dev; a sound removed or replaced moves by itself to `Archive`. Before searching a sound, look at Wouh's own folders in that
 Drive: he may already have one for this moment.
 <!-- /local -->
 

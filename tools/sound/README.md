@@ -66,8 +66,9 @@ dev »](https://drive.google.com/drive/folders/1cpS-sggUEdglMW09x3cNfZB5SxfljnXH
   `python tools/sound/drive.py push` (`--dry-run` to look).
 - A layered event is sent as the game plays it, its parts in `Morceaux`. Random takes are numbered.
 - **Wouh moves a sound to one of his folders, or removes it**: it is never sent again as long as it does not change.
-- **Wouh approves or replaces a sound**: its audio files go in `wouh`, its event leaves `sounds`, then
-  `drive.py push --prune` puts our leftover in the Drive's trash.
+- **Wouh approves or replaces a sound**: its audio files go in `wouh`, its event leaves `sounds`.
+- **A sound leaves the game, or gets a new version**: ours is never deleted, it moves by itself to `Archive`, under the
+  same folders, with the date (Poyo, 2026-12-26).
 - rclone remote `gdrive-sons` (scope `drive.file`: it only sees the files it created), with the game's own Google client
   « Corruption du Portail sons » (Google Cloud project `corruption-du-portail`, published: a client left in test mode
   loses its access after 7 days). Google asks a published client for a home page and a privacy page:

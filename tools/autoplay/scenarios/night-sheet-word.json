@@ -1,6 +1,6 @@
 {
   "name": "night-sheet-word",
-  "goal": "Poyo, 2026-12-26, about the role shown on the right at night: « le texte fait rien quand on clique dessus ». A real client holds L'Orpheline, the role of that game: during the first night the pointer rests on the red word of the sheet (« enchaîné »), its card shows on the left, and a click as long as a hand's (0.1 s) opens the role book on the vocabulary (tour.sheet-word, twice: again after Escape closed the book). Look at the tour-sheet-word-hover-* and tour-sheet-word-click-* captures.",
+  "goal": "Poyo, 2026-12-26, about the role shown on the right at night: « le texte fait rien quand on clique dessus ». A real client holds L'Orpheline, the role of that game: during the first night the pointer rests on the red word of the sheet (« enchaîné »), its card shows on the left, and a click as long as a hand's (0.1 s) opens the role book on the vocabulary (tour.sheet-word, twice: again after Escape closed the book). Then, on the client, a point every 5 % of the sheet at five window sizes: nothing may take the pointer from it (tour.sheet-cover, overTheTable = points where the table meets the sheet). Look at the tour-sheet-word-hover-* and tour-sheet-word-click-* captures.",
   "mode": "net",
   "clients": 1,
   "seed": 777,
@@ -36,6 +36,21 @@
     {
       "type": "event",
       "kind": "tour.sheet-word",
+      "detail": "^miss",
+      "process": "clients",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-cover",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 5
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-cover",
       "detail": "^miss",
       "process": "clients",
       "min": 0,

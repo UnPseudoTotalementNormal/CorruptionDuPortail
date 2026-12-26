@@ -45,6 +45,7 @@ namespace UI.RoleCard
         private Vector2 _cachePosition;
         private string _cacheReason;
         private string _loggedReason;
+        private string _lastReason;
         private string _cover;
         private float _loggedAt = float.NegativeInfinity;
         private int _changes;
@@ -241,11 +242,15 @@ namespace UI.RoleCard
             _cacheFrame = Time.frameCount;
             _cachePosition = screenTopLeft;
             _cacheReason = reason;
+            if (reason != _lastReason)
+            {
+                _lastReason = reason;
+                _changes++;
+            }
             if (reason != _loggedReason)
             {
                 // Several readers ask at different points in the same frame (the event system, the cat paw cursor): a
                 // change is logged at most once a second, with how many were folded into it.
-                _changes++;
                 if (Time.unscaledTime - _loggedAt >= 1f)
                 {
                     GameLog.Info("ui", "ui.nightrole.backdrop.covered", "by", reason ?? "none", "what", _cover ?? "-", "changes", _changes);

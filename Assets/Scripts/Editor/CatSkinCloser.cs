@@ -7,20 +7,18 @@ using UnityEngine;
 namespace Avatars.Cosmetics.EditorTools
 {
     /// <summary>
-    /// Closes the cat's skin. The artist's body is a tube open at the neck, hidden inside the head at rest: as soon as
-    /// the cat looks up or down (80° in the lobby, 60° seated) the head tips and everyone sees inside the body, down to
-    /// the back of its clothes. Its arms are open at the shoulder too (seen from behind without an outfit). The skin worn
-    /// by Cat_Avatar is therefore the artist's own meshes, vertex for vertex, plus a dome on each open ring: inside the
-    /// head or the body at rest, a neck or a shoulder when they part.
+    /// Closes the cat's skin: nobody sees inside it. The artist's arms are open at the shoulder (it showed from behind
+    /// without an outfit): Cat_Avatar wears the same mesh, vertex for vertex, plus a dome on each open ring, inside the body
+    /// at rest. The body is open at the neck, much more in sight: it gets a real neck (<see cref="CatNeckBuilder"/>).
     /// The model file stays as the artist exports it; after a new export, run the menu again (Rebuild assets does).
     /// </summary>
     public static class CatSkinCloser
     {
         public const string ModelPath = "Assets/Art/Models/Cat_Animations_v1.fbx";
         public const string CatPrefabPath = "Assets/Prefabs/Avatars/Cat_Avatar.prefab";
-        public static readonly string[] OpenParts = { "Body", "Arms" };
+        public static readonly string[] OpenParts = { "Arms" };
 
-        // Height of a dome, in radii of its ring: tall enough to meet the tipped head, short enough to stay inside it at rest.
+        // Height of a dome, in radii of its ring.
         private const float DomeHeight = 0.75f;
         private const int DomeRings = 6;
         // The dome wears the fur just under the ring, mirrored: how far down it reads, in edges of the last row. Short, to
@@ -39,7 +37,7 @@ namespace Avatars.Cosmetics.EditorTools
                 bool changed = false;
                 foreach (string part in OpenParts)
                 {
-                    Mesh closed = SaveClosed(part);
+                    Mesh closed = Save(Close(Source(part)), ClosedPath(part));
                     SkinnedMeshRenderer skin = Array.Find(root.GetComponentsInChildren<SkinnedMeshRenderer>(true), r => r.name == part);
                     if (skin.sharedMesh == closed) continue;
                     skin.sharedMesh = closed;
@@ -51,28 +49,31 @@ namespace Avatars.Cosmetics.EditorTools
             {
                 PrefabUtility.UnloadPrefabContents(root);
             }
-            Debug.Log("[CatCosmetics] Skin closed: " + string.Join(", ", OpenParts));
+            CatNeckBuilder.Apply();
+            Debug.Log("[CatCosmetics] Skin closed, neck built.");
         }
 
-        // Written over the existing asset: whatever wears it keeps its reference.
-        private static Mesh SaveClosed(string part)
+        /// <summary>
+        /// Written over the existing asset's file: whatever wears it keeps its reference. Never copied into the mesh in memory
+        /// (EditorUtility.CopySerialized): the graphics card kept the old shape, and a player built by the same editor lost the
+        /// bone weights of the mesh, so the cat's arms and neck were invisible in the game (2026-12-26).
+        /// </summary>
+        public static Mesh Save(Mesh closed, string path)
         {
-            string path = ClosedPath(part);
-            Mesh closed = Close(Source(part));
             closed.name = Path.GetFileNameWithoutExtension(path);
-            var asset = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (asset == null)
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) == null)
             {
                 AssetDatabase.CreateAsset(closed, path);
                 return closed;
             }
-            EditorUtility.CopySerialized(closed, asset);
-            UnityEngine.Object.DestroyImmediate(closed);
-            EditorUtility.SetDirty(asset);
-            AssetDatabase.SaveAssetIfDirty(asset);
-            // The copy leaves the old shape on the graphics card (a crumpled dome in this editor, right on disk): read it
-            // again. Importing it again does not do it, its file has not changed.
-            Resources.UnloadAsset(asset);
+            string draft = Path.ChangeExtension(path, null) + " (draft).asset";
+            AssetDatabase.CreateAsset(closed, draft);
+            closed.name = Path.GetFileNameWithoutExtension(path);
+            EditorUtility.SetDirty(closed);
+            AssetDatabase.SaveAssetIfDirty(closed);
+            File.Copy(draft, path, true);
+            AssetDatabase.DeleteAsset(draft);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
             return AssetDatabase.LoadAssetAtPath<Mesh>(path);
         }
 
@@ -291,7 +292,7 @@ namespace Avatars.Cosmetics.EditorTools
         }
 
         // The 4 heaviest bones, normalized, heaviest first (Unity's order).
-        private static BoneWeight Heaviest(Dictionary<int, float> sum)
+        public static BoneWeight Heaviest(Dictionary<int, float> sum)
         {
             var top = new List<KeyValuePair<int, float>>(sum);
             top.Sort((a, b) => b.Value.CompareTo(a.Value));

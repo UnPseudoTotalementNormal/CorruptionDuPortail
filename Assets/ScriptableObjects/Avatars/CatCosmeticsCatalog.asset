@@ -22,12 +22,15 @@ MonoBehaviour:
   - Ears Fur
   - Head
   - Head Fur
+  - Head Neck
+  - Head Neck Fur
   - Whiskers
   hairRenderers:
   - Arms Fur
   - Body Fur
   - Ears Fur
   - Head Fur
+  - Head Neck Fur
   hiddenParts:
   - BW Eyes Neutral
   - BW Eyes Closed

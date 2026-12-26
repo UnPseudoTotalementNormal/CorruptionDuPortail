@@ -39,8 +39,8 @@ namespace Avatars.Cosmetics.EditorTools
         private const string EyesMaterialPath = "Assets/Art/Materials/Cat/Yellow Eyes Round.mat";
 
         private static readonly string[] FurRenderers =
-            { "Arms", "Arms Fur", "Body", "Body Fur", "Ears", "Ears Fur", "Head", "Head Fur", "Whiskers" };
-        private static readonly string[] HairRenderers = { "Arms Fur", "Body Fur", "Ears Fur", "Head Fur" };
+            { "Arms", "Arms Fur", "Body", "Body Fur", "Ears", "Ears Fur", "Head", "Head Fur", CatNeckBuilder.NeckName, CatNeckBuilder.HairName, "Whiskers" };
+        private static readonly string[] HairRenderers = { "Arms Fur", "Body Fur", "Ears Fur", "Head Fur", CatNeckBuilder.HairName };
         // Replaced by "BW Eyes Expressive" (same eyes + the Angry shape key); shown by CatBlink / CatTears.
         private static readonly string[] HiddenParts = { "BW Eyes Neutral", "BW Eyes Closed", "Tear Emitter" };
 

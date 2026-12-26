@@ -535,6 +535,10 @@ PrefabInstance:
       propertyPath: m_RenderingLayerMask
       value: 3
       objectReference: {fileID: 0}
+    - target: {fileID: 1739134174132472823, guid: 59ac7bc14aee6ff46bff00ee6abead1e, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 1770638624725327602, guid: 59ac7bc14aee6ff46bff00ee6abead1e, type: 3}
       propertyPath: m_RenderingLayerMask
       value: 3
@@ -594,6 +598,10 @@ PrefabInstance:
     - target: {fileID: 3503009208956233112, guid: 59ac7bc14aee6ff46bff00ee6abead1e, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6658308957232073476, guid: 59ac7bc14aee6ff46bff00ee6abead1e, type: 3}
+      propertyPath: m_RenderingLayerMask
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 6744282325360098689, guid: 59ac7bc14aee6ff46bff00ee6abead1e, type: 3}
       propertyPath: m_RenderingLayerMask

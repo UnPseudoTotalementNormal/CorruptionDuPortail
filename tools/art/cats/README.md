@@ -64,10 +64,15 @@ nodes, the warm light of its renders comes from its orange sun (the seated view'
   `Apply toon look`.
 - `Tools > Cat Cosmetics > Apply toon look` (`CatToonLook`): every cat material on `Corruption/Cat Toon` with the values
   of the .blend's nodes (share of the flat two-tone, shadow value, glowing parts). A new material needs its line there.
-- `Tools > Cat Cosmetics > Close the skin` (`CatSkinCloser`, part of `Rebuild assets`): the artist's body is open at the neck and
-  its arms at the shoulder, and the inside showed as soon as the head tipped. The cat wears `Cat_Body_Closed.asset` and
-  `Cat_Arms_Closed.asset`: the same meshes plus a dome on each hole. Run it again after a new export of
-  `Cat_Animations_v1.fbx` (`CatSkinClosedTests` fails otherwise).
+- `Tools > Cat Cosmetics > Close the skin` (part of `Rebuild assets`): the artist's body is open at the neck and its arms
+  at the shoulder, and the inside showed as soon as the head tipped. `CatSkinCloser` closes the arms
+  (`Cat_Arms_Closed.asset`), `CatNeckBuilder` adds a neck between the body and the head: a skin and its hair
+  (`Cat_Neck.asset`, `Cat_Neck_Fur.asset`, renderers `Head Neck` / `Head Neck Fur`), a `Neck` bone that turns half as much as
+  the head (`CatNeckBend`), and its fur **painted in the unused top corner of the 4 fur textures** (u 0.52 to 0.79,
+  v 0.88 to 0.97), from the body's fur and the head's. Run it again after a new export of `Cat_Animations_v1.fbx` or of a fur
+  texture; a new fur goes in `CatNeckBuilder.FurTextures` (`CatSkinClosedTests` fails otherwise).
+- To judge the cat's shape in a still render, pose it with its Idle clip first: the prefab stands with an arm up, and the arms
+  move the edge of the neck (a neck perfect on the prefab had lips in the game's pose, 2026-12-26).
 - `Tools > Cat Cosmetics > Rebuild animations`: clip settings, the `Cat_Avatar` Animator (rebuilt from scratch), the
   emote wheel's entries.
 - `Wire main menu` / `Wire game scene` once. Opening a scene in batchmode recomputes layout-driven RectTransform sizes

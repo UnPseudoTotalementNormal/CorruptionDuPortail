@@ -149,6 +149,11 @@ namespace Autoplay
                 yield return GazeAtHost(_vote, _camera);
                 yield break;
             }
+            if (options.povNecks && Unity.Netcode.NetworkManager.Singleton != null)
+            {
+                yield return Unity.Netcode.NetworkManager.Singleton.IsServer ? FilmNecks(_vote) : HoldNeckLooks(_vote);
+                yield break;
+            }
             GameObject _standIns = standInCats ? SpawnStandInCats(_catLights) : null;
             bool _black = _surroundings.Enabled;
             bool _catLit = _catLights.Enabled;

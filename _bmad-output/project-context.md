@@ -277,6 +277,11 @@ A text written the old way compiles, reads fine in French and stays French for a
   cat material made by hand or by an import stays on another shader: old look, no glow, and no emote dither fade. Add
   it to `CatToonLook`'s table (`CatToonLookTests` fails otherwise). Its flat half is lit by the game only: an unlit cat
   shows only its glowing parts.
+- **A mesh asset made by a tool is written as a file, then imported (`CatSkinCloser.Save`), never copied into the existing one
+  (`EditorUtility.CopySerialized`)**: a player built by that same editor lost the bone weights (invisible arms, fur left in the air), and
+  the editor showed nothing wrong. A new part of the cat is judged in a build: scenario `cat-necks` (2026-12-26).
+- **A new renderer on the cat needs the day lamp's layer** on `PlayerAvatar` (`DayLampTests` fails otherwise) and its name in
+  `CatCosmeticsAssetBuilder.FurRenderers` when it wears the fur.
 - **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor
   carries that layer only, the cats and their chairs both. A new light that must reach the floor by day (a candle, a
   flash) needs « Light Layer 1 » in its Rendering Layers, or it lights everything but the floor, with no error.

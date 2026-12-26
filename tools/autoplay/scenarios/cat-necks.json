@@ -1,0 +1,64 @@
+{
+  "name": "cat-necks",
+  "goal": "Poyo 2026-12-26 (« y'a un trou dans le corps des chats »): in a real network game, seen by the host, the other players' cats that look up, down or aside show a furry neck between the head and the body (CatNeckBuilder), lit like the rest of the cat, and the neck bone follows the head at half its turn. Look at neck-<look>-cat<n>-<side>.jpg.",
+  "mode": "net",
+  "clients": 3,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "args": [
+    "-autoplay-pov-tour",
+    "-autoplay-pov-necks",
+    "-autoplay-cat-look",
+    "varied",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "pov.neck",
+      "detail": "look=up ",
+      "process": "host",
+      "min": 3,
+      "max": 3
+    },
+    {
+      "type": "event",
+      "kind": "pov.neck",
+      "detail": "look=down ",
+      "process": "host",
+      "min": 3,
+      "max": 3
+    },
+    {
+      "type": "event",
+      "kind": "pov.necks",
+      "detail": "looks=5",
+      "process": "host",
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "event",
+      "kind": "pov.error",
+      "detail": "",
+      "process": "any",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization"
+      ]
+    }
+  ]
+}

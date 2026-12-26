@@ -305,6 +305,9 @@ A text written the old way compiles, reads fine in French and stays French for a
   turn » (lamp, candle, parchment, fog, plank) reads `Character.LooksAwake`; a rule reads `isAwakened`, never the other.
   Its sounds are `PowerActTimeline.Cues`, one FMOD event per moment. An object that only waits on the table makes **no** noise
   (Poyo, 2026-12-25: a sound in the background while nobody does anything is a nuisance): idle sounds need `State.InUse`.
+- **A bubble beside a 3D object that moves by itself goes up and down with it** (the corruptors, Poyo, 2026-12-26): give its
+  `HoverTooltipComponent` a `StillBox`. A power object takes the box of its click copy (`PowerBarObject3D.KeepTooltipStill`), so the
+  prefab's `BoxCollider` must cover everywhere the object goes while it waits (`PowerObjectActorTests`).
 - **A power object is not always a child of the bar**: the Messager's stands on the shelf of the small table (`InkCallPhone.Dock`).
   Look one up with `PowersBar.GetPowerBarObject`, never through the bar's children: the phone is missed with no error.
 - **The anonymous letter is written on a sheet, not in a panel** (`FX/Letter/LetterWriting`, maquettes message-anonyme v1, 2026-12-26): the

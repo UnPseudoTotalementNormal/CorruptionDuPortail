@@ -136,6 +136,8 @@ namespace Board.UI.PowerBar
                 Destroy(_collider);
             }
 
+            KeepTooltipStill();
+
             actor = powerViusalTransform.GetComponent<PowerObjectActor>();
             if (actor)
             {
@@ -147,6 +149,26 @@ namespace Board.UI.PowerBar
             {
                 ApplySingleUseMark();
             }
+        }
+
+        // The bubble sits beside the copy that takes the clicks, which never moves, at the size the model takes under the
+        // pointer. Beside the model itself it went up and down with the corruptors (Poyo, 2026-12-26).
+        private void KeepTooltipStill()
+        {
+            if (hoverTooltipComponent == null)
+            {
+                hoverTooltipComponent = GetComponentInChildren<HoverTooltipComponent>();
+            }
+            BoxCollider _box = powerColliderTransform.GetComponentInChildren<BoxCollider>();
+            if (hoverTooltipComponent == null || _box == null)
+            {
+                return;
+            }
+            Transform _space = hoverTooltipComponent.transform;
+            Bounds _still = new Bounds(_box.center, _box.size)
+                .TransformedBy(_space.worldToLocalMatrix * _box.transform.localToWorldMatrix);
+            Vector3 _foot = _space.InverseTransformPoint(powerColliderTransform.position);
+            hoverTooltipComponent.StillBox = new Bounds(_foot + (_still.center - _foot) * hoverScale, _still.size * hoverScale);
         }
 
         /// <summary>The model shown (the one that grows under the pointer, wears the slime and the outline).</summary>

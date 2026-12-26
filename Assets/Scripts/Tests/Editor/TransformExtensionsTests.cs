@@ -67,6 +67,21 @@ namespace Tests.Editor
             Object.DestroyImmediate(parent);
         }
 
+        // --- TransformedBy ---
+
+        [Test]
+        public void TransformedBy_TurnedMovedAndGrown_EnclosesTheSameCorners()
+        {
+            Bounds _local = new Bounds(new Vector3(0f, 1f, 0f), new Vector3(4f, 2f, 1f));
+            // A power object: its canvas lies on the table (90 degrees about x), so its height becomes the depth.
+            Matrix4x4 _matrix = Matrix4x4.TRS(new Vector3(10f, 0f, 0f), Quaternion.Euler(90f, 0f, 0f), Vector3.one * 2f);
+
+            Bounds _world = _local.TransformedBy(_matrix);
+
+            Assert.Less(Vector3.Distance(new Vector3(10f, 0f, 2f), _world.center), 1e-4f);
+            Assert.Less(Vector3.Distance(new Vector3(8f, 2f, 4f), _world.size), 1e-4f);
+        }
+
         // --- TryGetScreenBounds ---
 
         private static Camera MakeCamera(out RenderTexture rt)

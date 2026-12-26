@@ -29,7 +29,9 @@ namespace Board.UI.PowerBar.Acts
         [Tooltip("Wing beats: how many times the artist's loop plays in a second at rest (his own tempo is 0.7).")]
         [SerializeField] private float restingBeat = 0.7f;
 
-        private const float WideCircle = 0.74f;   // both there
+        /// <summary>The circle of the two of them, across, and how much of it goes up and down the screen: their click box
+        /// covers all of it (PropsAssetBuilder).</summary>
+        public const float WideCircle = 0.74f, CircleDepth = 0.92f;
         private const float NarrowCircle = 0.30f; // one left
         private const float CircleSeconds = 3.4f;
         private const float RestLean = 0.30f;
@@ -162,7 +164,7 @@ namespace Board.UI.PowerBar.Acts
         {
             float _angle = Mathf.PI * 2f * _t / CircleSeconds + _i * Mathf.PI;
             float _height = 0.9f + 0.12f * Mathf.Sin(_t * Mathf.PI * 6f / 6.8f + _i * 2f);
-            return At(_radius * Mathf.Cos(_angle), _height, -_radius * 0.92f * Mathf.Sin(_angle));
+            return At(_radius * Mathf.Cos(_angle), _height, -_radius * CircleDepth * Mathf.Sin(_angle));
         }
 
         private static Vector3 CircleHeading(int _i, float _t)

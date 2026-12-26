@@ -5,6 +5,7 @@ using System.Linq;
 using Avatars;
 using ChatSystem;
 using Cysharp.Threading.Tasks;
+using Extensions;
 using GameLogic;
 using GameLogic.GameStates;
 using Smartphone;
@@ -70,12 +71,12 @@ namespace Autoplay
             // Night, while none of this process's seats is awake (a fake-role layer on the host, a sleeping seat on a
             // client): free cursor, board view, no full-screen overlay (the recap's journal covers the HUD by design).
             // The process's own seat (the host's 0, not a possessed bot): its power is what the tour must see on the board.
-            if (options.tourAfterTurn && _state is AwakeningState && characterManager.GetCharacters(false)
-                    .Any(_c => _c && _c.ownerClientId.Value == networkManager.LocalClientId && _c.isAwakened.Value))
+            if (options.tourAfterTurn && _state is AwakeningState && OwnSeatAwake())
             {
                 controlledWokeThisState = true;
             }
-            if (!tourDone && _state is AwakeningState && Time.time - stateEnterGameTime > options.thinkDelay && !AnyControlledAwake()
+            if (!tourDone && _state is AwakeningState && Time.time - stateEnterGameTime > options.thinkDelay
+                && (options.tourTooltipOnTurn ? OwnSeatAwake() : !AnyControlledAwake())
                 && (!options.tourAfterTurn || controlledWokeThisState)
                 && (options.tourFromDay <= 0 || CompositionRoot.For(networkManager).GameManager is not { } _gm || _gm.currentDay >= options.tourFromDay))
             {
@@ -109,6 +110,9 @@ namespace Autoplay
             return true;
         }
 
+        private bool OwnSeatAwake() => characterManager.GetCharacters(false)
+            .Any(_c => _c && _c.ownerClientId.Value == networkManager.LocalClientId && _c.isAwakened.Value);
+
         private bool AnyControlledAwake() => characterManager.GetCharacters(false)
             .Any(_c => _c && !_c.isFake && controlledIds.Contains(_c.ownerClientId.Value) && _c.isAwakened.Value);
 
@@ -119,11 +123,18 @@ namespace Autoplay
         {
             try
             {
-                // The host shows its own seat (no possessed bot) for the tour.
-                await PrepareSeat(LocalSeat);
+                // The host shows its own seat (no possessed bot) for the tour: LocalSeat is the possessed one.
+                await PrepareSeat(networkManager.LocalClientId);
                 if (options.tourSheetWord)
                 {
                     await TourSheetWord();
+                    return;
+                }
+                if (options.tourTooltipOnTurn)
+                {
+                    // « Vous vous éveillez » passes over the table first.
+                    await UniTask.Delay(TimeSpan.FromSeconds(4), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    await TourTooltip();
                     return;
                 }
                 if (options.tourRolePage)
@@ -392,11 +403,62 @@ namespace Autoplay
             {
                 // The bubble fades in (0.12 s): shoot once it is fully there.
                 capture.Request("tour-tooltip", 0.2f);
-                await TourDwell();
+                await TourTooltipStill(_trigger);
                 await TourTooltipBook();
             }
             // Leave it: back to a corner, so the tooltip closes before the next step.
             await VirtualInput.MoveTo(new Vector2(4f, Screen.height - 4f), options.pointerMoveSeconds).WithCancellation(Cancel);
+        }
+
+        // The dwell on an open bubble, the pointer still: the bubble must not move by itself, whatever its object does
+        // (2026-12-26: it went up and down with the corruptors). "object" is how far the top of the object itself went
+        // meanwhile: 0 says that nothing moved, so that nothing was checked. Nothing without -autoplay-tour-dwell.
+        private async UniTask TourTooltipStill(HoverTooltipComponent _trigger)
+        {
+            if (options.tourDwellSeconds <= 0f)
+            {
+                return;
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // it slides in
+            if (_trigger == null)
+            {
+                return; // the bar was built again under the pointer
+            }
+            _trigger.TryGetComponent(out Board.UI.PowerBar.PowerBarObject3D _object);
+            string _what = _object != null && _object.power != null ? _object.power.GetType().Name : _trigger.name;
+            Rect? _covered = null;
+            float _low = float.PositiveInfinity, _high = float.NegativeInfinity;
+            int _frames = 0;
+            for (float _until = Time.realtimeSinceStartup + options.tourDwellSeconds; Time.realtimeSinceStartup < _until;)
+            {
+                await UniTask.NextFrame(PlayerLoopTiming.PostLateUpdate, Cancel);
+                if (_trigger == null || TooltipManager.instance.BubblePlace is not Vector2 _place) break;
+                _covered = _covered is Rect _r ? Rect.MinMaxRect(Mathf.Min(_r.xMin, _place.x), Mathf.Min(_r.yMin, _place.y),
+                    Mathf.Max(_r.xMax, _place.x), Mathf.Max(_r.yMax, _place.y)) : new Rect(_place, Vector2.zero);
+                _frames++;
+                if (_object != null && TopOnScreen(_object.Visual) is float _top)
+                {
+                    _low = Mathf.Min(_low, _top);
+                    _high = Mathf.Max(_high, _top);
+                }
+            }
+            Vector2 _moved = _covered?.size ?? Vector2.zero;
+            TourStep("tooltip-still", _frames > 0 && _moved.magnitude < 1f, FormattableString.Invariant(
+                $"target={_what} moved={_moved.x:F1}x{_moved.y:F1}px object={Mathf.Max(0f, _high - _low):F0}px at={_covered?.center.x:F0},{_covered?.center.y:F0} frames={_frames}"));
+        }
+
+        private static float? TopOnScreen(Transform _model)
+        {
+            Bounds? _all = null;
+            foreach (Renderer _renderer in _model != null ? _model.GetComponentsInChildren<Renderer>() : Array.Empty<Renderer>())
+            {
+                if (!_renderer.enabled || _renderer is ParticleSystemRenderer) continue;
+                Bounds _bounds = _all ?? _renderer.bounds;
+                _bounds.Encapsulate(_renderer.bounds);
+                _all = _bounds;
+            }
+            return _all is Bounds _box && _box.TryGetScreenBounds(Camera.main, out Vector2 _size, out Vector2 _centre)
+                ? _centre.y + _size.y / 2f : (float?)null;
         }
 
         // Maquettes livre-personnages v1, A2: a keyword card of the open bubble whose word the book defines takes a click
@@ -465,7 +527,7 @@ namespace Autoplay
                 if (_open)
                 {
                     capture.Request($"tour-tooltip-{_name}", 0.2f);
-                    await TourDwell();
+                    await TourTooltipStill(_trigger);
                 }
             }
             await VirtualInput.MoveTo(new Vector2(4f, Screen.height - 4f), options.pointerMoveSeconds).WithCancellation(Cancel);

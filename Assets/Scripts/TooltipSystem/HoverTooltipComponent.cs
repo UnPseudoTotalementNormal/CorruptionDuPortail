@@ -27,6 +27,11 @@ namespace TooltipSystem
         /// <summary>For a trigger added by code: the rect the bubble sits beside instead of all the object's children.</summary>
         public void SetBoundsOverride(RectTransform _rect) => tooltipBoundsOverride = _rect;
 
+        /// <summary>For a 3D object that moves on its own (a power object circles, hops, floats while it waits): the still box,
+        /// in this transform's space, that the bubble sits beside. Without one the bubble sits beside what the model covers at
+        /// each instant, so it goes up and down with it.</summary>
+        public Bounds? StillBox { get; set; }
+
         // Read when the bubble opens, so a text built from live game state ({var:…}) is never stale.
         private Func<string> descriptionSource;
 

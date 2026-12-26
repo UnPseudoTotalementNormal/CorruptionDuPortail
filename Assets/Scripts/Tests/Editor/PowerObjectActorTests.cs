@@ -431,6 +431,46 @@ namespace Tests.Editor
             return _holder.AddComponent<T>();
         }
 
+        // ---- the bubble over them -----------------------------------------------------------------------------------
+
+        // The bubble sits over the click box, which never moves (2026-12-26: beside the model, it went up and down with the
+        // corruptors). So this box must reach as high up the screen as the object does while it waits, and not much higher.
+        [TestCase("PowerObject_Corruptor", 2, 0.05f)]
+        [TestCase("PowerObject_ArcaneCube", 1, 0.15f)]
+        [TestCase("PowerObject_CrystalSkull", 1, 0.40f)] // its highest hop comes at the camera for half a second
+        public void ClickBox_ReachesAsHighAsTheObjectAtRest(string _name, int _uses, float _over)
+        {
+            _state = new PowerObjectState(_uses, true, true);
+            var _actor = Spawn<PowerObjectActor>(_name);
+            var _box = _actor.GetComponent<BoxCollider>();
+            float _boxTop = Up(new Vector3(0f, _box.center.y + _box.size.y / 2f, _box.center.z + _box.size.z / 2f));
+            float _highest = float.NegativeInfinity;
+            var _baked = new Mesh();
+            for (float _t = 0f; _t < 6.8f; _t += 0.2f)
+            {
+                Play(_actor, 0.2f);
+                foreach (Renderer _renderer in _actor.GetComponentsInChildren<Renderer>().Where(_r => _r.enabled))
+                {
+                    Mesh _mesh = _renderer.TryGetComponent(out MeshFilter _filter) ? _filter.sharedMesh : null;
+                    if (_renderer is SkinnedMeshRenderer _skin)
+                    {
+                        _skin.BakeMesh(_baked, true);
+                        _mesh = _baked;
+                    }
+                    if (!_mesh) continue;
+                    foreach (Vector3 _vertex in _mesh.vertices)
+                    {
+                        _highest = Mathf.Max(_highest, Up(_renderer.transform.TransformPoint(_vertex)));
+                    }
+                }
+            }
+            Object.DestroyImmediate(_baked);
+            Assert.That(_highest, Is.InRange(_boxTop - 0.45f, _boxTop + _over), $"box up to {_boxTop:F2}, object up to {_highest:F2}");
+        }
+
+        // How far up the screen, in units of the table, for the night's camera (straight down, 15 above).
+        private static float Up(Vector3 _point) => _point.z * 15f / (15f - _point.y);
+
         // ---- the seaweed of copied powers (H1) -------------------------------------------------------------------
 
         private static IEnumerable<string> Draped => SeaweedDraper.Objects;

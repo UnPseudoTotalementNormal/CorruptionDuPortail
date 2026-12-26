@@ -129,13 +129,13 @@ namespace UI.CatCustomization
             holder.SetActive(false);
             holder.transform.SetParent(_turntable, false);
             GameObject cat = Instantiate(catModelPrefab, holder.transform);
-            // Kept: the dresser, its expressions (blink, frown, tears) and the procedural idle (breathing, ears, whiskers,
+            // Kept: the dresser, its expressions (blink, frown, tears), its neck and the procedural idle (breathing, ears, whiskers,
             // bow; no network, it falls back to the model as its root). The rest needs the game (NetworkAnimator, head
             // look, hops).
             foreach (MonoBehaviour behaviour in cat.GetComponentsInChildren<MonoBehaviour>(true))
             {
                 if (!(behaviour is CatAppearance) && !(behaviour is CatBlink) && !(behaviour is CatFrown)
-                    && !(behaviour is CatTears) && !(behaviour is Avatars.AvatarIdleMotion))
+                    && !(behaviour is CatTears) && !(behaviour is CatNeckBend) && !(behaviour is Avatars.AvatarIdleMotion))
                 {
                     DestroyImmediate(behaviour);
                 }

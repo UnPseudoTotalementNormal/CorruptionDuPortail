@@ -1,0 +1,52 @@
+{
+  "name": "power-acts-mage-miss",
+  "goal": "The Occult Mage misses his first guess: a corruptor bumps into the card, then both flee into the dark (maquettes objets-animes v1, C2); the red cross comes when they leave.",
+  "mode": "build",
+  "seed": 4242,
+  "timescale": 1,
+  "timeout": 900,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-force-roles",
+    "Mage",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-vote-duration",
+    "5",
+    "-autoplay-fast-phases",
+    "Vote|Discussion|Day|Recap",
+    "-autoplay-fast-timescale",
+    "4",
+    "-autoplay-record-fps",
+    "30",
+    "-autoplay-record-width",
+    "1600",
+    "-autoplay-role-guess",
+    "wrong",
+    "-autoplay-record",
+    "mine\\.power:10"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "role.guess",
+      "detail": "wrong",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.act",
+      "detail": "start Corruptors",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "power.act",
+      "detail": "^end",
+      "min": 1
+    }
+  ]
+}

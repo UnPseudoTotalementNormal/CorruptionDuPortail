@@ -1,0 +1,23 @@
+{
+  "name": "image-quality",
+  "goal": "Maquettes reglages-graphiques v1, P2: at the first vote, pause menu, Affichage, « Qualité de l'image » under the mouse sensitivity; real clicks go Automatique, Haute, Normale, Légère and back, the word and the quality level drawn follow at once in the running game, without an error. Captures tour-image-quality-<i>-menu / -game.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-tour-image-quality",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "tour.image-quality-high", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.image-quality-normal", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.image-quality-light", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.image-quality-automatic", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="2d533eff-366b-406d-a24f-69bdd2735380">
+<meta name="choix" content="v1 : F1 + S1 et S3 ensemble (notif sur le canal pas affiché) + D1 + E1 + W1, 2026-12-24">
+<title>Le chat écrit, toujours à gauche</title>
+<link rel="stylesheet" href="../common/mock.css">
+<link rel="stylesheet" href="v1.css">
+</head>
+<body data-subject="chat-ecrit">
+
+<header class="page">
+  <h1>Le chat écrit, toujours à gauche</h1>
+  <p><b>D'où ça vient.</b> Wouh, le 7/12 : « Il faut que cela reste discret, et ne prenne pas trop de place. Car le jour, mieux vaut
+     que ça ne se superpose pas trop avec les chats. » Puis le 19/12 : « maintenant il faut sortir le chat écrit et serveur de la
+     tablette. »</p>
+  <p><b>Aujourd'hui.</b> Tab, puis la flèche de droite : le chat est une page de la tablette, qui couvre toute la table. Deux onglets,
+     « General » et « Server » (en anglais), plus un onglet par canal secret. Rien à l'écran ne dit qu'un message est arrivé.</p>
+  <p><b>Ailleurs.</b> <a href="https://thunderstore.io/c/lethal-company/p/Monkeytype/HideChat/">Lethal Company</a> garde
+     <a href="https://thunderstore.io/c/lethal-company/p/taffyko/NiceChat/">4 messages</a> dans un coin, pâlis à 20 % quand personne
+     n'écrit, jamais effacés. <a href="https://minecraft.wiki/w/Chat">Minecraft</a> les montre à gauche quelques secondes puis les
+     efface, et une touche rouvre tout l'historique.
+     <a href="https://town-of-salem.fandom.com/wiki/Version_History_-_Town_of_Salem_2">Town of Salem 2</a>, le plus proche de ton jeu, a un
+     réglage d'opacité à son chat.</p>
+  <p><b>La scène.</b> Jour 2 à 8 joueurs, tu es Poyo. Kiwi vient d'être soigné, Brandon écrit. La nuit, tu es le Technomancien, le serveur
+     te dit ce qui t'arrive et Uptn t'écrit en secret par l'encre du Messager. Tout est posé sur de vraies captures du jeu.</p>
+  <p><b>Déjà dit.</b> Rien ne cache ni n'assombrit la vue, pas d'air de site web, la fiche du rôle et le chat restent derrière le flou,
+     la pause et la tablette.</p>
+  <p><b>Sans question.</b> Entrée ouvre l'écriture, Entrée envoie, Échap annule. Pendant que tu écris, aucune touche du jeu ne part et
+     le chat s'agrandit pour montrer les dix dernières lignes (il passe devant le bas des premières cartes, le temps d'écrire), la
+     molette remonte plus haut. Il est là aussi dans le salon. La tablette garde
+     les notes et le tableau.</p>
+</header>
+
+<nav class="ch-barre"><div></div></nav>
+
+<section data-a-voir>
+  <h2>Aujourd'hui, et la place libre</h2>
+  <div class="stack">
+    <div class="variant" data-id="X0">
+      <div class="vhead"><span class="vname">Aujourd'hui, dans la tablette</span></div>
+      <div class="ch-zones"><img src="img/aujourdhui.webp" alt="La tablette ouverte sur le chat, onglets Server, General, Lié par l'encre, AnomalyOnly"></div>
+    </div>
+    <div class="variant" data-id="Z">
+      <div class="vhead"><span class="vname">En vert, le seul coin libre partout. En rouge, à mi-hauteur, il passerait devant les chats</span></div>
+      <p class="vdesc">Tête droite, tournée ou baissée, le coin du bas ne montre que le sol et les chaises. Il faut regarder le plafond pour
+         qu'un chat y descende. La nuit, c'est la place sous la petite table, et le chat du salon tient au même endroit.</p>
+      <div class="ch-zones"><img src="img/zones.webp" alt="Jour, tête à gauche, nuit et salon, avec le coin libre en bas à gauche"></div>
+    </div>
+  </div>
+</section>
+
+<section data-forme>
+  <h2>1. À quoi il ressemble</h2>
+  <p>Glisse-le ou change sa taille si la place ne te va pas.</p>
+  <div class="stack">
+    <div class="variant" data-id="F1" data-f="F1" data-place>
+      <div class="vhead"><span class="vid">F1</span><span class="vname">Du texte posé dans le coin (par défaut)</span></div>
+      <p class="vdesc">Aucun cadre, la même encre claire que les touches. Quatre lignes, au même endroit le jour et la nuit.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="F2" data-f="F2" data-place>
+      <div class="vhead"><span class="vid">F2</span><span class="vname">Une ardoise à côté du liège</span></div>
+      <p class="vdesc">Le jour, elle prolonge le tableau de liège, même cadre et même hauteur, écrite à la craie. La nuit, elle est posée sous
+         la petite table. On lit bien partout, mais c'est un objet de plus à l'écran, et trois lignes au lieu de quatre.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="F3" data-f="F3" data-place>
+      <div class="vhead"><span class="vid">F3</span><span class="vname">Un bout de parchemin</span></div>
+      <p class="vdesc">Le papier de la fiche du rôle, déchiré, avec l'encre brune du livre. Le plus dans le monde du jeu, le moins discret.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="F4" data-f="F4">
+      <div class="vhead"><span class="vid">F4</span><span class="vname">Une colonne la nuit, le coin le jour</span></div>
+      <p class="vdesc">La nuit, il monte entre les touches et la table et montre une dizaine de messages. Le jour, il redescend dans le coin.
+         Plus à lire la nuit, mais il change de place à chaque phase.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="F5" data-f="F5" data-place>
+      <div class="vhead"><span class="vid">F5</span><span class="vname">Seulement le dernier message</span></div>
+      <p class="vdesc">Une phrase dans le coin, remplacée par la suivante. Entrée déroule le reste. Le plus petit des cinq, mais deux
+         messages coup sur coup et le premier est raté.</p>
+      <div class="screen"></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>2. Les messages du serveur</h2>
+  <p>C'est là que tombent les résultats de tes pouvoirs. Regarde surtout la nuit.</p>
+  <div class="stack">
+    <div class="variant" data-id="S1" data-srv="meles">
+      <div class="vhead"><span class="vid">S1</span><span class="vname">Mêlés aux autres, en doré (par défaut)</span></div>
+      <p class="vdesc">Un seul fil. Le serveur écrit en doré et sans nom, un message secret porte l'icône de son canal. Si ça discute beaucoup,
+         un résultat remonte et disparaît.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="S2" data-srv="haut">
+      <div class="vhead"><span class="vid">S2</span><span class="vname">Le dernier reste affiché au-dessus</span></div>
+      <p class="vdesc">Le dernier message du serveur tient en haut, les joueurs parlent dessous. Un résultat de pouvoir ne se perd plus. Quand
+         il est long, il ne reste qu'une ou deux lignes aux joueurs (regarde à 14).</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="S3" data-srv="onglets">
+      <div class="vhead"><span class="vid">S3</span><span class="vname">Un onglet par canal, comme dans la tablette</span></div>
+      <p class="vdesc">On lit un canal à la fois, un chiffre dit ce qu'on n'a pas lu ailleurs. Le jour la souris tourne la tête : pour changer
+         d'onglet, il faut d'abord ouvrir l'écriture.</p>
+      <div class="screen"></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>3. Quand plus personne n'écrit</h2>
+  <p>Laisse tourner la boucle : un message, un deuxième, puis huit secondes de silence.</p>
+  <div class="stack">
+    <div class="variant" data-id="D1" data-repos="pale">
+      <div class="vhead"><span class="vid">D1</span><span class="vname">Il pâlit et reste là (par défaut)</span></div>
+      <p class="vdesc">Au bout de huit secondes, aussi pâle que les touches du coin. Il se rallume au message suivant.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="D2" data-repos="plein">
+      <div class="vhead"><span class="vid">D2</span><span class="vname">Il ne change jamais</span></div>
+      <p class="vdesc">Toujours aussi lisible, donc toujours aussi présent. Rien ne bouge quand un message arrive, sauf la ligne.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="D3" data-repos="efface">
+      <div class="vhead"><span class="vid">D3</span><span class="vname">Il s'efface tout à fait</span></div>
+      <p class="vdesc">L'écran redevient vide entre deux messages. Ça va contre le « en permanence » de Wouh, Entrée le fait revenir.</p>
+      <div class="screen"></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>4. Écrire quand tu as un canal secret</h2>
+  <p>Le risque : envoyer à tout le monde ce qui était pour Uptn. Essaie pour de vrai, avec les boutons ou ton clavier.</p>
+  <div class="stack">
+    <div class="variant" data-id="E1" data-ecrire="tab">
+      <div class="vhead"><span class="vid">E1</span><span class="vname">Tab change de canal (par défaut)</span></div>
+      <p class="vdesc">Le nom du canal est écrit devant ta phrase. Entrée rouvre le dernier canal où tu as écrit : pratique pour discuter, mais
+         il faut lire le nom avant d'envoyer.</p>
+      <div class="screen"></div>
+      <div class="ch-touches"><button data-touche="entree">Entrée</button><button data-touche="tab">Tab</button></div>
+    </div>
+    <div class="variant" data-id="E2" data-ecrire="touches">
+      <div class="vhead"><span class="vid">E2</span><span class="vname">Entrée pour tous, Maj + Entrée pour le secret</span></div>
+      <p class="vdesc">Chaque touche ouvre toujours le même canal, il n'y a rien à vérifier. Avec deux canaux secrets, Maj + Entrée une deuxième
+         fois passe au suivant.</p>
+      <div class="screen"></div>
+      <div class="ch-touches"><button data-touche="entree">Entrée</button><button data-touche="maj">Maj + Entrée</button></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>5. Où l'écran dit « Entrée »</h2>
+  <div class="stack">
+    <div class="variant" data-id="W1" data-signe="chat">
+      <div class="vhead"><span class="vid">W1</span><span class="vname">Sous le chat (par défaut)</span></div>
+      <p class="vdesc">« Entrée pour écrire » en pâle sous la dernière ligne, là où ta phrase va s'écrire.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="W2" data-signe="colonne">
+      <div class="vhead"><span class="vid">W2</span><span class="vname">Dans la colonne des touches</span></div>
+      <p class="vdesc">Un dessin de plus sous les autres, comme tu l'as choisi pour toutes les touches (touches v1 A3). Le jour à 14, il arrive au
+         ras de la première carte.</p>
+      <div class="screen"></div>
+    </div>
+    <div class="variant" data-id="W3" data-signe="rien">
+      <div class="vhead"><span class="vid">W3</span><span class="vname">Nulle part</span></div>
+      <p class="vdesc">Entrée ouvre le chat dans presque tous les jeux. Une ligne de texte de gagnée, et un nouveau joueur doit deviner.</p>
+      <div class="screen"></div>
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

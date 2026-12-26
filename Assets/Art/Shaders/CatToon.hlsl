@@ -15,6 +15,13 @@
 // The two-tone cut is taken on the lights' channel _ToonChannel (blue in the .blend), NORMALISED by the light that
 // reaches the point: it then depends on the angle to the lights and on shadows, not on their intensity, so the same
 // material cuts at the same place under the Blender sun, the menu's lights and the seated view's spot.
+//
+// By day the lamp (DayLamp) also catches the edge of the fur from behind and above, as seen from the eye: a thin warm line on
+// the ears and the head (maquettes jolie-lumiere v1, L1, after Wouh's picture). It follows the lamp's power and is nothing
+// anywhere else (the globals stay at 0).
+float4 _DayLamp;          // xyz the bulb, w its power
+float4 _DayLampRim;       // rgb its light on the fur's edge, w how thin the line is
+float4 _DayLampRimShape;  // x how much it comes from above, y what reaches the fur that faces us, z the loose tufts' share, w metres where it dies
 
 struct CatToonLighting
 {
@@ -82,6 +89,20 @@ CatToonLighting CatToonGatherLights(InputData inputData, SurfaceData surfaceData
     return lighting;
 }
 
+half3 CatToonLampRim(float3 positionWS, half3 normalWS, half3 viewWS, half3 albedo)
+{
+    half3 behind = normalize(half3(-viewWS.x, _DayLampRimShape.x, -viewWS.z));
+    half edge = pow(1.0h - saturate(abs(dot(normalWS, viewWS))), max(_DayLampRim.w, 1.0h));
+    half facing = saturate(dot(normalWS, behind) * 0.75h + 0.25h);
+    half near = saturate(1.0h - distance(positionWS, _DayLamp.xyz) / max(_DayLampRimShape.w, 1.0h));
+#ifdef _ALPHATEST_ON
+    edge *= _DayLampRimShape.z; // the loose tufts: softer, or they sparkle around the ears
+#endif
+    // Dark fur catches it too, light fur a little more.
+    half3 fur = 0.35h + 0.65h * saturate(albedo * 2.0h + 0.25h);
+    return _DayLampRim.rgb * fur * ((edge + _DayLampRimShape.y) * facing * facing * near);
+}
+
 // One emission layer: Blender's Mix Shader towards an Emission whose factor (and maybe strength) is a mask.
 half3 CatToonEmission(half3 colour, half mask, half3 emission, half scaleByMask, half cover, half coverBias)
 {
@@ -104,6 +125,10 @@ half3 CatToonShade(InputData inputData, SurfaceData surfaceData, float2 uv)
     toon *= lerp(saturate(lighting.reach), 1.0h, _ToonSelfLight);
 
     half3 colour = lerp(diffuse, toon, _ToonMix);
+    if (_DayLampRim.r > 0.0)
+    {
+        colour += CatToonLampRim(inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS, albedo);
+    }
 
     half mask = SAMPLE_TEXTURE2D(_EmissionMap, sampler_EmissionMap, uv).r;
     colour = CatToonEmission(colour, mask, _EmissionColor.rgb, _EmissionScaleByMask, _EmissionCover, _EmissionCoverBias);

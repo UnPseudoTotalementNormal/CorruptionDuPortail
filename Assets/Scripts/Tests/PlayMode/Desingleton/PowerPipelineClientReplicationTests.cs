@@ -40,11 +40,12 @@ namespace Tests.PlayMode.Desingleton
         private const uint RevealerPrefabHash = 0xC0DE0305u;
         private const uint ChatPrefabHash = 0xC0DE0306u;
         private const uint ChainingPrefabHash = 0xC0DE0307u;
+        private const uint InkPrefabHash = 0xC0DE0308u;
 
         private GameObject _bountyPrefabGo, _blessingPrefabGo, _chainedPrefabGo, _rtsPrefabGo,
-            _revealerPrefabGo, _chatPrefabGo, _chainingPrefabGo, _placeholderGo, _rootGo;
+            _revealerPrefabGo, _chatPrefabGo, _chainingPrefabGo, _inkPrefabGo, _placeholderGo, _rootGo;
         private NetworkObject _bountyPrefabNo, _blessingPrefabNo, _chainedPrefabNo, _rtsPrefabNo,
-            _revealerPrefabNo, _chatPrefabNo, _chainingPrefabNo;
+            _revealerPrefabNo, _chatPrefabNo, _chainingPrefabNo, _inkPrefabNo;
 
         private RoleTargetSystem _hostRts;
         private GameInfoRevealer _hostRevealer, _clientRevealer;
@@ -65,6 +66,10 @@ namespace Tests.PlayMode.Desingleton
             _chainedPrefabGo = MakePrefab("PipelineChainedPrefab", ChainedPrefabHash, out _chainedPrefabNo);
             _chainedPrefabGo.AddComponent<PChainedByTheShadows>();
             _templates.Add(_chainedPrefabGo);
+
+            _inkPrefabGo = MakePrefab("PipelineInkPrefab", InkPrefabHash, out _inkPrefabNo);
+            _inkPrefabGo.AddComponent<PBoundByInk>();
+            _templates.Add(_inkPrefabGo);
 
             _rtsPrefabGo = MakePrefab("PipelineRtsPrefab", RtsPrefabHash, out _rtsPrefabNo);
             _rtsPrefabGo.AddComponent<RoleTargetSystem>();
@@ -391,5 +396,43 @@ namespace Tests.PlayMode.Desingleton
             (System.Collections.IDictionary)typeof(CompositionRoot)
                 .GetField("s_byNetworkManager", BindingFlags.Static | BindingFlags.NonPublic)
                 .GetValue(null);
+
+        // 5. The Messager's call (maquettes messager-appel v1, R1): nothing is linked while it rings; the REMOTE player called
+        // picks up through his own replica of the power, and only then becomes a member of the private channel (so of the
+        // night's voice). Somebody else's pick-up is refused.
+        [UnityTest]
+        public IEnumerator InkCall_LinksOnlyOnceTheRemotePlayerPicksUp()
+        {
+            const int _chatId = 515190;
+            Character _hostTarget = null;
+            yield return SpawnOwnerAndTarget(
+                new Role { roleID = RoleID.Messager, roleName = "Le Messager", factionType = FactionType.chosen },
+                new Role { roleName = "Ink-Test", factionType = FactionType.chosen },
+                (_h, _) => _hostTarget = _h);
+            yield return SpawnRts();
+            yield return SpawnRevealerWithHostRoot();
+            yield return SpawnChatWithSingletonDance();
+
+            PBoundByInk _hostPower = null;
+            yield return SpawnPower<PBoundByInk>(_inkPrefabNo, _p => _hostPower = _p);
+            var _clientPower = ClientNm.SpawnManager.SpawnedObjects[_hostPower.NetworkObjectId].GetComponent<PBoundByInk>();
+            ((NetworkVariable<int>)ReflectionHelper.GetPrivateField(_hostPower, "powerChatId")).Value = _chatId;
+            ulong _called = _hostTarget.ownerClientId.Value;
+
+            ReflectionHelper.InvokePrivateMethod(_hostPower, "OnCardClickedRpc", _called);
+            for (int _i = 0; _i < 5; _i++) yield return null;
+            CollectionAssert.DoesNotContain(_hostChat.ServerMembersOf(_chatId), _called, "it rings: no channel, so no voice, yet");
+
+            _hostPower.Answer(); // the caller himself: not his phone
+            for (int _i = 0; _i < 5; _i++) yield return null;
+            CollectionAssert.DoesNotContain(_hostChat.ServerMembersOf(_chatId), _called, "only the player called can pick up");
+
+            _clientPower.Answer();
+            yield return NetworkTestHelper.WaitUntilOrTimeout(
+                () => _clientChat.discoveredChatIds.Contains(_chatId),
+                5f,
+                "The remote player picked up but never got the Messager's channel.");
+            CollectionAssert.Contains(_hostChat.ServerMembersOf(_chatId), _called, "picked up: he is on the line");
+        }
     }
 }

@@ -18,7 +18,7 @@ namespace CorruptionDuPortail.Domain
 
     /// <summary>
     /// Pure, decision-only rule for what appears in the RoleCard and in which section — the single source of
-    /// truth the controller (RoleCardController) routes both builders through, so the design intent is
+    /// truth RoleSheet (the role book, the night's sheet) routes both builders through, so the design intent is
     /// EditMode-testable without booting NGO or UI Toolkit. No engine types: the controller reads the power's
     /// fields / NetworkVariables and passes plain values.
     ///

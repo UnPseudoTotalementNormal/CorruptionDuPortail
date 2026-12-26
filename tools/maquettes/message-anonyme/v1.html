@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="choix" content="v1 : F1 + E2 + G1 et G2 ensemble, 2026-12-26">
+<meta name="clawd-session" content="50d47fe8-661a-4cc0-894f-a6d4b2c6c6be">
+<title>Écrire le message anonyme</title>
+<link rel="stylesheet" href="../common/mock.css">
+<script type="importmap">{ "imports": { "three": "../objets-animes/trois/three.module.min.js" } }</script>
+<style>
+  @font-face { font-family: "Aurore"; src: url("img/LaBelleAurore.ttf"); }
+  @font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  @font-face { font-family: "Liberation"; src: url("../fonts/LiberationSans.ttf"); }
+
+  .ma-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .ma-barre > div { max-width: 1068px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ma-barre button, .ma-main { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .ma-barre button.on, .ma-main.on { border-color: var(--accent); color: var(--accent); }
+  .ma-barre div div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ma-barre .ma-textes { width: 100%; }
+  .ma-main { margin-top: 10px; }
+  @media (max-width: 760px) { .ma-barre { padding: 6px 0; } .ma-barre div div { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding: 0 10px; scrollbar-width: none; } .ma-barre button { flex: none; } }
+  section .variant { scroll-margin-top: 104px; }
+
+  .ma-stage { user-select: none; -webkit-user-select: none; background: #000; }
+  .ma-stage > * { position: absolute; }
+  .ma-plein { left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .ma-ecrit, .ma-film, .ma-ombre, .ma-panneau { opacity: 0; }
+  .ma-ombre { background: radial-gradient(ellipse 760px 520px at var(--ox, 800px) var(--oy, 500px), rgba(0,0,0,.18), rgba(0,0,0,.62)); }
+  .ma-gl { left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .ma-stage[data-x0] .ma-panneau, .ma-stage[data-x0] .ma-champ, .ma-stage[data-x0] .ma-patte, .ma-stage[data-x0] .ma-saisie, .ma-stage[data-x0] .ma-planche { z-index: 1; }
+  .ma-saisie { opacity: 0; resize: none; border: 0; padding: 0; margin: 0; min-height: 0; background: none; font-size: 34px; display: none; cursor: text; }
+  .ma-lettre { left: 168px; top: 590px; width: 80px; height: 56px; cursor: pointer; display: none; }
+  .ma-lettre.on { display: block; }
+  .ma-lettre::after { content: ""; position: absolute; left: 6px; top: 8px; right: 6px; bottom: 8px; box-shadow: 0 0 0 2px #fff3cf, 0 0 18px 5px rgba(255, 226, 150, .75); animation: ma-lueur 1.3s infinite alternate ease-in-out; }
+  @keyframes ma-lueur { from { opacity: .35; } to { opacity: 1; } }
+
+  .ma-planche { left: 1182px; top: 786px; width: 214px; height: 71px; margin: -35px 0 0 -107px; background: url(img/planche.webp) center / 100% 100% no-repeat;
+    border: 0; color: #f2e3c6; font: 31px/66px "Fell", serif; text-align: center; padding: 0; text-shadow: 0 2px 3px #300; opacity: 0; pointer-events: none; cursor: pointer; }
+  .ma-planche.vide { filter: saturate(.35) brightness(.62); }
+  .ma-planche.appui { transform: scale(.95); filter: brightness(1.25); }
+  .ma-retour { left: 0; top: 344px; width: 86px; text-align: center; color: #cdbd9f; font: 21px/1 "Fell", serif; opacity: 0; pointer-events: none; cursor: pointer; }
+  .ma-retour svg { width: 40px; height: 34px; display: block; margin: 0 auto 5px; }
+
+  .ma-patte { left: 0; top: 0; width: 62px; opacity: 0; pointer-events: none; transform-origin: 20% 8%; }
+  .ma-pousse { left: 0; top: 0; width: 150px; opacity: 0; pointer-events: none; transform-origin: 50% 20%; }
+
+  .ma-champ { left: 128px; top: 199px; width: 1338px; height: 44px; overflow: hidden; color: #fff; font: 33px/40px "Liberation", sans-serif; white-space: pre; opacity: 0; pointer-events: none; }
+  .ma-champ span { position: absolute; left: 0; top: 0; }
+  .ma-secoue { animation: ma-secoue .32s; }
+  @keyframes ma-secoue { 20% { transform: translateX(-9px); } 45% { transform: translateX(8px); } 70% { transform: translateX(-5px); } }
+
+  .ma-refs { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+  .ma-refs figure { margin: 0; flex: 1 1 280px; max-width: 420px; }
+  .ma-refs img { width: 100%; display: block; border: 1px solid var(--line); }
+  .ma-refs figcaption { color: var(--soft); font-size: 14px; margin-top: 4px; }
+  header.page b { color: var(--fg); }
+</style>
+</head>
+<body data-subject="message-anonyme">
+
+<header class="page">
+  <h1>Écrire le message anonyme</h1>
+  <p><b>Ta demande.</b> « J'aimerais bien que l'interface soit peut être le papier qu'on va glisser dans la lettre avec une petite animation ? »</p>
+  <p><b>Aujourd'hui.</b> Un voile noir sur tout l'écran, un rectangle noir, un X rouge, un bouton vert. Le champ est réglé sur une seule
+     ligne, d'où ton bug. J'en ai trouvé quatre autres au même endroit : un message vide part quand même (c'est arrivé 2 fois sur les 52
+     vrais messages des parties en ligne), un message trop long est refusé sans rien dire, le texte d'attente est resté en anglais
+     (« Enter text... »), et le panneau reste ouvert si le jour se lève pendant qu'on écrit.</p>
+  <p><b>Ce que les joueurs écrivent.</b> Sur ces 52 messages, une vingtaine de lettres en général, 76 au plus long, à peu près ce que la ligne
+     d'aujourd'hui laisse voir. La feuille est donc un petit mot écrit gros, avec de la place pour ceux qui en diront plus.</p>
+  <p><b>Référence.</b></p>
+  <div class="ma-refs">
+    <figure><img src="img/ref_kindwords.webp" alt="Kind Words, écrire une lettre">
+      <figcaption><a href="https://store.steampowered.com/app/1070710/">Kind Words</a> : on écrit à même la feuille, la pièce reste visible, « Send » et « Back » sont hors du papier.</figcaption></figure>
+    <figure><img src="img/ref_kindwords2.webp" alt="Kind Words, l'enveloppe">
+      <figcaption>Le même jeu : la lettre reçue arrive dans son enveloppe, qu'on ouvre.</figcaption></figure>
+  </div>
+  <p><b>La scène.</b> C'est ton tour, la nuit. L'enveloppe est sur le guéridon, à gauche. Tu cliques dessus, tu écris, tu envoies. Le fond et la
+     lettre qui brûle sont le vrai jeu ; l'enveloppe est la sienne, avec son cachet d'aujourd'hui.</p>
+  <p><b>Déjà choisi, gardé tel quel.</b> La lettre brûle à la bougie (lettre-brule v1, A1). La touche de retour dans la colonne de gauche
+     (bouton-retour v1, A1). Le pointeur en patte (curseur-patte v1, C3).</p>
+  <p><b>Sans question.</b> Le texte va à la ligne tout seul, et avec Entrée. L'écriture rétrécit quand le message est long, et s'arrête quand la
+     feuille est pleine (même limite qu'aujourd'hui, environ 500 lettres). Une feuille vide ne part pas. Si tu la ranges, ton
+     brouillon est gardé. Le message part dès que tu envoies : l'animation ne peut pas le faire perdre si la nuit finit. Si le jour se lève
+     pendant que tu écris, la feuille rentre toute seule dans l'enveloppe. Le menu pause passe devant.</p>
+</header>
+
+<nav class="ma-barre"><div>
+  <div>
+    <button data-moment="sort">Elle sort</button>
+    <button data-moment="ecrit">J'écris</button>
+    <button data-moment="glisse">Elle glisse</button>
+    <button data-moment="ferme">Ça se ferme</button>
+    <button data-moment="brule">Elle brûle</button>
+    <button data-moment="" class="on">En boucle</button>
+    <button data-lent>Ralenti</button>
+    <button data-quatorze>14 joueurs</button>
+  </div>
+  <div class="ma-textes">
+    <button data-texte="court" class="on">Message court</button>
+    <button data-texte="long">Le plus long reçu</button>
+    <button data-texte="plein">Feuille pleine</button>
+    <button data-texte="vide">Feuille vide</button>
+  </div>
+</div></nav>
+
+<section data-forme="F1 F2 F3">
+  <h2>1. La feuille et l'enveloppe</h2>
+  <p>« Essayer » sous chaque image : tu cliques sur l'enveloppe, tu écris pour de vrai, tu envoies.</p>
+  <div class="stack" id="ma-forme"></div>
+</section>
+
+<section data-suit>
+  <h2>2. L'écriture</h2>
+  <div class="stack" id="ma-ecriture"></div>
+</section>
+
+<section data-suit>
+  <h2>3. Qui la glisse dans l'enveloppe</h2>
+  <div class="stack" id="ma-geste"></div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose sur cet écran ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script type="module" src="v1-scene.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

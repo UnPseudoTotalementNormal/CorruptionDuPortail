@@ -48,6 +48,7 @@ namespace CorruptionDuPortail.Domain
     {
         // Full-size card in board units, and the historical spacings.
         public const float CardWidth = 6.3f;
+        public const float CardDepth = 8.8f;
         public const float ColumnSpacing = 7f;
 
         /// <summary>The grid for <paramref name="cardCount"/> cards in <paramref name="preset"/>.</summary>
@@ -107,6 +108,49 @@ namespace CorruptionDuPortail.Domain
                 _x = originX - CardWidth / 2f * (1f - grid.Scale) + _column * _spacing;
             }
             return new CardPlacement(_x, originY, originZ + grid.FirstLineZ - _line * grid.LineSpacing);
+        }
+
+        /// <summary>
+        /// Where the Messager's phone cord plugs into a card, and the empty lane it follows to get there (maquettes
+        /// messager-appel v2, L1: it never passes over another card): between the two lines, or just under a single one. A card
+        /// of the far line takes it by its near edge; one of the near line by its far edge, or by its left edge when it is the
+        /// first of a line that leaves room beside it.
+        /// </summary>
+        public CordPlug PlugFor(int cardIndex, int cardCount, CardGrid grid, float originX, float originY, float originZ, float centreX)
+        {
+            CardPlacement _card = Place(cardIndex, cardCount, grid, originX, originY, originZ, centreX);
+            float _halfDepth = CardDepth / 2f * grid.Scale, _halfWidth = CardWidth / 2f * grid.Scale;
+            float _firstNearEdge = originZ + grid.FirstLineZ - _halfDepth;
+            bool _single = cardCount <= grid.Columns;
+            float _lane = _single ? _firstNearEdge - CordRoom : (_firstNearEdge + originZ + grid.FirstLineZ - grid.LineSpacing + _halfDepth) / 2f;
+            if (cardIndex < grid.Columns)
+            {
+                return new CordPlug(_card.X, _card.Z - _halfDepth, _lane, false);
+            }
+            CardPlacement _corner = Place(0, cardCount, grid, originX, originY, originZ, centreX);
+            bool _roomBeside = cardIndex % grid.Columns == 0 && _card.X - _corner.X > ColumnSpacing * grid.Scale;
+            return _roomBeside
+                ? new CordPlug(_card.X - _halfWidth, _card.Z, _lane, true)
+                : new CordPlug(_card.X, _card.Z + _halfDepth, _lane, false);
+        }
+
+        private const float CordRoom = 1.6f;
+    }
+
+    /// <summary>The end of the Messager's phone cord on a card, and the z of the lane it comes by (board units).</summary>
+    public readonly struct CordPlug
+    {
+        public readonly float X;
+        public readonly float Z;
+        public readonly float LaneZ;
+        public readonly bool FromLeft;
+
+        public CordPlug(float x, float z, float laneZ, bool fromLeft)
+        {
+            X = x;
+            Z = z;
+            LaneZ = laneZ;
+            FromLeft = fromLeft;
         }
     }
 

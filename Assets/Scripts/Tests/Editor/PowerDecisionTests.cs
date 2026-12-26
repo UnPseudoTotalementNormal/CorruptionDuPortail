@@ -600,13 +600,19 @@ namespace Tests.Editor
         private sealed class FakeExtraUse : IExtraUseState { public bool BonusConsumedThisNight { get; set; } }
 
         [Test]
-        public void BoundByInk_TargetsDiscoversRegisters()
+        public void InkCall_TargetsThePlayerCalled_AndNothingElse()
+        {
+            var outcome = new InkCallDecision().Decide(new PowerContext(ownerSlot: 0, targetSlot: 1));
+            CollectionAssert.AreEqual(new EffectDescriptor[] { new NewTargeting(0, 1) }, outcome.Effects, "no channel, so no voice, before he picks up");
+        }
+
+        [Test]
+        public void BoundByInk_OnceAnswered_DiscoversRegistersAndMarks()
         {
             var state = new FakeState().With<IInkChatState>(new FakeInk { ChatId = 515100 });
             var outcome = new BoundByInkDecision { IconId = 42, LinkCardEffectId = 5 }.Decide(new PowerContext(ownerSlot: 0, targetSlot: 1, state: state));
             CollectionAssert.AreEqual(new EffectDescriptor[]
             {
-                new NewTargeting(0, 1),
                 new DiscoverChat(515100, Loc.Token("Lié par l'encre"), PowerEffectAudience.Specific(1)),
                 new RegisterInkTarget(1),
                 new AddPlayerIcon(42, 0, 1, PlayerIconLifetime.ClearAtAwakeningStart),

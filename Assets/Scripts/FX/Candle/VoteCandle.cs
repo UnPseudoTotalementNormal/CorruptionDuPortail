@@ -27,10 +27,10 @@ namespace FX.Candle
         // Lane A (scene-wired), narrowed to the read slice like the lamps.
         [SerializeField] private GameManager _gameManager;
         [Tooltip("The room's light over the table (MainLight): dimmed as the tension rises.")]
-        [SerializeField] private Light _roomLight;
+        [SerializeField] private LightManager _roomLight;
         [SerializeField] private CatSpotlights _catSpotlights;
-        [Tooltip("The seated view's floor (unlit wood): dimmed with the room.")]
-        [SerializeField] private Renderer _seatedFloor;
+        [Tooltip("The lamp over the day's circle: dimmed as the tension rises, until only the candle lights the floor.")]
+        [SerializeField] private DayLamp _dayLamp;
         [Tooltip("The cards: the candle never stands on a card or its vote panel.")]
         [SerializeField] private BoardManager _boardManager;
         [Tooltip("The table top the candle stands on.")]
@@ -77,7 +77,6 @@ namespace FX.Candle
         [Tooltip("The room light at full tension, as a share of its normal intensity.")]
         [Range(0f, 1f)] [SerializeField] private float _roomAtFullTension = 0.12f;
         [Range(0f, 1f)] [SerializeField] private float _catLightsAtFullTension = 0.4f;
-        [Range(0f, 1f)] [SerializeField] private float _floorAtFullTension = 0.25f;
         [Tooltip("After the candle is blown out the room stays this dark until the chaining starts.")]
         [Range(0f, 1f)] [SerializeField] private float _roomAfterSnuff = 0.2f;
         [Tooltip("Seconds for the room to light up again once the vote is over.")]
@@ -95,7 +94,6 @@ namespace FX.Candle
         private static readonly int AgitationId = Shader.PropertyToID("_Agitation");
         private static readonly int LeanId = Shader.PropertyToID("_Lean");
         private static readonly int StrengthId = Shader.PropertyToID("_Strength");
-        private static readonly int BrightnessId = Shader.PropertyToID("_Brightness");
 
         private enum Phase { Hidden, Lit, Out }
 
@@ -118,8 +116,6 @@ namespace FX.Candle
         private float _tension;
         private float _darkness;
         private float _appliedDarkness = -1f;
-        private float _roomBaseIntensity;
-        private float _floorBaseBrightness;
         private MaterialPropertyBlock _block;
         private Vector3 _home;
         private TimerKind _litFor;
@@ -134,14 +130,10 @@ namespace FX.Candle
         {
             Assert.IsNotNull(_gameManager, "VoteCandle._gameManager is not wired — wire it in GameScene (the composition root).");
             Assert.IsNotNull(_roomLight, "VoteCandle._roomLight is not wired — wire it in GameScene (the composition root).");
+            Assert.IsNotNull(_dayLamp, "VoteCandle._dayLamp is not wired — wire the DayLamp in GameScene.");
             Assert.IsNotNull(_visual, "VoteCandle._visual is not wired");
             _block = new MaterialPropertyBlock();
             _home = transform.position;
-            _roomBaseIntensity = _roomLight != null ? _roomLight.intensity : 0f;
-            if (_seatedFloor != null && _seatedFloor.sharedMaterial != null && _seatedFloor.sharedMaterial.HasProperty(BrightnessId))
-            {
-                _floorBaseBrightness = _seatedFloor.sharedMaterial.GetFloat(BrightnessId);
-            }
             BuildStaticMeshes();
             ConfigureSmoke();
             _visual.SetActive(false);
@@ -318,23 +310,32 @@ namespace FX.Candle
             {
                 return new Timer(TimerKind.Vote, _vote.voteTimer, _vote.voteDuration);
             }
-            if (_state is AwakeningState _night && IsLocalAwake())
+            if (_state is AwakeningState _night && LocalLooksAwake())
             {
+                // Only his screen still shows him awake: the night's timer is already the next player's, his candle
+                // keeps the height it had.
+                if (!_localCharacter.isAwakened.Value && _lastOwnTurn.Kind == TimerKind.Awakening)
+                {
+                    return _lastOwnTurn;
+                }
                 // A client's maximum may arrive after its timer: never shorter than the time left.
                 float _max = Mathf.Max(_night.currentAwakeningMaxTime, _night.currentAwakeningTimer, 1f);
-                return new Timer(TimerKind.Awakening, _night.currentAwakeningTimer, _max);
+                _lastOwnTurn = new Timer(TimerKind.Awakening, _night.currentAwakeningTimer, _max);
+                return _lastOwnTurn;
             }
             return new Timer(TimerKind.None, 0f, 0f);
         }
 
-        private bool IsLocalAwake()
+        private Timer _lastOwnTurn;
+
+        private bool LocalLooksAwake()
         {
             if (_localCharacter == null && _characterManager != null && Time.unscaledTime >= _nextLocalLookup)
             {
                 _nextLocalLookup = Time.unscaledTime + 0.5f;
                 _localCharacter = CharacterQuery.GetLocalCharacter(false);
             }
-            return _localCharacter != null && _localCharacter.isAwakened.Value;
+            return _localCharacter != null && _localCharacter.LooksAwake;
         }
 
         // ---- a timer starts: the burnt-down candle makes itself new again (maquettes v3, B3), then lights
@@ -370,6 +371,7 @@ namespace FX.Candle
         private void Burn(Timer _timer, float _dt)
         {
             _phaseTime += _dt;
+            _lent = Mathf.Max(0f, _lent - _dt); // it already burns
             bool _vote = _timer.Kind == TimerKind.Vote;
 
             // Follow the replicated timer (VoteClock): a client gets the vote's once a second and counts down in between.
@@ -412,6 +414,50 @@ namespace FX.Candle
             DriveFlame(_strength, _tension, _pulse);
         }
 
+        // ---- the player's anonymous letter takes fire at it (LetterSendOff)
+
+        private const float LentCatchSeconds = 0.22f;
+        private float _lent;
+        private float _lentAge;
+
+        /// <summary>On the table, in sight: a letter can be lit at it, burning or not.</summary>
+        public bool CanLight => _phase != Phase.Hidden && !_awaitingPlace && !_onFloor && _visual.activeInHierarchy;
+        public bool IsLit => _phase == Phase.Lit;
+        /// <summary>The middle of its flame, where a corner of paper catches.</summary>
+        public Vector3 FlameHeart => _visual.transform.TransformPoint(new Vector3(0.05f, _flameBaseY + 0.55f * _flameSize.y, 0f));
+
+        /// <summary>It burns for this long whatever its timers say (a burnt-down candle lights up again, then goes out).</summary>
+        public void LendFlame(float _seconds)
+        {
+            Diagnostics.Logs.GameLog.Info("ui", "ui.candle.lent", "seconds", _seconds, "wasLit", IsLit);
+            _lent = _seconds;
+            _lentAge = 0f;
+            if (!IsLit)
+            {
+                PlaySound(_igniteSound, 0.6f);
+                _glow.transform.localScale = Vector3.one * _glowSize;
+                if (_smoke != null) _smoke.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        // Between two timers, the time of a letter.
+        private bool BurnLent(float _dt)
+        {
+            if (_lent <= 0f)
+            {
+                return false;
+            }
+            _lent -= _dt;
+            _lentAge += _dt;
+            float _catch = Mathf.Clamp01(_lentAge / LentCatchSeconds);
+            DriveFlame(Mathf.SmoothStep(0f, 1f, _catch) * (1f + 0.35f * Mathf.Sin(_catch * Mathf.PI)), 0f, 0f);
+            if (_lent <= 0f)
+            {
+                Snuff();
+            }
+            return true;
+        }
+
         // ---- the timer ends: blown out, smoke; after the vote the room stays dark until the chaining
 
         private void Snuff()
@@ -431,6 +477,10 @@ namespace FX.Candle
 
         private void AfterSnuff(float _dt, bool _afterVote)
         {
+            if (BurnLent(_dt))
+            {
+                return;
+            }
             _phaseTime += _dt;
             float _out = 1f - Mathf.Clamp01(_phaseTime / Mathf.Max(0.01f, _snuffSeconds));
             DriveFlame(_out * (1f + 0.4f * _out), 1f, 0f);
@@ -650,20 +700,15 @@ namespace FX.Candle
             _appliedDarkness = _level;
             if (_roomLight != null)
             {
-                _roomLight.intensity = _roomBaseIntensity * Mathf.Lerp(1f, _roomAtFullTension, _level);
+                _roomLight.CandleShare = Mathf.Lerp(1f, _roomAtFullTension, _level);
             }
             if (_catSpotlights != null)
             {
                 _catSpotlights.Dim = Mathf.Lerp(1f, _catLightsAtFullTension, _level);
             }
-            if (_seatedFloor != null && _floorBaseBrightness > 0f)
+            if (_dayLamp != null)
             {
-                _block.Clear();
-                if (_level > 0.0001f)
-                {
-                    _block.SetFloat(BrightnessId, _floorBaseBrightness * Mathf.Lerp(1f, _floorAtFullTension, _level));
-                }
-                _seatedFloor.SetPropertyBlock(_block);
+                _dayLamp.CandleDim = Mathf.Lerp(1f, _roomAtFullTension, _level);
             }
         }
 

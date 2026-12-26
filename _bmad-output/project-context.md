@@ -28,6 +28,7 @@ Unity **6000.5.0f1** · URP 17.5 · NGO 2.12 (+ Multiplayer Tools 2.2.8, bump to
    NRE otherwise reads as a failed join, or worse, aborts a good connection (password path, playtest 2026-11-01).
 5. **FMOD via `AudioSystem/GameAudioManager`**, never `AudioSource`. `GameAudioManager` must stay no-op-safe without FMOD (EditMode tests). Event refs must exist in `Assets/FMODBanks/` (else runtime `EVENT_NOTFOUND`).
 6. **Depend on injected slices, never locators** (see DI below).
+7. **A `PanelComponent` (pause menu…) only fades out (CanvasGroup): everything inside stays enabled, `OnDisable` never runs.** Something that holds a resource while it is "shown" (microphone, key, sound) checks it is really on screen, like `VoicePanelSettings.IsOnScreen` (playtest 2026-12-19: the pause menu's Vocal menu kept the microphone for the whole game, nobody heard anyone).
 
 ## Architecture & DI (post-refactor, PR #53)
 
@@ -123,6 +124,10 @@ Every subscribe has a mirrored unsubscribe on the **cached** target: spawned rep
   on Windows each ICMP "port unreachable" (a peer whose game died) failed a UDP receive request whose buffer was never
   released, so the host went deaf within seconds and every client dropped. Proof: PlayMode `UdpDeadPeerTests`. Re-apply
   the patch when upgrading the package (or drop it once Unity fixes it upstream).
+- **A `GameState` field written in `OnStartStateServer` (or any server callback) exists on the host only.** A screen that
+  reads it in `OnStartStateClient` is right on the host and silently wrong on every client, which keeps the prefab's sample
+  text (« Va'ahl doit abattre le portail. » shown for Abyss, playtest 2026-12-19). Send it in a state RPC before the start
+  (`TakeDownThePortalState.SetPlayingCarrierRpc`) and empty the label before filling it.
 - **An async state flow must re-check the current state before `NextGameState()`.** The loop can jump out of band
   (leave victory → `GameEndingState`) while a recap / chaining animation awaits; advancing from the last state wraps
   to `LobbyState` (game stuck in the lobby). Check by TYPE on `GetGameState(currentGameStateIndex.Value)`, never
@@ -170,7 +175,7 @@ A text written the old way compiles, reads fine in French and stays French for a
   "{0} joueurs")`; into a label: `label.SetLoc("…", args)` (uGUI and UI Toolkit), which also rewrites it when the
   player changes the language. One whole sentence = one source: never glue translated fragments (word order differs).
 - **Text the server sends** (chat line, channel name): `Loc.Token("… {0} …", pseudo, Loc.Token(roleName))`, never a
-  sentence: each client reads it in ITS language where it is displayed (`Loc.Resolve`; `ChatPanel` does). The host's
+  sentence: each client reads it in ITS language where it is displayed (`Loc.Resolve`; `ChatHud` does). The host's
   language is not the players'. A refused connection's reason is the exception: it travels as plain French (a player
   on another build still reads it) and the client shows it with `Loc.ShowForeign`.
 - **Text authored in an asset** (role / power name and description, picker step, faction, preset, cosmetic, tooltip):
@@ -209,6 +214,13 @@ A text written the old way compiles, reads fine in French and stays French for a
 - Screen-space overlay over an RT tablet loses input at equal `sortingOrder` → raise the overlay's sorting order.
 - The pause menu is above everything (own canvas, order 950) and freezes the game: a new key or mouse reader of the game
   returns early on `PauseMenuInput.GamePaused` (logged). Never close or toggle what is under the pause (Poyo, 2026-12-07).
+  The open role book keeps the arrows too (`InputManager.ArrowRefusal`): they turned its pages and slid the tablet behind it.
+  Escape always closes the open menu, whatever the game opens under it meanwhile (the night recap, 2026-12-22): only a
+  window drawn over the menu keeps the key, by passing `_abovePause: true` to `AvatarCameraArbiter.SetOverlayOpen`.
+- **The team's free camera** (`Avatars.FreeCamera`, Ctrl + Shift + F10, to film the cinematic; compiled in the Editor and playtest builds
+  only) is a camera of its own: never move `Camera.main` for a shot, the day's cards hang under it and the chained cat floats where
+  it looks from. It raises `PauseMenuInput.GamePaused` like the menu (a key reader that checks it is covered) and sends every overlay
+  canvas to a display nobody has: a fade the world changes under (`DayTransitionBlack`) is let through in `ScreenInterfaceHider`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
   UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
   pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the
@@ -217,11 +229,20 @@ A text written the old way compiles, reads fine in French and stays French for a
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
+- **The written chat is always on screen, bottom left** (`ChatHud`, maquettes chat-ecrit v1 + v2, 2026-12-24): x 14 to 348,
+  y 768 to 892 at 1600 × 900 is its corner, the only one no cat crosses by day (head up aside) and free at night and in the
+  lobby. Nothing else goes there; `ChatHudWiringTests` holds its size. It is on ScreenUI like the night role sheet.
+  Enter belongs to it: `ChatHud` takes the UI module's `submit` away, or Enter would also click the last button used.
+  A private channel that closes while its sentence is open drops the sentence: it must never slip into « Général ».
+- **A key or an object that opens the tablet calls `SmartphoneController.OpenOnTable`** (Wouh, 2026-12-19: always the table of
+  suspicions). `TryOpenPanel` brings back the page it was put away on: the lobby's own page only.
+- **A text field drops the keyboard on Enter and Escape before every `Update`** (the event system runs first): a key reader
+  that asks « is he typing? » the same frame hears no. Keep last frame's answer (`PauseMenuInput._typingLastFrame`).
 - State-screen roots: `pickingMode = Ignore`; block the world with a scrim child (mapping uGUI `blocksRaycasts` to root `Position` blocks the whole screen).
 - USS transitions don't fire on elements recreated each rebuild → `experimental.animation.Start`.
 - A `Label` used as a cell keeps `.unity-label` margin (~3px "box in a box") → `margin: 0`. Diagnose via resolved styles, not USS theory.
-- A USS state class only works under a sheet that defines it: `cdp-is-collapsed` on a child of the role card did
-  nothing (no rule in RoleCard.uss), so the "rôle factice" line showed on every card. Scope the rule (`.role-card
+- A USS state class only works under a sheet that defines it: `cdp-is-collapsed` on a child of the old role card did
+  nothing (no rule in its sheet), so a line meant for a few showed on every card. Scope the rule (`.role-book
   .cdp-is-collapsed`) in the screen's own sheet.
 - In the player build, the main menu's screen-space overlay uGUI canvas drew OVER the UI Toolkit role book (book
   PanelSettings sort order 10 > canvas 0) and its buttons took the clicks: hide the menu's content while a full-screen
@@ -232,7 +253,7 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 ## 3D interaction
 
-- **Everything on a card takes the room's light** (Poyo, 2026-12-18): an `Image` of a world-space card uses a lit material, never the default UI one (it stays bright in a dark room). `UI_LitImageShader_Transparent` cuts alpha at 0.5: anything that fades (CanvasGroup, `DOFade`, colour alpha) uses `UI_LitImageShader_Fade` instead, or it pops in and out. An `Image` created by code gets the material too. Text in the room too: a TMP text uses its font's lit preset (`Assets/Art/Materials/TextLit/`, shader `Corruption/TMP_SDF-CardLit` = TMP's URP Lit + the card's day-row light), and its canvas sends TexCoord1, Normal and Tangent (without the normal it renders black or wrong). Exceptions on purpose: the tablet screen (it lights itself), smoke and fog, and the corruption/robot counters and the « Fin de tour » plank (outside every lamp, unreadable once lit; Poyo kept them unlit on maquettes icones-factions v5, X0, 2026-12-18).
+- **Everything on a card takes the room's light** (Poyo, 2026-12-18): an `Image` of a world-space card uses a lit material, never the default UI one (it stays bright in a dark room). `UI_LitImageShader_Transparent` and `UI_LitImageShader_Fade` both blend their edges since 2026-12-25 (the first one cut alpha at 0.5: jagged icons). An `Image` created by code gets the material too. Text in the room too: a TMP text uses its font's lit preset (`Assets/Art/Materials/TextLit/`, shader `Corruption/TMP_SDF-CardLit` = TMP's URP Lit + the card's day-row light), and its canvas sends TexCoord1, Normal and Tangent (without the normal it renders black or wrong). Exceptions on purpose: the tablet screen (it lights itself), smoke and fog, and the corruption/robot counters and the « Fin de tour » plank (outside every lamp, unreadable once lit; Poyo kept them unlit on maquettes icones-factions v5, X0, 2026-12-18).
 - Board objects are driven entirely through `IPointer*` (no `OnMouse*`): cursor mode = `InputSystemUIInputModule` + `PhysicsRaycaster` on CameraBrain; embodied mode = `ReticleInteractor`. Mutually exclusive: the reticle clicks only while `Cursor.lockState` is really Locked (the UI module ignores a locked pointer); with a free cursor (unfocused window, autoplay) both clicked the same button, every click arrived twice.
 - **A 3D clickable goes on layer `3DPhysical` (7).** The reticle's world ray (`_worldMask`) and CameraBrain's
   `PhysicsRaycaster` look at that layer only: a collider left on Default is never hovered nor clicked (the T23 cat vote
@@ -241,7 +262,7 @@ A text written the old way compiles, reads fine in French and stays French for a
   check that clicks for real. Default autoplay votes and powers call the game directly and pass anyway.
 - With a `PhysicsRaycaster` present, `IsPointerOverGameObject()` is true over 3D objects → useless as an "over UI" test.
 - **A letter or digit key read from `Keyboard.current` fires while the player types** (chat, bug report): gate it on
-  `DayScreenRows.IsTyping()`, and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
+  `DayScreenRows.IsTyping()` (an `InputAction` too: the lobby walk), and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
   stop it. Missed twice: push-to-talk V opened the mic, E played an emote per letter typed (report 2026-11-13).
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around
   the camera hits them wherever it moves: skip colliders under `Camera.main` (the emote orbit walked into the cat's
@@ -250,9 +271,51 @@ A text written the old way compiles, reads fine in French and stays French for a
   cat material made by hand or by an import stays on another shader: old look, no glow, and no emote dither fade. Add
   it to `CatToonLook`'s table (`CatToonLookTests` fails otherwise). Its flat half is lit by the game only: an unlit cat
   shows only its glowing parts.
+- **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor
+  carries that layer only, the cats and their chairs both. A new light that must reach the floor by day (a candle, a
+  flash) needs « Light Layer 1 » in its Rendering Layers, or it lights everything but the floor, with no error.
+- **`MainLight.intensity` has one writer, `LightManager`** (`CandleShare`, `LampShare`): the vote candle and the lamp of the
+  player's turn both lower it. A script that writes it directly is undone, or undoes them, with no error.
+- **`Prop_Table.png` is a sheet of unwrapped pieces** (frames, holes, a light border): on any other mesh it draws squares. A
+  round or generated top uses `DaySkipTable_Wood.png`, clean boards that tile (`tools/maquettes/jolie-lumiere/work/bois.py`).
+- **`SystemInfo.graphicsMemorySize` does not tell a weak card**: an integrated one announces the PC's memory (a tester's Intel UHD
+  says 3.9 GB and plays at 7 images a second). A costly effect follows the speed the game really runs at (`LampAir.Watch`);
+  the testers' cards and speeds are in the logs (`python tools/logs/logs.py grep gpuMb`, `grep perf.sample`).
+- **Three picture levels, three URP assets, three renderers** (`ImageQuality`: `PC`, `PC Normal`, `PC Light` in Quality Settings, chosen
+  from the card's name then the real speed, or by the player in Options, Affichage). A renderer feature added or tuned on `PC_Renderer`
+  only disappears or changes at the two others: do it on the three (`ImageQualityTests` compares them, ambient occlusion aside).
+- **URP's antialiasing does nothing useful under our camera stack**: FXAA never runs, TAA is refused, SMAA and the MSAA average come
+  before the tonemapping (the lit fur stayed cut in stairs). `LateAntialiasingFeature` smooths the finished picture instead.
+- **A picture shown in the room needs mipmaps** (cards, portraits, marks: 1024 at most, trilinear, bias −0.6). A sprite imports without
+  them: drawn ten times smaller than its file, it sparkles, with no error.
+- **A card lying flat right under a lamp casts no shadow to its side.** The thin one it shows is `CardTableShadow`: a body never drawn,
+  only cast, a little to the right and below (Poyo, maquettes reglages-graphiques v1, R1 + O1: same light, cards flat).
 - Animating the scale of a non-convex `MeshCollider` re-cooks it every frame → raycast dropouts. Put the collider on an unscaled parent or use a primitive.
+- **A power object that plays its power on a card (`PowerObjectActor`) holds what the player learns until it gets there**: call
+  `Power.PlayAct` BEFORE the ServerRpc (on the host the answer comes back inside the call, the card would turn at once). It holds
+  the local knowledge slices, the card marks, the verdict and the server's chat line; a new way of showing a power's result must
+  wait too (`verdictHeldUntil`, `GameInfoRevealer.HoldKnowledge`), or it spoils the animation with no error.
+  All of it on that player's screen only (Poyo, 2026-12-25): the server is told nothing and waits for nothing. What shows « my
+  turn » (lamp, candle, parchment, fog, plank) reads `Character.LooksAwake`; a rule reads `isAwakened`, never the other.
+  Its sounds are `PowerActTimeline.Cues`, one FMOD event per moment. An object that only waits on the table makes **no** noise
+  (Poyo, 2026-12-25: a sound in the background while nobody does anything is a nuisance): idle sounds need `State.InUse`.
+- **A power object is not always a child of the bar**: the Messager's stands on the shelf of the small table (`InkCallPhone.Dock`).
+  Look one up with `PowersBar.GetPowerBarObject`, never through the bar's children: the phone is missed with no error.
+- **The anonymous letter is written on a sheet, not in a panel** (`FX/Letter/LetterWriting`, maquettes message-anonyme v1, 2026-12-26): the
+  envelope and the sheet are meshes on `AboveBlur`, laid out in the mockup's pixels (`LetterStageView`: depth is squeezed, or the night's
+  70 degree camera swells whatever comes towards it), lit by their own shader. The field on the canvas only takes the keyboard: its text is
+  hidden by a CanvasGroup and drawn into the paper (`LetterInk`), so a change of its font, size or place shows on the sheet, never on screen.
+- **A `FixedString512Bytes` holds 509 bytes of text**, not 512 (`UTF8MaxLengthInBytes`): a longer string throws at the conversion, in the RPC
+  call. Limit what the player types (`AnonymousLetter.Cut`), in bytes: an accent is two.
+- **Anything added under a power object's prefab is outlined, coated in slime, hovered and cloned as a collider.** Particles and
+  ghosts live outside it (`ActParticles.Create`); a part that must stay dry has `NotCoated`, one that flies off `OutlineIgnore`.
 - **The UI raycast ranks canvases by sorting order before distance.** A world-space canvas BEHIND a card with a higher order takes the cursor's and the seated reticle's hover / click (the characters bar's portraits at order 0 over cards at −1: looking at the top of a far card hovered a portrait, 2026-10-08). Keep world-space interactables that can sit behind cards at an order ≤ the cards' (−1); equal orders fall back to distance.
 - **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).
+- **A shadow or a backdrop under see-through UI follows its shape, never its box**: under an icon and a number on nothing
+  (the day's counters), a dark rectangle passes unseen on black, then reads as an opaque black box once the room is lit
+  (2026-12-23). `ShapeShadow` bakes the shape's own shadow and a soft veil; `SoftShadowGraphic` is for opaque boxes (cards, cork).
+- **`CanvasRenderer.GetMesh()` gives a mesh with no vertex buffer**: `DrawMesh` with it draws nothing and says nothing.
+  Copy its vertices, colours, UVs and triangles into a mesh of your own first (`ShapeShadow.Drawable`).
 - **The characters bar's portraits are nested canvases** (`CharacterBarObject`: `overrideSorting`, order −1). A graphic
   added to the bar's own canvas ties with them and may draw OVER them (the day cork backdrop hid every portrait,
   2026-10-28): give anything drawn behind the portraits its own nested canvas at a lower order (`DayScreenRows`: −2).
@@ -325,5 +388,10 @@ A text written the old way compiles, reads fine in French and stays French for a
 
 - Wake-up is sequential (`awakeningOrder`), so heal/corrupt never race; there is no victory tie-break.
 - Mage auto-skip after its 2 powers is by design.
+- « Lié par l'encre » is a phone call at night (Wouh, 2026-12-25): it rings 20 s, the player called picks up or not, and is not told who
+  calls before. The link (channel, voice, marks) is made at the pick up, never at the click of the Messager (`InkCall`, `PBoundByInk`).
+  Its FMOD event `PhoneRing` is ONE ring, started again by the code at each `PhoneBell.Period` (1.9 s): a new take must last just that.
+- A stolen copy leaves the board the frame it is spent, and everything it holds with it. A copied power with something still going on
+  (that call) overrides `Power.KeepsSpentCopy` and despawns itself when it is over.
 - Every player or role choice has a back, except a step whose mere opening reveals hidden state (Luma's « who holds it? »): each `Start*Selection` call sets `backAllowed` (`.claude/rules/selection-back.md`, `SelectionBackGuardTests`).
 - By day the vote is skipped on the button in the middle of the circle (`DaySkipTable`, T27); at night the board's button is sleep only.

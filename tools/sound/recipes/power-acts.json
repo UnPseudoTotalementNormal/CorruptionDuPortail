@@ -1,0 +1,303 @@
+{
+ "why": "The power objects of the night table (Poyo, 2026-12-25), picked by ear on the films of the game, tools/maquettes/objets-animes-sons/v1.html: A2 the sail wings, in time with the beat and only while the power is being used, R1 quiet while he picks his target, B2 the corruptor crunches the card, C1 a bump and a small cry, D1 the stirred embers of the cube, E3 the ghost's long rattle, V2 the volume as it was. One event per moment, played by the code at that moment (PowerActTimeline.Cues; the wings: CorruptorPairActor). The three wing takes are cut to clap 0.08 s after they start. event_targets = the loudness of each event inside the voted take (whole scenes: -20 LUFS for B2 and C1, -21 for D1, -22 for E3); the wings: -26 on the way to the card, 6 dB less at rest (in the code).",
+ "out": "FMODProject/Corrupted/Assets/SoundMaker/power-acts",
+ "event_targets": {
+  "event:/Powers/CorruptorWing": -26.0,
+  "event:/Powers/CorruptorDive": -28.6,
+  "event:/Powers/CorruptorBite": -20.5,
+  "event:/Powers/CorruptorBump": -20.0,
+  "event:/Powers/CorruptorFall": -29.1,
+  "event:/Powers/CorruptorFlee": -32.5,
+  "event:/Powers/CubeEmbers": -22.3,
+  "event:/Powers/CubeCrackle": -24.4,
+  "event:/Powers/SkullGhost": -21.8
+ },
+ "sounds": [
+  {
+   "name": "wing_sail_1",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorWing",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs244982.ogg",
+     "start": 0.0132,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 5,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wing_sail_2",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorWing",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs244982.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 7,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wing_sail_3",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorWing",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs244982.ogg",
+     "start": 0.0249,
+     "end": 0.62,
+     "fade_in": 0.02,
+     "fade_out": 0.3,
+     "highpass": 100,
+     "pitch": 3,
+     "eq": [
+      [
+       1400,
+       15,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dive_rush",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorDive",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs497714.ogg",
+     "start": 0,
+     "end": 0.62,
+     "fade_in": 0.05,
+     "fade_out": 0.3,
+     "highpass": 130
+    }
+   ]
+  },
+  {
+   "name": "bite_crunch",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorBite",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs392883.ogg",
+     "start": 0.13,
+     "end": 0.75,
+     "fade_in": 0.005,
+     "fade_out": 0.25,
+     "highpass": 110
+    }
+   ]
+  },
+  {
+   "name": "bite_blow",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorBite",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs528263.ogg",
+     "start": 0,
+     "end": 0.44,
+     "fade_in": 0.002,
+     "fade_out": 0.2,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "bite_crumbs",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorBite",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs418967.ogg",
+     "start": 1.9,
+     "end": 2.75,
+     "fade_in": 0.02,
+     "fade_out": 0.35,
+     "highpass": 90
+    }
+   ]
+  },
+  {
+   "name": "bump_wall",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorBump",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs457741.ogg",
+     "start": 0.36,
+     "end": 1.0,
+     "fade_in": 0.01,
+     "fade_out": 0.4,
+     "highpass": 60
+    }
+   ]
+  },
+  {
+   "name": "corruptor_cry",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorBump",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs684868.ogg",
+     "start": 0.14,
+     "end": 0.8,
+     "fade_in": 0.03,
+     "fade_out": 0.25,
+     "highpass": 200
+    }
+   ]
+  },
+  {
+   "name": "fall_soft",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CorruptorFall",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs405705.ogg",
+     "start": 0,
+     "end": 0.42,
+     "fade_in": 0.005,
+     "fade_out": 0.25,
+     "highpass": 50,
+     "eq": [
+      [
+       900,
+       12,
+       0.7
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "embers_poke",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CubeEmbers",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs784222.ogg",
+     "start": 2.72,
+     "end": 5.6,
+     "fade_in": 0.15,
+     "fade_out": 0.9,
+     "highpass": 200
+    }
+   ]
+  },
+  {
+   "name": "embers_flare",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CubeEmbers",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs426208.ogg",
+     "start": 0.15,
+     "end": 1.6,
+     "fade_in": 0.1,
+     "fade_out": 0.6,
+     "highpass": 130
+    }
+   ]
+  },
+  {
+   "name": "embers_crackle",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/CubeCrackle",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs714566.ogg",
+     "start": 0,
+     "end": 2.6,
+     "fade_in": 0.2,
+     "fade_out": 1.0,
+     "highpass": 350
+    }
+   ]
+  },
+  {
+   "name": "ghost_rattle",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/SkullGhost",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs338344.ogg",
+     "start": 1.9,
+     "end": 5.0,
+     "fade_in": 0.5,
+     "fade_out": 1.1,
+     "highpass": 120
+    }
+   ]
+  },
+  {
+   "name": "ghost_whine",
+   "category": "table",
+   "mono": true,
+   "trim_lead": false,
+   "event": "event:/Powers/SkullGhost",
+   "layers": [
+    {
+     "src": "../work/power-acts/raw/fs60888.ogg",
+     "start": 0.9,
+     "end": 4.4,
+     "fade_in": 0.6,
+     "fade_out": 1.4,
+     "highpass": 300
+    }
+   ]
+  }
+ ]
+}

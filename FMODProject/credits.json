@@ -308,6 +308,340 @@
    ],
    "changes": "fall_cry_growl: cut 0.12-0.55 s, filtered, faded, loudness normalized",
    "added": "2026-11-18"
+  },
+  {
+   "source": "Freesound",
+   "id": 676674,
+   "title": "Page flip.wav",
+   "author": "cameronpride",
+   "author_url": "https://freesound.org/people/cameronpride/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/cameronpride/sounds/676674/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_leave.wav (event:/Interface/LetterLeave)"
+   ],
+   "changes": "letter_leave: cut 0.0-0.4 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 475879,
+   "title": "ESE - WHOOSH - CALM - Fire Flame.wav",
+   "author": "EpicSoundEffects",
+   "author_url": "https://freesound.org/people/EpicSoundEffects/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/EpicSoundEffects/sounds/475879/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_catch.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_catch: cut 0.0-1.5 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 461075,
+   "title": "1.10_burning-paper.wav",
+   "author": "15GKovacovaJulie",
+   "author_url": "https://freesound.org/people/15GKovacovaJulie/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/15GKovacovaJulie/sounds/461075/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_crackle.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_crackle: cut 3.6-6.15 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 242721,
+   "title": "burning air",
+   "author": "sergeeo",
+   "author_url": "https://freesound.org/people/sergeeo/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/sergeeo/sounds/242721/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/letter-burn/letter_breath.wav (event:/Interface/LetterCatch)"
+   ],
+   "changes": "letter_breath: cut 0.8-3.1 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 244982,
+   "title": "Wing Flap (Flag Flapping) 5a",
+   "author": "ani_music",
+   "author_url": "https://freesound.org/people/ani_music/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/ani_music/sounds/244982/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_1.wav (event:/Powers/CorruptorWing)",
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_2.wav (event:/Powers/CorruptorWing)",
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/wing_sail_3.wav (event:/Powers/CorruptorWing)"
+   ],
+   "changes": "wing_sail_1: cut 0.0132-0.62 s, pitched +5 semitones, filtered, faded, loudness normalized; wing_sail_2: cut 0-0.62 s, pitched +7 semitones, filtered, faded, loudness normalized; wing_sail_3: cut 0.0249-0.62 s, pitched +3 semitones, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 497714,
+   "title": "Short Swoosh Transition 1",
+   "author": "miksmusic",
+   "author_url": "https://freesound.org/people/miksmusic/",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/miksmusic/sounds/497714/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/dive_rush.wav (event:/Powers/CorruptorDive)"
+   ],
+   "changes": "dive_rush: cut 0-0.62 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 392883,
+   "title": "Hard Candy / Bone Crunch",
+   "author": "clif_creates",
+   "author_url": "https://freesound.org/people/clif_creates/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/clif_creates/sounds/392883/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_crunch.wav (event:/Powers/CorruptorBite)"
+   ],
+   "changes": "bite_crunch: cut 0.13-0.75 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 528263,
+   "title": "Pound of Flesh 2",
+   "author": "magnuswaker",
+   "author_url": "https://freesound.org/people/magnuswaker/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/magnuswaker/sounds/528263/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_blow.wav (event:/Powers/CorruptorBite)"
+   ],
+   "changes": "bite_blow: cut 0-0.44 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 418967,
+   "title": "Horror fleshy impale impact with remains falling",
+   "author": "UOregonCinemaStudies",
+   "author_url": "https://freesound.org/people/UOregonCinemaStudies/",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/UOregonCinemaStudies/sounds/418967/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/bite_crumbs.wav (event:/Powers/CorruptorBite)"
+   ],
+   "changes": "bite_crumbs: cut 1.9-2.75 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 457741,
+   "title": "Wall Bump 1.wav",
+   "author": "Osiruswaltz",
+   "author_url": "https://freesound.org/people/Osiruswaltz/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Osiruswaltz/sounds/457741/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/bump_wall.wav (event:/Powers/CorruptorBump)"
+   ],
+   "changes": "bump_wall: cut 0.36-1.0 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 684868,
+   "title": "creature noise yuuuu .mp3",
+   "author": "FairCashew",
+   "author_url": "https://freesound.org/people/FairCashew/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/FairCashew/sounds/684868/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/corruptor_cry.wav (event:/Powers/CorruptorBump)"
+   ],
+   "changes": "corruptor_cry: cut 0.14-0.8 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 405705,
+   "title": "found matress hit.wav",
+   "author": "apinasaundi",
+   "author_url": "https://freesound.org/people/apinasaundi/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/apinasaundi/sounds/405705/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/fall_soft.wav (event:/Powers/CorruptorFall)"
+   ],
+   "changes": "fall_soft: cut 0-0.42 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 784222,
+   "title": "FIRESizz_Fire Poker Stirring The Coals 01_KVV AUDIO_FREE",
+   "author": "KVV_Audio",
+   "author_url": "https://freesound.org/people/KVV_Audio/",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/KVV_Audio/sounds/784222/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_poke.wav (event:/Powers/CubeEmbers)"
+   ],
+   "changes": "embers_poke: cut 2.72-5.6 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 426208,
+   "title": "Fire Torch_whoosh 1 (medium speed).wav",
+   "author": "kev_durr",
+   "author_url": "https://freesound.org/people/kev_durr/",
+   "license": "CC BY 4.0",
+   "license_url": "https://creativecommons.org/licenses/by/4.0/",
+   "url": "https://freesound.org/people/kev_durr/sounds/426208/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_flare.wav (event:/Powers/CubeEmbers)"
+   ],
+   "changes": "embers_flare: cut 0.15-1.6 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 714566,
+   "title": "Fire Crackling - Cozy Campfire & Fireplace SFX",
+   "author": "LilMati",
+   "author_url": "https://freesound.org/people/LilMati/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/LilMati/sounds/714566/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/embers_crackle.wav (event:/Powers/CubeCrackle)"
+   ],
+   "changes": "embers_crackle: cut 0-2.6 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 338344,
+   "title": "Ghost Breath.wav",
+   "author": "Argon098",
+   "author_url": "https://freesound.org/people/Argon098/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Argon098/sounds/338344/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/ghost_rattle.wav (event:/Powers/SkullGhost)"
+   ],
+   "changes": "ghost_rattle: cut 1.9-5.0 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 60888,
+   "title": "breath_exhaled3_creepy_highpitched.wav",
+   "author": "alextundra",
+   "author_url": "https://freesound.org/people/alextundra/",
+   "license": "CC BY 3.0",
+   "license_url": "https://creativecommons.org/licenses/by/3.0/",
+   "url": "https://freesound.org/people/alextundra/sounds/60888/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/power-acts/ghost_whine.wav (event:/Powers/SkullGhost)"
+   ],
+   "changes": "ghost_whine: cut 0.9-4.4 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 556499,
+   "title": "Rotary Phone Ring loopable",
+   "author": "cookies+policy",
+   "author_url": "https://freesound.org/people/cookies+policy/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/cookies+policy/sounds/556499/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_ring.wav (event:/Powers/PhoneRing)"
+   ],
+   "changes": "phone_ring: cut 0.56-2.46 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 422651,
+   "title": "SFX Player Action: Phone Pick Up",
+   "author": "trullilulli",
+   "author_url": "https://freesound.org/people/trullilulli/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/trullilulli/sounds/422651/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_pick_up.wav (event:/Powers/PhonePickUp)"
+   ],
+   "changes": "phone_pick_up: cut 0.11-0.55 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 406233,
+   "title": "Heavy Phone Up and Down_near_mono.wav",
+   "author": "_stubb",
+   "author_url": "https://freesound.org/people/_stubb/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/_stubb/sounds/406233/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_hang_up.wav (event:/Powers/PhoneHangUp)"
+   ],
+   "changes": "phone_hang_up: cut 2.52-3.2 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 364104,
+   "title": "Sliding_Wooden_Cabinet_Door_1 (of 2)",
+   "author": "Rudmer_Rotteveel",
+   "author_url": "https://freesound.org/people/Rudmer_Rotteveel/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/364104/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)",
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)"
+   ],
+   "changes": "phone_shelf_out: mixed with other sounds, cut 0.02-1.2 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 2.7-3.85 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
+  },
+  {
+   "source": "Freesound",
+   "id": 449955,
+   "title": "Wooden Thud (Mono)",
+   "author": "Breviceps",
+   "author_url": "https://freesound.org/people/Breviceps/",
+   "license": "CC0 1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "url": "https://freesound.org/people/Breviceps/sounds/449955/",
+   "used_in": [
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_out.wav (event:/Powers/PhoneShelfOut)",
+    "FMODProject/Corrupted/Assets/SoundMaker/phone/phone_shelf_in.wav (event:/Powers/PhoneShelfIn)"
+   ],
+   "changes": "phone_shelf_out: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized; phone_shelf_in: mixed with other sounds, cut 0.0-0.5 s, filtered, faded, loudness normalized",
+   "added": "2026-12-25"
   }
  ]
 }

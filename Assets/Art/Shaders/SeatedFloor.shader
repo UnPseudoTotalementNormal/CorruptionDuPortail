@@ -1,9 +1,9 @@
 // Floor of the seated first-person view (board task T11): the room's wood, laid as procedural planks (staggered rows,
-// one shade per plank, a dark groove and a bevel between them), UNLIT so it reads the same whatever the scene lights do:
-// the bevel and the wood's normal map are shaded by a fixed direction set on the material. Visible under the table and
-// the cats, then fading to black in a circle centred on the table (_Center, _FadeStart -> _FadeEnd, world units), with
-// a soft contact shadow under the table (a rounded box of half sizes _ShadowSize around _Center). Opaque; the camera
-// clears to black around it (SeatedSurroundings).
+// one shade per plank, a dark groove and a bevel between them), then fading to black in a circle centred on the players
+// (_Center, _FadeStart -> _FadeEnd, world units). Lit by the day's lamp and by the candle standing on it (maquettes
+// jolie-lumiere v1, L1): the chairs and the cats throw their shadows on it, the wax shines under the bulb. Opaque; the camera
+// clears to black around it (SeatedSurroundings). It carries the lamp's own rendering layer only (DayLamp.CircleLayer): the
+// cats' lights make no pools on it.
 Shader "Corruption/Seated Floor"
 {
     Properties
@@ -19,69 +19,61 @@ Shader "Corruption/Seated Floor"
         _GrooveWidth("Groove half width", Float) = 0.05
         _GrooveDarkness("Groove darkness", Range(0.0, 1.0)) = 0.8
         _BevelWidth("Bevel width", Float) = 0.12
-        _ReliefDirection("Relief light direction (world)", Vector) = (0.3, 1, 0.2, 0)
         _Relief("Relief strength", Range(0.0, 1.0)) = 0.6
+        _Smoothness("Wax", Range(0.0, 1.0)) = 0.5
 
         _Center("Fade centre (world xz)", Vector) = (0,0,0,0)
         _FadeStart("Fade start radius", Float) = 25
         _FadeEnd("Fade end radius (black)", Float) = 40
-
-        _ShadowSize("Contact shadow half size (world x, z)", Vector) = (12,8,0,0)
-        _ShadowSoftness("Contact shadow softness", Float) = 4
-        _ShadowStrength("Contact shadow strength", Range(0.0, 1.0)) = 0.5
     }
 
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
 
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        CBUFFER_START(UnityPerMaterial)
+            float4 _BaseMap_ST;
+            float4 _NormalMap_ST;
+            half4 _BaseColor;
+            half _Brightness;
+            float _Tile;
+            float4 _PlankSize;
+            half _PlankShade;
+            float _GrooveWidth;
+            half _GrooveDarkness;
+            float _BevelWidth;
+            half _Relief;
+            half _Smoothness;
+            float4 _Center;
+            float _FadeStart;
+            float _FadeEnd;
+        CBUFFER_END
+        ENDHLSL
+
         Pass
         {
-            Name "Unlit"
+            Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
 
             HLSLPROGRAM
+            #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment Frag
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
+            #pragma multi_compile _ _LIGHT_LAYERS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_NormalMap); SAMPLER(sampler_NormalMap);
 
-            TEXTURE2D(_BaseMap);
-            SAMPLER(sampler_BaseMap);
-            TEXTURE2D(_NormalMap);
-            SAMPLER(sampler_NormalMap);
-
-            CBUFFER_START(UnityPerMaterial)
-                float4 _BaseMap_ST;
-                float4 _NormalMap_ST;
-                half4 _BaseColor;
-                half _Brightness;
-                float _Tile;
-                float4 _PlankSize;
-                half _PlankShade;
-                float _GrooveWidth;
-                half _GrooveDarkness;
-                float _BevelWidth;
-                float4 _ReliefDirection;
-                half _Relief;
-                float4 _Center;
-                float _FadeStart;
-                float _FadeEnd;
-                float4 _ShadowSize;
-                float _ShadowSoftness;
-                half _ShadowStrength;
-            CBUFFER_END
-
-            struct Attributes
-            {
-                float4 positionOS : POSITION;
-            };
-
-            struct Varyings
-            {
-                float4 positionCS : SV_POSITION;
-                float3 positionWS : TEXCOORD0;
-            };
+            struct Attributes { float4 positionOS : POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; float3 positionWS : TEXCOORD0; };
 
             float Hash(float2 p)
             {
@@ -99,6 +91,9 @@ Shader "Corruption/Seated Floor"
             half4 Frag(Varyings input) : SV_Target
             {
                 float2 p = input.positionWS.xz;
+                // Circle of visibility around the players, fading to black.
+                half visible = 1.0h - smoothstep(_FadeStart, _FadeEnd, length(p - _Center.xz));
+                if (visible <= 0.0h) return half4(0.0h, 0.0h, 0.0h, 1.0h);
 
                 // Planks: rows along x (width), each row's joints staggered along z (length) by a random offset.
                 float row = floor(p.x / _PlankSize.x);
@@ -113,35 +108,54 @@ Shader "Corruption/Seated Floor"
                 float toEdge = min(toSide, toEnd);
 
                 // Wood: the grain runs along the plank (texture v along z), each plank cut from another part of it.
-                float2 uv = float2(p.x, p.y) * _Tile + float2(plankId * 3.7, plankId * 11.3);
-                half3 wood = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv).rgb;
+                float2 uv = p * _Tile + float2(plankId * 3.7, plankId * 11.3);
+                float2 uvDx = ddx(p) * _Tile, uvDy = ddy(p) * _Tile; // no seam of blurred texels between two planks
+                half3 wood = SAMPLE_TEXTURE2D_GRAD(_BaseMap, sampler_BaseMap, uv, uvDx, uvDy).rgb;
                 wood *= lerp(1.0h - _PlankShade, 1.0h + _PlankShade * 0.5h, (half)plankId);
 
-                // Relief: the wood's normal map plus a bevel at each plank's edges, lit by a fixed direction.
-                half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv));
+                // Relief: the wood's normal map plus a bevel at each plank's edges.
+                half3 normalTS = UnpackNormal(SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv, uvDx, uvDy));
                 // Fade the plank lines out where they get thinner than a pixel (no shimmering far away).
-                float pixel = max(fwidth(toEdge), 1e-4);
+                float pixel = max(fwidth(p.x) + fwidth(p.y), 1e-4);
                 half lineFade = saturate(1.0 - (pixel - _GrooveWidth) / (_GrooveWidth * 2.0));
                 half bevelFade = saturate(1.0 - (pixel - _BevelWidth) / (_BevelWidth * 2.0));
                 float bevelSide = 1.0 - smoothstep(0.0, _BevelWidth, toSide);
                 float bevelEnd = 1.0 - smoothstep(0.0, _BevelWidth, toEnd);
-                float2 tilt = float2((cell.x < 0.5 ? -1.0 : 1.0) * bevelSide, (cell.y < 0.5 ? -1.0 : 1.0) * bevelEnd) * bevelFade;
-                half3 normalWS = normalize(half3(normalTS.x + tilt.x, normalTS.z, normalTS.y + tilt.y));
-                half relief = saturate(dot(normalWS, normalize(_ReliefDirection.xyz)));
-                relief = lerp(1.0h, relief, _Relief);
+                float2 tilt = float2((cell.x < 0.5 ? -1.0 : 1.0) * bevelSide, (cell.y < 0.5 ? -1.0 : 1.0) * bevelEnd) * bevelFade * 0.5;
+                half3 normalWS = normalize(half3((normalTS.x + tilt.x) * _Relief, 1.0, (normalTS.y + tilt.y) * _Relief));
                 half groove = (1.0h - smoothstep(_GrooveWidth, _GrooveWidth + pixel, toEdge)) * lineFade;
 
-                half3 colour = wood * _BaseColor.rgb * _Brightness * relief * (1.0h - _GrooveDarkness * groove);
+                SurfaceData surface = (SurfaceData)0;
+                surface.albedo = wood * _BaseColor.rgb * _Brightness * (1.0h - _GrooveDarkness * groove);
+                surface.smoothness = _Smoothness * (1.0h - groove) * lerp(0.7h, 1.0h, (half)Hash(float2(plankId, 1.3)));
+                surface.occlusion = 1.0h;
+                surface.alpha = 1.0h;
+                surface.normalTS = half3(0, 0, 1);
 
-                float2 offset = p - _Center.xz;
-                // Circle of visibility around the table, fading to black.
-                half visible = 1.0h - smoothstep(_FadeStart, _FadeEnd, length(offset));
-                // Contact shadow: a rounded box (the table's footprint) blurred by the softness.
-                float2 outside = max(abs(offset) - _ShadowSize.xy, 0.0);
-                half shadow = 1.0h - smoothstep(0.0, max(_ShadowSoftness, 0.001), length(outside));
-
-                return half4(colour * visible * (1.0h - _ShadowStrength * shadow), 1.0h);
+                InputData data = (InputData)0;
+                data.positionWS = input.positionWS;
+                data.positionCS = input.positionCS;
+                data.normalWS = normalWS;
+                data.viewDirectionWS = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                data.bakedGI = SampleSH(normalWS);
+                data.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.positionCS);
+                data.shadowMask = half4(1, 1, 1, 1);
+                return half4(UniversalFragmentPBR(data, surface).rgb * visible, 1.0h);
             }
+            ENDHLSL
+        }
+
+        // The air under the lamp stops on the floor: it needs its depth.
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            ZWrite On ColorMask R
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            float4 Vert(float4 positionOS : POSITION) : SV_POSITION { return TransformObjectToHClip(positionOS.xyz); }
+            half Frag(float4 positionCS : SV_POSITION) : SV_Target { return positionCS.z; }
             ENDHLSL
         }
     }

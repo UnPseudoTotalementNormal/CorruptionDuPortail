@@ -62,12 +62,14 @@ namespace UI.InfoTable
 
         public CellState GetCell(int playerIndex, int roleIndex) => _cells[playerIndex, roleIndex];
 
-        /// <summary>Vrac 09/12 T1: the cell was written by the game (a wrong guess), not by the player's click.</summary>
+        /// <summary>Vrac 09/12 T1: the cell was written by the game (a wrong guess), not by the player's click. A wrong
+        /// guess is certain, so the player can't change such a cell (Wouh + Poyo, 2026-12-22), like a revealed row.</summary>
         public bool IsNotedByGame(int playerIndex, int roleIndex) => _byGame[playerIndex, roleIndex];
 
         /// <summary>
-        /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » when the cell is empty
-        /// and the row not locked. Never overwrites what the player wrote. Returns whether the cell changed.
+        /// Vrac 09/12 T1: a power's guess (this player = that role) was wrong — note « Pas lui » for the rest of the game,
+        /// over whatever the player had marked in the cell (« Peut-être »…): the guess settles it (Poyo, 2026-12-22).
+        /// Returns whether the game noted it now: false on a locked row or a cell it had already noted.
         /// </summary>
         public bool NoteWrongGuess(int playerIndex, string roleName)
         {
@@ -75,7 +77,7 @@ namespace UI.InfoTable
             for (int ri = 0; ri < _roles.Count; ri++)
             {
                 if (_roles[ri].RoleName != roleName) continue;
-                if (_cells[playerIndex, ri] != CellState.None) return false;
+                if (_byGame[playerIndex, ri]) return false;
                 _cells[playerIndex, ri] = CellState.SurelyNot;
                 _byGame[playerIndex, ri] = true;
                 Recompute();
@@ -161,15 +163,15 @@ namespace UI.InfoTable
             OnChanged?.Invoke();
         }
 
-        /// <summary>User clicked a swatch: set that state, or clear to None when re-clicking the active state. Locked rows ignore.</summary>
+        /// <summary>User clicked a swatch: set that state, or clear to None when re-clicking the active state. Locked rows
+        /// and the cells the game noted ignore it.</summary>
         public void SetCell(int playerIndex, int roleIndex, CellState state)
         {
             if (playerIndex < 0 || playerIndex >= _players.Count) return;
             if (roleIndex < 0 || roleIndex >= _roles.Count) return;
-            if (_locked[playerIndex]) return;
+            if (_locked[playerIndex] || _byGame[playerIndex, roleIndex]) return;
 
             _cells[playerIndex, roleIndex] = _cells[playerIndex, roleIndex] == state ? CellState.None : state;
-            _byGame[playerIndex, roleIndex] = false;
             Recompute();
         }
 

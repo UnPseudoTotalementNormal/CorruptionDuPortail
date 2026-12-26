@@ -31,16 +31,28 @@ if [ "${1:-}" = "build" ]; then
     echo "branch $(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
     echo "uncommitted $(git -C "$ROOT" status --porcelain -- Assets Packages ProjectSettings | wc -l | tr -d ' ') files"
     echo "built $(date '+%Y-%m-%d %H:%M')"; } > "$ROOT/Builds/$out/build-commit.txt"
-  # A busy editor (heavy CPU elsewhere, a scene loading) answers "Main thread operation timed out after 5000ms" while the
-  # delayCall still gets queued and the build still runs: wait for the result anyway. Any other failure is fatal and said.
-  if ! queued=$(UNITY_NO_BANNER=1 unity command --project-path "$ROOT" eval --result-only \
-      --code 'UnityEditor.EditorApplication.delayCall += CdpBuild.'"$method"'; return "queued";' 2>&1); then
-    if echo "$queued" | grep -q "timed out"; then
-      echo "build: the editor answered late (main thread busy); waiting for the build anyway" >&2
-    else
+  # A busy editor (heavy CPU elsewhere, a scene loading) answers "Main thread operation timed out after 5000ms", and the
+  # delayCall is then queued or lost (lost twice on 2026-12-25: the script waited 30 min for a build nobody had started).
+  # Asked again until it says "queued"; the token makes a second ask harmless. Any other failure is fatal and said.
+  token="build-$(date +%s)"
+  ask='if (UnityEditor.SessionState.GetString("autoplay.build", "") != "'"$token"'") { UnityEditor.SessionState.SetString("autoplay.build", "'"$token"'"); UnityEditor.EditorApplication.delayCall += CdpBuild.'"$method"'; } return "queued";'
+  # An editor already building answers nothing: its log says so (2026-12-26: a loaded PC, the script gave up on a build in progress).
+  log="$ROOT/Logs/batch-editor.log"; from=$(( $(wc -c < "$log" 2>/dev/null || echo 0) + 1 ))
+  for try in $(seq 1 12); do
+    queued=$(UNITY_NO_BANNER=1 unity command --project-path "$ROOT" eval --result-only --code "$ask" 2>&1) && break
+    if ! echo "$queued" | grep -q "timed out"; then
       echo "build: could not queue the build in the editor:" >&2; echo "$queued" >&2
       exit 3
     fi
+    [ "$try" = 1 ] && echo "build: the editor is busy; asking again until it takes the build" >&2
+    sleep 5
+    [ -f "$result" ] && break
+    if tail -c +"$from" "$log" 2>/dev/null | grep -q "CdpBuild:$method"; then
+      echo "build: the editor is building (it stopped answering meanwhile)" >&2; queued='"queued"'; break
+    fi
+  done
+  if [ ! -f "$result" ] && ! echo "$queued" | grep -q '"queued"'; then
+    echo "build: the editor never took the build (busy for over a minute)" >&2; exit 3
   fi
   for _ in $(seq 1 360); do  # 30 min
     [ -f "$result" ] && break

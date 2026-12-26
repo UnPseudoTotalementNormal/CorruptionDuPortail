@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ton tour la nuit, et la petite table</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .jn-refs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 12px; align-items: end; }
+  .jn-refs a { color: var(--soft); text-decoration: none; font-size: 13px; }
+  .jn-refs img { width: 100%; display: block; border: 1px solid var(--line); margin-bottom: 3px; aspect-ratio: 16 / 9; object-fit: cover; }
+  .jn-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; }
+  .jn-barre div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .jn-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .jn-barre button.on { border-color: var(--accent); color: var(--accent); }
+  .jn-film { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; object-fit: cover; background: #000; }
+  .jn-place { display: grid; grid-template-columns: 300px 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 760px) { .jn-place { grid-template-columns: 1fr; } }
+  .jn-plan { width: 100%; max-width: 340px; touch-action: none; user-select: none; -webkit-user-select: none; background: #120d0a; border: 1px solid var(--line); cursor: grab; }
+  .jn-plan:active { cursor: grabbing; }
+  .jn-reglage { display: flex; gap: 10px; align-items: center; margin: 10px 0; }
+  .jn-reglage input { flex: 1; }
+</style>
+</head>
+<body data-subject="jolie-lumiere">
+
+<header class="page">
+  <h1>Ton tour la nuit, et la petite table</h1>
+  <p><b>Voté et codé (23/12).</b> T1, la lampe du jour qui se rallume, et la petite table à 9 à gauche de la chaise, 4 devant, basse.
+     Le carré de lumière sur son plateau est parti. Captures du jeu :</p>
+  <p><img src="captures/v3/mon_tour.jpg" alt="Mon tour dans le jeu" style="width:100%;border:1px solid var(--line)"></p>
+  <p><img src="captures/v3/plateau.jpg" alt="Le plateau de la petite table, avant puis maintenant" style="width:100%;border:1px solid var(--line)"></p>
+  <p><b>Déjà décidé, et codé.</b> La lampe de Wouh (L1) avec un orange beaucoup plus léger, immobile (V0) avec une poussière plus
+     calme, dans le noir d'aujourd'hui : pas de salle provisoire, Alex fait la vraie. Capture du jeu, les deux rangées de cartes
+     baissées (touches 1 et 2) :</p>
+  <p><img src="captures/v2/jour.jpg" alt="Le jour dans le jeu" style="width:100%;border:1px solid var(--line)"></p>
+  <div class="jn-refs">
+    <a href="https://store.steampowered.com/app/1092790" target="_blank"><img src="video/ref_inscryption.jpg" alt="">Inscryption</a>
+    <a href="https://store.steampowered.com/app/2835570" target="_blank"><img src="video/ref_buckshot.jpg" alt="">Buckshot Roulette</a>
+    <a href="https://store.steampowered.com/app/860510" target="_blank"><img src="video/ref_nightmares.jpg" alt="">Little Nightmares II</a>
+  </div>
+  <p><b>Référence.</b> Des jeux où la lumière dit à qui c'est de jouer sans un mot : la table d'Inscryption change de lumière quand
+     la partie change de main, celle de Buckshot Roulette tient sous une seule ampoule, et la lueur froide de Little Nightmares II.</p>
+  <p><b>Aujourd'hui.</b> La nuit, la table est dans un bleu sombre avec du brouillard autour. Quand ton tour vient, une lumière
+     orangée et plate s'ajoute en une seconde, avec un bruit d'interrupteur, pendant que le parchemin « Vous vous éveillez » passe.
+     Le parchemin (tour-de-nuit v5, C3), la bougie, la lampe du liège et celle de la petite table sont tes choix : ils restent.</p>
+  <p><b>La scène.</b> Une vraie partie à 8, filmée : un autre joue, puis c'est toi, puis tu te rendors. Seule la lumière change d'un
+     film à l'autre.</p>
+</header>
+
+<section>
+  <h2>La lumière de ton tour</h2>
+  <nav class="jn-barre"><div>
+    <button data-moment="0.2">Un autre joue</button>
+    <button data-moment="1.55">Tu t'éveilles</button>
+    <button data-moment="5.6">Tu joues</button>
+    <button data-moment="7.95">Tu te rendors</button>
+    <button data-moment="" class="on">En boucle</button>
+    <button data-lent>Ralenti</button>
+  </div></nav>
+  <div class="stack">
+
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd'hui</span></div>
+    <p class="vdesc">La table s'éclaircit d'un coup, d'une lumière orangée qui vient de nulle part.</p>
+    <div class="screen"><div class="stage"><video class="jn-film" src="video/T_X0.mp4" poster="img/T_X0.jpg" muted loop playsinline preload="metadata"></video></div></div>
+  </div>
+
+  <div class="variant" data-id="T1">
+    <div class="vhead"><span class="vid">T1</span><span class="vname">La lampe du jour se rallume (par défaut)</span></div>
+    <p class="vdesc">La même lampe que le jour, juste au-dessus de la table : l'ampoule accroche, hésite, puis tient. Ses ombres se
+       balancent un instant, la poussière passe dans la lumière. Quand tu te rendors, elle grésille et s'éteint.</p>
+    <div class="screen"><div class="stage"><video class="jn-film" src="video/T_T1.mp4" poster="img/T_T1.jpg" muted loop playsinline preload="metadata"></video></div></div>
+  </div>
+
+  <div class="variant" data-id="T2">
+    <div class="vhead"><span class="vid">T2</span><span class="vname">La lumière part de ta carte</span></div>
+    <p class="vdesc">Ta carte s'allume la première, puis la lumière chaude gagne toute la table comme du papier qui prend. Quand tu te
+       rendors, elle se retire vers ta carte.</p>
+    <div class="screen"><div class="stage"><video class="jn-film" src="video/T_T2.mp4" poster="img/T_T2.jpg" muted loop playsinline preload="metadata"></video></div></div>
+  </div>
+
+  <div class="variant" data-id="T3">
+    <div class="vhead"><span class="vid">T3</span><span class="vname">Un rayon de lune</span></div>
+    <p class="vdesc">Froid au lieu de chaud : les nuages s'écartent, la lune entre par une fenêtre et dessine ses carreaux sur la table.
+       Le jour garde sa lampe, la nuit a sa propre lumière. Quand tu te rendors, un nuage repasse.</p>
+    <div class="screen"><div class="stage"><video class="jn-film" src="video/T_T3.mp4" poster="img/T_T3.jpg" muted loop playsinline preload="metadata"></video></div></div>
+  </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>La petite table, le jour</h2>
+  <p>Elle était au milieu du cercle, loin de ta chaise, et s'éloignait encore à plus de joueurs. Elle est maintenant à côté de ta
+     chaise, quel que soit le nombre de joueurs. Glisse-la sur le plan si tu la veux ailleurs.</p>
+  <div class="stack">
+  <div class="variant" data-id="G1">
+    <div class="vhead"><span class="vid">G1</span><span class="vname">Où tu la poses</span></div>
+    <div class="jn-place">
+      <div>
+        <svg class="jn-plan" viewBox="-26 -34 52 44" role="img" aria-label="Plan vu de dessus : ta chaise en bas, la petite table à glisser"></svg>
+        <div class="jn-reglage"><span>Basse</span><input type="range" min="0" max="2" step="1" value="2" aria-label="Hauteur"><span>Haute</span></div>
+        <div class="jn-barre" style="position:static;border:0;padding:0"><div>
+          <button data-vue="repos" class="on">Tête droite</button>
+          <button data-vue="regard">Tu la regardes</button>
+          <button data-remettre>Remettre</button>
+        </div></div>
+      </div>
+      <div class="screen"><div class="stage"><img class="jn-film" id="jn-table" alt=""></div></div>
+    </div>
+    <span id="jn-retour" data-retour="" hidden></span>
+  </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v2.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

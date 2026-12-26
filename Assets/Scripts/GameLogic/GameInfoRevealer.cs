@@ -96,6 +96,10 @@ namespace GameLogic
 
         // ---- reads (every peer) ---------------------------------------------------------------------------
 
+        /// <summary>The viewer (or the bot the host possesses) was told that nobody plays this character's role.</summary>
+        public bool IsKnownFake(Character _character) =>
+            _character.isFake && GetCharacterInfo(_character.ownerClientId.Value).isFakeRevealed > RevealLevel.False;
+
         public CharacterInfoReveal GetCharacterInfo(ulong _clientId, ulong _observerId = ulong.MaxValue)
         {
             if (_observerId == ulong.MaxValue)
@@ -386,8 +390,52 @@ namespace GameLogic
             ApplySlice(_viewer, _version, _entries, _hintTarget, _showInfo);
         }
 
+        // ---- held while a power's object is on its way to the card (maquettes objets-animes v1) --------------------
+        // What this player learns shows when the corruptor, the embers or the ghost reach the card: his slices wait, in
+        // order, a few seconds at most. Only his own view: the server's ledger already has everything.
+        private readonly List<(ulong viewer, int version, KnowledgeEntry[] entries, ulong hint, bool show)> _heldSlices = new();
+        private float _knowledgeHeldUntil = -1f;
+
+        /// <summary>The local player's knowledge stops changing for this long (or until <see cref="ReleaseHeldKnowledge"/>).</summary>
+        public void HoldKnowledge(float _seconds)
+        {
+            ReleaseHeldKnowledge();
+            _knowledgeHeldUntil = Time.time + _seconds;
+        }
+
+        /// <summary>Applies at once what was held.</summary>
+        public void ReleaseHeldKnowledge()
+        {
+            _knowledgeHeldUntil = -1f;
+            if (_heldSlices.Count == 0)
+            {
+                return;
+            }
+            var _slices = _heldSlices.ToArray();
+            _heldSlices.Clear();
+            Diagnostics.Logs.GameLog.Info("knowledge", "knowledge.held.applied", "slices", _slices.Length);
+            foreach (var _slice in _slices)
+            {
+                ApplySlice(_slice.viewer, _slice.version, _slice.entries, _slice.hint, _slice.show);
+            }
+        }
+
+        private void Update()
+        {
+            if (_knowledgeHeldUntil >= 0f && Time.time >= _knowledgeHeldUntil)
+            {
+                ReleaseHeldKnowledge();
+            }
+        }
+
         private void ApplySlice(ulong _viewer, int _version, KnowledgeEntry[] _entries, ulong _hintTarget, bool _showInfo)
         {
+            if (_viewer < 100 && Time.time < _knowledgeHeldUntil)
+            {
+                _heldSlices.Add((_viewer, _version, _entries, _hintTarget, _showInfo));
+                return;
+            }
+
             // Stale or duplicated push (reordering can never roll knowledge back).
             if (_appliedVersions.TryGetValue(_viewer, out int _applied) && _version <= _applied)
             {

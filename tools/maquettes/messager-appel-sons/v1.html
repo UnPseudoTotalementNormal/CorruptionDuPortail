@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="7ac19a99-7e21-46f2-abb3-c0104403ed90">
+<meta name="choix" content="v1 : S2 + D3 + R2 + T1 + V2, 2026-12-25">
+<title>Les sons du téléphone</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .os-film { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 10px; }
+  .os-film video { display: block; width: 100%; max-width: 860px; aspect-ratio: 16 / 9; margin: 0 auto; background: #000; }
+  .os-ligne { display: flex; gap: 12px; align-items: center; }
+  .os-jouer { flex: none; min-width: 104px; background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 12px 14px; font: inherit; font-size: 16px; cursor: pointer; }
+  .os-jouer.on { border-color: var(--accent); color: var(--accent); }
+  .os-onde { position: relative; flex: 1; min-width: 0; height: 52px; background: #15100d; overflow: hidden; }
+  .os-onde img { display: block; width: 100%; height: 100%; }
+  .os-onde i { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--fg); opacity: 0; }
+  .os-onde i.on { opacity: .9; }
+  .os-prises { margin: 10px 0 0; font-size: 13px; color: var(--soft); }
+  .os-prises a { color: inherit; }
+  .os-musique { display: flex; gap: 10px; align-items: center; padding: 10px 0; cursor: pointer; }
+  .os-musique input { width: 20px; height: 20px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>Les sons du téléphone</h1>
+  <p><b>D'où ça vient.</b> Le Messager qui appelle la nuit (Wouh, 25/12) : l'image est votée, il ne fait encore aucun bruit.</p>
+  <p><b>La scène.</b> La nuit, on t'appelle : la petite table sort, le téléphone sonne, tu décroches, puis l'appel se termine.
+     Sous chaque film, l'orange est le son de la ligne, le gris ceux que tu as choisis dans les autres parties.</p>
+  <p><b>Sans question.</b> Toi seul entends sonner ton téléphone : les autres ne savent pas qu'on t'appelle. Il sonne tant que
+     tu ne décroches pas, 20 secondes au plus.</p>
+  <p><b>Au casque si tu peux.</b> Le glissement de la table sort mal d'un téléphone.</p>
+  <label class="os-musique"><input type="checkbox" id="os-musique" checked> Avec la musique du jeu dessous</label>
+</header>
+
+<main id="os-page"></main>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

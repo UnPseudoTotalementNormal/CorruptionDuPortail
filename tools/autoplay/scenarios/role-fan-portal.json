@@ -12,6 +12,7 @@
            "-autoplay-real-input", "-autoplay-fast-fakes", "-autoplay-max-days", "4"],
   "expect": [
     {"type": "outcome", "value": "Completed"},
+    {"type": "event", "kind": "picker.open", "detail": "kind=role.*pinned=back", "min": 1},
     {"type": "event", "kind": "portal.click", "min": 1},
     {"type": "event", "kind": "picker.hover.tour", "detail": "index=0/", "min": 1},
     {"type": "event", "kind": "input.miss", "detail": "^picker .*reason=off-screen", "min": 0, "max": 0},

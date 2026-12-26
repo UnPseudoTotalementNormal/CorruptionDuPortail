@@ -1,0 +1,41 @@
+/* Round 2: the tabs over the mixed feed, and the mark of a new message in a channel not displayed. On top of v1.css. */
+.ch { width: 340px; }
+.ch-a, .ch-a b { color: #ee8f7e; }
+.ch-bas[data-canal="a"] .ch-canal, .ch-ecrit .ch-bas[data-canal="a"] .ch-champ { color: #ee8f7e; }
+.ch-ecrit .ch-bas[data-canal="a"] { border-color: #ee8f7e; }
+
+/* the row of tabs opens and closes smoothly (T3) */
+.ch-tetes { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .28s ease, opacity .28s ease; }
+.ch-tabs .ch-tetes { grid-template-rows: 1fr; opacity: 1; }
+.ch-onglets { overflow: hidden; gap: 15px; font-size: 18px; line-height: 22px; padding-top: 5px; margin-top: -5px; }
+.ch-onglets span { position: relative; opacity: 1; color: rgba(234, 220, 191, .58); border: 0; margin: 0 0 3px; padding: 0 0 1px; white-space: nowrap; transition: color .3s ease; }
+.ch-onglets span::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; opacity: 0; transition: opacity .2s ease; }
+.ch-onglets span.on { color: #fffaf0; }
+.ch-onglets span.on::before { opacity: 1; }
+.ch-onglets i { display: inline-block; max-width: 0; overflow: hidden; vertical-align: bottom; color: inherit; opacity: 0; transition: max-width .3s ease, opacity .3s ease; }
+.ch-tabs:not(.ch-ecrit) .ch-fil { height: 71px; }
+.ch-scene[data-salon="1"].ch-tabs:not(.ch-ecrit) .ch-fil { height: 71px; }
+
+/* the mark: the channel's own colour, lit until it is read, also when the chat has gone pale */
+.ch-onglets .on-s { --c: #f8d98f; } .ch-onglets .on-e { --c: #ffb596; } .ch-onglets .on-a { --c: #ff8d79; } .ch-onglets .on-g { --c: #fffaf0; }
+.ch-scene[data-notif="N1"] .ch-onglets .neuf, .ch-scene[data-notif="N3"] .ch-onglets .neuf { color: var(--c); text-shadow: 0 1px 2px #000, 0 0 9px color-mix(in srgb, var(--c) 65%, transparent); }
+.ch-scene[data-notif="N1"] .neuf i, .ch-scene[data-notif="N3"] .neuf i { max-width: 24px; opacity: 1; padding-left: 5px; }
+.ch-scene[data-notif="N1"] .bat { animation: ch-bat .5s ease 2; }
+@keyframes ch-bat { 50% { transform: translateY(-3px) scale(1.14); } }
+.ch-scene[data-notif="N2"] .ch-onglets span::after { content: ""; position: absolute; right: -9px; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 7px var(--c), 0 0 2px #000; opacity: 0; transform: scale(.2); transition: opacity .3s ease, transform .3s ease; }
+.ch-scene[data-notif="N2"] .ch-onglets .neuf::after { opacity: 1; transform: none; animation: ch-point 1.5s ease-in-out infinite; }
+@keyframes ch-point { 50% { transform: scale(.62); opacity: .55; } }
+
+/* pale at rest, except what is new */
+.ch-scene[data-repos="pale"] .ch.pale { opacity: 1; }
+.ch-scene .ch.pale .ch-fil, .ch-scene .ch.pale .ch-bas { opacity: .5; }
+.ch-scene .ch-fil { transition: height .28s ease, opacity 1.2s ease; }
+.ch-scene .ch.pale .ch-onglets span:not(.neuf) { color: rgba(234, 220, 191, .32); }
+.ch-scene .ch.pale .ch-onglets span.on { color: rgba(255, 250, 240, .5); }
+
+/* writing: a channel nobody can write in says so */
+.ch-lecture { display: none; flex: 1; font-size: 18px; opacity: .6; font-style: italic; }
+.ch-ecrit.ch-lit .ch-lecture { display: block; }
+.ch-ecrit.ch-lit .ch-champ { flex: 0 0 1px; width: 1px; opacity: 0; }
+.ch-bas[data-canal="s"] .ch-canal { color: #f3d79c; }
+.ch-fige .ch-onglets * , .ch-fige .ch-onglets span::after { animation: none !important; }

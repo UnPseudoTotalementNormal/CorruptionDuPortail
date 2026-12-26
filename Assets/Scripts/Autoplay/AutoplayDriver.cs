@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using Characters;
 using Characters.Powers;
+using Characters.Powers.Interfaces;
 using ChatSystem;
 using CorruptionDuPortail.Domain;
 using CorruptionDuPortail.Domain.Powers;
@@ -58,6 +59,9 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
+        [Tooltip("Scenario lever picker-fan-climb: before its pick, the mouse goes from each card's strip of a role " +
+                 "picker's fan up to the middle of the risen card, which must keep it.")]
+        public bool pickerFanClimb;
         [Tooltip("Scenario lever picker-back <n>: the first n picker steps that offer the back are left with it instead " +
                  "of picked (maquettes bouton-retour v1), alternately with Backspace and a click on its key hint; each step " +
                  "without a back is journaled picker.back.none. 0 = never.")]
@@ -80,6 +84,8 @@ namespace Autoplay
         public string targetFocus;
         [Tooltip("Restricts targetFocus to picks made while a power whose name contains this text is used.")]
         public string targetFocusPower;
+        /// <summary>Lever role-guess: "right,wrong": how the next guesses of a target's role turn out; the power is used again while some are left.</summary>
+        public string roleGuess;
         [Tooltip("Scenario lever: per-power target focus, \"<power text>=<focus>;…\" (first matching power wins, before " +
                  "targetFocus). Lets a chain of copies aim each step (e.g. Réincarnation=Imposteur;Mélange=fake).")]
         public string targetMap;
@@ -91,6 +97,10 @@ namespace Autoplay
                  "channel it belongs to; every process journals what it receives (chat.sent / chat.recv / chat.members).")]
         public bool chat;
 
+        [Tooltip("Chat on screen (-autoplay-chat-words): every player also writes in « Général », in plain sentences, so the chat on " +
+                 "the left of the captures reads like a real game's.")]
+        public bool chatWords;
+
         [Tooltip("Test-only speed lever: put fake roles (seats with no player) back to sleep shortly after they wake, " +
                  "instead of the game's frame-random fake skip that often waits for the whole layer timer.")]
         public bool fastFakes;
@@ -101,6 +111,10 @@ namespace Autoplay
         [NonSerialized] public AutoplayVirtualInput realInput;
         [Tooltip("Lobby-only real input (-autoplay-lobby-ui without real-input): the tablet is driven by mouse, the game directly.")]
         [NonSerialized] public AutoplayVirtualInput lobbyInput;
+        [Tooltip("With the real-input tour, at night: only a role's page from the tablet's table, then the book over the tablet " +
+                 "(-autoplay-tour-role-page). The whole tour outlasts the first night, its tablet part then runs by day.")]
+        public bool tourRolePage;
+
         [Tooltip("Real-input tour (-autoplay-real-input-tour): tooltip, pause menu, tablet, chat app, emote wheel, once per game.")]
         public bool realInputTour;
         [Tooltip("Real-input tour (-autoplay-tour-dwell <real seconds>): extra time each tablet / pause menu state stays on screen, for a video. 0 = none.")]
@@ -111,6 +125,16 @@ namespace Autoplay
         public int tourFromDay;
         [Tooltip("Real-input tour (-autoplay-tour-after-turn): the night tour waits until this process's own seat has had its turn that night (then for a moment where no seat it plays is awake: a fake-role layer) (what its power did is then on the board, e.g. the Robot's hack).")]
         public bool tourAfterTurn;
+        [Tooltip("Day stand (-autoplay-tour-day-stand, real input): at the first vote, from the chair, the reticle takes what lies on the small table beside it: the letter's bubble, the rule book and the tablet opened then closed (journal tour.day-*).")]
+        public bool tourDayStand;
+        [Tooltip("Pause over the recap (-autoplay-tour-pause-recap, real input): Escape opens the pause menu just before the night recap's journal, the journal arrives under it, Escape must close the menu and leave the journal (journal tour.pause-recap-*).")]
+        public bool tourPauseRecap;
+        [Tooltip("Free camera (-autoplay-tour-free-camera, real input): Ctrl + Shift + F10 by the first night and at the first vote, the flight with the real keys and mouse, no interface in the picture, the game's keys blocked, then back with Escape or the shortcut (journal tour.free-camera-*).")]
+        public bool tourFreeCamera;
+        [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
+        public bool tourMouseSensitivity;
+        [Tooltip("Image quality tour (-autoplay-tour-image-quality): AutoplayDriverImageQuality.")]
+        public bool tourImageQuality;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
         public bool joinedMidPhase;
         [Tooltip("Tour: move an audio slider (PlayerPrefs are shared by every process of a run: the host only).")]
@@ -153,6 +177,11 @@ namespace Autoplay
         [Tooltip("POV tour (-autoplay-pov-tour): the first vote's seated view head at rest / left / right / up, room shown, " +
                  "pitch black without then with the light per cat, each followed by a head sweep (record it with -autoplay-record \"pov\\.sweep:10\").")]
         public bool povTour;
+        [Tooltip("Lamp cost (-autoplay-lamp-cost): the time of a frame of the first vote with the day's lamp, its air coarser, " +
+                 "without its air, without its dust, without the lamp (journal lamp.cost), at 1920 x 1080 and not held back by the screen's rate.")]
+        public bool lampCost;
+        [Tooltip("Live bench of the graphics settings (-autoplay-gfx-live folder), AutoplayDriverGraphics.")]
+        public string gfxLive;
         [Tooltip("POV tour (-autoplay-pov-gaze-host): every client holds its head turned toward the host's cat instead of touring, " +
                  "so the host's captures show who looks at it (Wouh 2026-11-15: a cat looking at us seemed to look beside us).")]
         public bool povGazeHost;
@@ -167,6 +196,12 @@ namespace Autoplay
         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
                  "wakes (turn-mine-*) and while it sleeps through another layer (turn-other-*).")]
         public bool turnCaptures;
+        [Tooltip("The Messager's call (-autoplay-ink-answer no): the players of this process let the phone ring instead of picking up.")]
+        public string inkAnswer;
+        [Tooltip("The burning letter (-autoplay-letter-burn candle,front,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
+        public string letterBurn;
+        [Tooltip("-autoplay-letter-only: the run stops once the letters have burnt.")]
+        public bool letterOnly;
         [Tooltip("Voice probe (-autoplay-voice-probe host|client), board task T22: every process swaps Steam Voice for a " +
                  "synthetic voice sent through the real voice path; the named side talks in the day, every listener " +
                  "journals the speaker's mouth (voice.probe) and captures his cat.")]
@@ -178,12 +213,19 @@ namespace Autoplay
         [Tooltip("Voice probe (-autoplay-voice-record): this process writes everything its FMOD mixer plays into " +
                  "fmodoutput.wav in its run folder instead of the speakers, to listen to a voice as a player hears it.")]
         public bool voiceRecord;
+        [Tooltip("-autoplay-record-sound: this process writes everything its FMOD mixer plays, the whole game, into " +
+                 "fmodoutput.wav in its run folder instead of the speakers. Real time only: not together with a film.")]
+        public bool soundRecord;
         [Tooltip("Voice probe (-autoplay-voice-mic <FMOD device name>): the talker opens this real microphone with the " +
                  "game's own capture (FMOD recording, cleaning, Opus), e.g. a virtual microphone a voice is played into.")]
         public string voiceMic;
         /// <summary>With <see cref="voiceWav"/> or <see cref="voiceMic"/>: the talker presses the key 2 s and lets go 1 s
         /// instead of holding it (each press and each release is a start and an end of sentence).</summary>
         public bool voiceKeys;
+        /// <summary>With <see cref="voiceProbe"/>: the talker, once in the lobby and before it talks, opens the pause menu,
+        /// clicks « Vocal » in its options and closes the pause menu, as a player checking his microphone does
+        /// (playtest 2026-12-19: nobody heard anyone in game afterwards).</summary>
+        public bool voiceOptions;
     }
 
     /// <summary>
@@ -229,6 +271,7 @@ namespace Autoplay
         private readonly Dictionary<Power, Action<PowerVerdict>> verdictHandlers = new();
         private float stateEnterGameTime;
         private float lastPortalClick;
+        private bool portalTitleNoted;
         private int awakeningLayer = -1;
         private float layerStartGame;
         private float layerStartReal;
@@ -261,6 +304,7 @@ namespace Autoplay
                 TargetFocusPower = options.targetFocusPower,
                 TargetMap = AutoplaySelectionAutopilot.ParseTargetMap(options.targetMap),
             };
+            autopilot.SetRoleGuesses(options.roleGuess);
             if (!options.visualPicker)
             {
                 // Visual runs keep the real picker on screen; the driver clicks its cards instead (UpdateVisualPicker).
@@ -370,7 +414,7 @@ namespace Autoplay
                 OnStateEntered(_state);
             }
 
-            if (options.chat)
+            if (options.chat || options.chatWords)
             {
                 UpdateChat(_gameManager, _state);
             }
@@ -385,7 +429,11 @@ namespace Autoplay
             UpdateCardVisibility(_state);
             UpdateSurroundings(_state);
             UpdateTurnCaptures(_state);
+            UpdateGraphicsBench(_state);
+            UpdateLetter(_state);
+            UpdateInkCall(_state);
             UpdateVoiceProbe(_state);
+            UpdateSounds();
 
             switch (_state)
             {
@@ -531,6 +579,7 @@ namespace Autoplay
             chatSentThisState.Clear();
             portalTried.Clear();
             lastPortalClick = float.NegativeInfinity;
+            portalTitleNoted = false;
             if (options.joinedMidPhase)
             {
                 options.joinedMidPhase = false; // the next phases start with everyone: compared as usual
@@ -618,7 +667,9 @@ namespace Autoplay
                 }
             }
 
-            bool _someoneActing = turns.Values.Any(_t => _t.active != null) || inputBusy;
+            // The player's own object still plays on this screen while the night goes on: the bots wait, or possessing the next
+            // one would cut the film (in a real game the others play on their own screens).
+            bool _someoneActing = turns.Values.Any(_t => _t.active != null) || inputBusy || AnActIsPlaying();
 
             foreach (Character _character in characterManager.GetCharacters(false))
             {
@@ -644,9 +695,13 @@ namespace Autoplay
                     _turn = new BotTurn { idleSince = Time.time };
                     turns[_id] = _turn;
                     Journal.Record("awake", Describe(_character));
+                    if (_id < 100)
+                    {
+                        Journal.Record("mine.awake", Describe(_character));
+                    }
                 }
 
-                if (_turn.done || _turn.clicking)
+                if (_turn.done || _turn.clicking || LetterComesFirst(_id))
                 {
                     continue;
                 }
@@ -675,6 +730,13 @@ namespace Autoplay
                     continue;
                 }
 
+                // An object is still on its way to a card: like a player, watch it before doing anything else.
+                if (actWatched != null)
+                {
+                    _turn.idleSince = Time.time;
+                    continue;
+                }
+
                 // One power in flight at a time when possessing, so the screen (and its screenshots) shows one actor.
                 // Real input: one UI action at a time on any process (the pointer is shared).
                 if ((options.possessActor && _someoneActing) || inputBusy)
@@ -688,7 +750,7 @@ namespace Autoplay
                 }
 
                 Power _next = _character.role?.powers.FirstOrDefault(_p =>
-                    _p && !_turn.tried.Contains(_p) && !_p.IsPassive && SafeCanUse(_p) && !IsHeld(_id, _p));
+                    _p && (!_turn.tried.Contains(_p) || (autopilot.RoleGuesses.Count > 0 && _p is IFailablePower)) && !_p.IsPassive && SafeCanUse(_p) && !IsHeld(_id, _p));
                 if (_next == null)
                 {
                     _turn.done = true;
@@ -718,12 +780,17 @@ namespace Autoplay
 
                 SubscribeVerdict(_next);
                 Journal.Record("power.start", $"{_id} {_character.role.roleName} {_next.powerName}");
+                if (_id < 100)
+                {
+                    Journal.Record("mine.power", $"{_character.role.roleName} {_next.powerName}"); // this process's own seat: films it alone
+                }
                 RecordCopyUse(_id, _next);
                 _turn.active = _next;
                 _turn.activeSince = Time.time;
                 _someoneActing = true;
                 // Kept until the next power starts: visual-picker picks happen after StartUse returns.
                 autopilot.CurrentPowerName = _next.powerName.ToString();
+                autopilot.CurrentPowerGuesses = _next is IFailablePower;
                 if (options.realInput != null)
                 {
                     _turn.clicking = true;
@@ -744,6 +811,22 @@ namespace Autoplay
                     _turn.idleSince = Time.time;
                 }
             }
+        }
+
+        private Power actWatched;
+
+        // Journals power.act (start, end) and says whether an object is playing its power on this screen.
+        private bool AnActIsPlaying()
+        {
+            Power _playing = characterManager.GetCharacters(false).Where(_c => _c && _c.role != null).SelectMany(_c => _c.role.powers)
+                .FirstOrDefault(_p => _p && _p.actPlayer is Board.UI.PowerBar.Acts.PowerObjectActor _actor && _actor && _actor.Acting);
+            if (_playing != actWatched)
+            {
+                if (actWatched != null) Journal.Record("power.act", $"end {actWatched.ActKind}");
+                if (_playing != null) Journal.Record("power.act", $"start {_playing.ActKind} {_playing.powerName}");
+                actWatched = _playing;
+            }
+            return _playing != null;
         }
 
         private void UpdateVote(GameManager _gameManager)
@@ -839,6 +922,7 @@ namespace Autoplay
 
         private void UpdatePortal(GameManager _gameManager, TakeDownThePortalState _portal)
         {
+            NotePortalTitle();
             ulong _mageId = _portal.mageCharacterOwnerId;
             // shouldActivate is only set on the SERVER's state instance (decided at the step's start: Mage AND every
             // anomaly chained); a client only receives the Mage id (SetMageCharacterRpc to all, as soon as the Mage is
@@ -883,6 +967,20 @@ namespace Autoplay
                 return;
             }
             PortalDirect(_gameManager, _mageId, _targetId);
+        }
+
+        // What this process's screen says of who takes the portal down, once the black between the day and the table is
+        // gone and before the first pick (5 s). A skipped step is left within a frame.
+        private void NotePortalTitle()
+        {
+            if (portalTitleNoted || Time.time - stateEnterGameTime < 4.5f)
+            {
+                return;
+            }
+            portalTitleNoted = true;
+            TakeDownThePortalTextTitle _title = FindAnyObjectByType<TakeDownThePortalTextTitle>();
+            Journal.Record("portal.title", _title ? _title.ShownText : "no-title");
+            capture.Request("portal-title", 0f);
         }
 
         private void PortalDirect(GameManager _gameManager, ulong _mageId, ulong _targetId)
@@ -935,6 +1033,10 @@ namespace Autoplay
             {
                 yield return HoverTourRolePicker(_picker, _opening);
             }
+            if (options.pickerFanClimb && _picker.IsRolePicker)
+            {
+                yield return ClimbRoleFan(_picker, _opening);
+            }
 
             // picker-back: leave this step with the back instead of picking (the next opening, if any, is the step before).
             if (options.pickerBack > 0)
@@ -971,7 +1073,12 @@ namespace Autoplay
                 }
             }
 
-            Card _card = policy.Choose(autopilot.Focus(_cards, _c => _c.characterInfo), "picker.card");
+            List<Card> _choices = autopilot.Focus(_cards, _c => _c.characterInfo);
+            Card _card = policy.Choose(_picker.IsRolePicker && _picker.HasPinnedCard ? autopilot.Guess(_choices, _c => _c.characterInfo) : _choices, "picker.card");
+            if (!_picker.IsRolePicker && _card)
+            {
+                autopilot.LastPicked = _card.characterInfo;
+            }
             if (options.realInput != null)
             {
                 try
@@ -1022,14 +1129,16 @@ namespace Autoplay
             int[] _captured = { 0, _fan.Count / 2, _fan.Count - 1 };
             bool _sweep = options.pickerHoverTourDwell > 0f;
             IEnumerable<int> _indexes = _sweep ? Enumerable.Range(0, _fan.Count) : _captured.Distinct();
+            if (options.realInput != null)
+            {
+                yield return options.realInput.MoveTo(OffTheFan, 0.05f); // a card already under the pointer is risen
+            }
             yield return new WaitForSeconds(_sweep ? options.pickerHoverTourDwell * 2f : 0.6f); // the fan at rest first
 
-            // Where each card shows at rest, measured on screen before anything rises: its centre. A card's strip runs
-            // from its left edge to its right neighbour's, aimed at mid-height.
+            // Where each card shows at rest, measured on screen before anything rises (its strip: TryRestStrip).
+            List<Vector2[]> _rest = _fan.Select(CardQuad).ToList();
             List<Vector2?> _centres = _fan.Select(_c => _c && AutoplayUiLocator.TryScreenRect(_c.gameObject, out Rect _r)
                 ? _r.center : (Vector2?)null).ToList();
-            float _halfWidth = _fan.Count > 0 && AutoplayUiLocator.TryScreenRect(_fan[_fan.Count / 2].gameObject, out Rect _mid)
-                ? _mid.width / 2f : 0f;
             foreach (int _c in _captured.Distinct().Append(Mathf.Max(0, _fan.Count - 2)))
             {
                 if (_c < _fan.Count && _centres[_c] is Vector2 _rc)
@@ -1045,10 +1154,8 @@ namespace Autoplay
                     yield break;
                 }
 
-                if (options.realInput != null && _centres[_i] is Vector2 _centre)
+                if (options.realInput != null && TryRestStrip(_rest, _i, out Vector2 _aim))
                 {
-                    Vector2 _aim = _i + 1 < _fan.Count && _centres[_i + 1] is Vector2 _next
-                        ? (_centre + _next) / 2f - new Vector2(_halfWidth, 0f) : _centre;
                     yield return options.realInput.MoveTo(_aim, _sweep ? options.pickerHoverTourDwell * 0.3f : 0.3f);
                 }
                 else
@@ -1087,7 +1194,8 @@ namespace Autoplay
 
         private static string DescribePicker(CardPickerManager _picker)
             => $"kind={(_picker.IsRolePicker ? "role" : "character")} pickable={_picker.PickableCards.Count} lifted={_picker.LiftedCharacterCards.Count} " +
-               $"frost={_picker.FrostAlpha.ToString("0.00", CultureInfo.InvariantCulture)}";
+               $"frost={_picker.FrostAlpha.ToString("0.00", CultureInfo.InvariantCulture)} " +
+               $"pinned={(!_picker.HasPinnedCard ? "none" : _picker.PinnedCardIsBackUp ? "back" : "face")}";
 
         // Role-picker cards also carry a characterInfo (one representative per role), so the picker's own kind decides.
         private static string DescribeCard(Card _card)
@@ -1163,6 +1271,7 @@ namespace Autoplay
                     ? chatManager.ServerChannelsOf(_id)
                     : chatManager.discoveredChatIds.Where(_c => _c != (int)ChatWindowIDs.General && _c != (int)ChatWindowIDs.Server)
                         .OrderBy(_c => _c).ToList();
+                if (options.chatWords) _channels = _channels.Prepend((int)ChatWindowIDs.General).ToList();
                 foreach (int _chatId in _channels)
                 {
                     if (!chatSentThisState.Add($"{_id}:{_chatId}"))
@@ -1171,7 +1280,9 @@ namespace Autoplay
                     }
 
                     string _token = $"ap:{_id}:{++chatSequence}";
-                    string _text = $"[{_token}] autoplay {_phase}";
+                    string _text = options.chatWords
+                        ? ChatWords[(int)((_id * 5 + (ulong)chatSequence * 3 + (ulong)(_chatId == 0 ? 0 : 4)) % (ulong)ChatWords.Length)]
+                        : $"[{_token}] autoplay {_phase}";
                     if (networkManager.IsServer)
                     {
                         chatManager.SendChatMessageServerRpc(new ChatMessage(_id, new Unity.Collections.FixedString512Bytes(_text), _chatId));
@@ -1185,6 +1296,14 @@ namespace Autoplay
                 }
             }
         }
+
+        private static readonly string[] ChatWords =
+        {
+            "Alex, il a rien dit de la journée", "je suis la Dryade, dis rien", "ok pour Alex", "Kiwi t'étais corrompu ?",
+            "oui depuis la nuit 1", "donc Gloubi est vivant", "on vote qui du coup", "vous allez regretter",
+            "moi je passe, j'ai aucune info et je préfère garder mon vote pour demain", "c'est pas moi, demandez à Nour",
+            "attendez deux secondes",
+        };
 
         private void RecordChatMembers(int _day)
         {

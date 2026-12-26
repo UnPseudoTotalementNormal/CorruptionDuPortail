@@ -1,0 +1,46 @@
+{
+ "bank": "Phone",
+ "events": [
+  {
+   "path": "event:/Powers/PhoneRing",
+   "files": [
+    "SoundMaker/phone/phone_ring.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": 0,
+   "fade_out": 0.06
+  },
+  {
+   "path": "event:/Powers/PhonePickUp",
+   "files": [
+    "SoundMaker/phone/phone_pick_up.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": 0
+  },
+  {
+   "path": "event:/Powers/PhoneHangUp",
+   "files": [
+    "SoundMaker/phone/phone_hang_up.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": 0
+  },
+  {
+   "path": "event:/Powers/PhoneShelfOut",
+   "files": [
+    "SoundMaker/phone/phone_shelf_out.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": 0
+  },
+  {
+   "path": "event:/Powers/PhoneShelfIn",
+   "files": [
+    "SoundMaker/phone/phone_shelf_in.wav"
+   ],
+   "bus": "bus:/Sfx",
+   "volume": 0
+  }
+ ]
+}

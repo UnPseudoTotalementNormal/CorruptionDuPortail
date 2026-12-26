@@ -1297,24 +1297,12 @@
       "en": "Anonymous messages"
     },
     {
-      "fr": "Flèches ou Q / D : tourner les pages     Échap : fermer",
-      "en": "Arrows or Q / D: turn the pages     Esc: close"
-    },
-    {
       "fr": "Livre des",
       "en": "Book of"
     },
     {
       "fr": "Corruption du Portail",
       "en": "Corruption du Portail"
-    },
-    {
-      "fr": "Rôle factice : personne ne le joue dans cette partie",
-      "en": "Fake role: nobody plays it in this game"
-    },
-    {
-      "fr": "Il corrompt un joueur.",
-      "en": "He corrupts a player."
     },
     {
       "fr": "Corruption",
@@ -1351,10 +1339,6 @@
     {
       "fr": "Back",
       "en": "Back"
-    },
-    {
-      "fr": "Enter text...",
-      "en": "Enter text..."
     },
     {
       "fr": "Attribution de rôle",
@@ -1501,8 +1485,8 @@
       "en": "Enter your nickname..."
     },
     {
-      "fr": "Envoyer un message anonyme",
-      "en": "Send an anonymous message"
+      "fr": "Écrivez votre message anonyme…",
+      "en": "Write your anonymous message…"
     },
     {
       "fr": "Tableau des interactions",
@@ -1703,6 +1687,30 @@
     {
       "fr": "Affichage",
       "en": "Display"
+    },
+    {
+      "fr": "Sensibilité de la souris",
+      "en": "Mouse sensitivity"
+    },
+    {
+      "fr": "Qualité de l'image",
+      "en": "Image quality"
+    },
+    {
+      "fr": "Automatique",
+      "en": "Automatic"
+    },
+    {
+      "fr": "Haute",
+      "en": "High"
+    },
+    {
+      "fr": "Normale",
+      "en": "Normal"
+    },
+    {
+      "fr": "Légère",
+      "en": "Low"
     },
     {
       "fr": "Essais",
@@ -1965,6 +1973,10 @@
       "en": "Your action: {0} s left"
     },
     {
+      "fr": "Vote : encore {0} s",
+      "en": "Vote: {0} s left"
+    },
+    {
       "fr": "{0} : raté, {1} n'est pas {2}.",
       "en": "{0}: missed, {1} is not {2}."
     },
@@ -2019,6 +2031,66 @@
     {
       "fr": "Plus de message à envoyer.",
       "en": "No message left to send."
+    },
+    {
+      "fr": "Tout",
+      "en": "All"
+    },
+    {
+      "fr": "Général",
+      "en": "General"
+    },
+    {
+      "fr": "Serveur",
+      "en": "Server"
+    },
+    {
+      "fr": "Encre",
+      "en": "Ink"
+    },
+    {
+      "fr": "{0} :",
+      "en": "{0}:"
+    },
+    {
+      "fr": "Entrée pour écrire",
+      "en": "Enter to write"
+    },
+    {
+      "fr": "Tab : {0}",
+      "en": "Tab: {0}"
+    },
+    {
+      "fr": "on ne lui répond pas",
+      "en": "no replies here"
+    },
+    {
+      "fr": "corrompu",
+      "en": "corrupted"
+    },
+    {
+      "fr": "sain",
+      "en": "healthy"
+    },
+    {
+      "fr": "Vous êtes en correspondance avec le Messager, {0}.",
+      "en": "You are on the line with the Messenger, {0}."
+    },
+    {
+      "fr": "Vous êtes en correspondance avec {0} ({1}).",
+      "en": "You are on the line with {0} ({1})."
+    },
+    {
+      "fr": "Vous êtes en correspondance avec {0}.",
+      "en": "You are on the line with {0}."
+    },
+    {
+      "fr": "{0} n'a pas répondu.",
+      "en": "{0} did not answer."
+    },
+    {
+      "fr": "Décrocher",
+      "en": "Pick up"
     }
   ]
 }

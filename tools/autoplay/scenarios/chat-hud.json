@@ -1,0 +1,34 @@
+{
+  "name": "chat-hud",
+  "goal": "The written chat always on the left (Wouh 2026-12-07 and 19; maquettes chat-ecrit v1 F1 D1 E1 W1, v2 T1 N1), by real keys on every seat with a screen (host + 3 real clients), at night while idle: Enter opens the sentence, Tab goes round the tabs without opening the tablet, N and an arrow stay in the text, Escape drops the sentence without opening the pause menu, Enter sends it to « Général » where the line shows and does not reopen it, a line of the server's while « Général » is displayed lights its tab with the count, a click reads it, a tab takes a real click; the tablet has no chat page any more and still opens, swipes and closes. Bots write plain sentences (chat-words): look at tour-chat-rest / -writing / -sent and at pov-black-* by day (the chat stays in the free corner, in front of no cat).",
+  "mode": "net",
+  "clients": 3,
+  "seed": 777,
+  "timescale": 2,
+  "timeout": 1200,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-chat-words",
+    "-autoplay-pov-tour",
+    "-autoplay-cat-look", "varied",
+    "-autoplay-seated-view", "botseats=1",
+    "-autoplay-max-days", "1"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "tour.chat-open", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-tab-key", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-typing-keys", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-escape", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-send", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-waiting", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.chat-tab-click", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.tablet-open", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.tablet-swipe", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.tab-opens-table", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.tablet-close", "detail": "^ok", "process": "all", "min": 1},
+    {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization", "message header is corrupted"]}
+  ]
+}

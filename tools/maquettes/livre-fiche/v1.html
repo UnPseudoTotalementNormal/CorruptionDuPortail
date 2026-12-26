@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="choix" content="v1 : O2 + O3 ensemble, F0, plus d'aide des touches sur le livre, 2026-12-25">
+<meta name="clawd-session" content="71942d81-1594-4b88-90ae-d4f8703b8cc2">
+<title>Le livre à la place de la fiche de rôle, v1</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .lf-bar { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); padding: 8px 12px;
+    margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lf-bar button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 8px 12px; font-size: 15px; cursor: pointer; }
+  .lf-bar button.on { border-color: var(--accent); color: var(--accent); }
+  .lf-stage canvas { position: absolute; inset: 0; width: 1600px; height: 900px; touch-action: pan-y; }
+  .lf-still { position: absolute; inset: 0; background: url(img/fond_jour.webp) 0 0 / 1600px 900px; }
+  .lf-still::after { content: ""; position: absolute; inset: 0; background: rgba(6, 4, 2, .54); }
+  .lf-still img { position: absolute; inset: 0; width: 1600px; height: 900px; z-index: 1; transition: opacity .2s; }
+  .lf-top { position: absolute; left: 0; right: 0; z-index: 2; text-align: center; font-family: "Fell", serif; font-style: italic; }
+  .lf-hint { top: 29px; font-size: 17px; color: #d9a84e; opacity: .75; }
+  .lf-time { top: 26px; font-size: 22px; color: rgb(232, 160, 74); }
+  .lf-cache { position: absolute; left: 700px; top: 0; width: 200px; height: 78px; background: #000; }
+  .lf-role { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .lf-role img { width: 100%; max-width: 760px; display: block; }
+  .lf-role p { margin: 0; color: var(--soft); max-width: 760px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Le livre à la place de la fiche de rôle, v1</h1>
+  <p><b>Ce qui change.</b> La fiche qui s'ouvre en grand disparaît. Les personnages cliqués la nuit, les cartes de la tablette du lobby
+    et les noms en haut du tableur ouvrent tous le livre, à la page du rôle. La fiche de ton rôle, à droite la nuit, ne bouge pas.</p>
+  <p><b>Déjà dit.</b> « faut que ce soit instant sur la bonne page […] ou alors une animation rapide » : ce sont les variantes O. Tu as
+    aussi refusé deux fois le sceau de cire : il part avec la fiche.</p>
+  <p><b>Référence.</b> Hades ouvrait son codex en maintenant une touche pendant l'accès anticipé ; la version finale l'ouvre d'un seul
+    appui (<a href="https://www.tumblr.com/askagamedev/631243418526531584/in-early-access-hades-had-the-player-hold-down-a">Ask a Game Dev</a>).
+    Crusader Kings III mène de chaque notion à sa page de l'encyclopédie
+    (<a href="https://forum.paradoxplaza.com/forum/threads/ck3-dev-diary-16-tutorials-and-tooltips-and-encyclopedias-oh-my.1345581/">journal de dev 16</a>).</p>
+  <p><b>Aujourd'hui.</b> La fiche arrive en 0,3 s. Le livre s'ouvre par sa couverture, en 0,8 s, toujours à la dernière page lue. Tes choix
+    qui restent : le temps qui remplace l'aide en haut du livre la nuit (mots-livre v1, N3), les mots cliquables et le signet « Retour »
+    (livre-personnages v1, M1 et M2). Seule la moitié de W1 (mots-livre v1) disparaît, avec la grande fiche.</p>
+  <p><b>La scène.</b> Le premier jour, tu es Va'ahl. Tu ouvres le tableur et tu cliques sur un rôle pour relire ce qu'il fait. Les pages
+    du livre et la tablette sont celles du jeu.</p>
+  <p><b>Sans question.</b> Livre ouvert, les flèches ne font que tourner les pages : la tablette et la vue derrière ne bougent plus. Échap
+    ferme le livre seul et tu retrouves la tablette ; la ranger ferme aussi le livre. Depuis le menu pause et le menu principal, la
+    couverture s'ouvre comme aujourd'hui.</p>
+</header>
+
+<section id="s-ouvre">
+  <h2>O. Comment le livre arrive à la bonne page</h2>
+  <p>Clique sur un nom de rôle en haut du tableur, dans l'image. Un clic à côté du livre le referme.</p>
+  <div class="lf-bar" id="lf-bar">
+    <button data-do="open">Ouvrir L'Orpheline partout</button>
+    <button data-do="slow">Ralenti</button>
+    <button data-do="loop" class="on">▶ En boucle</button>
+  </div>
+  <div class="stack">
+    <div class="variant" data-id="O0">
+      <div class="vhead"><span class="vid">O0</span><span class="vname">Actuel : la couverture s'ouvre</span></div>
+      <p class="vdesc">Comme depuis le menu pause : 0,8 s avant de pouvoir lire.</p>
+      <div class="screen"><div class="stage lf-stage" data-o="0"><canvas width="1600" height="900"></canvas></div></div>
+    </div>
+    <div class="variant" data-id="O1">
+      <div class="vhead"><span class="vid">O1</span><span class="vname">Instantané (par défaut)</span></div>
+      <p class="vdesc">Le livre est déjà ouvert à la page, il apparaît dans un fondu de 0,15 s.</p>
+      <div class="screen"><div class="stage lf-stage" data-o="1"><canvas width="1600" height="900"></canvas></div></div>
+    </div>
+    <div class="variant" data-id="O2">
+      <div class="vhead"><span class="vid">O2</span><span class="vname">La couverture, en vitesse rapide</span></div>
+      <p class="vdesc">La même ouverture que le menu, en 0,3 s.</p>
+      <div class="screen"><div class="stage lf-stage" data-o="2"><canvas width="1600" height="900"></canvas></div></div>
+    </div>
+    <div class="variant" data-id="O3">
+      <div class="vhead"><span class="vid">O3</span><span class="vname">Une page qui tourne</span></div>
+      <p class="vdesc">Le livre apparaît déjà ouvert et une feuille tombe sur la bonne page, en 0,4 s. La page de droite se lit tout de suite.</p>
+      <div class="screen"><div class="stage lf-stage" data-o="3"><canvas width="1600" height="900"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-quoi" data-a-voir>
+  <h2>C'est quoi, « rôle factice » ?</h2>
+  <div class="lf-role">
+    <p>Il y a toujours plus de rôles en jeu que de joueurs : certains ne sont joués par personne. Les Anomalies en connaissent quelques-uns
+      dès le début, pour pouvoir mentir sans risque (« je suis L'Orpheline »). Quand une Anomalie ouvre la fiche d'un de ces rôles, une ligne
+      le lui dit, sous le camp. Les autres joueurs ne voient rien. Voici la fiche d'aujourd'hui :</p>
+    <img src="img/fiche_zoom.webp" alt="La fiche d'aujourd'hui avec la ligne Rôle factice">
+  </div>
+</section>
+
+<section id="s-factice">
+  <h2>F. Où le livre le dit</h2>
+  <p>L'Orpheline n'est jouée par personne et tu le sais, puisque tu es Va'ahl. « Rôle factice » reste un mot cliquable du vocabulaire.</p>
+  <div class="lf-bar" id="lf-vue">
+    <button data-vue="toi" class="on">Ce que tu vois, Anomalie</button>
+    <button data-vue="autre">Ce que voit un Innocent</button>
+  </div>
+  <div class="stack">
+    <div class="variant" data-id="F0">
+      <div class="vhead"><span class="vid">F0</span><span class="vname">Le livre ne dit rien</span></div>
+      <p class="vdesc">L'info reste seulement sur la rangée des rôles : portrait gris, et une bulle au survol.</p>
+      <div class="screen"><div class="stage"><div class="lf-still"><i class="lf-cache"></i><img src="img/livre_08.webp"></div><div class="lf-top lf-time">Vote : encore 194 s</div></div></div>
+    </div>
+    <div class="variant" data-id="F1">
+      <div class="vhead"><span class="vid">F1</span><span class="vname">Une ligne sous le camp (par défaut)</span></div>
+      <p class="vdesc">La ligne de la fiche d'aujourd'hui, au même endroit.</p>
+      <div class="screen"><div class="stage"><div class="lf-still"><i class="lf-cache"></i><img src="img/livre_08.webp"><img class="lf-secret" src="img/factice_F1.webp"></div><div class="lf-top lf-time">Vote : encore 194 s</div></div></div>
+    </div>
+    <div class="variant" data-id="F2">
+      <div class="vhead"><span class="vid">F2</span><span class="vname">La carte en gris, et la ligne</span></div>
+      <p class="vdesc">Gris comme son portrait dans la rangée des rôles : ça se voit avant de lire.</p>
+      <div class="screen"><div class="stage"><div class="lf-still"><i class="lf-cache"></i><img src="img/livre_08.webp"><img class="lf-secret" src="img/factice_F2.webp"></div><div class="lf-top lf-time">Vote : encore 194 s</div></div></div>
+    </div>
+    <div class="variant" data-id="F3">
+      <div class="vhead"><span class="vid">F3</span><span class="vname">Un papier épinglé sur la carte</span></div>
+      <p class="vdesc">Le papier kraft et l'épingle de la tablette du lobby, comme une note glissée dans le livre pour toi seul.</p>
+      <div class="screen"><div class="stage"><div class="lf-still"><i class="lf-cache"></i><img src="img/livre_08.webp"><img class="lf-secret" src="img/factice_F3.webp"></div><div class="lf-top lf-time">Vote : encore 194 s</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-temps" data-a-voir>
+  <h2>Le compte à rebours du jour, corrigé</h2>
+  <p>De jour, le gros chiffre du vote passe sous l'aide du livre et les deux deviennent illisibles. Le livre fera comme la nuit, ton choix N3 :
+    le temps prend la place de l'aide.</p>
+  <div class="stack">
+    <div class="variant">
+      <div class="vhead"><span class="vname">Aujourd'hui</span></div>
+      <div class="screen"><div class="stage"><div class="lf-still"><img src="img/livre_08.webp"></div><div class="lf-top lf-hint">Flèches ou Q / D : tourner les pages &nbsp;&nbsp;&nbsp; Échap : fermer</div></div></div>
+    </div>
+    <div class="variant">
+      <div class="vhead"><span class="vname">Corrigé</span></div>
+      <div class="screen"><div class="stage"><div class="lf-still"><i class="lf-cache"></i><img src="img/livre_08.webp"></div><div class="lf-top lf-time">Vote : encore 194 s</div></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Une remarque ?</h2>
+  <textarea id="global" placeholder="Une remarque sur l'ensemble"></textarea>
+</section>
+<footer class="send"><button id="send">Envoyer mes retours à Claude</button></footer>
+
+<script>
+(() => {
+  // The game's own numbers (RoleBookController): 1600 x 900 captures of the 1920 x 1080 panel.
+  const SPINE = 800, TOP = 79, BOT = 763, LEFT = 183, RIGHT = 1417, PAGE = 597, PT = 97, PB = 745;
+  const STRIPS = 20, CURL = .55, LIFT = .05, SHIFT = -308;
+  const ROLES = [14, 11, 15, 6, 12, 5, 4, 10, 9, 8, 7];            // the table's columns -> spreads of the book
+  const TOUR = [8, 6, 10, 5];                                       // the loop's roles
+  const col = s => ROLES.indexOf(s);
+  const headX = s => 570 + (col(s) + .5) * 65.5;
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const inCubic = t => t * t * t, outCubic = t => 1 - Math.pow(1 - t, 3);
+  const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const smooth = t => t * t * (3 - 2 * t);
+
+  const img = {};
+  const load = (k, src) => new Promise(ok => { const i = new Image(); i.onload = () => { img[k] = i; ok(); }; i.onerror = ok; i.src = 'img/' + src; });
+  const all = [document.fonts.load('italic 22px Fell'), load('fond', 'fond_jour.webp'), load('couv', 'couverture.webp'), load('idle', 'patte_idle.png'),
+    load('griffes', 'patte_griffes.png'), load('clic', 'patte_clic.png')];
+  for (let i = 3; i < 17; i++) all.push(load(i, 'livre_' + String(i).padStart(2, '0') + '.webp'));
+
+  const DUR = [760, 150, 300, 400];
+  const FADE = [160, 150, 110, 110];
+
+  const buf = document.createElement('canvas'); buf.width = 1600; buf.height = 900;
+  const bx = buf.getContext('2d');
+
+  // The book alone, t ms after the click, drawn on the buffer.
+  function book(o, s, t) {
+    bx.clearRect(0, 0, 1600, 900);
+    const now = img[s], p = clamp(t / DUR[o]);
+    if (!now) return;
+    if (o === 0 || o === 2) {
+      const cover = clamp(p / .5), page = clamp((p - .5) / .5), dx = SHIFT * (1 - inOut(p));
+      bx.save(); bx.translate(dx, 0);
+      bx.drawImage(now, SPINE, 0, 800, 900, SPINE, 0, 800, 900);
+      const w = outCubic(page);
+      if (w > 0) bx.drawImage(now, 0, 0, SPINE, 900, SPINE - SPINE * w, 0, SPINE * w, 900);
+      if (cover < 1 && img.couv) bx.drawImage(img.couv, SPINE, TOP, (RIGHT - SPINE) * (1 - inCubic(cover)), BOT - TOP);
+      bx.restore();
+      return;
+    }
+    if (o === 1 || p >= 1) { bx.drawImage(now, 0, 0); return; }
+    // O3: the sheet of the page before turns onto this one (the game's strips).
+    const was = img[s - 1] || now;
+    bx.drawImage(was, 0, 0, SPINE, 900, 0, 0, SPINE, 900);
+    bx.drawImage(now, SPINE, 0, 800, 900, SPINE, 0, 800, 900);
+    const sw = PAGE / STRIPS, h = PB - PT;
+    let proj = 0;
+    for (let i = 0; i < STRIPS; i++) {
+      const local = clamp(p * (1 + CURL) - CURL * (1 - (i + .5) / STRIPS));
+      const ang = Math.PI * smooth(local), cos = Math.cos(ang);
+      const a = SPINE + proj; proj += cos * sw; const b = SPINE + proj;
+      const x = Math.round(Math.min(a, b)), w = Math.max(1, Math.round(Math.max(a, b)) - x), hh = h * (1 + LIFT * Math.sin(ang)), y = PT - (hh - h) / 2;
+      const recto = b >= a, edge = 1 - Math.abs(cos);
+      if (recto) bx.drawImage(was, SPINE + i * sw, PT, sw, h, x, y, w, hh);
+      else bx.drawImage(now, SPINE - (i + 1) * sw, PT, sw, h, x, y, w, hh);
+      bx.fillStyle = 'rgba(20,10,4,' + (recto ? .55 * Math.pow(edge, 1.2) : .1 + .45 * edge) + ')';
+      bx.fillRect(x, y, w, hh);
+    }
+  }
+
+  const stages = [...document.querySelectorAll('.lf-stage')].map(el => {
+    const st = { el, o: +el.dataset.o, c: el.querySelector('canvas'), role: 8, open: -1, close: -1, seen: false, hover: -1, mouse: null };
+    st.x = st.c.getContext('2d');
+    return st;
+  });
+  let slow = 1, loop = true, clock = 0, last = 0, loopAt = 0, loopN = 0;
+  const forced = new URLSearchParams(location.search).get('at');
+
+  function draw(st) {
+    const x = st.x;
+    if (img.fond) x.drawImage(img.fond, 0, 0);
+    if (st.hover >= 0 && st.open < 0) { /* the paw is enough: the name does not change */ }
+    let a = 0, t = 0;
+    if (st.open >= 0) { t = clock - st.open; a = clamp(t / FADE[st.o]); }
+    let scrim = st.open >= 0 ? clamp(t / 220) : 0;
+    if (st.close >= 0) { const q = clamp((clock - st.close) / 200); a = 1 - outCubic(q); scrim = 1 - q; if (q >= 1) { st.open = st.close = -1; a = 0; scrim = 0; } }
+    if (scrim > 0) { x.fillStyle = 'rgba(6,4,2,' + .54 * scrim + ')'; x.fillRect(0, 0, 1600, 900); }
+    if (scrim > 0) {
+      x.globalAlpha = scrim; x.fillStyle = '#000'; x.fillRect(700, 0, 200, 78);
+      x.fillStyle = 'rgb(232,160,74)'; x.font = 'italic 22px Fell'; x.textAlign = 'center'; x.fillText('Vote : encore 194 s', 800, 49); x.globalAlpha = 1;
+    }
+    if (a > 0) { book(st.o, st.role, t); x.globalAlpha = a; x.drawImage(buf, 0, 0); x.globalAlpha = 1; }
+    // the paw, as in the game
+    let paw = null;
+    if (st.mouse) paw = { x: st.mouse.x, y: st.mouse.y, k: st.hover >= 0 && st.open < 0 ? 'griffes' : 'idle' };
+    else if (loop || forced !== null) {
+      const s = st.next || st.role, to = headX(s), left = st.click - clock;
+      const g = clamp(1 - left / 700);
+      if (st.open < 0 && st.click > 0) paw = { x: 800 + (to - 800) * inOut(g), y: 470 + (190 - 470) * inOut(g), k: g > .85 ? 'griffes' : 'idle' };
+      else if (st.open >= 0) paw = { x: headX(st.role), y: 190, k: t < 150 ? 'clic' : 'idle' };
+    }
+    if (paw && img[paw.k]) x.drawImage(img[paw.k], paw.x - 12, paw.y - 6);
+  }
+
+  function open(st, s) { st.role = s; st.open = clock; st.close = -1; }
+  function close(st) { if (st.open >= 0 && st.close < 0) st.close = clock; }
+
+  function tick(ts) {
+    const dt = Math.min(60, ts - last); last = ts; clock += dt / slow;
+    if (loop && !stages.some(s => s.mouse)) {
+      const cycle = clock - loopAt;
+      stages.forEach(s => { s.click = loopAt + 900; s.next = TOUR[loopN % TOUR.length]; });
+      if (cycle >= 900 && !stages[0].fired) { stages.forEach(s => { s.fired = true; open(s, TOUR[loopN % TOUR.length]); }); }
+      if (cycle >= 3300 && !stages[0].shut) { stages.forEach(s => { s.shut = true; close(s); }); }
+      if (cycle >= 3700) { loopAt = clock; loopN++; stages.forEach(s => { s.fired = s.shut = false; }); }
+    }
+    stages.forEach(s => { if (s.seen) draw(s); });
+    requestAnimationFrame(tick);
+  }
+
+  const setLoop = on => {
+    loop = on; loopAt = clock; stages.forEach(s => { s.fired = s.shut = false; s.click = 0; });
+    document.querySelector('[data-do=loop]').classList.toggle('on', on);
+  };
+  document.getElementById('lf-bar').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.do === 'open') { setLoop(false); stages.forEach(s => open(s, 8)); }
+    if (b.dataset.do === 'slow') { slow = slow === 1 ? 5 : 1; b.classList.toggle('on', slow !== 1); }
+    if (b.dataset.do === 'loop') { stages.forEach(s => { s.open = s.close = -1; }); setLoop(!loop); }
+  });
+  stages.forEach(st => {
+    const at = e => { const r = st.c.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1600 / r.width, y: (e.clientY - r.top) * 900 / r.height }; };
+    const role = p => p.y > 143 && p.y < 211 && p.x > 570 && p.x < 1291 ? ROLES[Math.floor((p.x - 570) / 65.6)] : -1;
+    st.c.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (loop) setLoop(false); st.mouse = at(e); st.hover = role(st.mouse); st.c.style.cursor = 'none'; });
+    st.c.addEventListener('pointerleave', () => { st.mouse = null; st.hover = -1; });
+    st.c.addEventListener('click', e => {
+      if (loop) setLoop(false);
+      const p = at(e);
+      if (st.open < 0) { const s = role(p); if (s >= 0) open(st, s); return; }
+      const onBook = p.x > LEFT && p.x < RIGHT && p.y > TOP && p.y < BOT && Math.hypot(p.x - 1410, p.y - 86) > 26;
+      if (!onBook) close(st);
+    });
+    new IntersectionObserver(es => { st.seen = es[0].isIntersecting; }, { rootMargin: '200px' }).observe(st.el);
+  });
+
+  const vue = document.getElementById('lf-vue');
+  vue.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    vue.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('.lf-secret').forEach(i => { i.style.opacity = b.dataset.vue === 'toi' ? 1 : 0; });
+  });
+
+  Promise.all(all).then(() => {
+    if (forced !== null) {
+      clock = +forced; stages.forEach(s => { s.click = 0; open(s, 8); s.open = 0; draw(s); });
+      return;
+    }
+    requestAnimationFrame(ts => { last = ts; loopAt = clock; tick(ts); });
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

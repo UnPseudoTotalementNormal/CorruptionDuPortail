@@ -39,7 +39,7 @@ namespace Characters.Powers.PowerComponents
             }
 
             // The concentrated effect only when the precedent power is untouched this turn...
-            bool _precedentUntouched = _precedentPower.powerUseLeft.Value == _precedentPower.maxPowerUse;
+            bool _precedentUntouched = EffectReady;
             Diagnostics.Logs.GameLog.Info("power", "power.concentrated", "power", power.powerName.ToString(),
                 "owner", power.ownerClientId.Value, "precedent", _precedentPower.powerName.ToString(),
                 "effect", _precedentUntouched ? "applied" : "skipped");
@@ -60,8 +60,23 @@ namespace Characters.Powers.PowerComponents
             _precedentPower.powerUseLeft.Value = 0;
         }
 
+        /// <summary>Used now, the power would also have its concentrated effect: the precedent power is untouched this turn.
+        /// Read on every peer (the arcane cube's light tells it to the player).</summary>
+        public bool EffectReady
+        {
+            get
+            {
+                Power _precedent = GetPrecedentPower();
+                return _precedent && _precedent.powerUseLeft.Value == _precedent.maxPowerUse;
+            }
+        }
+
         private Power GetPrecedentPower()
         {
+            if (!power || !power.transform.parent)
+            {
+                return null;
+            }
             int _siblingIndex = power.transform.GetSiblingIndex();
             Power _precedentPower = null;
             

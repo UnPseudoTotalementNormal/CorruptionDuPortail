@@ -26,7 +26,7 @@ namespace ChatSystem
         // off this global onto an injected chatManager base field, resolved through CompositionRoot.
         // The static now backs ONLY recorded-callers exceptions: the CompositionRoot's chat accessor
         // (the one sanctioned locator, since ChatManager is not de-singletonised) and the UI leaves
-        // ChatPanel / ChatNotificationComponent / ChatWindow (→ Epic 12). // recorded §4 census survivor (12.3 strategy B), whitelisted in StaticSingletonCensusGuardTests
+        // ChatWindow (→ Epic 12). // recorded §4 census survivor (12.3 strategy B), whitelisted in StaticSingletonCensusGuardTests
         public static ChatManager instance;
 
         public const ulong SERVER_CLIENT_ID = GameValues.FAKE_CLIENT_ID;
@@ -91,6 +91,10 @@ namespace ChatSystem
 
         private void Update()
         {
+            if (_linesHeldUntil >= 0f && Time.time >= _linesHeldUntil)
+            {
+                ReleaseHeldLines();
+            }
             if (_rejoinSource == null && IsServer && GameManager.instance != null)
             {
                 _rejoinSource = GameManager.instance;
@@ -368,9 +372,47 @@ namespace ChatSystem
                 return;
             }
             
+            if (Time.time < _linesHeldUntil && _chatMessage.senderClientId == SERVER_CLIENT_ID && _linesToHold.Contains(_chatMessage.message.ToString()))
+            {
+                _heldLines.Add(_chatMessage);
+                return;
+            }
+            Show(_chatMessage);
+        }
+
+        private void Show(ChatMessage _chatMessage)
+        {
             ChatWindow _window = GetChatWindow(_chatMessage.chatId);
             _window?.AddChatMessage(_chatMessage);
             onChatMessageReceived?.Invoke(_chatMessage);
+        }
+
+        // ---- the line that tells a power's result, held on its owner's screen (maquettes objets-animes v1) ----------
+        // The server sends it at once, as ever; this screen shows it when the power's object has reached the card. Only
+        // the lines named: every other message shows as it comes.
+        private readonly List<ChatMessage> _heldLines = new();
+        private readonly HashSet<string> _linesToHold = new();
+        private float _linesHeldUntil = -1f;
+
+        /// <summary>These lines of the server, if they come within this long, wait for its end (or <see cref="ReleaseHeldLines"/>).</summary>
+        public void HoldLines(float _seconds, params string[] _lines)
+        {
+            ReleaseHeldLines();
+            _linesToHold.UnionWith(_lines);
+            _linesHeldUntil = Time.time + _seconds;
+        }
+
+        /// <summary>Shows at once the lines that were held.</summary>
+        public void ReleaseHeldLines()
+        {
+            _linesHeldUntil = -1f;
+            _linesToHold.Clear();
+            var _lines = _heldLines.ToArray();
+            _heldLines.Clear();
+            foreach (ChatMessage _line in _lines)
+            {
+                Show(_line);
+            }
         }
 
         // NET-11: a private message the server routed to this client because it is a member. Never filtered on the

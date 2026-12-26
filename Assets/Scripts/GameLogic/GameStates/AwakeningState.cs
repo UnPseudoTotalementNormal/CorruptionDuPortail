@@ -198,9 +198,10 @@ namespace GameLogic.GameStates
                         GameAudioManager.instance.PlayOneShot(awakeningAnnouncementSound);
                         GameAudioManager.instance.PlayEventInstance(awakenedLoopSound, AWAKENED_LOOP_KEY);
                     };
-                    _localCharacter.onCharacterSleep += () =>
+                    // With the lamp and the parchment: this player's own screen may still show him awake (Character.LooksAwake).
+                    _localCharacter.onLooksAwakeChanged += _awake =>
                     {
-                        GameAudioManager.instance.StopEventInstance(AWAKENED_LOOP_KEY);
+                        if (!_awake) GameAudioManager.instance.StopEventInstance(AWAKENED_LOOP_KEY);
                     };
                 }
             };

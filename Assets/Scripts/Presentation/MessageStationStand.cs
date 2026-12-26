@@ -1,9 +1,12 @@
 using System;
+using Avatars;
 using Board.UI;
+using CorruptionDuPortail.Domain;
 using TooltipSystem;
 using Diagnostics.Logs;
 using Smartphone;
 using UI.RoleBook;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.EventSystems;
@@ -16,7 +19,10 @@ namespace Presentation
     /// its cousin), standing on the floor. By day its top is <see cref="_dayDrop"/> lower than the big table so it no longer
     /// hides the players across the circle (Wouh: « les pieds des tables sont beaucoup trop longs », « la table pourrait
     /// être plus basse »); at night it is back at the table's height, at the envelope's usual place (N1). The column grows
-    /// or shrinks with it: the foot always rests on the floor.
+    /// or shrinks with it: the foot always rests on the floor. By day it stands beside the player's own chair, within reach
+    /// (Poyo, 2026-12-22: « plus proche du joueur et de sa chaise sinon bizarre »), wherever the size of the circle puts it:
+    /// low, on their left, out of the resting view (the place he put it at himself, maquettes jolie-lumiere v2, G1), turned
+    /// around the chair just enough to stand clear when the neighbour sits too close (<see cref="SideTableSpot"/>).
     /// The rule book and the tablet lie on it beside the bag (L2): a click on the book opens the rule book, a click on the
     /// tablet opens the tablet (point 13, « accès au livre de règle in game »). Their models (maquettes gueridon-objets
     /// v1: B1 closed grimoire with the five tabs of the rule book, T1 the tablet's cork board in its dark frame, its screen
@@ -60,7 +66,13 @@ namespace Presentation
         [Tooltip("The top's height in this object's space (where the bag and the envelope lie).")]
         [SerializeField] private float _topLocalY = 0.69f;
         [Tooltip("How much lower the top stands by day than at night (metres).")]
-        [SerializeField] private float _dayDrop = 4.7f;
+        [SerializeField] private float _dayDrop = 4.04f;
+        [Tooltip("Where it stands by day, from the player's chair (metres): x to their right, y ahead.")]
+        [SerializeField] private Vector2 _dayFromChair = new Vector2(-9f, 4f);
+        [Tooltip("How much it is turned by day towards the player (degrees), so its things are seen the right way up.")]
+        [SerializeField] private float _dayTurn;
+        [Tooltip("Optional: a small light over it by day (at night the letter lamp has it).")]
+        [SerializeField] private Light _dayLight;
         [SerializeField] private float _topRadius = 2.8f;
 
         /// <summary>
@@ -71,7 +83,18 @@ namespace Presentation
             (_isDayPlaced == true ? _nightPosition : transform.position) + Vector3.up * _topLocalY,
             new Vector3(_topRadius * 2f, 0.4f, _topRadius * 2f));
 
+        /// <summary>What the phone's shelf is made of and hangs under (<see cref="PhoneShelf"/>): this table's wood and top.</summary>
+        internal Material DarkMaterial => _darkMaterial;
+        internal Material WoodMaterial => _woodMaterial;
+        internal float TopLocalY => _topLocalY;
+
+        /// <summary>By day the table stands beside the player's chair, without the shelf (maquettes messager-appel v3, J0).</summary>
+        internal bool IsDayPlaced => _isDayPlaced == true;
+
         private Vector3 _nightPosition;
+        private Quaternion _nightRotation;
+        private Vector3 _chairPlacedFor;
+        private int _seatsPlacedFor;
         private Transform _stand;
         private MeshFilter _standMesh;
         private Mesh _dayMesh;
@@ -87,6 +110,7 @@ namespace Presentation
             Assert.IsNotNull(_bookModel, "MessageStationStand._bookModel is not wired — wire Art/Models/MessageStand/RuleBook.prefab.");
             Assert.IsNotNull(_tabletModel, "MessageStationStand._tabletModel is not wired — wire Art/Models/MessageStand/Tablet.prefab.");
             _nightPosition = transform.position;
+            _nightRotation = transform.rotation;
             Build();
         }
 
@@ -100,15 +124,48 @@ namespace Presentation
         private void LateUpdate()
         {
             bool _isDay = _day != null && _day.TableHidden;
-            if (_isDayPlaced == _isDay)
+            SeatPose _chair = default;
+            AvatarManager _avatars = _isDay ? AvatarManager.For(NetworkManager.Singleton) : null;
+            if (_avatars != null)
+            {
+                _chair = _avatars.GetLocalSeatPose();
+            }
+            int _seats = _avatars != null ? _avatars.DayRingSeats : 0;
+            // Placed again when the circle changes (a player leaves): the chairs move, so does the table.
+            if (_isDayPlaced == _isDay && (!_isDay || _seats == _seatsPlacedFor && (_chair.Position - _chairPlacedFor).sqrMagnitude < 0.01f))
             {
                 return;
             }
             _isDayPlaced = _isDay;
-            transform.position = _nightPosition + (_isDay ? Vector3.down * _dayDrop : Vector3.zero);
+            _chairPlacedFor = _chair.Position;
+            _seatsPlacedFor = _seats;
+            Vector3 _place = _nightPosition;
+            Quaternion _turn = _nightRotation;
+            float _aside = 0f;
+            if (_isDay)
+            {
+                if (_avatars != null)
+                {
+                    Vector3 _toMiddle = (_avatars.RingCenter ?? _chair.Position) - _chair.Position;
+                    _toMiddle.y = 0f;
+                    _aside = SideTableSpot.TurnToClear(_dayFromChair.x, _dayFromChair.y, _seats, _toMiddle.magnitude, _topRadius);
+                    // The whole table turns around the chair: its things keep facing the player as they were voted.
+                    Quaternion _facing = _chair.Rotation * Quaternion.Euler(0f, _dayFromChair.x < 0f ? _aside : -_aside, 0f);
+                    Vector3 _beside = _chair.Position + _facing * new Vector3(_dayFromChair.x, 0f, _dayFromChair.y);
+                    _place = new Vector3(_beside.x, _nightPosition.y, _beside.z);
+                    _turn = _facing * Quaternion.Euler(0f, _dayTurn, 0f) * _nightRotation;
+                }
+                _place += Vector3.down * _dayDrop;
+            }
+            transform.SetPositionAndRotation(_place, _turn);
+            if (_dayLight != null)
+            {
+                _dayLight.enabled = _isDay;
+            }
             _standMesh.sharedMesh = _isDay ? _dayMesh : _nightMesh;
             _stand.localPosition = new Vector3(0f, _floor.position.y - transform.position.y, 0f);
-            GameLog.Info("ui", "ui.station.stand.placed", "day", _isDay, "topY", transform.TransformPoint(0f, _topLocalY, 0f).y);
+            GameLog.Info("ui", "ui.station.stand.placed", "day", _isDay, "x", transform.position.x, "z", transform.position.z,
+                "topY", transform.TransformPoint(0f, _topLocalY, 0f).y, "besideChair", _avatars != null, "seats", _seats, "turned", _aside);
         }
 
         private void Build()
@@ -230,7 +287,7 @@ namespace Presentation
             }
             if (!_tablet.IsOpen)
             {
-                _tablet.TryOpenPanel();
+                _tablet.OpenOnTable(); // like Tab
             }
         }
 

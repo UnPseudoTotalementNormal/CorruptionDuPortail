@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="cf39fca1-7bff-4ef2-94eb-ae501cc884fc">
+<meta name="choix" content="v1 : A1 + S1, 2026-12-25">
+<title>La lettre qui brûle</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .lb-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; }
+  .lb-barre div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lb-barre button, .lb-ecouter { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .lb-barre button.on, .lb-ecouter.on { border-color: var(--accent); color: var(--accent); }
+  .lb-film { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; object-fit: cover; background: #000; transform-origin: var(--ou, 52% 50%); }
+  .lb-pres .stage { overflow: hidden; }
+  .lb-pres .lb-film { transform: scale(var(--pres, 1.85)); }
+  .lb-ecouter { margin-top: 10px; }
+</style>
+</head>
+<body data-subject="lettre-brule">
+
+<header class="page">
+  <h1>La lettre qui brûle</h1>
+  <p><b>Ta demande (25/12).</b> « Fais que la lettre brûle et que ce soit hyper bien fait. »</p>
+  <p><b>Ce que tu vois.</b> Le vrai jeu, filmé dans une vraie partie à 60 images par seconde. Le papier brunit, noircit, s'enroule et
+     part en cendres ; les flammes sont simulées, elles éclairent la table et les cartes.</p>
+  <p><b>Aujourd'hui.</b> On envoie son message et rien ne bouge : la lettre reste sur la petite table toute la partie.</p>
+  <p><b>La scène.</b> C'est ton tour, la nuit. Tu as écrit ton message, tu cliques sur « Envoyer ».</p>
+  <p><b>Déjà réglé.</b> La lettre disparaît pour le reste de la partie. Le Robot, qui a des messages sans limite, en retrouve une
+     neuve le lendemain. Toi seul vois la tienne brûler : les autres ne savent pas qui a écrit. On peut cliquer et jouer
+     pendant ce temps.</p>
+</header>
+
+<section data-forme>
+  <h2>1. Où elle brûle</h2>
+  <nav class="lb-barre"><div>
+    <button data-moment="0.75">Elle part</button>
+    <button data-moment="1.4">Elle prend</button>
+    <button data-moment="2.0">Elle brûle</button>
+    <button data-moment="2.75">La fin</button>
+    <button data-moment="" class="on">En boucle</button>
+    <button data-lent>Ralenti</button>
+    <button data-pres>De près</button>
+  </div></nav>
+  <div class="stack" id="lb-pile"></div>
+</section>
+
+<section data-a-voir>
+  <h2>Pendant le tour d'un autre</h2>
+  <p>On peut aussi envoyer son message quand on dort. La bougie est alors éteinte : elle se rallume le temps de la lettre, puis
+     se souffle.</p>
+  <div class="stack" id="lb-dort"></div>
+</section>
+
+<section>
+  <h2>2. Le son</h2>
+  <p>Touche « Écouter » : le film repart du début avec son bruit.</p>
+  <div class="stack" id="lb-sons"></div>
+  <p>Prises libres de droits (CC0), sur Freesound :
+     <a href="https://freesound.org/s/461075/">papier qui brûle, 15GKovacovaJulie</a>,
+     <a href="https://freesound.org/s/446801/">Papel quemandose, IanLyanx</a>,
+     <a href="https://freesound.org/s/475879/">souffle de flamme, EpicSoundEffects</a>,
+     <a href="https://freesound.org/s/242721/">burning air, sergeeo</a>,
+     <a href="https://freesound.org/s/676674/">page tournée, cameronpride</a>.</p>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

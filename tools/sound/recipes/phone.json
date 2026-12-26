@@ -1,0 +1,12 @@
+{
+ "why": "The Messager's phone at night (Poyo, 2026-12-25), picked by ear on the film of the game, tools/maquettes/messager-appel-sons/v1.html: S2 the rotary phone's bell, D3 the handset grabbed, R2 a heavy handset put back, T1 the small shelf that slides and settles (its way back made from the same takes), V2 the volume as it was. phone_ring is ONE ring: the code starts it again at each PhoneBell.Period (1.9 s), so it lasts exactly that. The two shelf sounds follow PhoneShelfMotion: the slide while it turns, the knock when it arrives.",
+ "out": "FMODProject/Corrupted/Assets/SoundMaker/phone",
+ "event_targets": {"event:/Powers/PhoneRing": -19.5},
+ "sounds": [
+  {"name": "phone_ring", "category": "announce", "mono": true, "trim_lead": false, "event": "event:/Powers/PhoneRing", "layers": [{"src": "../work/telephone/raw/fs556499.ogg", "start": 0.56, "end": 2.46, "fade_in": 0.02, "fade_out": 0.35, "highpass": 120}]},
+  {"name": "phone_pick_up", "category": "table", "mono": true, "event": "event:/Powers/PhonePickUp", "layers": [{"src": "../work/telephone/raw/fs422651.ogg", "start": 0.11, "end": 0.55, "fade_out": 0.12, "highpass": 90}]},
+  {"name": "phone_hang_up", "category": "table", "mono": true, "event": "event:/Powers/PhoneHangUp", "layers": [{"src": "../work/telephone/raw/fs406233.ogg", "start": 2.52, "end": 3.2, "fade_out": 0.3, "highpass": 90}]},
+  {"name": "phone_shelf_out", "category": "table", "mono": true, "trim_lead": false, "event": "event:/Powers/PhoneShelfOut", "layers": [{"src": "../work/telephone/raw/fs364104.ogg", "start": 0.02, "end": 1.2, "fade_in": 0.25, "fade_out": 0.35, "highpass": 90, "lowpass": 5200, "gain": -9, "delay": 0.2}, {"src": "../work/telephone/raw/fs449955.ogg", "start": 0.0, "end": 0.5, "fade_out": 0.2, "highpass": 60, "gain": -3, "delay": 1.42}]},
+  {"name": "phone_shelf_in", "category": "table", "mono": true, "trim_lead": false, "event": "event:/Powers/PhoneShelfIn", "layers": [{"src": "../work/telephone/raw/fs364104.ogg", "start": 2.7, "end": 3.85, "fade_in": 0.2, "fade_out": 0.3, "highpass": 90, "lowpass": 5200, "gain": -9, "delay": 0.1}, {"src": "../work/telephone/raw/fs449955.ogg", "start": 0.0, "end": 0.5, "fade_out": 0.2, "highpass": 60, "lowpass": 1600, "gain": -7, "delay": 1.05}]}
+ ]
+}

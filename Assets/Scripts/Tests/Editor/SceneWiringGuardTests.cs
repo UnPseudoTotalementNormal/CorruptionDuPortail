@@ -76,6 +76,25 @@ namespace Tests.Editor
                 EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
         }
 
+        // A sound left empty is silent without a word, and one that is no longer in the FMOD project too.
+        [TestCase("_ringSound", "PhoneRing")]
+        [TestCase("_pickUpSound", "PhonePickUp")]
+        [TestCase("_hangUpSound", "PhoneHangUp")]
+        [TestCase("_shelfOutSound", "PhoneShelfOut")]
+        [TestCase("_shelfInSound", "PhoneShelfIn")]
+        public void ThePhone_HasEachOfItsSounds(string _field, string _event)
+        {
+            var _phone = Object.FindAnyObjectByType<global::Presentation.InkCallPhone>(FindObjectsInactive.Include);
+            Assert.IsNotNull(_phone, "No InkCallPhone in GameScene.");
+            using var _object = new SerializedObject(_phone);
+            SerializedProperty _guid = _object.FindProperty(_field).FindPropertyRelative("Guid");
+            byte[] _bytes = Enumerable.Range(1, 4)
+                .SelectMany(_i => BitConverter.GetBytes(_guid.FindPropertyRelative("Data" + _i).intValue)).ToArray();
+            string _file = $"FMODProject/Corrupted/Metadata/Event/{new Guid(_bytes):B}.xml";
+            FileAssert.Exists(_file, $"InkCallPhone.{_field} is not an event of the FMOD project.");
+            StringAssert.Contains($"<value>{_event}</value>", System.IO.File.ReadAllText(_file));
+        }
+
         [Test]
         public void MigratedConsumers_HaveAllInjectedFieldsWired()
         {
@@ -132,6 +151,44 @@ namespace Tests.Editor
                 Assert.IsTrue(raycasters.Any(raycaster => (raycaster.eventMask.value & (1 << layer)) != 0),
                     $"{name} is outside every PhysicsRaycaster's event mask: a free cursor never reaches the cat.");
             }
+        }
+
+        // The card pinned on the right (the player whose role is guessed) sits at the edge of the table lamp's cone: it was
+        // in the dark (Wouh, 2026-12-19). Its own lamp must hold the whole card, and touch neither the table's cards lifted
+        // under it (Luma's second step) nor the fan of roles beside it.
+        [Test]
+        public void PinnedCardLight_LightsTheWholePinnedCard_AndNothingElse()
+        {
+            var picker = Object.FindAnyObjectByType<global::UI.BoardUI.CardPickerManager>(FindObjectsInactive.Include);
+            Assert.IsNotNull(picker, "No CardPickerManager in GameScene.");
+            var fields = new SerializedObject(picker);
+            var light = fields.FindProperty("pinnedCardLight").objectReferenceValue as Light;
+            var anchor = fields.FindProperty("pinnedCardRightAnchor").objectReferenceValue as Transform;
+            Assert.IsNotNull(light, "CardPickerManager.pinnedCardLight is not wired: the pinned card is in the dark.");
+            Assert.IsNotNull(anchor, "CardPickerManager.pinnedCardRightAnchor is not wired.");
+
+            float AngleTo(Vector3 point) => Vector3.Angle(light.transform.forward, point - light.transform.position);
+            float halfWidth = fields.FindProperty("rolePickerCardWidth").floatValue / 2f;
+            float halfHeight = fields.FindProperty("rolePickerCardHeight").floatValue / 2f;
+            foreach (int x in new[] { -1, 1 })
+            foreach (int z in new[] { -1, 1 })
+            {
+                Vector3 corner = anchor.TransformPoint(new Vector3(x * halfWidth, 0f, z * halfHeight));
+                Assert.Less(AngleTo(corner), light.innerSpotAngle / 2f, "A corner of the pinned card fades out of its lamp.");
+                Assert.Less(Vector3.Distance(corner, light.transform.position), light.range, "A corner is out of its lamp's reach.");
+            }
+
+            var board = Object.FindAnyObjectByType<BoardManager>(FindObjectsInactive.Include);
+            float lift = board.spawnCardPosition.localPosition.y + fields.FindProperty("characterPickerLiftHeight").floatValue;
+            float liftedCard = board.transform.TransformPoint(new Vector3(0f, lift, 0f)).y;
+            Assert.Greater(light.transform.position.y - liftedCard, light.range, "It reaches the table's lifted cards.");
+
+            var fan = fields.FindProperty("rolePickerCenter").objectReferenceValue as Transform;
+            float lastCard = fields.FindProperty("rolePickerPinnedOffsetX").floatValue
+                             + fields.FindProperty("rolePickerPinnedMaxSpan").floatValue / 2f + halfWidth;
+            Vector3 fanEdge = fan.parent.TransformPoint(fan.localPosition + new Vector3(lastCard, 0f, 0f));
+            Assert.Greater(AngleTo(new Vector3(fanEdge.x, fanEdge.y, light.transform.position.z)), light.spotAngle / 2f,
+                "It lights the last role card of the fan too.");
         }
 
         [Test]

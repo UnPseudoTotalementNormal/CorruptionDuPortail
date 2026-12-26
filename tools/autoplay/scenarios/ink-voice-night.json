@@ -1,0 +1,122 @@
+{
+  "name": "ink-voice-night",
+  "goal": "The Messager calls (maquettes messager-appel v1 to v3), by real input: the host is the Messager, his phone comes out from under the small table at nightfall (ink.shelf out) and he clicks it, then the real client (Dryade). The phone rings on the client's screen, who clicks it to pick up (ink.ring, ink.answer ok). From then on, and only then, each one hears the other through the ink channel until the morning: the microphone after the speaker's pseudo on his card (voice.mic.card), on both screens. The cord runs to the other's card and everything folds back at the end of the night: see the ink-ring-* and ink-line-* captures.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "seedRetries": 10,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-voice-probe",
+    "both",
+    "-autoplay-force-roles",
+    "Messager,Dryade",
+    "-autoplay-role-holder",
+    "host,client",
+    "-autoplay-target-map",
+    "encre=client",
+    "-autoplay-power-use-probability",
+    "1",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-turn-captures"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "power.start",
+      "detail": "Lié par l'encre",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.shelf",
+      "detail": "out",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.shelf",
+      "detail": "in",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.ring",
+      "detail": "on",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "ink.answer",
+      "detail": "ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.mic.card",
+      "detail": "seat=1 ",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "voice.mic.card",
+      "detail": "seat=0 ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^shelf-out",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^ring",
+      "process": "clients",
+      "min": 2
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^pick-up",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^hang-up",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "phone.sound",
+      "detail": "^shelf-in",
+      "process": "all",
+      "min": 1
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization",
+        "message header is corrupted"
+      ]
+    }
+  ]
+}

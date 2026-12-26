@@ -66,6 +66,7 @@ namespace Characters.Powers
             }
             // NET-10: the caster learning that its target is corrupted is written by the SERVER (OnCardClickedRpc)
             // into the knowledge ledger — it used to be a client-local write the server never knew about.
+            PlayAct(_character, true);
             OnCardClickedRpc(_clickedCharacterId);
             OnUsed();
         }

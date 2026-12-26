@@ -1,0 +1,11 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Film</title>
+<script type="importmap">{"imports":{"three":"./trois/three.module.min.js"}}</script><style>body{margin:0;background:#111;color:#fff}#v{width:1600px;height:900px}</style></head><body>
+<div id="v"></div><pre id="e"></pre><script type="module">
+// films one variant frame by frame: film.html?id=B2&ips=60&vers=http://127.0.0.1:5299 (tools: tourner.py)
+import { Vue } from "./moteur.js"; import { VARIANTES } from "./scenes.js";
+const q = new URLSearchParams(location.search), id = q.get("id"), ips = +(q.get("ips") || 60), vers = q.get("vers");
+try { const d = VARIANTES[id], v = new Vue(document.getElementById("v"), d); v.lit = false; await v.prepare(); if (v.erreur) throw v.erreur; v.z = q.get("vue") === "entier" ? 0 : 1;
+  const n = Math.round(d.duree * ips);
+  for (let i = 0; i < n; i++) { v.image(i / ips); const b = await new Promise(ok => v.c.toBlob(ok, "image/jpeg", .95)); for (let k = 0; ; k++) try { await fetch(`${vers}/${id}/${i}`, { method: "POST", body: b, mode: "no-cors" }); break; } catch (e) { if (k > 20) throw e; await new Promise(r => setTimeout(r, 100)); } }
+  await fetch(`${vers}/fin/${id}`, { method: "POST", mode: "no-cors" }); } catch (e) { document.getElementById("e").textContent = e.stack; fetch(`${vers}/erreur/${id}`, { method: "POST", body: String(e.stack), mode: "no-cors" }); }
+</script></body></html>

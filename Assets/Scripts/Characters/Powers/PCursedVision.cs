@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using Board;
 using Characters.Powers.Target;
+using CorruptionDuPortail.Domain;
 using CorruptionDuPortail.Domain.Powers;
 using CorruptionDuPortail.Domain.Powers.Decisions;
 using GameLogic;
@@ -38,6 +39,12 @@ namespace Characters.Powers
                 return;
             }
 
+            if (PlayAct(_character, true))
+            {
+                string _pseudo = lobbyPlayerInfoHolder.GetPlayerInfo(_character.ownerClientId.Value).playerName.ToString();
+                chatManager.HoldLines(PowerActTimeline.Reveal(ActKind, true),
+                    CursedVisionDecision.VerdictLine(_pseudo, true), CursedVisionDecision.VerdictLine(_pseudo, false));
+            }
             CursedVisionServerRpc(_character.ownerClientId.Value);
             OnUsed();
         }

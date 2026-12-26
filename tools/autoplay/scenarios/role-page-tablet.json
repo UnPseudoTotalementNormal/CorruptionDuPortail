@@ -1,0 +1,147 @@
+{
+  "name": "role-page-tablet",
+  "goal": "Task « Voir les rôles depuis la tablette en cliquant dessus » (Wouh, 2026-11-01 and 2026-12-07: by day nothing says any more what a role does), on a real client: a real click on the Mage Occulte at the top of the tablet's table opens the role book on its page, over the tablet (maquettes livre-fiche v1: O2 + O3 together, F0: the fast cover, then a sheet falling on the page). Escape closes the book alone (the tablet stays on the table, the pause menu does not open); Tab puts the tablet away with the book. At night a click on a character of the bar opens the book on its role's page too (bar-role), and in the lobby a card of the tablet (lobby.role-card, host). Then the book over the tablet (Poyo, 2026-12-24): an arrow turns its page and leaves the tablet on its screen, and by day the time left stands above the book, never the vote's big number under it. No reminder of the keys on the book. Checked during the first night (the phase is in the detail) and by day (tablet of the small table). Look at the tour-bar-role, tour-role-page, tour-role-page-opening, tour-role-page-book, tour-day-role-page and tour-day-role-page-book captures.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "video": false,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-tour-role-page",
+    "-autoplay-tour-day-stand",
+    "-autoplay-fast-fakes",
+    "-autoplay-max-days",
+    "1"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "lobby.role-card",
+      "detail": "^open ok page=.",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "lobby.role-card",
+      "detail": "^close ok",
+      "process": "host",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.bar-role",
+      "detail": "^ok phase=AwakeningState ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.bar-role-escape",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.role-page",
+      "detail": "^ok phase=AwakeningState ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.role-page-escape",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.role-page-tab",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.role-page-book",
+      "detail": "^ok phase=AwakeningState ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.role-page-book-escape",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-role-page",
+      "detail": "^ok phase=VoteState ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-role-page-escape",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-role-page-tab",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-role-page-book",
+      "detail": "^ok phase=VoteState ",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-role-page-book-escape",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.day-tablet-close",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.error",
+      "process": "any",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization",
+        "message header is corrupted"
+      ]
+    }
+  ]
+}

@@ -31,6 +31,18 @@ using Diagnostics.Logs;
 
 namespace Characters.Powers
 {
+    /// <summary>A power's object on the table that plays the power's effect on the target's card.</summary>
+    public interface IPowerActPlayer
+    {
+        PowerActKind Kind { get; }
+
+        /// <summary>Goes for this card. False when it cannot. <paramref name="_finished"/>: raised once, at the end or if cut short.</summary>
+        bool TryAct(Card _target, bool _success, Action _finished);
+
+        /// <summary>Ends it now, if it is playing.</summary>
+        void Finish(string _reason);
+    }
+
     [Serializable]
     public class Power : NetworkBehaviour, IViewerEffectRelay
     {
@@ -109,6 +121,9 @@ namespace Characters.Powers
         // focusManager is null-tolerant (StopUse already null-guards it); selectionFlowService is a POCO
         // singleton so the field is always set in production and in any context the root can reach.
         protected SelectionFlowService selectionFlowService;
+        // Owner-local: the target's card, for the object's animation. Null in the network tests (no board).
+        private BoardManager boardManager;
+        private GameManager gameManager; // the same: its state tells when the real night is over
         protected FocusManager focusManager;
 
         [Header("Sounds")] 
@@ -216,6 +231,81 @@ namespace Characters.Powers
         /// </summary>
         public event Action<PowerVerdict> onPowerVerdict;
 
+        // ---- the object's animation (maquettes objets-animes v1) -------------------------------------------------
+
+        /// <summary>This power's object on the local player's table, while the power bar shows it. Null elsewhere.</summary>
+        [NonSerialized] public IPowerActPlayer actPlayer;
+
+        /// <summary>Until this <see cref="Time.time"/> the verdict's flash waits for the object to reach the card.</summary>
+        [NonSerialized] public float verdictHeldUntil;
+
+        /// <summary>What this power's object does when it is used (None: it stays still, nothing waits).</summary>
+        public PowerActKind ActKind => power3DObjectPrefab && power3DObjectPrefab.TryGetComponent(out IPowerActPlayer _player)
+            ? _player.Kind : PowerActKind.None;
+
+        /// <summary>Using it now also tells the target's role (Targeted Corruption's concentration, untouched this turn).</summary>
+        public bool TellsRoleNow
+        {
+            get
+            {
+                foreach (PowerComponent _component in powerComponents)
+                {
+                    if (_component is PCConcentrated _concentrated)
+                    {
+                        return _concentrated.EffectReady;
+                    }
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Owner side, before the server is told: the object goes for the card, and what the player is about to learn (the
+        /// card's flip, its marks, the verdict) waits for it. False = nothing plays, everything shows at once.
+        /// Only this screen: the server is told nothing and waits for nothing, the night goes on for everyone meanwhile.
+        /// </summary>
+        protected bool PlayAct(Character _target, bool _success)
+        {
+            PowerActKind _kind = ActKind;
+            ulong _owner = ownerClientId.Value;
+            if (_kind == PowerActKind.None || _target == null || _owner.IsFakeClientId() || _owner != characterManager.GetLocalClientId())
+            {
+                return false;
+            }
+            ulong _targetId = _target.ownerClientId.Value;
+            Card _card = boardManager == null ? null
+                : boardManager.visibleCards.Find(_c => _c && _c.characterInfo && _c.characterInfo.ownerClientId.Value == _targetId);
+            GameInfoRevealer _knowledge = gameInfoRevealer;
+            CardEffectManager _marks = CardEffectManager.instance;
+            ChatManager _chat = chatManager;
+            Character _me = ownerCharacter;
+            GameManager _game = gameManager;
+            IPowerActPlayer _player = actPlayer;
+            // The real night may end while he watches: the table belongs to what comes next, the act stops there.
+            NetworkVariable<int>.OnValueChangedDelegate _nextState = (_, _) => _player?.Finish("night-over");
+            bool _plays = _player != null && _card && _player.TryAct(_card, _success, () =>
+            {
+                if (_game) _game.currentGameStateIndex.OnValueChanged -= _nextState;
+                if (_knowledge) _knowledge.ReleaseHeldKnowledge();
+                if (_marks) _marks.ReleaseHeldEffects();
+                if (_chat) _chat.ReleaseHeldLines();
+                if (_me) _me.StopLookingAwake();
+            });
+            GameLog.Info("power", "power.act.start", "power", powerName.ToString(), "owner", _owner, "target", _targetId, "kind", _kind,
+                "success", _success, "plays", _plays, "object", actPlayer != null, "card", _card != null);
+            if (!_plays)
+            {
+                return false;
+            }
+            float _reveal = PowerActTimeline.Reveal(_kind, _success);
+            verdictHeldUntil = Time.time + _reveal;
+            if (_knowledge) _knowledge.HoldKnowledge(_reveal);
+            if (_marks) _marks.HoldEffects(_reveal);
+            if (_me) _me.KeepLookingAwake(PowerActTimeline.LookAwake(_kind));
+            if (_game) _game.currentGameStateIndex.OnValueChanged += _nextState;
+            return true;
+        }
+
         public List<PowerComponent> powerComponents = new();
 
         public Character ownerCharacter => characterManager.GetCharacter(ownerClientId.Value, false);
@@ -239,6 +329,8 @@ namespace Characters.Powers
             lobbyPlayerInfoHolder = CompositionRoot.For(NetworkManager).LobbyPlayerInfoHolder;
             selectionFlowService = CompositionRoot.For(NetworkManager).SelectionFlowService;
             focusManager = CompositionRoot.For(NetworkManager).FocusManager;
+            boardManager = CompositionRoot.For(NetworkManager).BoardManager;
+            gameManager = CompositionRoot.For(NetworkManager).GameManager;
             if (IsServer)
             {
                 ownerClientId.Value = idHolderServer;
@@ -596,6 +688,12 @@ namespace Characters.Powers
         {
             GameLog.Info("power", "power.start", "power", powerName.ToString(), "owner", ownerClientId.Value, "usesLeft", powerUseLeft.Value);
             isCurrentlyUsed = true;
+            // Another power's object may still be on its way: what it teaches shows now, the new pick must know it.
+            if (gameInfoRevealer != null && ownerClientId.Value == characterManager.GetLocalClientId())
+            {
+                gameInfoRevealer.ReleaseHeldKnowledge();
+                if (CardEffectManager.instance != null) CardEffectManager.instance.ReleaseHeldEffects();
+            }
             // The back out of the first step closes this power unused (maquettes bouton-retour v1 B1).
             if (selectionFlowService != null)
             {
@@ -661,7 +759,7 @@ namespace Characters.Powers
             // OnUsed() (Vision of the Impossible, Lack of Affection); despawning now would drop that RPC and lose
             // the effect. The frame's incoming RPCs run before the next-frame despawn, and clients get a frame to
             // catch powerUseLeft==0 for the bar's scale-out animation.
-            if (isStolenCopy.Value && powerUseLeft.Value <= 0)
+            if (isStolenCopy.Value && powerUseLeft.Value <= 0 && !KeepsSpentCopy)
             {
                 DespawnSpentCopyNextFrameServer().Forget();
             }
@@ -669,7 +767,11 @@ namespace Characters.Powers
 
         private bool _despawnScheduled;
 
-        private async UniTaskVoid DespawnSpentCopyNextFrameServer()
+        /// <summary>Server: a spent one-shot copy still has something going on (a call). It must then leave by itself, with
+        /// <see cref="DespawnSpentCopyNextFrameServer"/>. The power bar already hides it: nobody can use it again.</summary>
+        protected virtual bool KeepsSpentCopy => false;
+
+        protected async UniTaskVoid DespawnSpentCopyNextFrameServer()
         {
             if (_despawnScheduled)
             {

@@ -68,7 +68,7 @@ namespace FX
 
         protected override LampFraming.Profile DefaultProfile => new LampFraming.Profile
         {
-            endFade = 1.25f, edgeFade = 0.9f, endLevel = 1f, bottomLevel = 1f, spill = 0.5f, spillPastTopEdge = true,
+            endFade = 1.25f, edgeFade = 1.25f, endLevel = 1f, bottomLevel = 1f, spill = 0.5f, spillPastTopEdge = true, round = true,
         };
 
         private void OnGameStarted()

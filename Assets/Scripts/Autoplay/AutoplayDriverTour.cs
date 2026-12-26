@@ -38,9 +38,30 @@ namespace Autoplay
         // -autoplay-tour-after-turn: this process's own seat was awake during the current phase.
         private bool controlledWokeThisState;
         private bool emoteTourDone;
+        private bool dayStandDone;
+        private bool pauseRecapDone;
 
         private void UpdateTour(GameState _state)
         {
+            if (options.tourDayStand && !dayStandDone && options.realInput != null && !inputBusy && _state is VoteState _day)
+            {
+                dayStandDone = true;
+                inputBusy = true; // at once: the bots vote within seconds and an early full vote ends the phase
+                _day.voteTimer = Mathf.Max(_day.voteTimer, 90f);
+                RunDayStandTour().Forget();
+                return;
+            }
+            if (options.tourPauseRecap && !pauseRecapDone && options.realInput != null && !inputBusy && _state is AwakeningRecapState)
+            {
+                pauseRecapDone = true;
+                inputBusy = true;
+                RunPauseRecapTour().Forget();
+                return;
+            }
+            if (UpdateFreeCameraTour(_state) || UpdateMouseSensitivityTour(_state) || UpdateImageQualityTour(_state))
+            {
+                return;
+            }
             if (!options.realInputTour || options.realInput == null || inputBusy)
             {
                 return;
@@ -100,6 +121,12 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
+                if (options.tourRolePage)
+                {
+                    await TourBarRole();
+                    await TourTablet();
+                    return;
+                }
                 if (tourSectionsDone < 1)
                 {
                     await TourTooltip();
@@ -134,6 +161,153 @@ namespace Autoplay
             {
                 inputBusy = false;
             }
+        }
+
+        // -autoplay-tour-day-stand: from the chair by day, the reticle takes what lies on the small table beside it
+        // (MessageStationStand): the letter says its bubble, the rule book then the tablet open and close.
+        private async UniTaskVoid RunDayStandTour()
+        {
+            try
+            {
+                await PrepareSeat(LocalSeat);
+                await UniTask.Delay(TimeSpan.FromSeconds(4), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // the day comes up first
+                var _stand = FindAnyObjectByType<Presentation.MessageStationStand>();
+                var _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+                var _tablet = FindAnyObjectByType<SmartphoneController>();
+                GameObject Thing(string _name) => _stand == null ? null : _stand.GetComponentsInChildren<HoverTooltipComponent>()
+                    .FirstOrDefault(_t => _t.name == _name)?.gameObject;
+                GameObject _letter = Thing("Envelope3D_Send"), _bookThing = Thing("RuleBook"), _tabletThing = Thing("Tablet");
+                if (_letter == null || _bookThing == null || _tabletThing == null || _book == null || _tablet == null)
+                {
+                    TourStep("day-stand", false, $"stand={_stand != null} letter={_letter != null} book={_bookThing != null} tablet={_tabletThing != null}");
+                    return;
+                }
+
+                bool _told = await HoverTarget(_letter, "day-letter", 0.6f) && TooltipManager.instance.IsTooltipOpenForGameObject(_letter);
+                await DayStandCapture("letter");
+                TourStep("day-letter", _told, $"reticle={CursorLocked}");
+
+                await HoverTarget(_bookThing, "day-book", 0.6f);
+                await DayStandCapture("book");
+                bool _opened = await ClickTarget(_bookThing, "day-book-open", () => _book.IsOpen);
+                TourStep("day-book-open", _opened);
+                if (_opened)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // the cover swings
+                    await DayStandCapture("book-open");
+                    TourStep("day-book-close", await PressKeyFor(Key.Escape, "day-book-close", () => !_book.IsOpen));
+                    if (_book.IsOpen) _book.Close(); // never leave it over the game
+                    await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                }
+
+                await HoverTarget(_tabletThing, "day-tablet", 0.6f);
+                await DayStandCapture("tablet");
+                _opened = await ClickTarget(_tabletThing, "day-tablet-open", () => _tablet.IsOpen);
+                TourStep("day-tablet-open", _opened);
+                if (_opened)
+                {
+                    await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    await DayStandCapture("tablet-open");
+                    await TourRolePage(_tablet, "day-role-page");
+                    TourStep("day-tablet-close", await PressKeyFor(Key.Tab, "day-tablet-close", () => !_tablet.IsOpen));
+                    if (_tablet.IsOpen) _tablet.TryClosePanel();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception _exception)
+            {
+                Journal.Record("tour.error", $"{_exception.GetType().Name}: {_exception.Message}");
+                Debug.LogException(_exception);
+            }
+            finally
+            {
+                inputBusy = false;
+            }
+        }
+
+        // -autoplay-tour-pause-recap (2026-12-22: « si le récapitulatif de la nuit arrive pendant qu'il est ouvert, Échap ne
+        // le ferme plus »): the pause menu opened with Escape while the recap still counts the corruption, its journal then
+        // arrives under the menu. The playtest report window over both still keeps its Escape; the next one closes the menu
+        // and leaves the journal, which nobody can skip.
+        private async UniTaskVoid RunPauseRecapTour()
+        {
+            PanelComponent _panel = null;
+            try
+            {
+                _panel = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                    .FirstOrDefault(_p => _p.name == "PausePanel");
+                var _journal = FindAnyObjectByType<UI.MessageJournal.MessageJournalController>();
+                if (_panel == null || _journal == null)
+                {
+                    TourStep("pause-recap-open", false, $"panel={_panel != null} journal={_journal != null}");
+                    return;
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _opened = await PressKeyFor(Key.Escape, "pause-recap-open", () => _panel.isPanelOpen);
+                TourStep("pause-recap-open", _opened && !_journal.IsOpen, $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                if (!_opened)
+                {
+                    return;
+                }
+
+                float _deadline = Time.realtimeSinceStartup + 20f;
+                while (!_journal.IsOpen && Time.realtimeSinceStartup < _deadline)
+                {
+                    await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+                }
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-recap-under", 0f);
+                TourStep("pause-recap-under", _journal.IsOpen && _panel.isPanelOpen, $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+
+#if CDP_PLAYTEST_LOGS
+                // Above the menu, the one window that keeps its Escape: it closes alone, the menu stays.
+                var _report = FindAnyObjectByType<Diagnostics.Logs.BugReportWindow>();
+                if (_report != null && await PressKeyFor(Key.F8, "pause-recap-report-open", () => _report.IsOpen))
+                {
+                    bool _reportClosed = await PressKeyFor(Key.Escape, "pause-recap-report-close", () => !_report.IsOpen);
+                    await UniTask.DelayFrame(3, PlayerLoopTiming.Update, Cancel);
+                    TourStep("pause-recap-report", _reportClosed && _panel.isPanelOpen, $"report={_report.IsOpen} pause={_panel.isPanelOpen}");
+                }
+                else
+                {
+                    TourStep("pause-recap-report", false, _report == null ? "reason=no-window" : "reason=not-opened");
+                }
+#endif
+
+                bool _closed = await PressKeyFor(Key.Escape, "pause-recap-escape", () => !_panel.isPanelOpen);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-pause-recap-escape", 0f);
+                TourStep("pause-recap-escape", _closed && !_panel.isPanelOpen && _journal.IsOpen,
+                    $"pause={_panel.isPanelOpen} journal={_journal.IsOpen}");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception _exception)
+            {
+                Journal.Record("tour.error", $"{_exception.GetType().Name}: {_exception.Message}");
+                Debug.LogException(_exception);
+            }
+            finally
+            {
+                if (_panel && _panel.isPanelOpen)
+                {
+                    _panel.ClosePanel(); // never leave the pause menu over the game
+                }
+                inputBusy = false;
+            }
+        }
+
+        private async UniTask DayStandCapture(string _what)
+        {
+            capture.Request($"tour-day-{_what}", 0f);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
         }
 
         // A trigger the pointer can reach, the richest first: a power with keywords (bubble + keyword cards), then any
@@ -516,6 +690,8 @@ namespace Autoplay
                 return;
             }
 
+            await TourChat(_tablet);
+
             await TourDwell();
             bool _opened = _tablet.IsOpen || await PressKeyFor(Key.Tab, "tablet-open", () => _tablet.IsOpen);
             TourStep("tablet-open", _opened);
@@ -541,28 +717,18 @@ namespace Autoplay
             await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
             capture.Request("tour-tablet", 0f);
             await TourDwell();
+            await TourRolePage(_tablet, "role-page");
+            if (options.tourRolePage)
+            {
+                return;
+            }
 
             SmartphoneApp _first = _tablet.currentApp;
-            bool _swiped = await PressKeyFor(Key.RightArrow, "tablet-swipe", () => _tablet.currentApp != _first) ||
-                           await PressKeyFor(Key.LeftArrow, "tablet-swipe", () => _tablet.currentApp != _first);
+            // The notes, on the left of the table: since the chat left the tablet nothing is on its right during a game.
+            bool _swiped = await PressKeyFor(Key.LeftArrow, "tablet-swipe", () => _tablet.currentApp != _first);
             TourStep("tablet-swipe", _swiped, $"{_first?.name} -> {_tablet.currentApp?.name}");
-
-            // Reach the chat app (bounded swipes), then its channel tab and input field.
-            for (int _i = 0; _i < 4 && _tablet.currentApp != null && _tablet.currentApp.GetComponentInChildren<ChatPanel>(true) == null; _i++)
-            {
-                SmartphoneApp _was = _tablet.currentApp;
-                await PressKeyFor(Key.RightArrow, "tablet-swipe", () => _tablet.currentApp != _was);
-            }
-            ChatPanel _chat = _tablet.currentApp != null ? _tablet.currentApp.GetComponentInChildren<ChatPanel>(true) : null;
-            if (_chat == null)
-            {
-                TourStep("chat", false, "reason=chat-app-not-reached");
-            }
-            else
-            {
-                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                await TourChat(_chat, _tablet);
-            }
+            // Back on the table: the rest of the tour (N opens the notes) starts from there.
+            if (_swiped) await PressKeyFor(Key.RightArrow, "tablet-swipe-back", () => _tablet.currentApp == _first);
 
             await TourPauseOverTablet(_tablet);
 
@@ -572,6 +738,134 @@ namespace Autoplay
             bool _closed = _tablet.IsOpen && await PressKeyFor(Key.Tab, "tablet-close", () => !_tablet.IsOpen);
             TourStep("tablet-close", _closed);
             await TourDwell();
+        }
+
+        // Maquettes livre-fiche v1: a click on a character of the bar opens the role book on its role's page. The first
+        // capture is taken while the cover and the sheet move.
+        private async UniTask TourBarRole()
+        {
+            var _face = FindObjectsByType<Board.UI.CharacterBar.CharactersBarObject>(FindObjectsSortMode.None)
+                .FirstOrDefault(_o => _o.isActiveAndEnabled && _o.playerCharacter != null && _o.playerCharacter.role != null);
+            if (_face == null)
+            {
+                TourStep("bar-role", false, $"reason=no-character phase={PhaseName()}");
+                return;
+            }
+            string _asked = _face.playerCharacter.role.roleName.ToString();
+            bool _opened = await ClickTarget(_face.gameObject, "bar-role", BookOpen);
+            await TourBookPage("bar-role", _asked, _opened);
+            if (!_opened) return;
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, "bar-role-escape", () => !BookOpen());
+            if (BookOpen()) Book().Close(); // never leave it over the game
+            TourStep("bar-role-escape", _closed);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+        }
+
+        // The book just asked for: one capture on the way, one on the page, once nothing moves any more.
+        private async UniTask TourBookPage(string _step, string _asked, bool _opened)
+        {
+            capture.Request($"tour-{_step}-opening", 0.15f);
+            float _from = Time.realtimeSinceStartup;
+            while (BookOpen() && Book().IsMoving && Time.realtimeSinceStartup < _from + 5f)
+            {
+                await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+            }
+            float _took = Time.realtimeSinceStartup - _from;
+            await UniTask.Delay(TimeSpan.FromSeconds(0.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}", 0f);
+            string _shown = Book()?.CurrentPage;
+            TourStep(_step, _opened && _shown == _asked, string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "phase={0} asked={1} shown={2} seconds={3:0.00}", PhaseName(), _asked, _shown, _took));
+        }
+
+        // Task « Voir les rôles depuis la tablette en cliquant dessus » (Wouh): a click on the Mage Occulte at the top of
+        // the tablet's table opens the book on its page. Escape closes the book alone (the tablet stays, the pause menu
+        // does not open); Tab puts the tablet away with the book. The tablet is up again at the end.
+        private async UniTask TourRolePage(SmartphoneController _tablet, string _step)
+        {
+            RawImage _raw = FindObjectsByType<RawImage>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(_r => _r.name == "InfoTableRawImage");
+            bool OnTable() => _tablet.currentApp != null && _raw != null && _raw.transform.IsChildOf(_tablet.currentApp.transform);
+            foreach (Key _arrow in new[] { Key.RightArrow, Key.LeftArrow })
+            {
+                for (int _i = 0; _i < 4 && !OnTable(); _i++)
+                {
+                    SmartphoneApp _was = _tablet.currentApp;
+                    if (!await PressKeyFor(_arrow, "tablet-swipe", () => _tablet.currentApp != _was)) break;
+                }
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            UnityEngine.UIElements.Label Head() => AutoplayUiLocator.UitkElement("InfoTableUITK", _r =>
+            {
+                List<UnityEngine.UIElements.Label> _heads = UnityEngine.UIElements.UQueryExtensions
+                    .Query<UnityEngine.UIElements.Label>(_r, className: "info-table__role-head").ToList();
+                return _heads.FirstOrDefault(_h => _h.text.Contains("Mage Occulte")) ?? _heads.FirstOrDefault();
+            }) as UnityEngine.UIElements.Label;
+            if (!OnTable() || Head() == null)
+            {
+                TourStep(_step, false, $"reason={(OnTable() ? "no-role-head" : "table-not-reached")} app={_tablet.currentApp?.name}");
+                return;
+            }
+
+            string _head = Head().text;
+            string _asked = characterManager.GetCharacters(false)
+                .Where(_c => _c != null && _c.role != null).Select(_c => _c.role.roleName.ToString())
+                .FirstOrDefault(_n => _head.StartsWith(CorruptionDuPortail.Domain.Localization.Loc.Tr(_n)));
+            bool _opened = await ClickUitk(Head, _step, BookOpen, _raw);
+            await TourBookPage(_step, _asked, _opened);
+            if (!_opened) return;
+            await TourDwell();
+
+            PanelComponent _pause = FindObjectsByType<PanelComponent>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(_p => _p.name == "PausePanel");
+            bool _escaped = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !BookOpen());
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}-closed", 0f);
+            bool _pauseOpen = _pause != null && _pause.isPanelOpen;
+            TourStep($"{_step}-escape", _escaped && _tablet.IsOpen && OnTable() && !_pauseOpen,
+                $"page={BookOpen()} tablet={_tablet.IsOpen} pause={_pauseOpen}");
+
+            bool _again = await ClickUitk(Head, $"{_step}-again", BookOpen, _raw);
+            await TourDwell();
+            bool _away = _again && await PressKeyFor(Key.Tab, $"{_step}-tab", () => !_tablet.IsOpen && !BookOpen());
+            TourStep($"{_step}-tab", _away, $"page={BookOpen()} tablet={_tablet.IsOpen}");
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!_tablet.IsOpen) await PressKeyFor(Key.Tab, $"{_step}-back", () => _tablet.IsOpen);
+            await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            await TourBookOverTablet(_tablet, $"{_step}-book");
+        }
+
+        // The book open over the tablet (Poyo, 2026-12-24): an arrow turns its page and leaves the tablet on its screen;
+        // Escape closes the book alone. The capture shows the time left above it, never the vote's big number under it.
+        private async UniTask TourBookOverTablet(SmartphoneController _tablet, string _step)
+        {
+            var _book = FindAnyObjectByType<UI.RoleBook.RoleBookController>();
+            if (_book == null || !_tablet.IsOpen)
+            {
+                TourStep(_step, false, $"reason={(_book == null ? "no-book" : "tablet-closed")}");
+                return;
+            }
+            SmartphoneApp _app = _tablet.currentApp;
+            _book.Open();
+            await UniTask.Delay(TimeSpan.FromSeconds(1.5f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            int _page = _book.CurrentSpread;
+            bool _turned = await PressKeyFor(Key.RightArrow, $"{_step}-arrow", () => _book.CurrentSpread == _page + 1);
+            await UniTask.Delay(TimeSpan.FromSeconds(1.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            capture.Request($"tour-{_step}", 0f);
+            TourStep(_step, _turned && _tablet.IsOpen && _tablet.currentApp == _app,
+                $"phase={PhaseName()} page={_page}->{_book.CurrentSpread} app={_app?.name}->{_tablet.currentApp?.name}");
+            await TourDwell();
+            bool _closed = await PressKeyFor(Key.Escape, $"{_step}-escape", () => !_book.IsOpen);
+            if (_book.IsOpen) _book.Close(); // never leave it over the game
+            await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            TourStep($"{_step}-escape", _closed && _tablet.IsOpen, $"tablet={_tablet.IsOpen}");
+        }
+
+        private string PhaseName()
+        {
+            GameManager _game = CompositionRoot.For(networkManager).GameManager;
+            return _game != null ? _game.GetGameState(_game.currentGameStateIndex.Value)?.GetType().Name : "none";
         }
 
         // Playtest 2026-12-06 (« le menu pause se superpose avec le menu tab, on ne peut interagir qu'avec TAB »), and Poyo's
@@ -628,7 +922,7 @@ namespace Autoplay
                 SmartphoneApp _app = _tablet.currentApp;
                 await TourDwell();
                 bool _tabActed = await PressKeyFor(Key.Tab, "pause-tab-blocked", () => !_tablet.IsOpen || !_panel.isPanelOpen);
-                bool _arrowActed = await PressKeyFor(Key.RightArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
+                bool _arrowActed = await PressKeyFor(Key.LeftArrow, "pause-arrow-blocked", () => _tablet.currentApp != _app);
                 await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
                 capture.Request("tour-pause-keys-blocked", 0f);
                 TourStep("pause-keys-blocked", !_tabActed && !_arrowActed && _tablet.IsOpen && _panel.isPanelOpen
@@ -663,51 +957,104 @@ namespace Autoplay
             }
         }
 
-        private async UniTask TourChat(ChatPanel _chat, SmartphoneController _tablet)
+        // The written chat on the left of the screen (maquettes chat-ecrit v1 E1, v2 T1 + N1), at night with a free cursor: Enter
+        // opens the sentence, Tab goes round the tabs without touching the tablet, N and the arrows stay in the text, Escape drops
+        // the sentence without opening the pause menu, Enter sends to « Général » and the line shows; a tab takes a real click.
+        // The characters themselves are the known gap (IMGUI keystrokes): the text is set, the keys are real ones.
+        private async UniTask TourChat(SmartphoneController _tablet)
         {
-            ChatManager _manager = ChatManager.instance;
-            if (_manager != null)
+            ChatHud _chat = FindAnyObjectByType<ChatHud>();
+            if (_chat == null || _chat.View == null)
             {
-                int _active = _manager.activeChatId;
-                string[] _otherNames = _manager.discoveredChatIds.Where(_id => _id != _active)
-                    .Select(_id => CorruptionDuPortail.Domain.Localization.Loc.ResolveSource(_manager.GetChatWindow(_id)?.chatName.ToString())).Where(_n => !string.IsNullOrEmpty(_n)).ToArray();
-                CustomButton _tab = _chat.GetComponentsInChildren<CustomButton>()
-                    .FirstOrDefault(_b => _b.GetComponentInChildren<TMP_Text>() is TMP_Text _label && _otherNames.Contains(_label.text));
-                if (_tab != null)
+                TourStep("chat-open", false, "reason=no-chat");
+                return;
+            }
+            int _everything = CorruptionDuPortail.Domain.ChatFeed<ChatMessage>.All, _general = (int)ChatWindowIDs.General;
+            PanelComponent _pause = FindAnyObjectByType<UI.KeyHints.PauseMenuInput>()?.GetComponentInChildren<PanelComponent>(true);
+            bool PauseOpen() => UI.KeyHints.PauseMenuInput.GamePaused || (_pause != null && _pause.isPanelOpen);
+            try
+            {
+                capture.Request("tour-chat-rest", 0f);
+                await TourDwell();
+                bool _opened = await PressKeyFor(Key.Enter, "chat-open", () => _chat.IsWriting && _chat.View.Input.isFocused);
+                TourStep("chat-open", _opened, $"tab={_chat.Feed.Tab} channel={_chat.Feed.WriteChannel}");
+                if (!_opened) return;
+
+                _chat.View.Input.text = "attendez";
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-chat-writing", 0f);
+                await TourDwell();
+
+                int _tabs = _chat.Feed.Tabs.Count;
+                bool _round = true;
+                for (int _i = 0; _i < _tabs; _i++)
                 {
-                    bool _switched = await ClickTarget(_tab.gameObject, "chat-tab", () => _manager.activeChatId != _active);
-                    TourStep("chat-tab", _switched, $"{_active} -> {_manager.activeChatId}");
+                    int _next = _chat.Feed.NextTab;
+                    _round &= await PressKeyFor(Key.Tab, "chat-tab-key", () => _chat.Feed.Tab == _next);
+                }
+                TourStep("chat-tab-key", _round && _chat.Feed.Tab == _everything && !_tablet.IsOpen,
+                    $"tabs={_tabs} tab={_chat.Feed.Tab} tablet={_tablet.IsOpen}");
+
+                var _views = Board.BoardCameraSystem.BoardCameraManager.instance;
+                var _view = _views != null ? _views.CurrentBoardCameraId : default;
+                await VirtualInput.PressKey(Key.N).WithCancellation(Cancel);
+                await VirtualInput.PressKey(Key.LeftArrow).WithCancellation(Cancel);
+                await VirtualInput.PressKey(Key.UpArrow).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                bool _still = _views == null || _views.CurrentBoardCameraId == _view;
+                TourStep("chat-typing-keys", !_tablet.IsOpen && _chat.IsWriting && _still,
+                    $"tablet={_tablet.IsOpen} writing={_chat.IsWriting} viewStill={_still}");
+
+                bool _dropped = await PressKeyFor(Key.Escape, "chat-escape", () => !_chat.IsWriting);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                TourStep("chat-escape", _dropped && !PauseOpen() && _chat.View.Input.text.Length == 0,
+                    $"writing={_chat.IsWriting} pause={PauseOpen()} draft={_chat.View.Input.text.Length}");
+
+                // To the general channel, whatever private one the player has: a real sentence of a real game.
+                const string _sentence = "je passe mon tour, on en parle demain";
+                bool _again = await PressKeyFor(Key.Enter, "chat-reopen", () => _chat.IsWriting && _chat.View.Input.isFocused);
+                if (_again)
+                {
+                    _chat.SelectTab(_general, "tour");
+                    _chat.View.Input.text = _sentence;
+                    bool _closed = await PressKeyFor(Key.Enter, "chat-send", () => !_chat.IsWriting);
+                    float _deadline = Time.realtimeSinceStartup + 3f;
+                    while (!_chat.View.LineTexts.Any(_l => _l.Contains(_sentence)) && Time.realtimeSinceStartup < _deadline)
+                    {
+                        await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+                    }
+                    bool _shown = _chat.View.LineTexts.Any(_l => _l.Contains(_sentence));
+                    await UniTask.Delay(TimeSpan.FromSeconds(0.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    TourStep("chat-send", _closed && _shown && !_chat.IsWriting, $"closed={_closed} shown={_shown} writing={_chat.IsWriting}");
                 }
                 else
                 {
-                    TourStep("chat-tab", false, $"reason=single-channel discovered={_manager.discoveredChatIds.Count}");
+                    TourStep("chat-send", false, "reason=not-reopened");
                 }
-            }
 
-            TMP_InputField _field = _chat.GetComponentInChildren<TMP_InputField>();
-            try
-            {
-                bool _focused = await ClickTarget(_field ? _field.gameObject : null, "chat-field", () => _field.isFocused);
-                TourStep("chat-field", _focused);
-                if (_focused)
-                {
-                    capture.Request("tour-chat", 0f);
+                // Something new in a channel that is not displayed: its name lights up with the count until it is read (N1). A
+                // line of the server's own, received by the real event while « Général » is displayed.
+                int _server = (int)ChatWindowIDs.Server;
+                if (_chat.Feed.Tab != _general) _chat.SelectTab(_general, "tour");
+                int _before = _chat.Feed.Unread(_server);
+                chatManager.AddMessageLocal(CorruptionDuPortail.Domain.Localization.Loc.Token("Quelqu'un est venu vous voir..."),
+                    ChatManager.SERVER_CLIENT_ID, _server);
+                await UniTask.Delay(TimeSpan.FromSeconds(1.4f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request("tour-chat-waiting", 0f);
+                await TourDwell();
+                bool _lit = _chat.Feed.Tab == _general && _chat.Feed.Unread(_server) == _before + 1;
+                bool _read = await ClickTarget(_chat.View.TabObject(_server), "chat-waiting-click", () => _chat.Feed.Tab == _server);
+                TourStep("chat-waiting", _lit && _read && _chat.Feed.Unread(_server) == 0,
+                    $"lit={_lit} read={_read} unread={_chat.Feed.Unread(_server)}");
 
-                    // The arrows belong to the text while typing (Liste en vrac n°10): they must not slide the tablet.
-                    SmartphoneApp _chatApp = _tablet.currentApp;
-                    await VirtualInput.PressKey(Key.LeftArrow).WithCancellation(Cancel);
-                    await VirtualInput.PressKey(Key.RightArrow).WithCancellation(Cancel);
-                    await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
-                    bool _stayed = _tablet.currentApp == _chatApp;
-                    TourStep("chat-arrows", _stayed, $"{_chatApp?.name} -> {_tablet.currentApp?.name} focused={_field.isFocused}");
-                }
+                bool _clicked = await ClickTarget(_chat.View.TabObject(_everything), "chat-tab-click", () => _chat.Feed.Tab == _everything);
+                TourStep("chat-tab-click", _clicked, $"tab={_chat.Feed.Tab}");
+                capture.Request("tour-chat-sent", 0f);
+                await TourDwell();
             }
             finally
             {
-                if (_field && _field.isFocused)
-                {
-                    _field.DeactivateInputField(); // typing is a known gap (IMGUI keystrokes): leave the field
-                }
+                if (_chat && _chat.IsWriting) _chat.CancelWriting();
             }
         }
 
@@ -772,7 +1119,10 @@ namespace Autoplay
             // Back up for the rest of the tour (its last step puts the tablet away with Tab).
             if (_closed)
             {
-                await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
+                bool _reopened = await PressKeyFor(Key.Tab, "notes-reopen", () => _tablet.IsOpen);
+                // Put away on the notes, Tab opens it on the players' table (Wouh, 2026-12-19).
+                bool _onTable = _tablet.currentApp != null && _tablet.currentApp.GetComponentsInChildren<RawImage>(true).Any(_r => _r.name == "InfoTableRawImage");
+                TourStep("tab-opens-table", _reopened && _onTable, $"app={_tablet.currentApp?.name}");
             }
         }
 

@@ -34,6 +34,42 @@ namespace Autoplay
         /// <summary>Per-power focus (power-name fragment → focus), checked before <see cref="TargetFocus"/>.</summary>
         public List<KeyValuePair<string, string>> TargetMap { get; set; } = new();
 
+        /// <summary>Lever <c>role-guess</c>: the guesses still to make of a target's role, right (true) or wrong, in order.</summary>
+        public Queue<bool> RoleGuesses { get; } = new();
+        /// <summary>The power being used is the one the lever is about (Embrace of Shadows), set with <see cref="CurrentPowerName"/>.</summary>
+        public bool CurrentPowerGuesses { get; set; }
+        /// <summary>The last player picked: whose role the next role pick guesses.</summary>
+        public Character LastPicked { get; set; }
+
+        /// <summary>Reads "right,wrong" (lever <c>role-guess</c>).</summary>
+        public void SetRoleGuesses(string _guesses)
+        {
+            foreach (string _guess in (_guesses ?? string.Empty).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                RoleGuesses.Enqueue(_guess.Trim().Equals("right", StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        /// <summary>For a power that names a player then his role: only the candidates that make the next guess of the lever
+        /// right (or wrong). Everything when the lever is off, or when no candidate fits.</summary>
+        public List<T> Guess<T>(List<T> _candidates, Func<T, Character> _characterOf)
+        {
+            if (RoleGuesses.Count == 0 || !CurrentPowerGuesses || !LastPicked || LastPicked.role == null)
+            {
+                return _candidates;
+            }
+            bool _right = RoleGuesses.Peek();
+            List<T> _fit = _candidates.Where(_c => _characterOf(_c) && _characterOf(_c).role.IsTheSameRole(LastPicked.role) == _right).ToList();
+            if (_fit.Count == 0)
+            {
+                journal.Record("role.guess", $"no candidate for a {(_right ? "right" : "wrong")} guess of {LastPicked.role.roleName}");
+                return _candidates;
+            }
+            RoleGuesses.Dequeue();
+            journal.Record("role.guess", $"{(_right ? "right" : "wrong")} about {LastPicked.role.roleName}");
+            return _fit;
+        }
+
         /// <summary>Parses "power=focus;power=focus" (lever <c>target-map</c>).</summary>
         public static List<KeyValuePair<string, string>> ParseTargetMap(string _map)
         {
@@ -117,6 +153,7 @@ namespace Autoplay
             journal.Record("select.character",
                 $"picked {_choice.ownerClientId.Value} among [{string.Join(",", _candidates.Select(_c => _c.ownerClientId.Value))}]" +
                 (_pool.Count != _candidates.Count ? $" focus={ActiveFocus}" : string.Empty));
+            LastPicked = _choice;
             pending.Enqueue(() => _onPicked?.Invoke(_choice));
         }
 
@@ -140,7 +177,7 @@ namespace Autoplay
                 return;
             }
 
-            List<Character> _pool = Focus(_representatives, _c => _c);
+            List<Character> _pool = Guess(Focus(_representatives, _c => _c), _c => _c);
             Character _choice = policy.Choose(_pool, "select.role");
             Role _role = _choice.role;
             journal.Record("select.role",

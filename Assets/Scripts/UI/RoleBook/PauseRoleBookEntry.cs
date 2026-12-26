@@ -1,4 +1,6 @@
 using Avatars;
+using Board.UI.CharacterBar;
+using Characters;
 using CorruptionDuPortail.Domain.Localization;
 using Diagnostics.Logs;
 using Localization;
@@ -14,7 +16,7 @@ namespace UI.RoleBook
     /// <summary>
     /// The role book during a game (maquettes livre-personnages v1, A1 + A2): a « Livre » entry in the pause menu, under
     /// « Options », opens the same book as the main menu over the game, which goes on behind it; a click on a word of an
-    /// in-game tooltip opens it on that word. While the book is open the camera arbiter frees the cursor and freezes the
+    /// in-game tooltip opens it on that word, a click on a character of the bar on its role's page. While the book is open the camera arbiter frees the cursor and freezes the
     /// look (like the pause menu), and Échap closes the book rather than reopening the pause menu.
     ///
     /// The entry is a copy of « Options » made at runtime (same look, no scene edit of the menu's list).
@@ -28,6 +30,8 @@ namespace UI.RoleBook
         [SerializeField] private RoleBookController _book;
         [SerializeField] private AvatarCameraArbiter _arbiter;
         [SerializeField] private TooltipManager _tooltips;
+        [Tooltip("The characters at the top of the screen: a click on one opens the book on its role's page.")]
+        [SerializeField] private CharactersBar _charactersBar;
 
         private void Awake()
         {
@@ -36,6 +40,7 @@ namespace UI.RoleBook
             Assert.IsNotNull(_book, "PauseRoleBookEntry._book is not wired — wire the RoleBook of GameScene.");
             Assert.IsNotNull(_arbiter, "PauseRoleBookEntry._arbiter is not wired — wire the AvatarCameraArbiter in GameScene.");
             Assert.IsNotNull(_tooltips, "PauseRoleBookEntry._tooltips is not wired — wire the TooltipManager in GameScene.");
+            Assert.IsNotNull(_charactersBar, "PauseRoleBookEntry._charactersBar is not wired — wire the CharactersBar in GameScene.");
         }
 
         private void Start() => CreateEntry();
@@ -43,12 +48,14 @@ namespace UI.RoleBook
         private void OnEnable()
         {
             if (_tooltips != null) _tooltips.BookWordClicked += OnTooltipWord;
+            if (_charactersBar != null) _charactersBar.onCharacterBarClicked += OnCharacterClicked;
             RoleSheetKeywords.BookWordRequested += OnSheetWord;
         }
 
         private void OnDisable()
         {
             if (_tooltips != null) _tooltips.BookWordClicked -= OnTooltipWord;
+            if (_charactersBar != null) _charactersBar.onCharacterBarClicked -= OnCharacterClicked;
             RoleSheetKeywords.BookWordRequested -= OnSheetWord;
             if (_arbiter != null) _arbiter.SetOverlayOpen(this, false);
         }
@@ -90,8 +97,21 @@ namespace UI.RoleBook
             _book.OpenAtWord(entryId);
         }
 
-        // A word of a role sheet (the night sheet, the role overlay; maquettes mots-livre v1, C2): the book opens on it,
-        // over the sheet, and the night goes on behind it (N3: the book shows the time left of the player's turn).
+        // The role of a character of the bar. The book says nothing of a role known to be fake (maquettes livre-fiche v1, F0):
+        // its grey portrait and its bubble do.
+        private void OnCharacterClicked(Character character)
+        {
+            if (character == null || character.role == null)
+            {
+                GameLog.Warn("ui", "ui.rolebook.character.refused", "reason", character == null ? "no-character" : "no-role");
+                return;
+            }
+            string role = character.role.roleName.ToString();
+            GameLog.Info("ui", "ui.rolebook.character", "seat", character.ownerClientId.Value, "role", role);
+            _book.OpenAtRole(role);
+        }
+
+        // A word of the night's role sheet (maquettes mots-livre v1, C2): the book opens on it, over the sheet, and the night goes on behind it (N3: the book shows the time left of the player's turn).
         private void OnSheetWord(string entryId, string sheet)
         {
             GameLog.Info("ui", "ui.rolebook.sheet.word", "word", entryId, "sheet", sheet, "pauseOpen", _pausePanel.isPanelOpen);

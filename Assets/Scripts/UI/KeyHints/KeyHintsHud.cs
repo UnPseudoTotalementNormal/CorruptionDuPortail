@@ -66,6 +66,8 @@ namespace UI.KeyHints
         [SerializeField] private Presentation.DayCatVoting _dayVoting;
         [Tooltip("The night's role sheet (key R, maquettes role-nuit v2 B3). Missing = its hint never shows.")]
         [SerializeField] private RoleCard.NightRoleSheetController _nightRoleSheet;
+        [Tooltip("The anonymous letter being written: it has the back of a choice. Missing = no hint while writing.")]
+        [SerializeField] private FX.Letter.LetterWriting _letter;
         [Tooltip("The pause menu's grey square, top left: made invisible (the menu's drawing sits on it), it still opens the menu on a click.")]
         [SerializeField] private Graphic _pauseButtonGraphic;
         [Tooltip("Tells whether the seated reticle is live (cursor locked): the vote hint only shows under it then.")]
@@ -219,8 +221,26 @@ namespace UI.KeyHints
                 dayRowsAvailable: _dayRows != null && _dayRows.IsActive,
                 roleSheetAvailable: _nightRoleSheet != null && _nightRoleSheet.IsAvailable,
                 notesAvailable: _tabletToggle.NotesReachable,
-                backAvailable: global::UI.BoardUI.CardPickerManager.instance != null
+                backAvailable: LetterHasBack || global::UI.BoardUI.CardPickerManager.instance != null
                                && global::UI.BoardUI.CardPickerManager.instance.BackAvailable);
+        }
+
+        private bool LetterHasBack => _letter != null && _letter.BackAvailable;
+
+        // The letter and a choice are never open together (each refuses the other).
+        private void OnBackClicked()
+        {
+            if (LetterHasBack)
+            {
+                _letter.RequestBack("hint");
+                return;
+            }
+            if (global::UI.BoardUI.CardPickerManager.instance == null)
+            {
+                Diagnostics.Logs.GameLog.Info("picker", "picker.back.refused", "source", "hint", "reason", "no-picker-manager");
+                return;
+            }
+            global::UI.BoardUI.CardPickerManager.instance.RequestBack("hint");
         }
 
         private bool SameAsShown()
@@ -472,7 +492,7 @@ namespace UI.KeyHints
             _hit.color = Color.clear;
             _hit.raycastTarget = true;
             var _click = _hint.Root.AddComponent<BackHintClick>();
-            _click.Init(_group, _opacity, BackHoverOpacity);
+            _click.Init(_group, _opacity, BackHoverOpacity, OnBackClicked);
         }
 
         private static void AddShadow(GameObject _target)

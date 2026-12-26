@@ -152,5 +152,28 @@ namespace Tests.Editor
                 Assert.LessOrEqual(System.Math.Abs(_x) + CardLayout.CardWidth / 2f * _s, BoardHalfWidth + Tol, $"card {_i} on the board");
             }
         }
+
+        // Maquettes messager-appel v2 (L1): the phone's cord follows the lane between the lines and never crosses a card.
+        [Test]
+        public void PhoneCord_ReachesEveryCard_WithoutCrossingAnother([Values(2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)] int count)
+        {
+            CardGrid _grid = _layout.GridFor(count, CardGridPreset.Centred);
+            float _halfW = CardLayout.CardWidth / 2f * _grid.Scale, _halfD = CardLayout.CardDepth / 2f * _grid.Scale;
+            for (int _i = 0; _i < count; _i++)
+            {
+                CordPlug _plug = _layout.PlugFor(_i, count, _grid, OriginX, 0f, 0f, CentreX);
+                for (int _k = 0; _k < count; _k++)
+                {
+                    CardPlacement _card = _layout.Place(_k, count, _grid, OriginX, 0f, 0f, CentreX);
+                    Assert.Greater(System.Math.Abs(_plug.LaneZ - _card.Z), _halfD, $"the lane of card {_i} runs over card {_k}");
+                    if (_k == _i) continue;
+                    // From the lane to the plug: a straight way at the plug's x (or just left of it), clear of every other card.
+                    float _x = _plug.FromLeft ? _plug.X - 1f : _plug.X;
+                    bool _beside = System.Math.Abs(_x - _card.X) > _halfW;
+                    bool _before = (_card.Z - _plug.LaneZ) * (_card.Z - _plug.Z) > 0f;
+                    Assert.IsTrue(_beside || _before, $"the end of card {_i}'s cord runs over card {_k}");
+                }
+            }
+        }
     }
 }

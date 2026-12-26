@@ -125,5 +125,41 @@ namespace Tests.PlayMode
             Object.Destroy(newAppGo);
             yield return null;
         }
+
+        // Wouh, 2026-12-19: Tab opens the players' table, whatever page the tablet was put away on (the notes).
+        [UnityTest]
+        public IEnumerator Smartphone_OpenOnTable_LeavesThePageItWasPutAwayOn()
+        {
+            var table = NewApp("Table");
+            var notes = NewApp("Notes");
+            ReflectionHelper.SetPrivateField(_smartphone, "defaultApp", table);
+            _smartphone.IsOpen = true;
+            _smartphone.GoToApp(notes);
+            _smartphone.TryClosePanel();
+
+            _smartphone.OpenOnTable();
+
+            Assert.IsTrue(_smartphone.IsOpen);
+            Assert.AreEqual(table, _smartphone.currentApp);
+            Assert.AreEqual(Vector2.zero, table.canvasGroupTransform.anchoredPosition, "already in place when the tablet comes up");
+
+            // Already open: the page the player chose stays.
+            _smartphone.GoToApp(notes);
+            _smartphone.OpenOnTable();
+            Assert.AreEqual(notes, _smartphone.currentApp);
+
+            Object.Destroy(table.gameObject);
+            Object.Destroy(notes.gameObject);
+            yield return null;
+        }
+
+        private static MockApp NewApp(string name)
+        {
+            var go = new GameObject(name);
+            var app = go.AddComponent<MockApp>();
+            app.canvasGroupTransform = go.AddComponent<RectTransform>();
+            app.canvasGroup = go.AddComponent<CanvasGroup>();
+            return app;
+        }
     }
 }

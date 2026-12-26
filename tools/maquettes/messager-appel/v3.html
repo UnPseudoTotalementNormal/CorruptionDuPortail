@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="7ac19a99-7e21-46f2-abb3-c0104403ed90">
+<meta name="choix" content="v3 : A1 (cachée au départ, lampe seulement une fois installée) + J0, 2026-12-25">
+<title>Le Messager appelle, tour 3 : la sous-table qui tourne</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .mc-screen video, .mc-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mc-jour { aspect-ratio: 1600 / 596; }
+  .mc-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .mc-barre > div { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; }
+  .mc-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+  .mc-barre button.on { border-color: var(--accent); color: var(--accent); }
+  .mc-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; color: var(--soft); font-size: 14px; margin: 6px 0 0; }
+</style>
+</head>
+<body data-subject="messager-appel">
+
+<header class="page">
+  <h1>Le Messager appelle, tour 3 : la sous-table qui tourne</h1>
+  <p><b>Choisi au tour 2.</b> La sous-table (T3), à la place et à la taille que tu as réglées. Le fil entre les deux rangées (L1).</p>
+  <p><b>« C'est demandé que le téléphone remplace la sonnette ? »</b> Non. Wouh a seulement noté « Objet du messager » à faire (19/10), et dans son tableur
+     la sonnette est celle du Gardien. Donc P1, comme tu l'as dit : le téléphone du Messager est sur la sous-table toute la nuit, et la sonnette disparaît chez lui.</p>
+  <p><b>Ces images.</b> Ce n'est plus un dessin : la sous-table et le téléphone sont construits dans la vraie scène du jeu, avec ses lampes et sa caméra.
+     L'interface est posée par-dessus. Le téléphone reste provisoire, en attendant celui d'Alex.</p>
+  <p><b>Le mécanisme.</b> Repliée, elle est cachée sous le guéridon, trop bas pour la voir. Ça sonne, une lueur passe sous le bord, elle fait un demi-tour autour d'un pivot
+     caché, puis elle monte à côté. Au matin elle redescend et se replie avant que le jour se lève.</p>
+</header>
+
+<nav class="mc-barre"><div>
+  <button data-v="1" class="on">Vitesse réelle</button><button data-v="0.35">Ralenti</button><button data-v="0">Pause</button>
+</div></nav>
+
+<section>
+  <h2>1. Comment elle sort</h2>
+  <div class="stack">
+    <div class="variant" data-id="A1">
+      <div class="vhead"><span class="vid">A1</span><span class="vname">D'un grand geste (par défaut)</span></div>
+      <p class="vdesc">Un petit recul, un demi-tour lourd qui dépasse un peu sa place, puis elle monte et se cale.</p>
+      <div class="screen mc-screen"><video src="video/v3_A1.mp4" poster="captures/v3/A1.jpg" autoplay loop muted playsinline></video></div>
+    </div>
+    <div class="variant" data-id="A2">
+      <div class="vhead"><span class="vid">A2</span><span class="vname">Cran par cran</span></div>
+      <p class="vdesc">Huit crans secs, comme une vieille horloge, pendant que ça sonne.</p>
+      <div class="screen mc-screen"><video src="video/v3_A2.mp4" poster="captures/v3/A2.jpg" autoplay loop muted playsinline></video></div>
+    </div>
+    <div class="variant" data-id="A3">
+      <div class="vhead"><span class="vid">A3</span><span class="vname">Tout le guéridon tourne</span></div>
+      <p class="vdesc">Le plateau du sac fait un tour complet et entraîne la sous-table, comme deux engrenages. Le sac, la lettre, le livre et la tablette reviennent à leur place ; on ne peut pas les cliquer pendant ce temps.</p>
+      <div class="screen mc-screen"><video src="video/v3_A3.mp4" poster="captures/v3/A3.jpg" autoplay loop muted playsinline></video></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Le jour</h2>
+  <p>Au repos, le guéridon n'est même pas dans ton champ de vision. Voici ce qu'on voit en tournant la tête vers lui.</p>
+  <div class="stack">
+    <div class="variant" data-id="J1">
+      <div class="vhead"><span class="vid">J1</span><span class="vname">Repliée tout contre le plateau (par défaut)</span></div>
+      <p class="vdesc">Invisible depuis ta chaise. De loin, le guéridon a juste un bord un peu plus épais.</p>
+      <div class="screen mc-screen mc-jour"><img src="img/jour_J1.webp" alt=""></div>
+      <div class="mc-legende"><span>Depuis ta chaise</span><span>Vu par un voisin</span></div>
+    </div>
+    <div class="variant" data-id="J2">
+      <div class="vhead"><span class="vid">J2</span><span class="vname">Un étage sous le guéridon</span></div>
+      <p class="vdesc">On voit le meuble qui cache quelque chose. Elle dépasse un peu sous le bord depuis ta chaise.</p>
+      <div class="screen mc-screen mc-jour"><img src="img/jour_J2.webp" alt=""></div>
+      <div class="mc-legende"><span>Depuis ta chaise</span><span>Vu par un voisin</span></div>
+    </div>
+    <div class="variant" data-id="J0">
+      <div class="vhead"><span class="vid">J0</span><span class="vname">Rien : le guéridon d'aujourd'hui</span></div>
+      <p class="vdesc">La sous-table n'existe que la nuit. Zéro risque, mais elle sort de nulle part.</p>
+      <div class="screen mc-screen mc-jour"><img src="img/jour_J0.webp" alt=""></div>
+      <div class="mc-legende"><span>Depuis ta chaise</span><span>Vu par un voisin</span></div>
+    </div>
+  </div>
+</section>
+
+<section data-a-voir>
+  <h2>À voir : tout ensemble</h2>
+  <p>Wouh est au bout de la table. Ça sonne, tu décroches, le fil court jusqu'à sa carte, il parle, puis tout se range au matin.</p>
+  <div class="stack">
+    <div class="variant" data-id="V1">
+      <div class="vhead"><span class="vname">Chez celui qu'on appelle, avec A1</span></div>
+      <div class="screen mc-screen"><video src="video/v3_tout.mp4" poster="captures/v3/ensemble.jpg" autoplay loop muted playsinline controls></video></div>
+    </div>
+    <div class="variant" data-id="V2">
+      <div class="vhead"><span class="vname">Chez le Messager, à son tour (P1)</span></div>
+      <div class="screen mc-screen"><img src="captures/v3/messager.jpg" alt=""></div>
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script>
+(() => {
+  const films = [...document.querySelectorAll(".mc-screen video")];
+  let vitesse = 1;
+  const joue = v => { if (vitesse === 0) { v.pause(); return; } v.playbackRate = vitesse; v.play().catch(() => {}); };
+  // un film ne tourne que s'il est à l'écran : le téléphone respire
+  const io = new IntersectionObserver(es => es.forEach(e => { e.target.dataset.vu = e.isIntersecting ? "1" : ""; if (e.isIntersecting) joue(e.target); else e.target.pause(); }), { threshold: 0.2 });
+  films.forEach(v => io.observe(v));
+  document.querySelector(".mc-barre").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    vitesse = +b.dataset.v;
+    document.querySelectorAll(".mc-barre button").forEach(x => x.classList.toggle("on", x === b));
+    films.filter(v => v.dataset.vu).forEach(joue);
+  });
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

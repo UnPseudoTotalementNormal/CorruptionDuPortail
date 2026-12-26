@@ -23,6 +23,8 @@ public class OutlineFeature : ScriptableRendererFeature
 {
     public const int MaxStyles = 8;
     internal static readonly int ActiveCountId = Shader.PropertyToID("_CdpOutlineCount");
+    // Set by the free camera (Avatars.FreeCamera): the outlines are interface, they stay out of the film.
+    private static readonly int HiddenId = Shader.PropertyToID("_CdpOutlinesHidden");
 
     [Serializable]
     public class Style
@@ -85,7 +87,7 @@ public class OutlineFeature : ScriptableRendererFeature
         {
             return;
         }
-        if (_material == null || styles.Count == 0 || Shader.GetGlobalInt(ActiveCountId) <= 0)
+        if (_material == null || styles.Count == 0 || Shader.GetGlobalInt(ActiveCountId) <= 0 || Shader.GetGlobalInt(HiddenId) > 0)
         {
             return;
         }

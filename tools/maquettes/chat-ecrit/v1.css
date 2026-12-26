@@ -1,0 +1,126 @@
+/* The written chat drawn over real captures (chat-ecrit v1). Everything at 1600 x 900, the game's fonts and inks. */
+@font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+
+.ch-fond { position: absolute; inset: 0; width: 1600px; height: 900px; }
+.ch-col { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---- the block: its bottom left corner is what is placed ---- */
+.ch-pos { position: absolute; left: 16px; top: 892px; transform: translateY(-100%); transform-origin: 0 100%; z-index: 3; }
+.stage .ch-pos.place { left: calc(var(--px) * 1px); top: calc(var(--py) * 1px); transform: translateY(-100%) scale(var(--ps, 1)); transform-origin: 0 100%; }
+.ch { position: relative; width: 332px; font: 20px/23px Garamond, serif; color: #eadcbf; cursor: pointer;
+  text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, .9), 0 0 9px rgba(0, 0, 0, .6); transition: opacity 1.2s ease; }
+.ch-scene[data-repos="pale"] .ch.pale { opacity: .5; }
+.ch-scene[data-repos="efface"] .ch.pale { opacity: 0; }
+.ch-scene[data-repos] .ch:not(.pale) { transition-duration: .25s; }
+
+.ch-fil { height: 94px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; transition: height .28s ease;
+  -webkit-mask-image: linear-gradient(transparent, #000 10px); mask-image: linear-gradient(transparent, #000 10px); }
+.ch-l { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .3s ease, opacity .35s ease .08s; }
+.ch-l.neuf { grid-template-rows: 0fr; opacity: 0; }
+.ch-l p { margin: 0; overflow: hidden; overflow-wrap: anywhere; }
+.ch-l b { font-weight: 400; color: #fffaf0; }
+.ch-l b::after { content: " :"; }
+.ch-s { color: #f3d79c; font-style: italic; }
+.ch-e, .ch-e b { color: #f0b49a; }
+.ch-ico { width: 19px; height: 19px; vertical-align: -3px; margin-right: 5px; object-fit: contain; }
+
+/* ---- the bottom row: the key, or the sentence being typed ---- */
+.ch-bas { position: relative; height: 24px; margin-top: 2px; display: flex; align-items: center; white-space: nowrap; }
+.ch-signe { font-size: 17px; color: #eadcbf; opacity: .55; }
+.ch-scene[data-signe="rien"]:not(.ch-ecrit) .ch-bas, .ch-scene[data-signe="colonne"]:not(.ch-ecrit) .ch-bas { height: 0; margin: 0; overflow: hidden; }
+.ch-canal { display: none; color: #fffaf0; margin-right: 8px; }
+.ch-canal::after { content: " ›"; }
+.ch-champ { display: none; flex: 1; min-width: 0; width: 100%; background: none; border: 0; outline: 0; padding: 0; margin: 0; color: #fffaf0; caret-color: #f3d79c; font: inherit; text-shadow: inherit; border-radius: 0; }
+.ch-ecrit .ch-canal, .ch-ecrit .ch-champ { display: block; }
+.ch-autre { display: none; font-size: 17px; opacity: .6; margin-left: 8px; }
+.ch-ecrit .ch-autre { display: block; }
+.ch-ecrit .ch-bas { height: 32px; margin-top: 6px; border-top: 1px solid rgba(234, 220, 191, .45); padding-top: 4px; }
+.ch-bas[data-canal="e"] .ch-canal, .ch-ecrit .ch-bas[data-canal="e"] .ch-champ { color: #f0b49a; }
+.ch-ecrit .ch-bas[data-canal="e"] { border-color: #f0b49a; }
+.ch-ecrit .ch-fil { height: var(--ecrit, 236px); }
+
+/* a soft shade under the text while it is taller than its corner */
+.ch::before { content: ""; position: absolute; left: -16px; right: -34px; top: -26px; bottom: -8px; z-index: -1; opacity: 0; transition: opacity .28s ease;
+  background: rgba(8, 5, 4, .84); pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent), linear-gradient(transparent, #000 44px); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, #000 84%, transparent), linear-gradient(transparent, #000 44px); mask-composite: intersect; }
+.ch-ecrit .ch::before { opacity: 1; }
+
+/* F2: a slate in the wooden frame of the day's cork board, level with it; chalk */
+.ch-scene[data-forme="F2"] .ch-pos:not(.place) { top: 878px; left: 14px; }
+.ch-scene[data-forme="F2"] .ch { width: 334px; padding: 11px 14px 9px 18px; color: #cfcdc3; text-shadow: 0 0 1px rgba(255, 255, 255, .25); font-size: 19px; line-height: 21px; }
+.ch-scene[data-forme="F2"] .ch::before { opacity: 1; inset: 0; -webkit-mask-image: none; mask-image: none; border: 8px solid transparent; background: url("img/ardoise.webp") 0 100% padding-box;
+  border-image: url("img/cadre.png") 8 / 8px stretch; box-shadow: 0 6px 14px rgba(0, 0, 0, .7), inset 0 0 14px rgba(0, 0, 0, .8); }
+.ch-scene[data-forme="F2"] .ch-l b, .ch-scene[data-forme="F2"] .ch-canal, .ch-scene[data-forme="F2"] .ch-champ { color: #f3f1e8; }
+.ch-scene[data-forme="F2"] .ch-s { color: #e6cf92; }
+.ch-scene[data-forme="F2"] .ch-e, .ch-scene[data-forme="F2"] .ch-e b, .ch-scene[data-forme="F2"] .ch-bas[data-canal="e"] .ch-canal, .ch-scene[data-forme="F2"].ch-ecrit .ch-bas[data-canal="e"] .ch-champ { color: #eaa98f; }
+.ch-scene[data-forme="F2"]:not(.ch-ecrit) .ch-fil { height: 65px; }
+.ch-scene[data-forme="F2"] .ch-bas { height: 20px; }
+.ch-scene[data-forme="F2"].ch-ecrit .ch-bas { height: 30px; }
+.ch-scene[data-forme="F2"] .ch-signe { font-size: 16px; }
+.ch-scene[data-forme="F2"][data-repos="pale"] .ch.pale { opacity: 1; }
+.ch-scene[data-forme="F2"][data-repos="pale"] .ch.pale > * { opacity: .5; }
+.ch > * { transition: opacity 1.2s ease; }
+
+/* F3: a torn piece of the role sheet's parchment, brown ink */
+.ch-scene[data-forme="F3"] .ch { width: 334px; font-size: 19px; line-height: 21px; padding: 14px 16px 8px 20px; color: #2e1b0e; text-shadow: none; -webkit-text-stroke: .3px currentColor; }
+.ch-scene[data-forme="F3"] .ch::before { opacity: 1; inset: 0; background: none; border: 30px solid transparent; filter: brightness(.76);
+  border-image: url("../common/parchment.webp") 120 fill / 30px stretch; -webkit-mask-image: none; mask-image: none; }
+.ch-scene[data-forme="F3"] .ch-l b, .ch-scene[data-forme="F3"] .ch-canal, .ch-scene[data-forme="F3"] .ch-champ { color: #1f1108; }
+.ch-scene[data-forme="F3"] .ch-s { color: #5e2708; }
+.ch-scene[data-forme="F3"] .ch-e, .ch-scene[data-forme="F3"] .ch-e b, .ch-scene[data-forme="F3"] .ch-bas[data-canal="e"] .ch-canal, .ch-scene[data-forme="F3"].ch-ecrit .ch-bas[data-canal="e"] .ch-champ { color: #8c2b17; }
+.ch-scene[data-forme="F3"] .ch-signe { color: #3d2716; opacity: .7; }
+.ch-scene[data-forme="F3"].ch-ecrit .ch-bas { border-color: rgba(61, 39, 22, .5); }
+.ch-scene[data-forme="F3"][data-repos="pale"] .ch.pale { opacity: .62; }
+.ch-scene[data-forme="F3"] .ch-fil { height: 86px; }
+.ch-scene[data-forme="F3"].ch-ecrit .ch-fil { height: var(--ecrit, 236px); }
+
+/* F4: at night, a column between the keys and the table */
+.ch-scene[data-forme="F4"][data-nuit="1"] .ch-pos { left: 92px; top: 520px; }
+.ch-scene[data-forme="F4"][data-nuit="1"] .ch { width: 226px; }
+.ch-scene[data-forme="F4"][data-nuit="1"] .ch-fil { height: 372px; }
+
+/* F5: the last message only */
+.ch-scene[data-forme="F5"]:not(.ch-ecrit) .ch-fil { height: 46px; -webkit-mask-image: none; mask-image: none; }
+.ch-scene[data-forme="F5"]:not(.ch-ecrit) .ch-l:not(:last-child) { grid-template-rows: 0fr; opacity: 0; }
+
+/* the server's last message held above (S2), one tab per channel (S3) */
+.ch-haut .ch-l { padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid rgba(243, 215, 156, .4); }
+/* never taller than the free corner: a long result leaves fewer lines to the players (whole lines, set by v1.js) */
+.ch-scene[data-srv="haut"]:not(.ch-ecrit) .ch-fil { height: calc(var(--lignes, 3) * 1lh); -webkit-mask-image: none; mask-image: none; }
+.ch-onglets { display: flex; gap: 18px; }
+.ch-onglets span { opacity: .6; padding-bottom: 1px; border-bottom: 1px solid transparent; margin-bottom: 4px; }
+.ch-onglets span.on { opacity: 1; border-color: currentColor; }
+.ch-onglets i { color: #f3d79c; font-style: normal; }
+.ch-scene[data-forme="F3"] .ch-onglets i { color: #8c2b17; }
+.ch-scene[data-srv="onglets"]:not(.ch-ecrit) .ch-fil { height: 71px; }
+.ch-scene[data-srv="onglets"][data-forme="F4"][data-nuit="1"]:not(.ch-ecrit) .ch-fil { height: 342px; }
+
+/* the key in the column (W2), at the size and paleness of the others */
+.ch-touche { position: absolute; left: 14px; width: 58px; text-align: center; opacity: .5; }
+.ch-touche svg { width: 46px; height: 38px; display: block; margin: 0 auto 5px; filter: drop-shadow(0 1px 3px #000); }
+.ch-touche span { font: 19px Garamond, serif; color: #eadcbf; text-shadow: 0 1px 3px #000; }
+
+/* ---- the page itself ---- */
+.ch-barre { position: sticky; top: 0; z-index: 7; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+.ch-barre div { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ch-barre span { flex-basis: 100%; height: 0; }
+.ch-barre button, .ch-touches button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+.ch-barre button.on { border-color: var(--accent); color: var(--accent); }
+.ch-touches { display: flex; gap: 8px; margin-top: 10px; }
+.ch-touches button { padding: 8px 14px; font-size: 15px; }
+.ch-zones img { width: 100%; display: block; }
+.ch-fige * { transition: none !important; }
+@media (max-width: 640px) { .ch-barre div { flex-wrap: nowrap; overflow-x: auto; } .ch-barre span { flex: 0 0 14px; } .ch-barre button[data-pres] { order: -1; } .ch-barre button { white-space: nowrap; } }
+
+/* « De près »: the corner of the chat, 2.4 times bigger (a phone shows a whole screen too small to read) */
+.ch-scene { transition: transform .35s ease; --z: 1; --dy: 0; transform: translateY(calc(var(--k) * var(--dy) * -1px)) scale(calc(var(--k) * var(--z))); }
+.ch-pres .ch-scene { --z: 2.4; --dy: 1260; }
+.ch-pres .ch-scene[data-forme="F4"][data-nuit="1"] { --dy: 400; }
+
+/* the lobby: its tablet is open, the chat stays behind it (three lines, to pass under its edge) */
+.ch-devant { display: none; position: absolute; left: 247px; top: 104px; width: 1106px; height: 692px; z-index: 4; pointer-events: none;
+  background: url("img/salon.webp") -247px -104px / 1600px 900px; }
+.ch-scene[data-salon="1"] .ch-devant { display: block; }
+.ch-scene[data-salon="1"][data-forme="F1"]:not(.ch-ecrit) .ch-fil { height: 71px; }
+.ch-scene[data-salon="1"][data-forme="F3"]:not(.ch-ecrit) .ch-fil { height: 65px; }

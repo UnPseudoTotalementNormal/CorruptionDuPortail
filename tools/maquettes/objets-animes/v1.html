@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="bfe81211-6fe1-4581-a17e-05f690926a40">
+<title>Les objets qui s'animent</title>
+<link rel="stylesheet" href="../common/mock.css">
+<script type="importmap">{"imports":{"three":"./trois/three.module.min.js"}}</script>
+<style>
+  section { scroll-margin-top: 56px; }
+  .oa-screen canvas, .oa-screen video, .oa-screen img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+  .oa-screen { background: #0b0605; }
+  .oa-barre { position: sticky; top: 0; z-index: 6; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .oa-barre > div { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .oa-barre span { display: flex; }
+  .oa-barre button, .oa-etapes button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+  .oa-barre button + button { border-left: 0; }
+  .oa-barre button.on, .oa-etapes button.on { color: var(--accent); border-color: var(--accent); }
+  .oa-barre button.on + button { border-left: 0; }
+  .oa-etapes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .oa-etapes [data-joue] { min-width: 78px; }
+  .oa-refs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 14px; }
+  .oa-refs img, .oa-ref img { width: 100%; display: block; border: 1px solid var(--line); }
+  .oa-refs img { aspect-ratio: 4 / 3; object-fit: cover; }
+  .oa-refs figure, .oa-ref, .oa-deux figure { margin: 0; color: var(--soft); font-size: 14px; }
+  .oa-tete { display: grid; grid-template-columns: 1fr 230px; gap: 16px; align-items: start; margin-bottom: 12px; }
+  .oa-tete p { color: var(--soft); margin: 0 0 8px; }
+  .oa-tete q { color: var(--fg); font-style: italic; }
+  .oa-tete .oa-ref img { max-height: 170px; object-fit: cover; }
+  .oa-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .oa-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0 4px; }
+  .oa-table td { border-top: 1px solid var(--line); padding: 7px 10px 7px 0; vertical-align: top; }
+  .oa-table td:last-child { padding-right: 0; white-space: nowrap; }
+  .oa-table a { text-decoration: none; }
+  h3.oa-h { font: 18px "Fell", serif; color: var(--fg); margin: 0 0 8px; }
+  @media (max-width: 640px) { .oa-refs { grid-template-columns: 1fr 1fr; } .oa-tete { grid-template-columns: 1fr; } .oa-tete .oa-ref { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; } .oa-table td:last-child { white-space: normal; } .oa-barre button { padding: 7px 9px; font-size: 13px; } }
+</style>
+</head>
+<body data-subject="objets-animes">
+
+<header class="page">
+  <h1>Les objets qui s'animent</h1>
+  <div class="oa-refs">
+    <figure><img src="img/ref_corrupteur.webp" alt="">Corrupteur, ligne 18</figure>
+    <figure><img src="img/ref_cube.webp" alt="">Lumières du cube, ligne 21</figure>
+    <figure><img src="img/ref_crane.webp" alt="">Crâne du Repenti, ligne 32</figure>
+    <figure><img src="img/ref_planche.webp" alt="">Bave et algues d'Ugès, ligne 34</figure>
+  </div>
+  <p><b>Référence.</b> Le <a href="https://docs.google.com/spreadsheets/d/1zFSCTlmbu8V7FjPYjqPQ1nf0Z7qnYaV6/edit" target="_blank">tableur
+     d'Alex</a>, relu ligne par ligne le 25/12, avec ses images. Pour les corrupteurs, aussi le
+     <a href="https://discord.com/channels/1505981491694403705/1583206500292239441" target="_blank">message de Wouh du 22/12</a>.</p>
+  <table class="oa-table">
+    <tr><td>Mage occulte</td><td>Deux corrupteurs qui se tournent autour, leur bouche qui mange</td><td><a href="#corrupteurs">à choisir</a></td></tr>
+    <tr><td>Mage occulte</td><td>Trois lumières du cube, particules rouges de corruption</td><td><a href="#cube">à choisir</a></td></tr>
+    <tr><td>Repenti</td><td>Le crâne supplie, un fantôme sort de la carte, puis ses yeux se vident</td><td><a href="#crane">à choisir</a></td></tr>
+    <tr><td>Ugès</td><td>Bave et algues sur les pouvoirs copiés</td><td><a href="#uges">à choisir</a></td></tr>
+    <tr><td>Robot</td><td>Texture qui bugue, façon MissingNo</td><td><a href="#robot">à choisir</a></td></tr>
+    <tr><td>Horloge</td><td>Une petite animation en boucle</td><td><a href="#horloge">à voir</a></td></tr>
+    <tr><td>Bougie, livre, balise</td><td>Fumée, pages qui tournent, lumière rouge</td><td><a href="#deja">déjà en jeu</a></td></tr>
+    <tr><td>Décor</td><td>Toiles et sang qui gagnent la table</td><td><a href="#decor">à voir</a></td></tr>
+  </table>
+  <p>Chaîne d'Abyss, boule de Gloubi, cœur de la Dryade, ours, main, sonnette, fusil : le tableur ne demande que le modèle.</p>
+  <p><b>Aujourd'hui.</b> Les objets sont posés et ne bougent pas. Ils grossissent un peu sous la souris, avec un contour.</p>
+  <div class="oa-deux">
+    <figure><img src="img/jour_mage.webp" alt="" style="width:100%">Mage occulte</figure>
+    <figure><img src="img/jour_repenti.webp" alt="" style="width:100%">Repenti : on ne voit que le dessus du crâne</figure>
+    <figure><img src="img/jour_robot.webp" alt="" style="width:100%">Robot</figure>
+  </div>
+  <p><b>La scène.</b> La nuit, à ton tour, 8 joueurs. Le fond est une vraie partie, les objets sont ceux d'Alex, vus par la caméra
+     du jeu. « De près » agrandit et suit l'action, « Écran entier » montre la taille réelle.</p>
+  <p><b>Sans question.</b> Le battement d'ailes et la bouche des corrupteurs sont déjà dans le fichier d'Alex, le jeu ne les prenait
+     pas. Seul le joueur qui utilise le pouvoir voit l'animation. Le voile vert ou rouge, le ✓ et la ✗ d'aujourd'hui restent, juste après.</p>
+</header>
+
+<div class="oa-barre"><div>
+  <span><button type="button" data-vue="pres" class="on">De près</button><button type="button" data-vue="entier">Écran entier</button></span>
+  <span><button type="button" data-vit="1" class="on">Vitesse réelle</button><button type="button" data-vit=".25">Ralenti</button></span>
+</div></div>
+
+<section id="corrupteurs">
+  <h2>Mage occulte : les deux corrupteurs attendent</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, lignes 18 et 19 : <q>Two "Corruptors" circling each other</q> et <q>A mouth animation of eating for the Corruptors</q>.</p>
+    <p>Wouh, 22/12 : <q>Les corrupteurs doivent être 2, et plus petit. Ils tournent les uns autours des autres.</q></p>
+    <p>Deux corrupteurs, parce que le pouvoir donne deux essais : Étreintes des ombres recommence une fois si la première réussit.</p>
+  </div><figure class="oa-ref"><img src="img/ref_bouche.webp" alt="">La bouche, image d'Alex</figure></div>
+  <div class="stack">
+    <div class="variant" data-id="A1"><div class="vhead"><span class="vid">A1</span><span class="vname">La ronde (par défaut)</span></div>
+      <p class="vdesc">Ils tournent tranquillement, face à toi, et mâchent chacun leur tour.</p><div class="screen oa-screen" data-v="A1"></div></div>
+    <div class="variant" data-id="A2"><div class="vhead"><span class="vid">A2</span><span class="vname">La poursuite</span></div>
+      <p class="vdesc">L'un rattrape l'autre, claque des dents dans son dos, l'autre bondit. Puis les rôles s'inversent.</p><div class="screen oa-screen" data-v="A2"></div></div>
+    <div class="variant" data-id="A3"><div class="vhead"><span class="vid">A3</span><span class="vname">L'un par-dessus l'autre</span></div>
+      <p class="vdesc">Une ronde en hauteur : celui du dessus grossit et passe devant.</p><div class="screen oa-screen" data-v="A3"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Étreintes des ombres : tu as deviné son rôle</h2>
+  <div class="oa-tete"><div>
+    <p>Wouh, 22/12 : <q>Lorsqu'on réussit une corruption en chaîne, le corrupteur va dans la carte et corrompt.</q></p>
+    <p>La carte se retourne comme aujourd'hui, sur le rôle et le lotus corrompu. Le deuxième corrupteur reste là : il te reste un essai.</p>
+  </div></div>
+  <div class="stack">
+    <div class="variant" data-id="B1"><div class="vhead"><span class="vid">B1</span><span class="vname">Il dévore la carte (par défaut)</span></div>
+      <p class="vdesc">Trois bouchées, puis il entre par le trou. C'est là que sert la bouche qui mange du tableur.</p><div class="screen oa-screen" data-v="B1"></div></div>
+    <div class="variant" data-id="B2"><div class="vhead"><span class="vid">B2</span><span class="vname">Il plonge dans l'œil</span></div>
+      <p class="vdesc">Il prend de la hauteur, se retourne et plonge au milieu de la carte. Plus court d'une seconde.</p><div class="screen oa-screen" data-v="B2"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Étreintes des ombres : raté</h2>
+  <div class="oa-tete"><div>
+    <p>Wouh, 22/12 : <q>Et lorsqu'on se trompe, les corrupteurs s'envolent.</q></p>
+    <p>Raté au deuxième essai, c'est la même chose avec le corrupteur qui restait.</p>
+  </div></div>
+  <div class="stack">
+    <div class="variant" data-id="C1"><div class="vhead"><span class="vid">C1</span><span class="vname">Ils s'envolent (par défaut)</span></div>
+      <p class="vdesc">Ils sursautent, montent vers toi et passent au-dessus de ta tête.</p><div class="screen oa-screen" data-v="C1"></div></div>
+    <div class="variant" data-id="C2"><div class="vhead"><span class="vid">C2</span><span class="vname">Il se cogne, puis ils s'enfuient</span></div>
+      <p class="vdesc">Le même départ que la réussite, mais la carte ne s'ouvre pas. Il rebondit, sonné, et les deux filent dans le noir.</p><div class="screen oa-screen" data-v="C2"></div></div>
+  </div>
+</section>
+
+<section id="cube">
+  <h2>Mage occulte : les lumières du cube</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 21 : <q>3 Types of Arcane Cube light's : A bright red one, and a smoother dark red.</q></p>
+    <p>Le tableur n'en décrit que deux. Je propose « éteint » pour la troisième, une fois le pouvoir utilisé. Reste ce que veulent dire les deux autres.</p>
+  </div><figure class="oa-ref"><img src="img/ref_cube.webp" alt="">Sombre et vif, image d'Alex</figure></div>
+  <div class="stack">
+    <div class="variant" data-id="D1"><div class="vhead"><span class="vid">D1</span><span class="vname">La lumière dit ce que tu gagnes (par défaut)</span></div>
+      <p class="vdesc">Vif : Corruption Ciblée t'apprendra aussi le rôle. Dès que tu as utilisé Étreintes des ombres, le cube s'assombrit : il corrompt, sans le rôle. C'est la règle d'aujourd'hui, rendue visible.</p><div class="screen oa-screen" data-v="D1"></div></div>
+    <div class="variant" data-id="D2"><div class="vhead"><span class="vid">D2</span><span class="vname">La lumière suit ta souris</span></div>
+      <p class="vdesc">Sombre au repos, vif quand tu le survoles, un éclair au clic. Plus simple, mais ne dit rien de la règle.</p><div class="screen oa-screen" data-v="D2"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Corruption Ciblée : les particules rouges</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 22 : <q>Red particles for the arcane cube that represents corruption</q>.</p>
+  </div></div>
+  <div class="stack">
+    <div class="variant" data-id="E1"><div class="vhead"><span class="vid">E1</span><span class="vname">Une coulée de braises (par défaut)</span></div>
+      <p class="vdesc">Les particules s'échappent du cube et vont se poser sur la carte, qui pourrit.</p><div class="screen oa-screen" data-v="E1"></div></div>
+    <div class="variant" data-id="E2"><div class="vhead"><span class="vid">E2</span><span class="vname">Le cube tire ses éclats</span></div>
+      <p class="vdesc">Six pierres du cube partent une par une et percent la carte. Le cube se referme, éteint.</p><div class="screen oa-screen" data-v="E2"></div></div>
+  </div>
+</section>
+
+<section id="crane">
+  <h2>Repenti : le crâne supplie qu'on l'utilise</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, lignes 32 et 33 : <q>which vibrates and is just waiting to be used</q>, <q>The skull's eyes turn red; it hops about everywhere, begging to be used.</q></p>
+    <p>Vu du dessus, on ne voyait qu'un œuf rouge. Il lève donc la tête vers toi. Tu avais refusé les objets couchés pour être lus de face (16/11) : ici, sans visage, pas d'yeux rouges.</p>
+  </div><figure class="oa-ref"><img src="img/ref_crane.webp" alt="">Image d'Alex</figure></div>
+  <div class="stack">
+    <div class="variant" data-id="F1"><div class="vhead"><span class="vid">F1</span><span class="vname">Il trépigne à sa place (par défaut)</span></div>
+      <p class="vdesc">Il vibre, sautille, te regarde, puis bondit vers toi. Il reste facile à cliquer et ne passe devant aucune carte.</p><div class="screen oa-screen" data-v="F1"></div></div>
+    <div class="variant" data-id="F2"><div class="vhead"><span class="vid">F2</span><span class="vname">Il saute partout</span></div>
+      <p class="vdesc">Le texte du tableur à la lettre : il fait le tour de la table entre les cartes. À cliquer, il faut l'attraper.</p><div class="screen oa-screen" data-v="F2"></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Vision maudite : le crâne fantôme</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 33 : <q>a ghostly skull emerges from beneath the targeted card. After the ability has been used, the skull remains motionless and its eyes are vacant.</q></p>
+    <p>La carte pourrit, puis montre ce que tu as appris, comme aujourd'hui.</p>
+  </div></div>
+  <div class="stack">
+    <div class="variant" data-id="G1"><div class="vhead"><span class="vid">G1</span><span class="vname">Il se glisse de sous la carte (par défaut)</span></div>
+      <p class="vdesc">La carte se soulève, le fantôme sort par le bas, se redresse, rit et s'efface.</p><div class="screen oa-screen" data-v="G1"></div></div>
+    <div class="variant" data-id="G2"><div class="vhead"><span class="vid">G2</span><span class="vname">Il traverse la carte</span></div>
+      <p class="vdesc">La carte s'ouvre et le fantôme monte droit vers toi, sans déborder sur les cartes voisines avant la fin.</p><div class="screen oa-screen" data-v="G2"></div></div>
+  </div>
+</section>
+
+<section id="uges">
+  <h2>Ugès : la bave et les algues</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 35 : <q>Some Slimy-seaweed texture on item</q>.</p>
+    <p>La bave est déjà en jeu, dessinée en attendant Alex. Il manque les algues. Le vert et le rouge gardent leur sens.</p>
+  </div><figure class="oa-ref"><img src="img/ref_planche.webp" alt="">Sa planche, image d'Alex</figure></div>
+  <div class="stack">
+    <div class="variant" data-id="H0"><div class="vhead"><span class="vid">H0</span><span class="vname">Aujourd'hui, filmé en jeu</span></div>
+      <p class="vdesc">Une couche verte brillante et des gouttes. Le troisième objet est celui des pouvoirs sans modèle.</p><div class="screen oa-screen" data-v="H0"></div></div>
+    <div class="variant" data-id="H1"><div class="vhead"><span class="vid">H1</span><span class="vname">Bave et quelques algues (par défaut)</span></div>
+      <p class="vdesc">La même bave, avec deux algues mouillées posées en travers, qui ondulent. L'objet reste reconnaissable.</p><div class="screen oa-screen" data-v="H1"></div></div>
+    <div class="variant" data-id="H2"><div class="vhead"><span class="vid">H2</span><span class="vname">Pris dans les algues</span></div>
+      <p class="vdesc">Moins de bave, l'objet est ligoté. Plus proche de la planche d'Alex, plus dur à lire d'un coup d'œil.</p><div class="screen oa-screen" data-v="H2"></div></div>
+  </div>
+</section>
+
+<section id="robot">
+  <h2>Robot : le totem qui bugue</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 24 : <q>MissingNo-Like, texture glitch</q>. Le modèle est validé, sa texture ne bugue pas encore.</p>
+  </div><figure class="oa-ref"><img src="img/ref_totem.webp" alt="">Image d'Alex</figure></div>
+  <div class="stack">
+    <div class="variant" data-id="J1"><div class="vhead"><span class="vid">J1</span><span class="vname">Par à-coups (par défaut)</span></div>
+      <p class="vdesc">Un totem normal, qui se casse un tiers de seconde de temps en temps. On se demande si on a bien vu.</p><div class="screen oa-screen" data-v="J1"></div></div>
+    <div class="variant" data-id="J2"><div class="vhead"><span class="vid">J2</span><span class="vname">Toujours cassé</span></div>
+      <p class="vdesc">Des morceaux de texture manquent en permanence et changent de place. Plus proche de MissingNo.</p><div class="screen oa-screen" data-v="J2"></div></div>
+  </div>
+</section>
+
+<section id="horloge" data-a-voir>
+  <h2>L'horloge</h2>
+  <div class="oa-tete"><div>
+    <p>Tableur, ligne 40 : <q>Just need a little loop animation ?</q> Tu l'avais laissée de côté le 04/11 : <q>y'a deja la bougie pour la nuit donc jsp trop on verra apres</q>.</p>
+  </div></div>
+  <div class="variant" data-id="L1"><div class="vhead"><span class="vname">L'aiguille avance par crans, la caisse tressaute</span></div>
+    <div class="screen oa-screen" data-v="L1"></div></div>
+</section>
+
+<section id="deja" data-a-voir>
+  <h2>Déjà en jeu</h2>
+  <p>Filmé dans le jeu cette nuit.</p>
+  <div class="variant" data-id="M1"><h3 class="oa-h">La bougie s'éteint et fume</h3>
+    <p class="vdesc">Tableur, ligne 43 : <q>candle lit and candle unlit, with a short smoke animation</q>.</p>
+    <div class="screen oa-screen"><video src="film/bougie.mp4" muted loop playsinline preload="metadata"></video></div></div>
+  <div class="variant" data-id="M2"><h3 class="oa-h">Le livre s'ouvre et tourne ses pages</h3>
+    <p class="vdesc">Tableur, ligne 51 : <q>CLOSE - OPEN + Animation of pages turning</q>. Alex doit encore faire le livre en 3D.</p>
+    <div class="screen oa-screen"><video src="film/livre.mp4" muted loop playsinline preload="metadata"></video></div></div>
+  <div class="variant" data-id="M3"><h3 class="oa-h">La balise du Technomancien</h3>
+    <p class="vdesc">Tableur, ligne 28 : <q>It can be switched off or lit up red if it detects corruption.</q> Wouh a validé : <q>done in game, it's good</q>.</p>
+    <div class="oa-deux"><figure><img src="img/balise_eteinte.webp" alt="" style="width:100%">Rien détecté</figure><figure><img src="img/balise_rouge.webp" alt="" style="width:100%">Innocent corrompu</figure></div></div>
+</section>
+
+<section id="decor" data-a-voir>
+  <h2>Le décor qui change</h2>
+  <p>Pas des objets, mais le tableur les prévoit : lignes 52 à 54, pas commencées. Ce sont ses images, pas les miennes.</p>
+  <div class="variant" data-id="N1"><h3 class="oa-h">Toiles et sang gagnent la table</h3><img src="img/ref_toiles.webp" alt="" style="width:100%;display:block"></div>
+  <div class="variant" data-id="N2"><h3 class="oa-h">Le sang monte dans la pièce</h3><img src="img/ref_sang.webp" alt="" style="width:100%;display:block"></div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="../common/mock.js"></script>
+<script type="module">
+import { Vue, etat, reveille } from "./moteur.js";
+import { VARIANTES } from "./scenes.js";
+document.querySelectorAll("[data-v]").forEach(e => new Vue(e, VARIANTES[e.dataset.v]));
+const films = [...document.querySelectorAll("video")];
+const vus = new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()), { threshold: .2 });
+films.forEach(f => vus.observe(f));
+const choisit = (b, k) => document.querySelectorAll(`[data-${k}]`).forEach(x => x.classList.toggle("on", x === b));
+document.querySelectorAll("[data-vue]").forEach(b => b.onclick = () => { etat.pres = b.dataset.vue === "pres"; choisit(b, "vue"); reveille(); });
+document.querySelectorAll("[data-vit]").forEach(b => b.onclick = () => { etat.vitesse = +b.dataset.vit; films.forEach(f => f.playbackRate = etat.vitesse); choisit(b, "vit"); reveille(); });
+</script>
+</body>
+</html>

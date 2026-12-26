@@ -252,6 +252,12 @@ namespace Autoplay
             {
                 RejoinSessionStore.Clear();
             }
+            // The bots turn the camera and the emote wheel with mouse moves measured at the default speed: the sensitivity
+            // saved on this PC by its player does not reach them.
+            Avatars.MouseSensitivity.UseForThisSession(Avatars.MouseSensitivity.Default);
+            // Same for the image quality: what the graphics card gets, or -autoplay-image-quality high|normal|light.
+            Presentation.ImageQuality.UseForThisSession(Enum.TryParse(_context.Config.Option("image-quality"), true, out CorruptionDuPortail.Domain.ImageQualityChoice _picture)
+                ? _picture : CorruptionDuPortail.Domain.ImageQualityChoice.Automatic);
             // Each process dresses its own cat (processes of one PC share the saved look): -autoplay-cat-look f.o.e.m.
             string _catLook = _context.Config.Option("cat-look");
             if (string.Equals(_catLook, "varied", StringComparison.OrdinalIgnoreCase))
@@ -490,6 +496,7 @@ namespace Autoplay
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
+                pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _backs) ? _backs : 0,
                 pickerBackStep2 = _context.Config.Flag("picker-back-step2"),
                 pickerBackPortal = _context.Config.Flag("picker-back-portal"),
@@ -497,9 +504,11 @@ namespace Autoplay
                 fastFakes = _context.Config.Flag("fast-fakes"),
                 targetFocus = _context.Config.Option("target-focus"),
                 targetFocusPower = _context.Config.Option("target-focus-power"),
+                roleGuess = _context.Config.Option("role-guess"),
                 targetMap = _context.Config.Option("target-map"),
                 holdPowers = _context.Config.Option("hold-power"),
                 chat = _context.Config.Flag("chat"),
+                chatWords = _context.Config.Flag("chat-words"),
                 realInput = GameRealInput(_context),
                 lobbyInput = LobbyUi(_context) ? realInput : null,
                 powerUseProbability = ParseProbability(_context.Config.Option("power-use-probability"), 1.0),
@@ -507,25 +516,38 @@ namespace Autoplay
                 voteSkipIds = ParseIds(_context.Config.Option("vote-skip")),
                 voteSkipCast = _context.Config.Flag("vote-skip-cast"),
                 realInputTour = _context.Config.Flag("real-input-tour"),
+                tourRolePage = _context.Config.Flag("tour-role-page"),
                 tourDwellSeconds = Mathf.Max(0f, ParseSeconds(_context.Config.Option("tour-dwell"))),
                 tourTooltipTargets = _context.Config.Option("tour-tooltip-targets"),
                 tourFromDay = int.TryParse(_context.Config.Option("tour-day"), out int _tourDay) ? _tourDay : 0,
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
+                tourDayStand = _context.Config.Flag("tour-day-stand"),
+                tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
+                tourImageQuality = _context.Config.Flag("tour-image-quality"),
                 tourAudioSlider = true,
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),
                 seatedBlack = _context.Config.Option("seated-black"),
                 povTour = _context.Config.Flag("pov-tour"),
+                lampCost = _context.Config.Flag("lamp-cost"),
+                gfxLive = AutoplayDriver.GfxFolder(_context.Config),
                 povGazeHost = _context.Config.Flag("pov-gaze-host"),
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),
                 turnCaptures = _context.Config.Flag("turn-captures"),
+                inkAnswer = _context.Config.Option("ink-answer"),
+                letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                letterOnly = _context.Config.Flag("letter-only"),
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
+                soundRecord = _context.Config.Flag("record-sound"),
                 voiceMic = _context.Config.Option("voice-mic"),
                 voiceKeys = _context.Config.Flag("voice-keys"),
+                voiceOptions = _context.Config.Flag("voice-options"),
                 povSweepSeconds = ParseSweepSeconds(_context.Config.Option("pov-sweep-seconds")),
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),
             };
@@ -567,7 +589,7 @@ namespace Autoplay
             _context.Journal.Record("composition", $"preset {_preset.name} ({_preset.displayName}) via={(_presetClicked ? "click" : "direct")}");
             if (_presetClicked)
             {
-                // A role card face on the tablet opens the role detail overlay (screen-space UI Toolkit), then close it.
+                // A role card face on the tablet opens the role book on its page (screen-space UI Toolkit), then close it.
                 yield return driver.LobbyPeekRoleCard().ToCoroutine(null, _e => InputError(_context, "lobby-role-card", _e));
             }
             if (LobbyUi(_context) && _context.Config.Flag("lobby-cat"))
@@ -784,7 +806,8 @@ namespace Autoplay
         {
             if (FMODUnity.RuntimeManager.IsInitialized)
             {
-                FMODUnity.RuntimeManager.MuteAllEvents(_muted);
+                // Recorded, the sound goes to a file and not to the speakers: nothing to mute.
+                FMODUnity.RuntimeManager.MuteAllEvents(_muted && !(driver != null && driver.RecordsSound));
             }
         }
 
@@ -1785,6 +1808,7 @@ namespace Autoplay
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
+                pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _clientBacks) ? _clientBacks : 0,
                 pickerBackStep2 = _context.Config.Flag("picker-back-step2"),
                 pickerBackPortal = _context.Config.Flag("picker-back-portal"),
@@ -1792,9 +1816,11 @@ namespace Autoplay
                 voteFocusRole = _context.Config.Option("vote-focus"),
                 targetFocus = _context.Config.Option("target-focus"),
                 targetFocusPower = _context.Config.Option("target-focus-power"),
+                roleGuess = _context.Config.Option("role-guess"),
                 targetMap = _context.Config.Option("target-map"),
                 holdPowers = _context.Config.Option("hold-power"),
                 chat = _context.Config.Flag("chat"),
+                chatWords = _context.Config.Flag("chat-words"),
                 realInput = GameRealInput(_context),
                 lobbyInput = LobbyUi(_context) ? realInput : null,
                 powerUseProbability = ParseProbability(_context.Config.Option("power-use-probability"), 1.0),
@@ -1802,29 +1828,42 @@ namespace Autoplay
                 voteSkipIds = ParseIds(_context.Config.Option("vote-skip")),
                 voteSkipCast = _context.Config.Flag("vote-skip-cast"),
                 realInputTour = _context.Config.Flag("real-input-tour"),
+                tourRolePage = _context.Config.Flag("tour-role-page"),
                 tourDwellSeconds = Mathf.Max(0f, ParseSeconds(_context.Config.Option("tour-dwell"))),
                 tourTooltipTargets = _context.Config.Option("tour-tooltip-targets"),
                 tourFromDay = int.TryParse(_context.Config.Option("tour-day"), out int _tourDay) ? _tourDay : 0,
                 tourAfterTurn = _context.Config.Flag("tour-after-turn"),
+                tourDayStand = _context.Config.Flag("tour-day-stand"),
+                tourPauseRecap = _context.Config.Flag("tour-pause-recap"),
+                tourFreeCamera = _context.Config.Flag("tour-free-camera"),
+                tourMouseSensitivity = _context.Config.Flag("tour-mouse-sensitivity"),
+                tourImageQuality = _context.Config.Flag("tour-image-quality"),
                 tourAudioSlider = false, // PlayerPrefs are shared by every process: only the host moves a slider
                 cardLayout = _context.Config.Option("card-layout"),
                 seatedView = _context.Config.Option("seated-view"),
                 seatedBlack = _context.Config.Option("seated-black"),
                 povTour = _context.Config.Flag("pov-tour"),
+                lampCost = _context.Config.Flag("lamp-cost"),
                 povGazeHost = _context.Config.Flag("pov-gaze-host"),
                 povFovs = _context.Config.Option("pov-fovs"),
                 povRowsOff = _context.Config.Flag("pov-rows-off"),
                 turnCaptures = _context.Config.Flag("turn-captures"),
+                inkAnswer = _context.Config.Option("ink-answer"),
+                letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                letterOnly = _context.Config.Flag("letter-only"),
                 voiceProbe = _context.Config.Option("voice-probe"),
                 voiceWav = _context.Config.Option("voice-wav"),
                 voiceRecord = _context.Config.Flag("voice-record"),
+                soundRecord = _context.Config.Flag("record-sound"),
                 voiceMic = _context.Config.Option("voice-mic"),
                 voiceKeys = _context.Config.Flag("voice-keys"),
+                voiceOptions = _context.Config.Flag("voice-options"),
                 povSweepSeconds = ParseSweepSeconds(_context.Config.Option("pov-sweep-seconds")),
                 cardVisibility = _context.Config.Option("card-visibility"),
                 cardVisibilityViews = _context.Config.Option("card-visibility-views", "top,top-hover,fps,fps-hover"),
                 joinedMidPhase = _joinedMidPhase,
             };
+            AutoplayDriver.GfxFolder(_context.Config); // the bench holds the host's game: the client waits with it
             if (!string.IsNullOrEmpty(_clientOptions.cardVisibility))
             {
                 _context.Config.stallRealSeconds = Mathf.Max(_context.Config.stallRealSeconds, 1800f); // the probe holds the vote

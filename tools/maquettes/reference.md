@@ -3,15 +3,21 @@
 Read by the `maquettes` skill when a step needs it, not before. Copied from the kit of the `maquettes` template: what
 the project adds (its own kit, its captures, its model pages) goes in the last section, « Own to the project ».
 A session in a worktree (`.claude/worktrees/<name>/`) writes its pages in its worktree's `tools/maquettes/`: the main
-checkout's server serves them too and writes their feedback there, no copies. Mocking up another app: with that app's
+checkout's server serves them too, no copies. Mocking up another app: with that app's
 maquettes skill, in its folder.
 
 ## Look at the real thing
 
 - A screen that exists: its real capture or the game running, next to you while drawing. Rereading: a frame's capture
   and the real capture side by side; every gap that is not the question gets fixed.
+- **The real capture as the background**: an image at the screen's size in `background`; to insert a line, two slices of
+  the same image shifted (`background-position`), the line drawn between them with the font and colours read on the image
+  (PIL `getpixel`). What is touched or moves is drawn on top. Capture of the day only (redo it first if the screen changed).
+  A page where nearly everything changes is redrawn.
 - A reference: the game, app or site opened for real, a video or captures, a search; gestures and timings included,
   sources as links.
+- **Looks an AI falls into by itself**, to avoid in a fan: cream background, serif title and terracotta accent; black with
+  a single bright accent; thin newspaper rules; rounded cards all alike; small capital labels, « A · B ».
 
 ## The kit (`tools/maquettes/common/`)
 
@@ -22,6 +28,10 @@ maquettes skill, in its folder.
 - A variant: `<div class="variant" data-id="E1">` with `.vhead` (`.vid` + `.vname`), `.vdesc` (one or two sentences:
   what changes and why), then the `.screen` frame. Models: the pages listed in « Own to the project », or the last page
   made. A word variant (a question off the screen) has no frame.
+- `<section data-a-voir>`: what must be seen to judge the rest (the current screen moving, the starting scene), without a
+  question: no thumbs, no remark, nothing sent.
+- Two 👍 in a section: a line opens under it (« Ensemble », « Au choix dans les réglages », « Choisis pour moi », « Autre »,
+  chosen beforehand). His answer goes with his votes (`E1 + E2 : au choix dans les réglages`).
 - Kit classes are reserved: `page`, `row`, `stack`, `stage`, `variant`, `vhead`, `vid`, `vname`, `vdesc`, `phone`,
   `screen`, `card`, `nav`, `toggle`, `vote`, `send`… (see `mock.css`). The page's own carry a prefix (`rb-page`). Its
   script in `(() => { … })()`: a global `const top` or `name` breaks the page (`window.top`).
@@ -57,10 +67,12 @@ maquettes skill, in its folder.
   detached from the main checkout (Windows, through PowerShell: `Start-Process pythonw -ArgumentList
   'tools/maquettes/serve.py' -WorkingDirectory <main checkout> -WindowStyle Hidden`; from Git Bash, `start` included,
   it dies with the command; macOS and Linux `nohup python3 tools/maquettes/serve.py >/dev/null 2>&1 &`), check again.
-- It comes back by itself after the PC restarts (old pages are reopened outside any session): if it is not registered,
-  register it at login (Windows: value `Maquettes-Corruption du Portail` of
-  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, `pyw.exe` or `pythonw.exe` followed by the full path of
-  `tools/maquettes/serve.py`; macOS and Linux: `@reboot` in `crontab -e`).
+- **One program serves the mockups of every project of the PC**, each on its port, and comes back with the PC (old pages are
+  reopened outside any session): `~/.claude/maquettes/serveur-unique.py`, its list `projets.txt` beside it. `--liste` says
+  who answers on each port; `--ajouter 5198 <full path of tools/maquettes/>` puts this project in it, `--demarrage`
+  registers it at logon and starts it. It rereads the list and each `serve.py` every 20 s: a changed `serve.py` takes effect
+  with nothing to restart. What failed: `~/.claude/maquettes/serveur.log`.
+- Never `python -m http.server` to show a page: it has no `/retours`, his votes go nowhere, and it keeps a project's port.
 - Another path or another answer: the port is held by another project or another server (Clawd's mockups use 5199),
   take a free port (`PORT` of `serve.py` and the skill). Pages are shown only through this server (opened as a file,
   by a static server, the project's dev server or a preview panel, the votes go nowhere). After a change of
@@ -86,7 +98,23 @@ maquettes skill, in its folder.
 - Read them (Read) to check, then put them in the answer: `![E1](C:\…\E1.jpg)`, one per line (Poyo may follow from
   his phone).
 
+- **Magnifier**: `python common/cote-a-cote.py --loupe <capture> <out.png> 640,220,280,150 …` enlarges the busy spots,
+  several on one sheet. A small thing is not judged on the whole capture.
+- **Next to the real thing**: `python common/cote-a-cote.py <reference> <variant> <sheet.png>` writes the sheet and both sets of
+  numbers (light, lit part, saturation, colour). In the page the variant keeps its full width; the real one goes under it
+  (`<figure>` of the same width) or one touch away.
+- **Scouting** (filmed game, 3D): one still per variant, all on one sheet, reread before filming; places and settings in a
+  file read at launch, to correct without a new build.
+- **Format**: a kept capture is saved as WebP (PIL, `quality=88`), 6 to 10 times lighter than PNG for a game image. A film over
+  5 MB stays out of git (`*.mp4` in the subject's `.gitignore`), one still in its place.
+
 ## Feedback
+
+**« Envoyer et relancer ».** A page whose head has `<meta name="clawd-session" content="…">` (the value of `$CLAWD_SESSION`,
+given by Clawd to its sessions) has two buttons. « Envoyer et relancer » keeps the votes then tells Clawd (`wake` of
+`serve.py`, `POST /code/voted` on this PC): the session goes on with them, and the agent that launched it knows. « Envoyer
+seulement » keeps them, he will write himself. No Clawd, too old, or a session it does not know: the button says « dis-le à
+Claude dans la session ». Without that line, one button. `serve.py` refuses a send coming from another site.
 
 The « Envoyer mes retours à Claude » button appends to `<subject>/retours.txt` (dated) the page's whole state: a new
 send of the same page replaces the previous one (`--- … (remplace 14:02)`). `retours.txt` is out of git
@@ -94,7 +122,27 @@ send of the same page replaces the previous one (`--- … (remplace 14:02)`). `r
 (`Page : …` then one line per variant): it reads like a send, and the server is repaired before the next round.
 `tools/maquettes/retours.log` says what was received, ignored, and in which folder.
 
+A page written in a worktree: its votes go to the main checkout, which keeps them, with a copy next to it. The contents page
+puts in « À voter » the last round of each subject, unless it received a vote (`retours.txt` or `retours.log`), its choice is
+written in the page (`<meta name="choix" content="v<N> : …">`, step 6), or there is nothing to vote on (only `data-a-voir`
+sections, or a page without `common/mock.js`).
+
 The link tapped in Clawd Code on the phone opens in « Aperçu de l'appli »; on the PC, in the browser.
+
+## The game's 3D objects in the page
+
+- `blender -b --python common/fbx2glb.py -- <model.fbx> <out.glb> 9000`: a few seconds per model, faces reduced, measures
+  printed. The scale is read in the scene, not in the model (GameScene stretches the table by 6.42 × 9.59 × 7.49). Textures
+  apart, as 1024 px JPEG.
+- three.js local (`three.module.min.js`, `GLTFLoader.js`, same version, `importmap` in the head), loaded when the section comes
+  near the screen, drawn only while visible.
+- The camera is fitted on a real capture (same table edges), a side view one touch away. Cards, cork board: taken from the
+  capture. The page says what the object hides.
+- `touch-action: pan-y` on the canvas, and `preventDefault` on `touchmove` only during a drag: the page scrolls otherwise.
+- What goes with the votes: `data-retour`, filled only once he moved something, in the game's units.
+- Captures: headless Edge with `--use-angle=d3d11 --ignore-gpu-blocklist`, never `--disable-gpu` (empty image, no error).
+- Worked example, this game's night table and candle, 6 to 14 players: `C:/Users/azert/Projects/clawd/maquettes/skill-maquettes/trois/`
+  (`table.js`, the two `.glb`, three.js).
 
 ## Own to the project
 

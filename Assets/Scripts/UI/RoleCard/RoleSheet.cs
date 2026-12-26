@@ -33,8 +33,8 @@ namespace UI.RoleCard
     }
 
     /// <summary>
-    /// What a role's "grimoire page" says and how it is laid out (RoleSheet.uss), shared by the in-game role overlay
-    /// (<see cref="RoleCardController"/>) and the main menu's role book, so both always show the same text.
+    /// What a role's "grimoire page" says and how it is laid out (RoleSheet.uss), shared by the role book and the
+    /// night's sheet (<see cref="NightRoleSheetController"/>), so both always show the same text.
     ///
     /// Content rules (owner-ratified, unchanged): the designer's passive lines (RoleCardTexts) win over the passive
     /// powers' descriptions; a power hidden from the card (faction win objective, stolen copy, runtime grant) is left
@@ -166,15 +166,6 @@ namespace UI.RoleCard
                 pip.style.unityBackgroundImageTintColor = ink;
                 host.Add(pip);
             }
-        }
-
-        /// <summary>The faction's mark on a wax seal of the faction colour.</summary>
-        public static void FillSeal(VisualElement seal, VisualElement icon, FactionData data, Color factionColor)
-        {
-            seal.style.unityBackgroundImageTintColor = Color.Lerp(factionColor, Color.black, 0.25f);
-            Sprite sprite = data != null ? data.icon : null;
-            icon.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : new StyleBackground();
-            icon.style.display = sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         public static void FillPassives(VisualElement list, IEnumerable<string> lines, Color ink, TextBuilder builder = null)

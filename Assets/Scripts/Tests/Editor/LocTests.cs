@@ -220,5 +220,14 @@ namespace Tests.Editor
             Assert.IsTrue(Loc.HasTranslation(GameLanguage.English, "Rôles"));
             Assert.IsFalse(Loc.HasTranslation(GameLanguage.English, "N'importe quoi"));
         }
+
+        // The Technomancien used to read « Le robot a un nouvel état de corruption : True ».
+        [TestCase(true, "corrompu")]
+        [TestCase(false, "sain")]
+        public void BeaconNews_SaysTheStateInWords(bool corrupted, string word)
+        {
+            string token = Loc.Token("Le robot a un nouvel état de corruption : {0}", Characters.Powers.PPersonalBeacons.StateWord(corrupted));
+            Assert.AreEqual($"Le robot a un nouvel état de corruption : {word}", Loc.ResolveSource(token));
+        }
     }
 }

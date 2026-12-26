@@ -43,7 +43,7 @@ namespace FX
         private void OnGameStarted()
         {
             _subscribedAwakeningCharacter = CompositionRoot.For(NetworkManager.Singleton).CharacterManager.GetLocalCharacter(false);
-            _subscribedAwakeningCharacter.isAwakened.OnValueChanged += OnAwakeningChanged;
+            _subscribedAwakeningCharacter.onLooksAwakeChanged += OnAwakeningChanged;
             _subscribedGameManager.currentGameStateIndex.OnValueChanged += OnGameStateChanged;
         }
 
@@ -57,7 +57,7 @@ namespace FX
             }
             if (_subscribedAwakeningCharacter != null)
             {
-                _subscribedAwakeningCharacter.isAwakened.OnValueChanged -= OnAwakeningChanged;
+                _subscribedAwakeningCharacter.onLooksAwakeChanged -= OnAwakeningChanged;
             }
         }
 
@@ -69,9 +69,9 @@ namespace FX
         }
         
 
-        private void OnAwakeningChanged(bool _previousValue, bool _newValue)
+        private void OnAwakeningChanged(bool _awake)
         {
-            shouldShowFog.Set(FogReason.PlayerAwakened, !_newValue);
+            shouldShowFog.Set(FogReason.PlayerAwakened, !_awake);
             UpdateFogState();
         }
 

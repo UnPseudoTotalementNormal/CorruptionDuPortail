@@ -4,6 +4,8 @@
     "references": [
         "Game",
         "CorruptionDuPortail.Domain",
+        "FMODUnity",
+        "FMODUnityEditor",
         "AYellowpaper.SerializedCollections",
         "AYellowpaper.SerializedCollections.Editor",
         "Unity.Addressables.Editor",

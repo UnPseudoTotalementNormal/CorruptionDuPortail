@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using Board.UI.PowerBar.Acts;
 using Characters.Powers;
 using DG.Tweening;
 using Extensions;
@@ -55,6 +56,9 @@ namespace Board.UI.PowerBar
 
         private Transform powerViusalTransform;
         private Transform powerColliderTransform;
+
+        // The object that moves (corruptors, cube, skull), null for the others.
+        private PowerObjectActor actor;
 
         private bool hovering;
 
@@ -118,9 +122,25 @@ namespace Board.UI.PowerBar
             {
                 Destroy(_renderer);
             }
+            // The copy that only takes the clicks: nothing in it moves.
+            foreach (var _behaviour in powerColliderTransform.GetComponentsInChildren<MonoBehaviour>(true).ToList())
+            {
+                Destroy(_behaviour);
+            }
+            foreach (var _animation in powerColliderTransform.GetComponentsInChildren<Animation>(true).ToList())
+            {
+                Destroy(_animation);
+            }
             foreach (var _collider in powerViusalTransform.GetComponentsInChildren<Collider>().ToList())
             {
                 Destroy(_collider);
+            }
+
+            actor = powerViusalTransform.GetComponent<PowerObjectActor>();
+            if (actor)
+            {
+                actor.Bind(power);
+                power.actPlayer = actor;
             }
 
             if (power.isStolenCopy.Value)
@@ -128,6 +148,11 @@ namespace Board.UI.PowerBar
                 ApplySingleUseMark();
             }
         }
+
+        /// <summary>The model shown (the one that grows under the pointer, wears the slime and the outline).</summary>
+        public Transform Visual => powerViusalTransform;
+
+        protected override float BusySeconds => actor ? actor.ActSecondsLeft : 0f;
         
         private static void ResetLocalPositionAndScale(Transform _transform)
         {

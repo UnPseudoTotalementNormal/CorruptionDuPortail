@@ -24,8 +24,8 @@ namespace Tests.Editor
         // choice, not ours. A new tracker means new rows here, then Tools > Props > Rebuild assets.
         private static readonly (string Power, string Object)[] TrackerRows =
         {
-            ("TargetedCorruption", "PowerObject_Corruptor"), // Occult Mage n°1: two corruptors
-            ("EmbraceOfShadows", "PowerObject_ArcaneCube"), // Occult Mage n°2: red arcane cube
+            ("TargetedCorruption", "PowerObject_ArcaneCube"), // Occult Mage: red arcane cube (order set by the game designer, 2026-12-19)
+            ("EmbraceOfShadows", "PowerObject_Corruptor"), // Occult Mage: two corruptors
             ("ChainedByTheShadows", "PowerObject_ChainPile"), // Abyss: chain on the floor
             ("Omniscience", "PowerObject_Totem"), // Robot: MissingNo-like glitch
             ("DroolyHealing", "PowerObject_CrystalBall"), // Gloubi: magic ball
@@ -33,7 +33,7 @@ namespace Tests.Editor
             ("PersonalBeacons", "PowerObject_BeaconRobot"), // Technomancer: one-wheeled robot with beacons
             ("LackOfAffection", "PowerObject_TeddyBear"), // Orphan: teddy bear
             ("Reincarnation", "PowerObject_PurpleHand"), // Incomplete: divine purple hand
-            ("BoundByInk", "PowerObject_Bell"), // Doorman's bell, Messenger's animation
+            ("BoundByInk", "PowerObject_Phone"), // Messenger: the phone he calls with (Wouh's sticker; Poyo, 2026-12-25)
             ("CursedVision", "PowerObject_CrystalSkull"), // Repentant: crystal skull
             ("ClandestineObservation", "PowerObject_Sniper"), // Bounty Hunter: sniper rifle
         };
@@ -104,7 +104,8 @@ namespace Tests.Editor
                         Assert.IsNotNull(_material, $"{_prefab.name}/{_renderer.name}: material slot not remapped");
                     }
                     var _filter = _renderer.GetComponent<MeshFilter>();
-                    Assert.IsTrue(_filter != null && _filter.sharedMesh.isReadable, $"{_prefab.name}: the slime of a copied power emits from a readable mesh");
+                    Mesh _mesh = _renderer is SkinnedMeshRenderer _skin ? _skin.sharedMesh : _filter ? _filter.sharedMesh : null;
+                    Assert.IsTrue(_mesh != null && _mesh.isReadable, $"{_prefab.name}: the slime of a copied power emits from a readable mesh");
                 }
             }
         }

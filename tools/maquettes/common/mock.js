@@ -86,10 +86,10 @@
   addEventListener("resize", fit);
   fit();
 
-  // Placing an object on a screen: <img class="place" data-name="bougie" data-x="380" data-y="760"> inside a .stage
+  // Placing an object on a screen: <img class="place" data-name="objet" data-x="380" data-y="760"> inside a .stage
   // (x, y in stage pixels, 1600 x 900 by default: the anchor, bottom centre unless the page's CSS says otherwise),
   // dragged with the finger or the mouse. data-scale="1" adds a size slider under its frame (data-scale-min / -max,
-  // 0.5..1.5 by default). Kept per page and sent with the remarks ("E1 placement bougie : x=… y=… taille=…", plus the
+  // 0.5..1.5 by default). Kept per page and sent with the remarks ("E1 placement objet : x=… y=… taille=…", plus the
   // element's data-info, which the page may fill). Each change fires "mockplace" on the element, bubbling, with
   // detail {variant, name, x, y, scale}: the page reacts (perspective size, the same object in another frame).
   const placeKey = "mock-place" + location.pathname;
@@ -153,11 +153,13 @@
   // theme: <div class="toggle"><button data-t="dark">Sombre</button><button data-t="light">Clair</button></div>
   function setTheme(t) {
     root.dataset.theme = t;
-    localStorage.setItem("mock-theme", t);
+    if (document.querySelector(".toggle button[data-t]")) localStorage.setItem("mock-theme", t);
     document.querySelectorAll(".toggle button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
   }
   document.querySelectorAll(".toggle button[data-t]").forEach(b => b.onclick = () => setTheme(b.dataset.t));
-  setTheme(localStorage.getItem("mock-theme") || pageTheme);
+  // the remembered theme only on a page that offers the switch: a page drawn for one theme (a dark app) keeps it,
+  // never repainted by another page's choice (dark text on dark frames)
+  setTheme(document.querySelector(".toggle button[data-t]") ? (localStorage.getItem("mock-theme") || pageTheme) : pageTheme);
 
   if (!only) {
     // Smaller frames on a phone. A page made for a phone cannot be pinched under 100 % by
@@ -211,8 +213,38 @@
       applyZoom();
     });
 
+    // Two 👍 (or more) in one section: a line opens under it and asks what they mean. Kept per page, sent with the votes
+    // ("E1 + E2 : au choix dans les réglages"). Closed again, and forgotten, as soon as a single 👍 is left.
+    const HOW = { ensemble: "Ensemble", reglage: "Au choix dans les réglages", claude: "Choisis pour moi", autre: "Autre" };
+    const howOf = k => (saved._deux || {})[k] || "autre"; // « Autre » until he says: what he means is in his remarks, or asked
+    const both = new Map();
+    const likedIn = sec => [...new Set([...sec.querySelectorAll(".variant")].map(v => v.dataset.id))].filter(i => (saved[i] || {}).vote === "like"); // a variant drawn twice counts once
+    const secKey = sec => (sec.querySelector(".variant") || { dataset: {} }).dataset.id || "";
+    function askBoth(sec) {
+      if (!sec) return;
+      const ids = likedIn(sec), k = secKey(sec);
+      let line = both.get(sec);
+      if (ids.length < 2) { if (line) line.classList.remove("on"); if (saved._deux) delete saved._deux[k]; return; }
+      if (!line) {
+        line = document.createElement("div");
+        line.className = "mock-deux";
+        line.innerHTML = "<div><span></span>" + Object.entries(HOW).map(([h, t]) => '<button type="button" data-h="' + h + '">' + t + "</button>").join("") + "</div>";
+        const row = [...sec.querySelectorAll(":scope .row, :scope .stack")].pop();
+        row ? row.after(line) : sec.appendChild(line);
+        line.addEventListener("click", e => { const h = e.target.dataset.h; if (!h) return; (saved._deux = saved._deux || {})[k] = h; save(); askBoth(sec); unsentVotes(); });
+        both.set(sec, line);
+        line.offsetHeight; // laid out closed first, so that it opens smoothly
+      }
+      line.querySelector("span").textContent = ids.join(" et ") + " :";
+      line.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.h === howOf(k)));
+      line.classList.add("on");
+    }
+    let unsentVotes = () => {};
+
+    // <section data-a-voir> : what must be seen to judge the other sections, without a question: no thumbs, no remark, nothing sent.
     document.querySelectorAll(".variant").forEach(v => {
       const id = v.dataset.id;
+      if (v.closest("section[data-a-voir]")) return;
       const st = saved[id] || (saved[id] = { vote: "", note: "" });
       const box = document.createElement("div");
       box.innerHTML = '<div class="vote"><button class="like">👍 J’aime</button><button class="nope">👎 Non</button></div>' +
@@ -228,11 +260,12 @@
         save();
         drawFormes();
       };
-      like.onclick = () => { st.vote = st.vote === "like" ? "" : "like"; paint(); save(); forme(); };
-      nope.onclick = () => { st.vote = st.vote === "nope" ? "" : "nope"; paint(); save(); forme(); };
+      like.onclick = () => { st.vote = st.vote === "like" ? "" : "like"; paint(); save(); forme(); askBoth(v.closest("section")); };
+      nope.onclick = () => { st.vote = st.vote === "nope" ? "" : "nope"; paint(); save(); forme(); askBoth(v.closest("section")); };
       note.value = st.note; note.oninput = () => { st.note = note.value; save(); };
       paint();
     });
+    document.querySelectorAll("section").forEach(askBoth);
     const global = document.getElementById("global");
     if (global) { global.value = saved._global || ""; global.oninput = () => { saved._global = global.value; save(); }; }
 
@@ -241,17 +274,40 @@
       document.body.insertAdjacentHTML("beforeend", '<div class="send"><button id="send">Envoyer mes retours à Claude</button></div>');
     }
     const send = document.getElementById("send");
+    // The page says which session wrote it (<meta name="clawd-session" content="$CLAWD_SESSION">): two buttons, « Envoyer et
+    // relancer » (serve.py wakes that session through Clawd) or « Envoyer seulement ». No session: one button, as before.
+    const sid = (document.querySelector('meta[name="clawd-session"]') || {}).content || "";
+    const wakes = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(sid);
+    let only2 = null;
+    if (wakes) {
+      const pair = document.createElement("div");
+      pair.className = "mock-envoi";
+      send.before(pair);
+      send.textContent = "Envoyer et relancer";
+      only2 = document.createElement("button");
+      only2.type = "button";
+      only2.id = "send-only";
+      only2.textContent = "Envoyer seulement";
+      only2.style.borderRadius = getComputedStyle(send).borderRadius; // the project's own corners
+      pair.append(send, only2);
+    }
     const label = send.textContent;
     // A vote or remark changed after a send is not sent yet: the button must say so, not stay on "Envoyé ✓"
     // (otherwise a remark typed after sending is never sent, and nothing shows it).
-    const unsent = () => { if (send.textContent !== label) send.textContent = label; };
+    const unsent = () => {
+      if (send.textContent !== label) send.textContent = label;
+      if (only2 && only2.textContent !== "Envoyer seulement") only2.textContent = "Envoyer seulement";
+    };
+    unsentVotes = unsent;
     document.addEventListener("input", unsent);
     document.addEventListener("click", e => { if (e.target.closest(".vote")) unsent(); });
-    send.onclick = async () => {
+    send.onclick = () => sendVotes(send, label, wakes);
+    if (only2) only2.onclick = () => sendVotes(only2, "Envoyer seulement", false);
+    async function sendVotes(send, label, wake) {
       const lines = [];
       document.querySelectorAll(".variant").forEach(v => {
         const st = saved[v.dataset.id];
-        if (!st || (!st.vote && !st.note.trim())) return;
+        if (!st || (!st.vote && !st.note.trim()) || v.closest("section[data-a-voir]")) return;
         const name = v.querySelector(".vname").textContent;
         lines.push(v.dataset.id + " (" + name + ") : " + (st.vote === "like" ? "👍" : st.vote === "nope" ? "👎" : "–") + (st.note.trim() ? " " + st.note.trim() : ""));
       });
@@ -260,6 +316,10 @@
         if (!placeSaved[placeId(el)]) return; // never moved: nothing chosen
         lines.push((variant ? variant.dataset.id + " " : "") + "placement " + (el.dataset.name || "objet") + " : x=" + el.dataset.px +
           " y=" + el.dataset.py + " taille=" + (+el.dataset.ps).toFixed(2) + (el.dataset.info ? " (" + el.dataset.info + ")" : ""));
+      });
+      document.querySelectorAll("section").forEach(sec => {
+        const ids = likedIn(sec);
+        if (ids.length > 1) lines.push(ids.join(" + ") + " : " + HOW[howOf(secKey(sec))].toLowerCase());
       });
       // anything the page set in data-retour inside a variant (a camera framing, a setting): sent as is
       document.querySelectorAll(".variant [data-retour]").forEach(el => {
@@ -275,15 +335,17 @@
       lines.unshift("Page : " + location.pathname);
       if (document.querySelector(".toggle button[data-t]") && root.dataset.theme !== pageTheme) lines.push("Thème regardé : " + root.dataset.theme);
       const text = lines.join("\n");
-      let got = false;
+      let got = false, woken = false;
       try { // only serve.py answers {"ok":true}: a page opened as a file, or by another server (static, dev server), keeps nothing
-        const r = await fetch("/retours?s=" + encodeURIComponent(subject) + "&t=" + encodeURIComponent(text));
-        got = r.ok && (await r.json()).ok === true;
+        const r = await fetch("/retours?s=" + encodeURIComponent(subject) + "&t=" + encodeURIComponent(text) + (wake ? "&sid=" + sid : ""));
+        const back = await r.json();
+        got = r.ok && back.ok === true;
+        woken = got && back.relance === true;
       } catch (e) {}
       let copy = document.getElementById("send-copy");
       if (got) {
         if (copy) copy.remove();
-        send.textContent = "Envoyé ✓, dis-le à Claude dans la session";
+        send.textContent = woken ? "Envoyé ✓, Claude reprend" : send === only2 ? "Envoyé ✓" : "Envoyé ✓, dis-le à Claude dans la session";
         return;
       }
       // not received: the whole text, to paste in the session instead of retyping every choice
@@ -291,7 +353,7 @@
         copy = document.createElement("textarea");
         copy.id = "send-copy";
         copy.readOnly = true;
-        send.after(copy);
+        (send.closest(".mock-envoi") || send).after(copy);
       }
       copy.value = text;
       copy.rows = Math.min(lines.length + 1, 14);
@@ -300,6 +362,6 @@
       try { await navigator.clipboard.writeText(text); copied = true; } catch (e) {}
       send.textContent = copied ? "Claude ne l’a pas reçu : texte copié, colle-le dans la session"
                                 : "Claude ne l’a pas reçu : copie ce texte dans la session";
-    };
+    }
   }
 })();

@@ -171,6 +171,25 @@ namespace Smartphone
             onPanelClosed?.Invoke();
         }
 
+        /// <summary>
+        /// Opens the tablet on the players' table, whatever page it was left on (Wouh, 2026-12-19: « Tab ouvre toujours par
+        /// défaut le tableau des suspicions »): the notes have their own key, the chat its own corner.
+        /// </summary>
+        public void OpenOnTable()
+        {
+            if (IsOpen)
+            {
+                return;
+            }
+            // Before it opens: the tablet comes up with the table on it, not with the page it was left on sliding away.
+            if (defaultApp != null && currentApp != defaultApp)
+            {
+                GoToApp(defaultApp);
+                defaultApp.canvasGroupTransform.DOComplete();
+            }
+            TryOpenPanel();
+        }
+
         public void TryOpenPanel()
         {
             if (IsOpen)

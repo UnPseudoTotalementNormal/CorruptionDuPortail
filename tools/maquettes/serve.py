@@ -3,8 +3,9 @@ browser on the PC). One folder per subject, one page per round (<subject>/v1.htm
 GET /retours?s=<subject>&t=<text> appends the feedback to <subject>/retours.txt (the preview relay does not
 carry POST bodies), next to the page sent; a page sends its whole state, so a new send of the same page replaces
 the last one. Every send is logged in retours.log. GET /qui answers the folder served (is this our server?).
-The subjects of the repository's worktrees (<repo>/.claude/worktrees/<name>/, same folder) are served too, their
-feedback written there. From the "maquettes" template of the skill marketplace."""
+The subjects of the repository's worktrees (<repo>/.claude/worktrees/<name>/, same folder) are served too: their
+feedback is kept in the main folder, which stays when the worktree goes, with a copy next to the page.
+From the "maquettes" template of the skill marketplace."""
 
 import datetime
 import html
@@ -19,6 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 PORT = 5198  # one port per project: see the list in the template's variantes.md
 APPLI = "Corruption du Portail"  # title of "/", the name Clawd Code's preview gives this server in its list
 CROQUIS = False  # True (an option of the project): a round's thumbnail is Claude's pen sketch <subject>/v<N>.svg when there is one
+CLAWD = "http://127.0.0.1:8766/code/voted"  # Clawd's own door for « he voted on this page » ; no Clawd, or an older one: nothing is woken
 LOCK = threading.Lock()  # two taps on "Envoyer" arrive together: read and write retours.txt one at a time
 
 
@@ -52,9 +54,43 @@ def home(subject: str) -> pathlib.Path:
     return max(pages, key=lambda p: p.stat().st_mtime).parent if pages else ROOT / subject
 
 
+def wake(sid: str, page: str, file: pathlib.Path) -> bool:
+    """Tells Clawd that he voted on a page, so that the session that wrote it goes on by itself (his « Envoyer et relancer »).
+    Only the page's name and its retours.txt go, where Clawd and the session read the votes; the same votes twice wake it once
+    (Clawd sees to it). False (no session named, no Clawd, a session it does not know): the page says to tell Claude."""
+    import urllib.request
+    if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", sid):
+        return False
+    try:
+        data = json.dumps({"id": sid, "page": page, "file": str(file)}).encode("utf-8")
+        ask = urllib.request.Request(CLAWD, data, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(ask, timeout=3) as r:
+            return json.loads(r.read(4000)).get("ok") is True
+    except Exception:  # noqa: BLE001 - the vote is kept whatever happens here
+        return False
+
+
 def page_of(text: str):
     m = re.search(r"^Page : (\S+)", text, re.M)
     return m.group(1) if m else None
+
+
+def keep(path: pathlib.Path, text: str, stamp: str) -> str:
+    """Writes a send in a retours.txt and says what became of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    parts = re.split(r"^(?=--- )", old, flags=re.M)
+    head, _, last = parts[-1].partition("\n") if old else ("", "", "")
+    if old and text.strip() == last.strip():  # the same feedback again (several taps, a retried request)
+        return "identique, ignoré"
+    if old and page_of(text) and page_of(text) == page_of(last):  # the page's whole state again: it replaces
+        was = re.search(r"\d\d:\d\d", head)
+        path.write_text("".join(parts[:-1]) + f"--- {stamp} (remplace {was.group(0) if was else 'le précédent'})\n"
+                        f"{text}\n", encoding="utf-8")
+        return "remplace le précédent"
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"--- {stamp}\n{text}\n")
+    return "ajouté"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -80,6 +116,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if url.path == "/qui":  # which folder this server serves: another project's server or a plain static one may hold the port
             return self.send_body(str(ROOT).encode("utf-8"), "text/plain; charset=utf-8")
         if url.path == "/retours":
+            # a vote comes from the page itself: any other site open in his browser could write one here otherwise, and Claude
+            # would read it as his. A browser says where the request comes from; the preview relay sends no such header.
+            if self.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+                return self.send_error(403)
             query = urllib.parse.parse_qs(url.query)
             text = query.get("t", [""])[0]
             page = pathlib.Path(self.translate_path(page_of(text) or "/"))
@@ -89,27 +129,18 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 # next to the page sent (here or in a worktree), whatever its data-subject says
                 folder = page.parent if page.is_file() and page.parent != ROOT else home(subject)
                 subject = folder.name
-                folder.mkdir(parents=True, exist_ok=True)
-                path = folder / "retours.txt"
-                old = path.read_text(encoding="utf-8") if path.exists() else ""
-                parts = re.split(r"^(?=--- )", old, flags=re.M)
-                head, _, last = parts[-1].partition("\n") if old else ("", "", "")
-                if old and text.strip() == last.strip():  # the same feedback again (several taps, a retried request)
-                    what = "identique, ignoré"
-                elif old and page_of(text) and page_of(text) == page_of(last):  # the page's whole state again: it replaces
-                    was = re.search(r"\d\d:\d\d", head)
-                    path.write_text("".join(parts[:-1]) + f"--- {stamp} (remplace {was.group(0) if was else 'le précédent'})\n"
-                                    f"{text}\n", encoding="utf-8")
-                    what = "remplace le précédent"
-                else:
-                    with open(path, "a", encoding="utf-8") as f:
-                        f.write(f"--- {stamp}\n{text}\n")
-                    what = "ajouté"
+                # A worktree goes once its branch is merged, and retours.txt is out of git: the votes went with it and the page
+                # came back « À voter ». The main folder keeps them; the worktree gets a copy, for the session at work there.
+                path = ROOT / subject / "retours.txt"
+                what = keep(path, text, stamp)
+                if folder != path.parent:
+                    keep(folder / "retours.txt", text, stamp)
                 bits = folder.parent.parts
                 where = f" (worktree {bits[bits.index('worktrees') + 1]})" if "worktrees" in bits and folder.parent != ROOT else ""
                 with open(ROOT / "retours.log", "a", encoding="utf-8") as f:  # was a vote said lost received?
                     f.write(f"{stamp} {subject}{where} {page_of(text) or '?'} : {what}, {len(text)} car.\n")
-            body = {"ok": True, "fichier": str(path)}
+            relance = wake(query.get("sid", [""])[0], page_of(text) or "", path.resolve())
+            body = {"ok": True, "fichier": str(path), "relance": relance}
             return self.send_body(json.dumps(body, ensure_ascii=False).encode("utf-8"), "application/json")
         if self.headers.get("Range") and self.send_range(pathlib.Path(self.translate_path(url.path))):
             return
@@ -189,6 +220,20 @@ def feedback(subject: pathlib.Path) -> list:
     return entries
 
 
+def logged() -> set:
+    """The pages whose votes were received one day (retours.log), even when their retours.txt is gone."""
+    path = ROOT / "retours.log"
+    return set(re.findall(r" (/\S+/v\d+\.html) : ", path.read_text(encoding="utf-8"))) if path.exists() else set()
+
+
+def closed(subject: str, n: int, page: str) -> bool:
+    """A page that waits for nothing: its choice is written in it (<meta name="choix" content="v2 : ...">: said in words,
+    dropped, voted on another PC ; the round is named, for a v3 made from a copy of v2 waits for its own vote), or there is
+    nothing to vote on (no votes loaded, only sections to see, the kit's model page)."""
+    return bool(re.search(rf'<meta name="choix" content="v{n} : [^"]', page)) or subject == "exemple" or (
+        "common/mock.js" not in page) or ("data-a-voir" in page and "variant" not in page)
+
+
 def rounds() -> list:
     """Every round, newest first: subject, number, title, time, captures, the feedback it got, its sketch."""
     found, seen = [], set()
@@ -197,22 +242,25 @@ def rounds() -> list:
         if not m or (f.parent.name, m.group(1)) in seen:  # here and in a worktree: here wins
             continue
         seen.add((f.parent.name, m.group(1)))
-        t = re.search(r"<title>(.*?)</title>", f.read_text(encoding="utf-8"), re.S)
+        page = f.read_text(encoding="utf-8")
+        t = re.search(r"<title>(.*?)</title>", page, re.S)
         shots = f.parent / "captures" / f.stem
         found.append({
             "s": f.parent, "n": int(m.group(1)), "t": f.stat().st_mtime,
             "title": re.sub(r"^v\d+\s*·\s*", "", (t.group(1) if t else f.stem).strip()),
             "shots": sorted(p for p in shots.glob("*") if p.suffix.lower() in SHOT) if shots.is_dir() else [],
-            "sketch": f.with_suffix(".svg"), "said": [],
+            "sketch": f.with_suffix(".svg"), "said": [], "closed": closed(f.parent.name, int(m.group(1)), page),
         })
-    for subject in {r["s"] for r in found}:
-        mine = sorted((r for r in found if r["s"] == subject), key=lambda r: r["t"])
-        for when, page, text in feedback(subject):
+    voted = logged()
+    for subject in {r["s"].name for r in found}:  # by name: its rounds may be here and in a worktree
+        mine = sorted((r for r in found if r["s"].name == subject), key=lambda r: r["t"])
+        for when, page, text in (e for d in {ROOT / subject, *(r["s"] for r in mine)} for e in feedback(d)):
             # an entry names its page; older ones without the line go to the round then on screen
             hit = [r for r in mine if r["n"] == page] if page else [r for r in mine if r["t"] <= when + 60][-1:]
             for r in hit:
                 r["said"].append(text)
-        mine[-1]["todo"] = not mine[-1]["said"]  # only a subject's last round can wait for a vote
+        last = max(mine, key=lambda r: r["n"])  # only a subject's last round can wait (by number: a merge dates them all alike)
+        last["todo"] = not (last["said"] or last["closed"] or f"/{subject}/v{last['n']}.html" in voted)
     return sorted(found, key=lambda r: -r["t"])
 
 
@@ -288,5 +336,28 @@ numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></fi
 <header class="page"><h1>Maquettes {name}</h1></header><main class="sm">{''.join(out)}</main></body></html>"""
 
 
+def taken(port: int) -> str:
+    """What already answers on the port, "" when it is free. On Windows a second server binds a port in use without
+    any error (SO_REUSEADDR) and takes part of its connections, votes included (measured on 2026-12-14): so a port
+    that answers is never shared."""
+    import socket
+    import urllib.request
+    with socket.socket() as s:
+        s.settimeout(1)
+        if s.connect_ex(("127.0.0.1", port)) != 0:
+            return ""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/qui", timeout=2) as r:
+            return r.read(300).decode("utf-8", "replace").strip() or "un autre serveur"
+    except Exception:  # noqa: BLE001 - anything that answers but is not a maquettes server
+        return "un autre serveur"
+
+
 if __name__ == "__main__":
+    other = taken(PORT)
+    if other:
+        raise SystemExit(f"Port {PORT} déjà pris ({other}) : rien n'est lancé. Un autre dossier : prendre un port libre (PORT).")
+    # Five requests waiting is the default: a page that asks for twelve files at once lost some, its vote buttons included
+    # (measured on 2026-12-22: 2 openings out of 8, four at a time).
+    http.server.ThreadingHTTPServer.request_queue_size = 128
     http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

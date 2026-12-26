@@ -99,7 +99,7 @@ namespace UI
         {
             if (subscribedCharacter != null)
             {
-                subscribedCharacter.isAwakened.OnValueChanged -= OnAwakeningChanged;
+                subscribedCharacter.onLooksAwakeChanged -= OnAwakeningChanged;
             }
             subscribedCharacter = CharacterQuery.GetLocalCharacter(false);
             if (subscribedCharacter == null)
@@ -108,7 +108,7 @@ namespace UI
                 Diagnostics.Logs.GameLog.Warn("ui", "ui.banner.no-local-character");
                 return;
             }
-            subscribedCharacter.isAwakened.OnValueChanged += OnAwakeningChanged;
+            subscribedCharacter.onLooksAwakeChanged += OnAwakeningChanged;
         }
 
         private void OnDestroy()
@@ -119,7 +119,7 @@ namespace UI
             }
             if (subscribedCharacter != null)
             {
-                subscribedCharacter.isAwakened.OnValueChanged -= OnAwakeningChanged;
+                subscribedCharacter.onLooksAwakeChanged -= OnAwakeningChanged;
             }
             if (material != null)
             {
@@ -127,13 +127,13 @@ namespace UI
             }
         }
 
-        private void OnAwakeningChanged(bool _previousValue, bool _newValue)
+        private void OnAwakeningChanged(bool _awake)
         {
-            if (_newValue && !_previousValue)
+            if (_awake)
             {
                 Play(wakeText, wakeWholeSeconds);
             }
-            else if (!_newValue && _previousValue)
+            else
             {
                 Play(sleepText, sleepWholeSeconds);
             }

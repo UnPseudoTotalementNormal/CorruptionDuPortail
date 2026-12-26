@@ -1,0 +1,27 @@
+{
+  "name": "mouse-sensitivity",
+  "goal": "Wouh (« régler la sensi de la souris dans le jeu »), mockups sensibilite-souris v1 P1 + C2: from the chair at the first vote, a move of the mouse turns the view by some degrees; pause menu, Affichage, « Sensibilité de la souris » under the language, 1,00 at rest; the paw dragged low, near the middle (it catches on 1,00), then to the end (4,00); back in the game the same move turns the view four times more. Captures tour-mouse-sensitivity-rest / low / high.",
+  "mode": "build",
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-tour-mouse-sensitivity",
+    "-autoplay-max-days", "1",
+    "-autoplay-fast-fakes"
+  ],
+  "expect": [
+    {"type": "outcome", "value": "Completed", "process": "all"},
+    {"type": "event", "kind": "tour.mouse-sensitivity-normal", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-display", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-rest", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-low", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-catch", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-high", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-close", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.mouse-sensitivity-fast", "detail": "^ok", "process": "any", "min": 1},
+    {"type": "event", "kind": "tour.error", "process": "any", "min": 0, "max": 0},
+    {"type": "noErrors", "process": "all", "ignore": ["ClientLoadedSynchronization"]}
+  ]
+}

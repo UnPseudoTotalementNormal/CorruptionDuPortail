@@ -222,6 +222,10 @@ namespace Autoplay
                     _via = "click";
                     return;
                 }
+                if (!_picker.IsPickerActive || !_card)
+                {
+                    return; // the power's time ran out while the mouse was on its way: the card is gone
+                }
                 bool _hovered = await HoverTarget(_card.gameObject, $"picker #{_opening}", options.pickerHoverDwell);
                 if (_hovered)
                 {
@@ -506,17 +510,29 @@ namespace Autoplay
         {
             List<Card> _fan = _picker.FanCards.Where(_c => _c).ToList();
             int _i = _fan.IndexOf(_card);
-            if (_i < 0 || !AutoplayUiLocator.TryScreenRect(_card.gameObject, out Rect _rect))
+            if (_i < 0)
             {
                 return false;
             }
-            Vector2 _aim = _rect.center;
-            if (_i + 1 < _fan.Count && AutoplayUiLocator.TryScreenRect(_fan[_i + 1].gameObject, out Rect _next))
+            // Measured at rest only: a card still risen from the hover before (the tour's last one) shows elsewhere than its
+            // strip, and the bounds of a slanted card are wider than the card (2026-12-25: the aim fell on L'Orpheline,
+            // left of the card meant, and the run blamed the fan).
+            if (_picker.HoveredFanCard)
             {
-                _aim = new Vector2((_rect.center.x + _next.center.x) / 2f - _rect.width / 2f, _rect.center.y);
+                await VirtualInput.MoveTo(OffTheFan, options.pointerMoveSeconds).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.45f), DelayType.DeltaTime, PlayerLoopTiming.Update, Cancel);
+            }
+            if (!_picker.IsPickerActive || !TryRestStrip(_fan.Select(CardQuad).ToList(), _i, out Vector2 _aim))
+            {
+                return false;
             }
             await VirtualInput.MoveTo(_aim, options.pointerMoveSeconds).WithCancellation(Cancel);
             await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0.3f, options.pickerHoverDwell)), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            if (!_picker.IsPickerActive)
+            {
+                Journal.Record("picker.closed", $"#{_opening} {_described} closed before the click (the power's time ran out)");
+                return false;
+            }
             if (_picker.HoveredFanCard != _card)
             {
                 Journal.Record("picker.hover.lost", $"#{_opening} index={_i}/{_fan.Count} {_described} hovered={(_picker.HoveredFanCard ? DescribeCard(_picker.HoveredFanCard) : "none")} at=rest-strip");

@@ -5,8 +5,9 @@ using CorruptionDuPortail.Domain.Powers.State;
 namespace CorruptionDuPortail.Domain.Powers.Decisions
 {
     /// <summary>
-    /// PBoundByInk — active (click path): target the picked character, discover its private "Lié par l'encre"
-    /// chat (the chat id is power-local state), and register it as an ink target. The link also leaves two private
+    /// PBoundByInk, once the player called picks up (<see cref="InkCallDecision"/> is the call itself): discover the private
+    /// "Lié par l'encre" chat (the chat id is power-local state; the night's voice follows its members), and register him as an
+    /// ink target. The link also leaves two private
     /// marks, like the Orpheline's visit (T9, maquettes placeholders v1 M1 + M2): the Messager sees the phone on the
     /// linked player's CARD, and the linked player sees it on the Messager's thumbnail until the next night.
     /// </summary>
@@ -25,7 +26,6 @@ namespace CorruptionDuPortail.Domain.Powers.Decisions
         {
             int chatId = ctx.State<IInkChatState>()?.ChatId ?? -1;
             return PowerOutcome.Accept(
-                new NewTargeting(ctx.OwnerSlot, ctx.TargetSlot),
                 new DiscoverChat(chatId, Loc.Token("Lié par l'encre"), PowerEffectAudience.Specific(ctx.TargetSlot)),
                 new RegisterInkTarget(ctx.TargetSlot),
                 // The linked player's view: the Messager's thumbnail carries the phone until the next night starts.

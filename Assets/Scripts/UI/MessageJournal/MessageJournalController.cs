@@ -12,7 +12,7 @@ namespace UI.MessageJournal
 {
     // Screen-space UITK overlay for the unified per-turn message journal. One surface, two triggers:
     // Open(animateNewest:true) presents it at the night reveal (the newest turn "writes in"), Open(false)
-    // reopens it from the sacoche to browse. Enter/exit mirror RoleCardController (cdp-is-hidden /
+    // reopens it from the sacoche to browse. Enter/exit follow the UI Toolkit overlays (cdp-is-hidden /
     // cdp-is-collapsed + pickingMode). Data comes from an IMessageJournalDataSource (demo or live).
     [RequireComponent(typeof(UIDocument))]
     public class MessageJournalController : MonoBehaviour
@@ -46,6 +46,9 @@ namespace UI.MessageJournal
         private int _revealAnimatedDay = int.MinValue; // newest day already write-in-animated this reveal (anti-flicker latch)
         private bool _canDismiss;
         private bool _isOpen;
+
+        /// <summary>On screen: the night reveal or the browsed journal.</summary>
+        public bool IsOpen => _isOpen;
 
         private void OnEnable()
         {

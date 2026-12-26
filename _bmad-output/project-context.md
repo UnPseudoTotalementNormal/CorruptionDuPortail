@@ -229,6 +229,10 @@ A text written the old way compiles, reads fine in French and stays French for a
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
+- **A panel that asks what is drawn over it** (`NightRoleSheetBackdrop`) must skip itself: while a button is held Unity's `PanelRaycaster`
+  answers with the panel that took the press, wherever the pointer is. The sheet hid itself from the release: hover fine, every click
+  dropped, for ten days (2026-12-26). What the scene camera draws with the world is under it too. A click is proven by a virtual mouse
+  held for several frames (`NightRoleSheetClickTests`), never by a call to the handler.
 - **The written chat is always on screen, bottom left** (`ChatHud`, maquettes chat-ecrit v1 + v2, 2026-12-24): x 14 to 348,
   y 768 to 892 at 1600 × 900 is its corner, the only one no cat crosses by day (head up aside) and free at night and in the
   lobby. Nothing else goes there; `ChatHudWiringTests` holds its size. It is on ScreenUI like the night role sheet.

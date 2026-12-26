@@ -17,7 +17,8 @@
         "Unity.TextMeshPro",
         "Unity.Cinemachine",
         "Unity.Services.Multiplayer",
-        "Unpseudo.Autoplay"
+        "Unpseudo.Autoplay",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

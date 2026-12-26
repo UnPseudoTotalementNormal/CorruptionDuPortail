@@ -114,6 +114,8 @@ namespace Autoplay
         [Tooltip("With the real-input tour, at night: only a role's page from the tablet's table, then the book over the tablet " +
                  "(-autoplay-tour-role-page). The whole tour outlasts the first night, its tablet part then runs by day.")]
         public bool tourRolePage;
+        [Tooltip("With the real-input tour, at night: only a red word of the role sheet on the right, hovered then clicked (-autoplay-tour-sheet-word).")]
+        public bool tourSheetWord;
 
         [Tooltip("Real-input tour (-autoplay-real-input-tour): tooltip, pause menu, tablet, chat app, emote wheel, once per game.")]
         public bool realInputTour;

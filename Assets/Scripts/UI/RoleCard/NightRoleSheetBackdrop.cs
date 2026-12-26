@@ -45,6 +45,8 @@ namespace UI.RoleCard
         private Vector2 _cachePosition;
         private string _cacheReason;
         private string _loggedReason;
+        private string _lastReason;
+        private string _cover;
         private float _loggedAt = float.NegativeInfinity;
         private int _changes;
 
@@ -185,6 +187,14 @@ namespace UI.RoleCard
                 screenTopLeft.y * _rt.height / Mathf.Max(1, Screen.height));
         }
 
+        // The scene camera draws it, and not on the ScreenUI layer: it is in the world, under the sheet.
+        private bool IsDrawnWithTheWorld(RaycastResult hit) =>
+            hit.module.eventCamera != null && hit.gameObject != null && hit.gameObject.layer != Presentation.ScreenUiLayer.Index
+            && (_camera.cullingMask & (1 << hit.gameObject.layer)) != 0;
+
+        /// <summary>What covered the sheet at the last point asked, null when nothing did (autoplay checks).</summary>
+        public string LastCover => _cacheReason == null ? null : _cover ?? _cacheReason;
+
         /// <summary>
         /// What is drawn over the sheet at this top-left screen point, null when nothing is: the blur, the pause menu, a
         /// canvas or another panel that takes the pointer there (cards, tablet, buttons).
@@ -196,6 +206,7 @@ namespace UI.RoleCard
             if (_cacheFrame == Time.frameCount && _cachePosition == screenTopLeft) return _cacheReason;
 
             string reason = null;
+            _cover = null;
             if (UI.KeyHints.PauseMenuInput.GamePaused) reason = "paused";
             else if (_frost != null && _frost.alpha > 0.01f) reason = "blur";
             else
@@ -211,10 +222,17 @@ namespace UI.RoleCard
                     finally { _checking = false; }
                     foreach (RaycastResult hit in _hits)
                     {
-                        // 3D objects are under the sheet; canvases and the other panels are over it.
+                        // Never over itself. While a button is held Unity answers with the panel that took the press without
+                        // asking where the pointer is: the sheet then counted as its own cover, the release fell nowhere and
+                        // the click on a red word was lost, though its hover worked (Poyo, 2026-12-26).
+                        if (hit.module is PanelRaycaster own && own.panel == _document.rootVisualElement?.panel) continue;
+                        // 3D objects are under the sheet; canvases and the other panels are over it, except what lies on the
+                        // table (cards, cork, the power bar and its invisible background): drawn with the world, before it.
+                        if (IsDrawnWithTheWorld(hit)) continue;
                         if (hit.module is GraphicRaycaster || hit.module is PanelRaycaster)
                         {
                             reason = "ui";
+                            _cover = hit.gameObject != null ? hit.gameObject.name : hit.module.name;
                             break;
                         }
                     }
@@ -224,14 +242,18 @@ namespace UI.RoleCard
             _cacheFrame = Time.frameCount;
             _cachePosition = screenTopLeft;
             _cacheReason = reason;
+            if (reason != _lastReason)
+            {
+                _lastReason = reason;
+                _changes++;
+            }
             if (reason != _loggedReason)
             {
                 // Several readers ask at different points in the same frame (the event system, the cat paw cursor): a
                 // change is logged at most once a second, with how many were folded into it.
-                _changes++;
                 if (Time.unscaledTime - _loggedAt >= 1f)
                 {
-                    GameLog.Info("ui", "ui.nightrole.backdrop.covered", "by", reason ?? "none", "changes", _changes);
+                    GameLog.Info("ui", "ui.nightrole.backdrop.covered", "by", reason ?? "none", "what", _cover ?? "-", "changes", _changes);
                     _loggedReason = reason;
                     _loggedAt = Time.unscaledTime;
                     _changes = 0;

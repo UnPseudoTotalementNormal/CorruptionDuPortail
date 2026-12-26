@@ -1,0 +1,74 @@
+{
+  "name": "night-sheet-word",
+  "goal": "Poyo, 2026-12-26, about the role shown on the right at night: « le texte fait rien quand on clique dessus ». A real client holds L'Orpheline, the role of that game: during the first night the pointer rests on the red word of the sheet (« enchaîné »), its card shows on the left, and a click as long as a hand's (0.1 s) opens the role book on the vocabulary (tour.sheet-word, twice: again after Escape closed the book). Then, on the client, a point every 5 % of the sheet at five window sizes: nothing may take the pointer from it (tour.sheet-cover, overTheTable = points where the table meets the sheet). Look at the tour-sheet-word-hover-* and tour-sheet-word-click-* captures.",
+  "mode": "net",
+  "clients": 1,
+  "seed": 777,
+  "timescale": 1,
+  "timeout": 900,
+  "video": false,
+  "args": [
+    "-autoplay-relay",
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-tour-sheet-word",
+    "-autoplay-fast-fakes",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-force-roles",
+    "Orpheline",
+    "-autoplay-role-holder",
+    "client"
+  ],
+  "expect": [
+    {
+      "type": "outcome",
+      "value": "Completed",
+      "process": "all"
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-word",
+      "detail": "^ok .*page=vocabulary",
+      "process": "clients",
+      "min": 2
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-word",
+      "detail": "^miss",
+      "process": "clients",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-cover",
+      "detail": "^ok",
+      "process": "clients",
+      "min": 5
+    },
+    {
+      "type": "event",
+      "kind": "tour.sheet-cover",
+      "detail": "^miss",
+      "process": "clients",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "tour.error",
+      "process": "any",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "process": "all",
+      "ignore": [
+        "ClientLoadedSynchronization"
+      ]
+    }
+  ]
+}

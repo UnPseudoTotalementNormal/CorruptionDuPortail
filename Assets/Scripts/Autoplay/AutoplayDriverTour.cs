@@ -121,6 +121,11 @@ namespace Autoplay
             {
                 // The host shows its own seat (no possessed bot) for the tour.
                 await PrepareSeat(LocalSeat);
+                if (options.tourSheetWord)
+                {
+                    await TourSheetWord();
+                    return;
+                }
                 if (options.tourRolePage)
                 {
                     await TourBarRole();
@@ -760,6 +765,87 @@ namespace Autoplay
             if (BookOpen()) Book().Close(); // never leave it over the game
             TourStep("bar-role-escape", _closed);
             await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+        }
+
+        // The role on the right at night (Poyo, 2026-12-26: « le texte fait rien quand on clique dessus »): one of its red words
+        // shows its card under the pointer, and a click as long as a hand's opens the book on it. Twice: the second click comes
+        // after the book was opened and closed. Then, on a client, what still covers the sheet at several window sizes.
+        private async UniTask TourSheetWord()
+        {
+            var _sheet = FindAnyObjectByType<UI.RoleCard.NightRoleSheetController>();
+            UnityEngine.UIElements.VisualElement _root = _sheet != null ? _sheet.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement : null;
+            var _word = _root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(_root, null, UI.RoleBook.RoleBookTextFlow.KeywordClass) : null;
+            if (_word == null || CursorLocked || !_sheet.IsAvailable)
+            {
+                TourStep("sheet-word", false, $"reason={(_word == null ? "no-word" : CursorLocked ? "cursor-locked" : "no-sheet")} role={_sheet?.BoundRole?.roleName}");
+                return;
+            }
+            bool _wasAway = _sheet.IsSlidAway; // the player's own choice (PlayerPrefs): given back below
+            if (_wasAway)
+            {
+                _sheet.Toggle("autoplay");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            for (int _try = 1; _try <= 2; _try++)
+            {
+                float _scale = Screen.width / _word.panel.visualTree.layout.width;
+                Vector2 _centre = _word.worldBound.center * _scale;
+                await VirtualInput.MoveTo(new Vector2(_centre.x, Screen.height - _centre.y), 0.5f).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                var _card = UnityEngine.UIElements.UQueryExtensions.Q(_root, "night-sheet-keyword-card");
+                bool _hover = _card != null && _card.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex;
+                capture.Request($"tour-sheet-word-hover-{_try}", 0f);
+                await TourDwell();
+
+                await VirtualInput.LeftDown().WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.1f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await VirtualInput.LeftUp().WithCancellation(Cancel);
+                float _deadline = Time.realtimeSinceStartup + options.clickEffectTimeout;
+                while (!BookOpen() && Time.realtimeSinceStartup < _deadline) await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+
+                bool _opened = BookOpen();
+                await UniTask.Delay(TimeSpan.FromSeconds(1.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request($"tour-sheet-word-click-{_try}", 0f);
+                TourStep("sheet-word", _opened && _hover, $"try={_try} word={_word.text} card={_hover} book={_opened} page={(_opened ? Book().CurrentPage : "-")} phase={PhaseName()}");
+                await TourDwell();
+                if (_opened && !await PressKeyFor(Key.Escape, "sheet-word-escape", () => !BookOpen())) Book().Close();
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await VirtualInput.MoveTo(ScreenCentre, options.pointerMoveSeconds).WithCancellation(Cancel); // off the word, as a hand is
+            }
+            if (!networkManager.IsHost) await ProbeSheetCover(_sheet, _root);
+            if (_wasAway) _sheet.Toggle("autoplay");
+        }
+
+        // Every 5 % of the sheet, at the window sizes players use: nothing of the night's table may take the pointer from it.
+        private async UniTask ProbeSheetCover(UI.RoleCard.NightRoleSheetController _sheet, UnityEngine.UIElements.VisualElement _root)
+        {
+            int _width = Screen.width, _height = Screen.height;
+            foreach (Vector2Int _size in new[] { new Vector2Int(1280, 720), new Vector2Int(1280, 800), new Vector2Int(896, 554), new Vector2Int(1024, 768), new Vector2Int(1290, 540) })
+            {
+                Screen.SetResolution(_size.x, _size.y, FullScreenMode.Windowed);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                Rect _box = UnityEngine.UIElements.UQueryExtensions.Q(_root, "night-role-sheet").worldBound;
+                float _scale = Screen.width / _root.panel.visualTree.layout.width;
+                var _covers = new SortedDictionary<string, int>();
+                int _points = 0, _table = 0;
+                for (float _u = 0.025f; _u < 1f; _u += 0.05f)
+                {
+                    for (float _v = 0.025f; _v < 1f; _v += 0.05f)
+                    {
+                        Vector2 _at = new Vector2(_box.x + _box.width * _u, _box.y + _box.height * _v) * _scale;
+                        _points++;
+                        if (_sheet.Backdrop.BlockedReason(_at) != null) _covers[_sheet.Backdrop.LastCover] = _covers.TryGetValue(_sheet.Backdrop.LastCover, out int _n) ? _n + 1 : 1;
+                        var _hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                        UnityEngine.EventSystems.EventSystem.current.RaycastAll(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                            { position = new Vector2(_at.x, Screen.height - _at.y) }, _hits);
+                        if (_hits.Any(_h => _h.module is GraphicRaycaster && _h.module.eventCamera != null)) _table++;
+                    }
+                }
+                TourStep("sheet-cover", _covers.Count == 0, $"window={Screen.width}x{Screen.height} points={_points} covered=[{string.Join(",", _covers.Select(_c => _c.Key + ":" + _c.Value))}] overTheTable={_table}");
+                capture.Request($"tour-sheet-cover-{_size.x}x{_size.y}", 0f);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            Screen.SetResolution(_width, _height, FullScreenMode.Windowed);
         }
 
         // The book just asked for: one capture on the way, one on the page, once nothing moves any more.

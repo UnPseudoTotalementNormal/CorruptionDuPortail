@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="d08c8416-683a-4923-bcd3-536189ba3472">
+<meta name="choix" content="v1 : A3 à 78° + B1, 2026-12-27">
+<title>La caméra de nuit penchée</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .cn-toile { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; }
+  .cn-angle { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 2px 14px; font: 600 28px system-ui, sans-serif; color: #fff; background: rgba(10, 7, 5, .7); pointer-events: none; }
+  .cn-angle:empty { display: none; }
+  .cn-vue[data-mode="follow"] { touch-action: pan-y; cursor: move; }
+  .cn-boutons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .cn-boutons button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .cn-boutons button.on { border-color: var(--accent); color: var(--accent); }
+  .cn-regle { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .cn-regle input { flex: 1; accent-color: var(--accent); height: 32px; }
+  .cn-regle output { font: 600 20px system-ui, sans-serif; color: var(--accent); min-width: 52px; text-align: right; }
+  .cn-refs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0; }
+  .cn-refs figure, .cn-fig { margin: 0; }
+  .cn-refs img, .cn-fig img { width: 100%; display: block; border: 1px solid var(--line); }
+  .cn-refs figcaption, .cn-fig figcaption { color: var(--soft); font-size: 14px; margin: 4px 0 14px; }
+  .cn-fig figcaption b { color: var(--fg); }
+  .cn-choix > div { margin-bottom: 18px; }
+  .cn-liste { color: var(--soft); margin: 4px 0 12px; padding-left: 20px; }
+  .cn-liste li { margin: 5px 0; }
+  .cn-liste b { color: var(--fg); }
+</style>
+</head>
+<body data-subject="camera-nuit">
+
+<header class="page">
+  <h1>La caméra de nuit penchée</h1>
+  <p><b>Voté et codé (27/12).</b> 78°, caméra fixe (A3 et B1). Capture du jeu :</p>
+  <p><img src="captures/jeu/nuit_78.jpg" alt="La nuit à 78°, dans le jeu" style="width:100%;border:1px solid var(--line)"></p>
+  <p><b>Ta demande (26/12).</b> « inclinaison de caméra nuit (80°) », « le but c’est d’avoir un petit effet 3d que le top view donne pas ».</p>
+  <p><b>Ce que tu vois.</b> Le vrai jeu, une vraie partie à 8 joueurs figée au même instant. Seule la caméra change, et ce qu’il faut
+     remettre en place autour d’elle.</p>
+  <p><b>Aujourd’hui.</b> La caméra est pile au-dessus de la table, à 90°. Sa largeur est ton choix du 16 décembre (guéridon la nuit, P3) :
+     elle est gardée partout ici.</p>
+  <p><b>Déjà dit.</b> Les objets sont posés pour de vrai sur la table, pas redressés vers nous. La brume reste comme elle est.</p>
+  <p><b>La scène.</b> La nuit, c’est ton tour : tu es le Mage occulte, la bougie est allumée, tes deux objets sont devant toi.</p>
+  <div class="cn-refs">
+    <figure><img src="img/ref_cultist.webp" alt="Cultist Simulator"><figcaption><a href="https://store.steampowered.com/app/718670" target="_blank">Cultist Simulator</a> : une table à peine penchée, comme ton 80°.</figcaption></figure>
+    <figure><img src="img/ref_gwent.webp" alt="Gwent"><figcaption><a href="https://store.steampowered.com/app/1284410" target="_blank">Gwent</a> : plateau penché, cartes du fond plus petites.</figcaption></figure>
+    <figure><img src="img/ref_inscryption.webp" alt="Inscryption"><figcaption><a href="https://store.steampowered.com/app/1092790" target="_blank">Inscryption</a>, sa carte du monde : bien plus penchée, ce qui dépasse se voit de côté.</figcaption></figure>
+  </div>
+</header>
+
+<section data-forme="A1 A2">
+  <h2>1. De combien elle se penche</h2>
+  <div class="stack">
+    <div class="variant" data-id="X0">
+      <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd’hui, 90°</span></div>
+      <div class="screen cn-vue" data-scene="turn" data-lean="90"></div>
+    </div>
+    <div class="variant" data-id="A1">
+      <div class="vhead"><span class="vid">A1</span><span class="vname">80°, ta demande (par défaut)</span></div>
+      <p class="vdesc">On voit l’épaisseur des cartes, le creux du bougeoir et la flamme debout. Les cartes se lisent comme avant.</p>
+      <div class="screen cn-vue" data-scene="turn" data-lean="80"></div>
+    </div>
+    <div class="variant" data-id="A2">
+      <div class="vhead"><span class="vid">A2</span><span class="vname">70°, bien plus marqué</span></div>
+      <p class="vdesc">On est assis à la table. La rangée du fond est plus petite que celle de devant.</p>
+      <div class="screen cn-vue" data-scene="turn" data-lean="70"></div>
+    </div>
+    <div class="variant" data-id="A3">
+      <div class="vhead"><span class="vid">A3</span><span class="vname">Règle-la toi-même</span></div>
+      <p class="vdesc">De 90° à 66°. L’angle que tu laisses part avec tes votes.</p>
+      <div class="screen cn-vue" data-scene="turn" data-mode="slider"></div>
+      <div class="cn-regle" data-regle><input type="range" min="66" max="90" step="1" value="80" aria-label="Inclinaison"><output></output></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>2. Est-ce qu’elle bouge</h2>
+  <p>Passe la souris ou le doigt sur l’image. Sans toi, elle se balade toute seule.</p>
+  <div class="stack">
+    <div class="variant" data-id="B1">
+      <div class="vhead"><span class="vid">B1</span><span class="vname">Elle ne bouge pas (par défaut)</span></div>
+      <p class="vdesc">Penchée une fois pour toutes, toute la nuit.</p>
+      <div class="screen cn-vue" data-dans="A1" data-scene="turn" data-lean="80" data-seul></div>
+      <div class="screen cn-vue" data-dans="A2" data-scene="turn" data-lean="70" data-seul></div>
+    </div>
+    <div class="variant" data-id="B2">
+      <div class="vhead"><span class="vid">B2</span><span class="vname">Elle suit un peu la souris</span></div>
+      <p class="vdesc">Elle glisse de 1,5° autour de la table. Ce qui est haut bouge plus que ce qui est posé : c’est ce qui donne le plus de relief.</p>
+      <div class="screen cn-vue" data-dans="A1" data-scene="turn" data-lean="80" data-mode="follow" data-reach=".38"></div>
+      <div class="screen cn-vue" data-dans="A2" data-scene="turn" data-lean="70" data-mode="follow" data-reach=".38"></div>
+    </div>
+    <div class="variant" data-id="B3">
+      <div class="vhead"><span class="vid">B3</span><span class="vname">Elle suit franchement la souris</span></div>
+      <p class="vdesc">La même chose à 4°. La table tangue, les cartes se déplacent un peu sous le pointeur.</p>
+      <div class="screen cn-vue" data-dans="A1" data-scene="turn" data-lean="80" data-mode="follow"></div>
+      <div class="screen cn-vue" data-dans="A2" data-scene="turn" data-lean="70" data-mode="follow"></div>
+    </div>
+    <div class="variant" data-id="B4">
+      <div class="vhead"><span class="vid">B4</span><span class="vname">Elle se penche quand c’est ton tour</span></div>
+      <p class="vdesc">Pile au-dessus pendant que les autres jouent, puis elle descend vers la table quand tu t’éveilles.</p>
+      <div class="screen cn-vue" data-dans="A1" data-scene="turn" data-lean="80" data-mode="turn"></div>
+      <div class="screen cn-vue" data-dans="A2" data-scene="turn" data-lean="70" data-mode="turn"></div>
+    </div>
+  </div>
+</section>
+
+<section data-a-voir>
+  <h2>« Faudra adapter tout le jeu ? »</h2>
+  <p>Non, seulement la nuit, et surtout ce qui est autour de la table.</p>
+  <figure class="cn-fig"><img src="img/turn/turned80.webp" alt="La caméra tournée sans rien d’autre">
+    <figcaption><b>Si on tourne juste la caméra à 80°.</b> Les objets de pouvoir sortent en bas, « Fin de tour » disparaît, un compteur passe
+       sous la fiche, le guéridon passe sous le chat.</figcaption></figure>
+  <ul class="cn-liste">
+    <li><b>À replacer (déjà fait sur les images d’en haut) :</b> le cadrage, le liège et ses portraits, les deux compteurs, « Fin de tour »,
+        le guéridon et sa lampe, l’éventail des rôles et la carte épinglée.</li>
+    <li><b>À revérifier :</b> les clics sur l’éventail, les objets de pouvoir qui volent vers une carte, la lettre qui brûle, le téléphone du
+        Messager, toutes les tailles de table de 5 à 14.</li>
+    <li><b>Rien à faire :</b> le jour, le lobby, les menus, la tablette, le livre, le chat, la fiche de rôle. Les bulles suivent toutes seules.</li>
+  </ul>
+</section>
+
+<section data-suit data-a-voir>
+  <h2>Quand tu choisis un joueur, puis un rôle</h2>
+  <p>Les cartes de la table sont penchées avec elle. L’éventail des rôles suit la caméra : il reste exactement comme aujourd’hui. Son
+     nouveau dessin se vote à part.</p>
+  <div class="stack cn-choix">
+    <div data-dans="A1"><div class="screen cn-vue" data-scene="player" data-lean="80" data-seul></div></div>
+    <div data-dans="A2"><div class="screen cn-vue" data-scene="player" data-lean="70" data-seul></div></div>
+    <div data-dans="A1"><div class="screen cn-vue" data-scene="role" data-lean="80" data-seul></div></div>
+    <div data-dans="A2"><div class="screen cn-vue" data-scene="role" data-lean="70" data-seul></div></div>
+  </div>
+</section>
+
+<section data-a-voir>
+  <h2>La table pleine, à 14</h2>
+  <div class="screen cn-vue" data-scene="plein-turn" data-mode="slider" data-pas="2"></div>
+  <div class="cn-regle" data-regle><input type="range" min="66" max="90" step="2" value="80" aria-label="Inclinaison à 14 joueurs"><output></output></div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+<script src="vue.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

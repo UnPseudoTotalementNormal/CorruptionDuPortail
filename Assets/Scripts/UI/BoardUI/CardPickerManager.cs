@@ -42,6 +42,7 @@ namespace UI.BoardUI
         [SerializeField] private float rolePickerCardSpacing = 1f;
         [SerializeField] private float rolePickerCardHeightOffset = -0.1f;
         [SerializeField] private Vector3 rolePickerSpawnOffset;
+        [Tooltip("Centre de l'éventail ; sa rotation le tourne face à la caméra de nuit (78 degrés, maquettes camera-nuit v1).")]
         [SerializeField] private Transform rolePickerCenter;
         // Fan that fits every role on screen (maquettes eventail-roles v1, A1); the hovered card rises along its slant, the
         // others never move, and the cards' places at rest decide which one the pointer is on (v2, H2 + Z1).
@@ -286,7 +287,8 @@ namespace UI.BoardUI
 
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.localPosition = _centerLocal + rolePickerSpawnOffset;
+                _layer.localPosition = FanFrame.Place(_centerLocal + rolePickerSpawnOffset);
+                _layer.localRotation = FanFrame.Turn(0f);
 
                 Role _capturedRole = _card.roleInfo;
                 Action<Card> _clickHandler = _ => OnRoleSelectedInternal(_capturedRole);
@@ -312,6 +314,11 @@ namespace UI.BoardUI
             Diagnostics.Logs.GameLog.Info("picker", "picker.open", "type", "role", "candidates", cardClickHandlers.Count,
                 "step", RoleFanLayout.Step(spawnedRoleCards.Count, FanSettings()), "pinned", currentPinnedCardInstance != null);
         }
+
+        // The fan turned to the night camera: everything of RoleFanLayout goes through it, both ways.
+        private RoleFanFrame FanFrame => rolePickerCenter
+            ? new RoleFanFrame(rolePickerCenter.localPosition, rolePickerCenter.localRotation)
+            : new RoleFanFrame(Vector3.zero, Quaternion.identity);
 
         private RoleFanLayout.Settings FanSettings()
         {
@@ -356,7 +363,7 @@ namespace UI.BoardUI
             if (_first && _camera)
             {
                 Vector3 _eye = _camera.transform.position;
-                _eyeHeight = _first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye).y : _eye.y;
+                _eyeHeight = FanFrame.Flat(_first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye) : _eye).y;
             }
             float _height = rolePickerFanCenter.y + Mathf.Max(0, spawnedRoleCards.Count - 1) * Mathf.Abs(rolePickerCardHeightOffset) + rolePickerHoverRaise;
             if (TryFanRay(new Vector2(_margin, Screen.height / 2f), out Func<float, Vector2> _leftAt)
@@ -372,6 +379,7 @@ namespace UI.BoardUI
         {
             int _hovered = hoveredRoleCard ? spawnedRoleCards.IndexOf(hoveredRoleCard) : -1;
             RoleFanLayout.Slot[] _slots = RoleFanLayout.Compute(spawnedRoleCards.Count, _hovered, rolePickerFanCenter, FanSettings());
+            RoleFanFrame _frame = FanFrame;
             for (int _i = 0; _i < spawnedRoleCards.Count; _i++)
             {
                 Card _card = spawnedRoleCards[_i];
@@ -383,8 +391,8 @@ namespace UI.BoardUI
 
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.DOLocalMove(_slots[_i].position, _duration).SetEase(Ease.OutQuint);
-                _layer.DOLocalRotate(new Vector3(0f, _slots[_i].yaw, 0f), _duration).SetEase(Ease.OutQuint);
+                _layer.DOLocalMove(_frame.Place(_slots[_i].position), _duration).SetEase(Ease.OutQuint);
+                _layer.DOLocalRotate(_frame.Turn(_slots[_i].yaw).eulerAngles, _duration).SetEase(Ease.OutQuint);
                 _layer.DOScale(_slots[_i].scale, _duration).SetEase(Ease.OutQuint);
             }
         }
@@ -477,7 +485,7 @@ namespace UI.BoardUI
             return _cardCanvas && _cardCanvas.worldCamera ? _cardCanvas.worldCamera : Camera.main;
         }
 
-        // The pointer's ray in the fan's plane (the cards' parent space: x right, z up on screen, y to the camera), as the
+        // The pointer's ray in the flat fan (RoleFanFrame: x right, z up on screen, y to the camera), as the
         // point where it crosses a given height.
         private bool TryFanRay(Vector2 _screen, out Func<float, Vector2> _pointAt)
         {
@@ -490,8 +498,8 @@ namespace UI.BoardUI
             }
             Transform _space = _first.transform.parent;
             Ray _ray = _camera.ScreenPointToRay(_screen);
-            Vector3 _origin = _space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin;
-            Vector3 _direction = _space ? _space.InverseTransformVector(_ray.direction) : _ray.direction;
+            Vector3 _origin = FanFrame.Flat(_space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin);
+            Vector3 _direction = FanFrame.FlatDirection(_space ? _space.InverseTransformVector(_ray.direction) : _ray.direction);
             if (Mathf.Abs(_direction.y) < 1e-6f)
             {
                 return false;
@@ -578,14 +586,14 @@ namespace UI.BoardUI
             {
                 return false;
             }
-            Vector3 _local = DrawnFanSlot(_hovered).position;
+            Vector3 _local = FanFrame.Place(DrawnFanSlot(_hovered).position);
             Transform _space = hoveredRoleCard.transform.parent;
             _screen = _camera.WorldToScreenPoint(_space ? _space.TransformPoint(_local) : _local);
             return true;
         }
 
         /// <summary>Diagnostics (autoplay): where the picker maps a screen point in the fan's plane, and the place at rest
-        /// of a fan card, in the cards' parent space.</summary>
+        /// of a fan card, in the flat fan.</summary>
         public string DescribeFanCalibration(Card _card, Vector2 _renderedCentre)
         {
             int _i = spawnedRoleCards.IndexOf(_card);
@@ -595,10 +603,10 @@ namespace UI.BoardUI
             Transform _space = _card.transform.parent;
             if (_camera == null || _space == null) return "no-camera";
             Ray _ray = _camera.ScreenPointToRay(_renderedCentre);
-            Vector3 _o = _space.InverseTransformPoint(_ray.origin), _d = _space.InverseTransformVector(_ray.direction);
+            Vector3 _o = FanFrame.Flat(_space.InverseTransformPoint(_ray.origin)), _d = FanFrame.FlatDirection(_space.InverseTransformVector(_ray.direction));
             Vector3 _p = _o + _d * ((rolePickerFanCenter.y - _o.y) / _d.y);
             Vector3 _pivot = _camera.WorldToScreenPoint(_card.transform.position);
-            Vector3 _local = _space.InverseTransformPoint(_card.transform.position);
+            Vector3 _local = FanFrame.Flat(_space.InverseTransformPoint(_card.transform.position));
             RoleFanLayout.Slot _s = fanRestSlots[_i];
             return $"idx={_i} rendered={_renderedCentre.x:0},{_renderedCentre.y:0} pivotScreen={_pivot.x:0},{_pivot.y:0} " +
                 $"plane={_p.x:0.00},{_p.z:0.00} slot={_s.position.x:0.00},{_s.position.y:0.00},{_s.position.z:0.00} yaw={_s.yaw:0.0} " +
@@ -912,9 +920,9 @@ namespace UI.BoardUI
                 Card _captured = _card;
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+                _layer.DOLocalRotate(FanFrame.Turn(0f).eulerAngles, TWEEN_DURATION).SetEase(Ease.OutQuint);
                 _layer.DOScale(1f, TWEEN_DURATION).SetEase(Ease.OutQuint);
-                _layer.DOLocalMove(_roleCenterLocal + rolePickerSpawnOffset, TWEEN_DURATION).SetEase(Ease.OutQuint)
+                _layer.DOLocalMove(FanFrame.Place(_roleCenterLocal + rolePickerSpawnOffset), TWEEN_DURATION).SetEase(Ease.OutQuint)
                     .OnComplete(() => { if (_captured) Destroy(_captured.gameObject); });
             }
             spawnedRoleCards.Clear();

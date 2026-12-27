@@ -74,14 +74,16 @@ namespace Presentation
         [Tooltip("Optional: a small light over it by day (at night the letter lamp has it).")]
         [SerializeField] private Light _dayLight;
         [SerializeField] private float _topRadius = 2.8f;
+        [Tooltip("Its size at night, over the day's: the leaned night camera sees it nearer (maquettes camera-nuit v1, 78 degrees), smaller it stays whole on screen, clear of the big table.")]
+        [SerializeField, Range(0.5f, 1f)] private float _nightSize = 0.92f;
 
         /// <summary>
         /// The top at night, where the props lie: the letter lamp lights all of it, not only the envelope (maquettes
         /// gueridon-nuit v1), so the book and the tablet do not stay black in the night view.
         /// </summary>
         public Bounds NightTopBounds => new Bounds(
-            (_isDayPlaced == true ? _nightPosition : transform.position) + Vector3.up * _topLocalY,
-            new Vector3(_topRadius * 2f, 0.4f, _topRadius * 2f));
+            (_isDayPlaced == true ? _nightPosition : transform.position) + Vector3.up * (_topLocalY * _nightSize),
+            new Vector3(_topRadius * 2f * _nightSize, 0.4f, _topRadius * 2f * _nightSize));
 
         /// <summary>What the phone's shelf is made of and hangs under (<see cref="PhoneShelf"/>): this table's wood and top.</summary>
         internal Material DarkMaterial => _darkMaterial;
@@ -157,15 +159,17 @@ namespace Presentation
                 }
                 _place += Vector3.down * _dayDrop;
             }
+            float _size = _isDay ? 1f : _nightSize;
             transform.SetPositionAndRotation(_place, _turn);
+            transform.localScale = Vector3.one * _size;
             if (_dayLight != null)
             {
                 _dayLight.enabled = _isDay;
             }
             _standMesh.sharedMesh = _isDay ? _dayMesh : _nightMesh;
-            _stand.localPosition = new Vector3(0f, _floor.position.y - transform.position.y, 0f);
+            _stand.localPosition = new Vector3(0f, (_floor.position.y - transform.position.y) / _size, 0f);
             GameLog.Info("ui", "ui.station.stand.placed", "day", _isDay, "x", transform.position.x, "z", transform.position.z,
-                "topY", transform.TransformPoint(0f, _topLocalY, 0f).y, "besideChair", _avatars != null, "seats", _seats, "turned", _aside);
+                "topY", transform.TransformPoint(0f, _topLocalY, 0f).y, "size", _size, "besideChair", _avatars != null, "seats", _seats, "turned", _aside);
         }
 
         private void Build()
@@ -180,9 +184,9 @@ namespace Presentation
             _stand.SetParent(transform, false);
             _standMesh = _standObject.AddComponent<MeshFilter>();
             _standObject.AddComponent<MeshRenderer>().sharedMaterials = new[] { _darkMaterial, _woodMaterial };
-            float _nightHeight = _topLocalY - (_floor.position.y - _nightPosition.y);
-            _nightMesh = StandMesh(_nightHeight, _topRadius);
-            _dayMesh = StandMesh(_nightHeight - _dayDrop, _topRadius);
+            float _aboveFloor = _nightPosition.y - _floor.position.y;
+            _nightMesh = StandMesh(_topLocalY + _aboveFloor / _nightSize, _topRadius); // in the table's own, smaller space
+            _dayMesh = StandMesh(_topLocalY + _aboveFloor - _dayDrop, _topRadius);
 
             // L2: the bag and the envelope on the far side, the book and the tablet on the near side. The envelope sits to the
             // right of the bag, clear of the tablet, so the seated view sees all of it (gueridon-objets v1: « la lettre est

@@ -16,8 +16,8 @@ namespace Board.CardComponents
         private const float ZOOM_ANIMATION_DURATION = 0.35f;
         /// <summary>The hovered card's scale. The role picker's fan counts on it to know where the card is drawn.</summary>
         public const float HOVER_ZOOM = 1.1f;
-        /// <summary>How far the hovered card slides up along its slant (its own forward, which is up on screen: the camera
-        /// looks down at the board). The role picker's fan counts on it to know where the card is drawn.</summary>
+        /// <summary>How far the hovered card slides up along its slant (its own forward, which is up on screen: the
+        /// fan faces the camera). The role picker's fan counts on it to know where the card is drawn.</summary>
         public const float HOVER_LIFT = 4f;
         private const string HOVER_LAYER = "Hover";
 

@@ -270,6 +270,15 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A letter or digit key read from `Keyboard.current` fires while the player types** (chat, bug report): gate it on
   `DayScreenRows.IsTyping()` (an `InputAction` too: the lobby walk), and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
   stop it. Missed twice: push-to-talk V opened the mic, E played an emote per letter typed (report 2026-11-13).
+- **By day the right side of the screen belongs to the cards** (`ScreenRowLayout`, maquettes infos-jour v1 P3 + C0, 2026-12-27): columns 366 px wide
+  at most at 1600 x 900, on the whole height, the roles alone at the bottom between them and the chat. Nothing else goes there. The player's own
+  card is always the first (top left): « Moi » has room above that one only. A card is brought out sideways, never upward: the line under
+  the card above (« A voté ») would be covered.
+- **What the day shows on the screen is lit where it was meant to stand** (`CardUiLitByDistance`, the same function in `UI_LitImageShader`,
+  `UI_LitImageFogShader` and `TMP_SDF-CardLit`): two pools, the roles low in the middle and the cards on the right. Moved anywhere else, a card
+  or a word loses up to half its light, with no error (2026-12-27): change the pools in the three graphs, and compare the brightness before / after.
+- **A card at the edge of the screen is seen from the side**: what stands out of it (`CardEffectTechnoBeacon`) leans over the next card; turn it
+  toward the camera while `inScreenRow`. Its bubble opens on its left (`CardMarksTooltip`): there is no room above the first line.
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around
   the camera hits them wherever it moves: skip colliders under `Camera.main` (the emote orbit walked into the cat's
   head, 2026-11-13). Turning the head moves those cards through the room while they stay put on screen, and a card

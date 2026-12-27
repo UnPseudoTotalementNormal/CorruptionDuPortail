@@ -13,10 +13,10 @@ using UnityEngine.UI;
 namespace Presentation
 {
     /// <summary>
-    /// T23, the day in first person (mockups jour-pov v1 R3, choices in memory "T23"): by day the cards leave the table
-    /// for a row at the bottom of the screen (key 1, the players) above the roles of the game with their two counters
-    /// (key 2, the cork's characters bar and the corruption / robot counters). Both open when the day starts; a closed
-    /// row slides out under the screen.
+    /// T23, the day in first person: by day the cards leave the table for the right side of the screen, in columns (key 1,
+    /// the players), and the roles of the game with their two counters for the bottom (key 2, the cork's characters bar and
+    /// the corruption / robot counters); mockups infos-jour v1 P3 + C0. Both open when the day starts; what is closed slides
+    /// out by its nearest edge.
     ///
     /// The rows are the REAL objects (the cards with everything they show: known roles, marks, "A voté"; the cork's
     /// bar), moved in front of the camera and flown back to the table at night, so nothing has to be drawn twice and the
@@ -104,6 +104,7 @@ namespace Presentation
         private ulong? _raisedSeat;
         private ulong? _litSeat;
         private Card _spotlit;
+        private Card _hovered;
         private float _uiLit;
         private Tween _uiLitTween;
         private DayRowShadows _shadows;
@@ -112,8 +113,8 @@ namespace Presentation
         public bool IsActive { get; private set; }
         public bool CardsOpen { get; private set; } = true;
         public bool RolesOpen { get; private set; } = true;
-        /// <summary>Both rows sent under the screen for a moment, whatever the keys say (T19: the chained cat falls to
-        /// the floor, which the rows would hide).</summary>
+        /// <summary>The cards and the roles sent off the screen for a moment, whatever the keys say (T19: the chained cat falls
+        /// to the floor, which they would hide).</summary>
         public bool Away { get; private set; }
         /// <summary>The roles' row alone sent under the screen, whatever key 2 says (T19, Poyo 2026-10-22: from the start
         /// of a chaining, so the chained cat is seen rising from the floor).</summary>
@@ -140,9 +141,11 @@ namespace Presentation
             Assert.IsNotNull(_counterShadowShader, "DayScreenRows._counterShadowShader is not wired — wire UIShapeShadowBake.shader in GameScene.");
             _shadows = gameObject.AddComponent<DayRowShadows>();
             _shadows.ShapeShader = _counterShadowShader;
+            _boardManager.onCardHovered += OnCardHovered;
+            _boardManager.onCardUnhovered += OnCardUnhovered;
         }
 
-        /// <summary>The day starts: both rows open, the cards and the roles fly from the table to the screen.</summary>
+        /// <summary>The day starts: both open, the cards and the roles fly from the table to the screen.</summary>
         public void Enter()
         {
             if (IsActive)
@@ -167,6 +170,7 @@ namespace Presentation
             RefreshShadows();
             FadeUiLit(1f);
             Diagnostics.Logs.GameLog.Info("ui", "day.rows.enter", "cards", _boardManager.visibleCards.Count);
+            LogLayout();
         }
 
         /// <summary>The day ends: the cards fly back to their places on the table, the bar back onto the cork.</summary>
@@ -249,13 +253,12 @@ namespace Presentation
         public void ToggleRoles()
         {
             RolesOpen = !RolesOpen;
-            Relayout(_slideSeconds);
             PlaceRoles(_slideSeconds);
         }
 
         // ---- T19: one card leaves its row (the chained player's, to the front of its cat) and comes back
 
-        /// <summary>Sends both rows under the screen (true) or brings the open ones back (false).</summary>
+        /// <summary>Sends the cards and the roles off the screen (true) or brings the open ones back (false).</summary>
         public void SetAway(bool _away)
         {
             if (Away == _away)
@@ -275,7 +278,6 @@ namespace Presentation
                 return;
             }
             RolesAway = _away;
-            Relayout(_slideSeconds);
             PlaceRoles(_slideSeconds);
         }
 
@@ -293,7 +295,7 @@ namespace Presentation
             return true;
         }
 
-        /// <summary>Where <paramref name="_seat"/>'s card sits in its row: centre and height, in screen half-heights.</summary>
+        /// <summary>Where <paramref name="_seat"/>'s card sits on the screen: centre and height, in screen half-heights.</summary>
         public bool TryGetSlot(ulong _seat, out Vector2 _centre, out float _height)
         {
             _centre = default;
@@ -303,9 +305,8 @@ namespace Presentation
             {
                 return false;
             }
-            float _cardAspect = _cardModelSize.x / _cardModelSize.y;
-            _height = ScreenRowLayout.CardHeightFor(_cards.Count, _aspect, _cardAspect);
-            ScreenRowSlot _slot = ScreenRowLayout.CardSlots(_cards.Count, _aspect, _cardAspect, CardsOpen, RolesShown)[_index];
+            _height = ScreenRowLayout.CardHeightFor(_cards.Count, CardAspect);
+            ScreenRowSlot _slot = ScreenRowLayout.CardSlots(_cards.Count, _aspect, CardAspect, CardsOpen)[_index];
             _centre = new Vector2(_slot.X, _slot.Y);
             return true;
         }
@@ -436,7 +437,7 @@ namespace Presentation
         private readonly List<GraphicRaycaster> _raycasterBuffer = new();
         private readonly List<Collider> _colliderBuffer = new();
 
-        /// <summary>My vote (mockups jour-pov v2 M2): my voted player's card stays raised. Null = none.</summary>
+        /// <summary>My vote (mockups jour-pov v2 M2): my voted player's card stays out of its column. Null = none.</summary>
         public void SetRaisedSeat(ulong? _seat)
         {
             if (_raisedSeat == _seat)
@@ -503,13 +504,17 @@ namespace Presentation
             {
                 return false;
             }
+            int _before = _cards.Count;
             _cards.Clear();
             foreach (Card _card in _boardCards)
             {
-                if (_card != null)
+                if (_card == null)
                 {
-                    _cards.Add(_card);
+                    continue;
                 }
+                // The player's own card first, top left: "Moi" stands above it, where no vote line is.
+                bool _mine = _card.CharacterQuery != null && SeatOf(_card) == _card.CharacterQuery.LocalSeatId;
+                _cards.Insert(_mine ? 0 : _cards.Count, _card);
             }
             UpdateCardScale();
             foreach (Card _card in _cards)
@@ -529,6 +534,7 @@ namespace Presentation
                 SetLitSeat(_lit);
             }
             Relayout(_flySeconds);
+            if (_cards.Count != _before) PlaceRoles(_flySeconds); // the columns' width: what is left to the roles on a narrow screen
             RefreshShadows();
             return true;
         }
@@ -543,9 +549,8 @@ namespace Presentation
                 return;
             }
             UpdateCardScale();
-            float _cardAspect = _cardModelSize.x / _cardModelSize.y;
-            float _height = ScreenRowLayout.CardHeightFor(_cards.Count, _aspect, _cardAspect);
-            ScreenRowSlot[] _slots = ScreenRowLayout.CardSlots(_cards.Count, _aspect, _cardAspect, CardsShown, RolesShown);
+            float _height = ScreenRowLayout.CardHeightFor(_cards.Count, CardAspect), _width = _height * CardAspect;
+            ScreenRowSlot[] _slots = ScreenRowLayout.CardSlots(_cards.Count, _aspect, CardAspect, CardsShown);
             float _scale = _cardScale; // positions are in anchor units, i.e. screen half-heights / _cardScale
             for (int _i = 0; _i < _cards.Count; _i++)
             {
@@ -557,23 +562,42 @@ namespace Presentation
                 var _layer = _card.visualComponents.compositor.GetLayer(TransformLayer);
                 // Anchor space: x = screen right, z = screen up (the anchor is turned so the cards face the camera); the
                 // layer's position is in root units, hence the division by the root's scale.
-                float _raise = CardsShown && _raisedSeat != null && SeatOf(_card) == _raisedSeat
-                    ? ScreenRowLayout.RaisedShare * _height
+                float _out = CardsShown && _raisedSeat != null && SeatOf(_card) == _raisedSeat
+                    ? ScreenRowLayout.RaisedOut * _width
                     : 0f;
                 _layer.DOKill();
-                _layer.DOLocalMoveX(_slots[_i].X / _scale, _seconds).SetEase(Ease.OutCubic);
+                _layer.DOLocalMoveX((_slots[_i].X - _out) / _scale, _seconds).SetEase(Ease.OutCubic);
                 _layer.DOLocalMoveY(0f, _seconds).SetEase(Ease.OutCubic);
-                _layer.DOLocalMoveZ((_slots[_i].Y + _raise) / _scale, _seconds).SetEase(Ease.OutCubic);
+                _layer.DOLocalMoveZ((_slots[_i].Y + HoverRise(_card, _slots[_i].Y, _height)) / _scale, _seconds).SetEase(Ease.OutCubic);
                 _layer.DOScale(1f, _seconds).SetEase(Ease.OutCubic);
                 SlerpToIdentity(_layer, _seconds);
             }
+        }
+
+        private float HoverRise(Card _card, float _y, float _height) =>
+            _card == _hovered && CardsShown ? ScreenRowLayout.HoverRise(_y, _height, _card.visualComponents.hoverZoom) : 0f;
+
+        // A card of the last line grows under the pointer past the bottom of the screen: it goes up a little.
+        private void OnCardHovered(Card _card) => SetHovered(_card);
+
+        private void OnCardUnhovered(Card _card)
+        {
+            if (_hovered == _card) SetHovered(null);
+        }
+
+        private void SetHovered(Card _card)
+        {
+            int _last = ScreenRowLayout.LastLineFrom(_cards.Count);
+            bool _moves = _cards.IndexOf(_hovered) >= _last || _cards.IndexOf(_card) >= _last;
+            _hovered = _card;
+            if (_moves) Relayout(_slideSeconds);
         }
 
         // The card size for the current count and screen, applied to the anchor.
         private void UpdateCardScale()
         {
             _aspect = _camera != null ? _camera.aspect : _aspect;
-            float _height = ScreenRowLayout.CardHeightFor(Mathf.Max(1, _cards.Count), _aspect, _cardModelSize.x / _cardModelSize.y);
+            float _height = ScreenRowLayout.CardHeightFor(Mathf.Max(1, _cards.Count), CardAspect);
             _cardScale = _height / _cardModelSize.y;
             if (_camera != null && _cardAnchor != null)
             {
@@ -832,7 +856,7 @@ namespace Presentation
         }
 
         // The cork (or the bar) fills the roles row's height; the counters sit side by side at its right (mockups
-        // rangees-jour v2 L0 + v1 D3); all smaller if the row would not fit.
+        // rangees-jour v2 L0 + v1 D3); between the chat and the cards, all smaller if the row would not fit.
         private void PlaceRoles(float _seconds)
         {
             if (!IsActive || _rolesBar == null || _rolesBar.parent != _rolesCanvas.transform)
@@ -854,8 +878,8 @@ namespace Presentation
                 }
             }
             float _total = _barWidth + _countersWidth;
-            float _fit = Mathf.Min(1f, ScreenRowLayout.MaxWidthShare * 2f * _aspect / Mathf.Max(0.001f, _total));
-            float _left = -_total * _fit / 2f;
+            ScreenRowLayout.RolesPlace(_total, _cards.Count, _aspect, CardAspect, out float _centreX, out float _fit);
+            float _left = _centreX - _total * _fit / 2f;
             float _y = ScreenRowLayout.RolesCentreY(RolesShown);
 
             MoveRect(_rolesBar, _box.center, new Vector2(_left + _barWidth * _fit / 2f, _y), _barScale * _fit, _seconds);
@@ -972,9 +996,18 @@ namespace Presentation
                 _aspect = _camera.aspect;
                 Relayout(0f);
                 PlaceRoles(0f);
+                LogLayout();
             }
             KeepOnScreenLayer();
             ReadKeys();
+        }
+
+        // What this player's screen gives: a report "the cards cover…" is read here.
+        private void LogLayout()
+        {
+            Diagnostics.Logs.GameLog.Info("ui", "day.rows.layout", "cards", _cards.Count, "columns", ScreenRowLayout.ColumnsFor(_cards.Count),
+                "height", ScreenRowLayout.CardHeightFor(_cards.Count, CardAspect), "left", ScreenRowLayout.CardsLeft(_cards.Count, _aspect, CardAspect),
+                "aspect", _aspect);
         }
 
         /// <summary>
@@ -1069,7 +1102,13 @@ namespace Presentation
             SetCorkOnBar(false);
             Shader.SetGlobalFloat(CardUiLitId, 0f);
             RestoreGraphics();
-            if (_boardManager != null && ReferenceEquals(_boardManager.cardLayoutOverride, this))
+            if (_boardManager == null)
+            {
+                return;
+            }
+            _boardManager.onCardHovered -= OnCardHovered;
+            _boardManager.onCardUnhovered -= OnCardUnhovered;
+            if (ReferenceEquals(_boardManager.cardLayoutOverride, this))
             {
                 _boardManager.cardLayoutOverride = null;
             }

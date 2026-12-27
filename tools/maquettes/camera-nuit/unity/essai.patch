@@ -1,0 +1,483 @@
+diff --git a/Assets/Scripts/Autoplay/AutoplayDriver.cs b/Assets/Scripts/Autoplay/AutoplayDriver.cs
+index 73adf9b09..5a8f1d6a4 100644
+--- a/Assets/Scripts/Autoplay/AutoplayDriver.cs
++++ b/Assets/Scripts/Autoplay/AutoplayDriver.cs
+@@ -205,6 +205,8 @@ namespace Autoplay
+         [Tooltip("Turn captures (-autoplay-turn-captures), board task T21: clean captures at night when this process's seat " +
+                  "wakes (turn-mine-*) and while it sleeps through another layer (turn-other-*).")]
+         public bool turnCaptures;
++        [Tooltip("Mockups camera-nuit (-autoplay-night-view full|short): AutoplayDriverNightView.")]
++        public string nightView;
+         [Tooltip("The Messager's call (-autoplay-ink-answer no): the players of this process let the phone ring instead of picking up.")]
+         public string inkAnswer;
+         [Tooltip("The burning letter (-autoplay-letter-burn candle,front,candle-asleep): one real message per word on the first night, each journalled letter.film just before it is sent.")]
+@@ -438,6 +440,7 @@ namespace Autoplay
+             UpdateCardVisibility(_state);
+             UpdateSurroundings(_state);
+             UpdateTurnCaptures(_state);
++            UpdateNightView(_state);
+             UpdateGraphicsBench(_state);
+             UpdateLetter(_state);
+             UpdateInkCall(_state);
+@@ -1038,6 +1041,7 @@ namespace Autoplay
+                 yield break;
+             }
+ 
++            yield return NightViewPicker(_picker);
+             if (options.pickerHoverTour && _picker.IsRolePicker)
+             {
+                 yield return HoverTourRolePicker(_picker, _opening);
+diff --git a/Assets/Scripts/Autoplay/AutoplayDriverNightView.cs b/Assets/Scripts/Autoplay/AutoplayDriverNightView.cs
+new file mode 100644
+index 000000000..eac76c47b
+--- /dev/null
++++ b/Assets/Scripts/Autoplay/AutoplayDriverNightView.cs
+@@ -0,0 +1,284 @@
++#if UNITY_EDITOR || DEVELOPMENT_BUILD
++using System.Collections;
++using System.Collections.Generic;
++using System.Globalization;
++using System.Linq;
++using Board;
++using Board.BoardCameraSystem;
++using Board.CardComponents;
++using Characters;
++using GameLogic;
++using GameLogic.GameStates;
++using UI.BoardUI;
++using UnityEngine;
++
++namespace Autoplay
++{
++    /// <summary>
++    /// Mockups camera-nuit (<c>-autoplay-night-view</c>): on the host's first turn at night, then on its first player picker
++    /// and its first role picker, the game is held still and the same instant is saved from the night camera at every lean
++    /// (90 = today, down to 60) and, at some leans, from a grid of small turns around the table (the camera following the
++    /// pointer). Files <c>nv-&lt;scene&gt;-&lt;set&gt;-&lt;lean&gt;[-&lt;row&gt;-&lt;column&gt;].jpg</c>. Journal <c>nightview.*</c>.
++    /// </summary>
++    public sealed partial class AutoplayDriver
++    {
++        private readonly HashSet<string> nightViewDone = new();
++        private bool nightViewAwake;
++        private int nightViewLayer = -1;
++        private static readonly float[] NightViewSides = { -4f, -2.5f, -1.5f, -0.75f, 0f, 0.75f, 1.5f, 2.5f, 4f };
++        private static readonly float[] NightViewOvers = { -2.5f, -1f, 0f, 1f, 2.5f };
++
++        private void UpdateNightView(GameState _state)
++        {
++            if (string.IsNullOrEmpty(options.nightView)) return;
++            Character _local = characterManager.GetCharacters(false)
++                .FirstOrDefault(_c => _c && _c.ownerClientId.Value == networkManager.LocalClientId);
++            if (_local == null) return;
++            bool _awake = _local.isAwakened.Value;
++            if (_awake && !nightViewAwake && nightViewDone.Add("turn")) StartCoroutine(NightViewTurn());
++            else if (!_awake && !nightViewAwake && _state is AwakeningState _night && !nightViewDone.Contains("turn")
++                     && _night.currentAwakeningIndex != nightViewLayer && Time.time - stateEnterGameTime > 3f && !inputBusy
++                     && turns.Values.All(_t => _t.active == null))
++            {
++                nightViewLayer = _night.currentAwakeningIndex;
++                StartCoroutine(NightViewAsleep());
++            }
++            nightViewAwake = _awake;
++        }
++
++        private IEnumerator NightViewAsleep()
++        {
++            inputBusy = true;
++            Possess(networkManager.LocalClientId);
++            NightViewNoHover();
++            yield return new WaitForSecondsRealtime(1.6f);
++            yield return NightViewSweep("asleep", false);
++            if (nightViewEvents) nightViewEvents.enabled = true;
++            inputBusy = false;
++        }
++
++        private IEnumerator NightViewTurn()
++        {
++            inputBusy = true;
++            Possess(networkManager.LocalClientId);
++            // The parchment unrolls, burns and goes (AutoplayDriverTurnCaptures), then the lamp is up.
++            yield return new WaitForSecondsRealtime(7f);
++            NightViewNoHover();
++            yield return new WaitForSecondsRealtime(1f);
++            yield return NightViewSweep("turn", true);
++            if (nightViewEvents) nightViewEvents.enabled = true;
++            inputBusy = false;
++        }
++
++        private UnityEngine.EventSystems.EventSystem nightViewEvents;
++
++        // The pointer rests on the middle of the window: the card under it would stay risen on every picture.
++        private void NightViewNoHover()
++        {
++            nightViewEvents = UnityEngine.EventSystems.EventSystem.current;
++            var _pointer = new UnityEngine.EventSystems.PointerEventData(nightViewEvents);
++            if (nightViewEvents) nightViewEvents.enabled = false;
++            foreach (Card _card in FindObjectsByType<Card>(FindObjectsSortMode.None)) _card.OnPointerExit(_pointer);
++        }
++
++        // Called by the visual picker once an opening has settled.
++        private IEnumerator NightViewPicker(CardPickerManager _picker)
++        {
++            if (string.IsNullOrEmpty(options.nightView)) yield break;
++            if (!nightViewAwake || possessedId.HasValue || !nightViewDone.Contains("turn")) yield break; // the host's own choices only
++            string _scene = _picker.IsRolePicker ? "role" : "player";
++            if (!nightViewDone.Add(_scene)) yield break;
++            if (_picker.IsRolePicker)
++            {
++                _picker.HoverFanCard(_picker.FanCards.Where(_c => _c).ElementAtOrDefault(_picker.FanCards.Count / 2));
++            }
++            yield return new WaitForSecondsRealtime(1f);
++            yield return NightViewSweep(_scene, false);
++            if (_picker.IsRolePicker) _picker.HoverFanCard(null);
++        }
++
++        private IEnumerator NightViewSweep(string _scene, bool _grids)
++        {
++            BoardCamera _top = FindObjectsByType<BoardCamera>(FindObjectsInactive.Include, FindObjectsSortMode.None)
++                .FirstOrDefault(_c => _c.boardCameraId == BoardCameraIdEnum.TopBoard);
++            Transform _bar = GameObject.Find("CharactersBar")?.transform;
++            if (_top == null || _bar == null)
++            {
++                Journal.Record("nightview.error", $"camera={_top != null} bar={_bar != null}");
++                yield break;
++            }
++            var _corners = new Vector3[4];
++            ((RectTransform)_bar).GetWorldCorners(_corners);
++            Vector3 _far = _corners.OrderByDescending(_c => _c.z).First();
++            _far.x = 0f;
++            Vector3 _near = new Vector3(0f, -15.01f, -8.64f);
++            foreach (TMPro.TMP_Text _text in FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
++            {
++                if (_text.text != null && _text.text.Contains("Player"))
++                {
++                    _text.text = System.Text.RegularExpressions.Regex.Replace(_text.text, "Player[0-9]+", "Poyo");
++                }
++            }
++            Transform _wall = GameObject.Find("DetectiveWall")?.transform;
++            Vector3 _wallRest = _wall ? _wall.position : Vector3.zero, _wallScale = _wall ? _wall.localScale : Vector3.one;
++            Transform _stand = GameObject.Find("AnonymousMessageStation")?.transform, _lamp = GameObject.Find("LetterLamp")?.transform;
++            Vector3 _lampRest = _lamp ? _lamp.position : Vector3.zero;
++            Vector3 _standRest = _stand ? _stand.position : Vector3.zero, _standScale = _stand ? _stand.localScale : Vector3.one, _barRest = _bar.position, _barScale = _bar.localScale;
++            List<Transform> _counters = new[] { "CorruptionInfo", "RobotInfo", "SkipButton" }.Select(_n => GameObject.Find(_n)?.transform).Where(_t => _t).ToList();
++            List<Pose> _countersRest = _counters.Select(_t => new Pose(_t.position, _t.rotation)).ToList();
++            List<Vector3> _countersScale = _counters.Select(_t => _t.localScale).ToList();
++            Pose _rest = new Pose(_top.transform.position, _top.transform.rotation);
++            float _speed = Time.timeScale;
++            Time.timeScale = 0f;
++            NightTiltTrial.Active = true;
++
++            Pose _view = NightTiltTrial.Today;
++            void Show(Pose _pose, bool _fanFollows, bool _countersFollow)
++            {
++                _view = _pose;
++                NightTiltTrial.View = _pose;
++                NightTiltTrial.FanFollows = _fanFollows;
++                _top.transform.SetPositionAndRotation(_pose.position, _pose.rotation);
++                for (int _i = 0; _i < _counters.Count; _i++)
++                {
++                    Pose _p = _countersFollow ? NightTiltTrial.Carry(_countersRest[_i]) : _countersRest[_i];
++                    // Same picture, a little nearer to the eye: in front of the table's near edge.
++                    float _closer = _countersFollow ? Mathf.Min(0.88f, 0.95f * (-14.7f - _pose.position.y) / Mathf.Min(-1f, _p.position.y - _pose.position.y)) : 1f;
++                    _p.position = Vector3.Lerp(_pose.position, _p.position, _closer);
++                    _counters[_i].SetPositionAndRotation(_p.position, _p.rotation);
++                    _counters[_i].localScale = _countersScale[_i] * _closer;
++                }
++                CardPickerManager.instance?.TrialRefresh();
++            }
++            // The room's own things, for a lean: the small table where it is on screen today, the cork board at today's size.
++            void Adapt(Pose _pose, bool _on)
++            {
++                NightTiltTrial.View = _pose;
++                _bar.localScale = _barScale;
++                _bar.position = _barRest;
++                if (_wall)
++                {
++                    _wall.position = _wallRest;
++                    _wall.localScale = _wallScale;
++                }
++                if (_stand)
++                {
++                    _stand.position = _standRest;
++                    _stand.localScale = _standScale;
++                }
++                if (_lamp) _lamp.position = _lampRest;
++                if (!_on) return;
++                float _angle = _pose.rotation.eulerAngles.x;
++                if (_stand && _angle < 89.5f)
++                {
++                    // Clear of the big table (its left edge, x = -11.4) and whole on screen: smaller and further once the lean is strong.
++                    float _small = Mathf.Lerp(1f, 0.8f, Mathf.InverseLerp(90f, 60f, _angle));
++                    float _x = _standRest.x + 2.8f * (1f - _small);
++                    float _needed = (-_x + 3.1f * _small) / (0.96f * Mathf.Tan(35f * Mathf.Deg2Rad) * 16f / 9f);
++                    float _down = (_pose.position.y - _standRest.y) * Mathf.Sin(_angle * Mathf.Deg2Rad);
++                    float _z = Mathf.Max(_standRest.z, _pose.position.z + (_needed - _down) / Mathf.Cos(_angle * Mathf.Deg2Rad));
++                    _stand.position = new Vector3(_x, _standRest.y, _z);
++                    _stand.localScale = _standScale * _small;
++                    if (_lamp) _lamp.position = _lampRest + _stand.position - _standRest;
++                }
++                (float _width, float _height) Edge(Pose _from)
++                {
++                    ((RectTransform)_bar).GetWorldCorners(_corners);
++                    var _near2 = _corners.OrderBy(_c => _c.z).Take(2).Select(_c => Quaternion.Inverse(_from.rotation) * (_c - _from.position)).ToArray();
++                    return (Mathf.Abs(_near2[0].x / _near2[0].z - _near2[1].x / _near2[1].z), _near2[0].y / _near2[0].z);
++                }
++                float _goal = Edge(NightTiltTrial.Today)._width;
++                (float _now, float _bottom) = Edge(_pose);
++                float _grow = _goal / _now;
++                _bar.localScale = _barScale * _grow;
++                for (int _i = 0; _i < 12; _i++)
++                {
++                    float _gap = _bottom - Edge(_pose)._height;
++                    _bar.position += _pose.rotation * Vector3.up * (_gap * 14f);
++                }
++                if (_wall)
++                {
++                    _wall.position = _bar.position + (_wallRest - _barRest) * _grow;
++                    _wall.localScale = _wallScale * _grow;
++                }
++            }
++            string N(float _v) => _v.ToString("0.0", CultureInfo.InvariantCulture);
++
++            float[] _leans = _grids
++                ? Enumerable.Range(0, 31).Select(_i => 90f - _i).ToArray() : _scene == "asleep" ? new[] { 90f } : new[] { 90f, 85f, 80f, 75f, 70f, 65f };
++            foreach (float _lean in _leans)
++            {
++                Pose _pose = NightTiltTrial.Frame(_lean, 0f, _far, _near, -15.01f, out Vector3 _pivot);
++                Adapt(_pose, true);
++                Show(_pose, true, true);
++                yield return null;
++                yield return null;
++                yield return SaveClean($"nv-{_scene}-lean-{_lean:00}");
++                Journal.Record("nightview.lean", $"{_scene} {_lean:00} eye={_pose.position:0.00} pivot={_pivot:0.00} main={Camera.main.transform.position:0.00} " +
++                    $"rot={Camera.main.transform.eulerAngles:0.0} fov={N(Camera.main.fieldOfView)} {NightViewOutside()}");
++            }
++            // What happens if nothing is adapted: the camera alone is turned.
++            Adapt(NightTiltTrial.Today, false);
++            foreach (float _lean in _scene == "turn" ? new[] { 80f, 70f } : new float[0])
++            {
++                Show(NightTiltTrial.Frame(_lean, 0f, _far, _near, -15.01f, out _), false, false);
++                yield return null;
++                yield return null;
++                yield return SaveClean($"nv-{_scene}-raw-{_lean:00}");
++                Show(new Pose(Vector3.zero, Quaternion.Euler(_lean, 0f, 0f)), false, false);
++                yield return null;
++                yield return null;
++                yield return SaveClean($"nv-{_scene}-turned-{_lean:00}");
++            }
++            if (_grids && options.nightView == "full")
++            {
++                foreach (float _lean in new[] { 80f, 70f })
++                {
++                    Pose _base = NightTiltTrial.Frame(_lean, 0f, _far, _near, -15.01f, out Vector3 _pivot);
++                    float _distance = Vector3.Distance(_base.position, _pivot);
++                    Adapt(_base, true);
++                    for (int _row = 0; _row < 5; _row++)
++                    for (int _column = 0; _column < 9; _column++)
++                    {
++                        // Around the table: the eye goes to the side of the pointer, always looking at the same point.
++                        float _side = NightViewSides[_column], _over = NightViewOvers[_row];
++                        Quaternion _turn = Quaternion.AngleAxis(-_side, Vector3.forward) * Quaternion.Euler(_lean + _over, 0f, 0f);
++                        Show(new Pose(_pivot - _turn * Vector3.forward * _distance, _turn), true, true);
++                        yield return null;
++                        yield return null;
++                        yield return SaveClean($"nv-{_scene}-grid-{_lean:00}-{_row}-{_column}");
++                    }
++                }
++            }
++
++            Adapt(NightTiltTrial.Today, false);
++            Show(NightTiltTrial.Today, true, false);
++            NightTiltTrial.Active = false;
++            CardPickerManager.instance?.TrialRefresh();
++            _top.transform.SetPositionAndRotation(_rest.position, _rest.rotation);
++            Time.timeScale = _speed;
++            Journal.Record("nightview.done", _scene);
++        }
++
++        // Every card of the table (its face's corners) and what lies around it: how much is out of the picture.
++        private string NightViewOutside()
++        {
++            Camera _camera = Camera.main;
++            var _out = new List<string>();
++            var _corners = new Vector3[4];
++            foreach (Card _card in FindObjectsByType<Card>(FindObjectsSortMode.None))
++            {
++                RectTransform _face = _card.GetComponentInChildren<Canvas>()?.transform as RectTransform;
++                if (_face == null) continue;
++                _face.GetWorldCorners(_corners);
++                foreach (Vector3 _corner in _corners)
++                {
++                    Vector3 _p = _camera.WorldToViewportPoint(_corner);
++                    if (_p.x < 0f || _p.x > 1f || _p.y < 0f || _p.y > 1f) { _out.Add(DescribeCard(_card)); break; }
++                }
++            }
++            return $"out=[{string.Join(",", _out)}]";
++        }
++    }
++}
++#endif
+diff --git a/Assets/Scripts/Autoplay/CdpAutoplayGame.cs b/Assets/Scripts/Autoplay/CdpAutoplayGame.cs
+index ec23b8b7b..5af1a61ed 100644
+--- a/Assets/Scripts/Autoplay/CdpAutoplayGame.cs
++++ b/Assets/Scripts/Autoplay/CdpAutoplayGame.cs
+@@ -542,6 +542,7 @@ namespace Autoplay
+                 povFovs = _context.Config.Option("pov-fovs"),
+                 povRowsOff = _context.Config.Flag("pov-rows-off"),
+                 turnCaptures = _context.Config.Flag("turn-captures"),
++                nightView = _context.Config.Option("night-view"),
+                 inkAnswer = _context.Config.Option("ink-answer"),
+                 letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                 letterOnly = _context.Config.Flag("letter-only"),
+@@ -1856,6 +1857,7 @@ namespace Autoplay
+                 povFovs = _context.Config.Option("pov-fovs"),
+                 povRowsOff = _context.Config.Flag("pov-rows-off"),
+                 turnCaptures = _context.Config.Flag("turn-captures"),
++                nightView = _context.Config.Option("night-view"),
+                 inkAnswer = _context.Config.Option("ink-answer"),
+                 letterBurn = AutoplayDriver.LetterNight(_context.Config),
+                 letterOnly = _context.Config.Flag("letter-only"),
+diff --git a/Assets/Scripts/Characters/CharacterManager.cs b/Assets/Scripts/Characters/CharacterManager.cs
+index d82d76818..342c7509f 100644
+--- a/Assets/Scripts/Characters/CharacterManager.cs
++++ b/Assets/Scripts/Characters/CharacterManager.cs
+@@ -487,7 +487,7 @@ namespace Characters
+             ulong _debugId = 100 + (ulong)instance.GetCharacters().Count(_c => !_c.isFake && _c.ownerClientId.Value >= 100);
+             
+             // Add to LobbyPlayerInfoHolder first so name/info is available
+-            LobbyPlayerInfoHolder.instance.AddDebugPlayer(_debugId, $"Simulated {_debugId - 99}");
++            LobbyPlayerInfoHolder.instance.AddDebugPlayer(_debugId, new[] { "Wouh", "Kiwi", "Uptn", "Alex", "Brandon", "Nour", "Mochi", "Sasha", "Léo", "Zouzou", "Milo", "Ines", "Hugo" }[(int)((_debugId - 100) % 13)]);
+             
+             AddNewCharacter(_debugId);
+         }
+diff --git a/Assets/Scripts/UI/BoardUI/CardPickerManager.cs b/Assets/Scripts/UI/BoardUI/CardPickerManager.cs
+index b6e04dbdb..a0d58d5e2 100644
+--- a/Assets/Scripts/UI/BoardUI/CardPickerManager.cs
++++ b/Assets/Scripts/UI/BoardUI/CardPickerManager.cs
+@@ -367,6 +367,21 @@ namespace UI.BoardUI
+             }
+         }
+ 
++#if UNITY_EDITOR || DEVELOPMENT_BUILD
++        /// <summary>Mockup only: the fan and the pinned card laid out again for the leaned camera, at once.</summary>
++        public void TrialRefresh()
++        {
++            if (IsRolePicker) LayoutRoleFan(0f);
++            if (currentPinnedCardInstance && pinnedCardRightAnchor)
++            {
++                Pose _rest = new Pose(pinnedCardRightAnchor.position,
++                    PinnedCardIsBackUp ? pinnedCardRightAnchor.rotation * BackSideUp : pinnedCardRightAnchor.rotation);
++                if (NightTiltTrial.Active && NightTiltTrial.FanFollows) _rest = NightTiltTrial.Carry(_rest);
++                currentPinnedCardInstance.transform.SetPositionAndRotation(_rest.position, _rest.rotation);
++            }
++        }
++#endif
++
+         /// <summary>Tweens every role card to its place in the fan, the hovered one risen along its slant.</summary>
+         private void LayoutRoleFan(float _duration)
+         {
+@@ -383,6 +398,22 @@ namespace UI.BoardUI
+ 
+                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
+                 _layer.DOKill();
++#if UNITY_EDITOR || DEVELOPMENT_BUILD
++                if (NightTiltTrial.Active)
++                {
++                    Pose _carried = NightTiltTrial.CarryLocal(_card.transform.parent, _slots[_i].position, Quaternion.Euler(0f, _slots[_i].yaw, 0f));
++                    DOTween.Kill(_layer);
++                    // The hovered card's own animation slides it along the table: along the leaned fan instead.
++                    Vector3 _slant = Quaternion.Euler(0f, _slots[_i].yaw, 0f) * Vector3.forward;
++                    Vector3 _lift = _i == _hovered && NightTiltTrial.FanFollows
++                        ? (NightTiltTrial.View.rotation * Quaternion.Inverse(NightTiltTrial.Today.rotation) * _slant - _slant) * CardRoleAnimation.HOVER_LIFT
++                        : Vector3.zero;
++                    _layer.localPosition = _carried.position + _lift;
++                    _layer.localRotation = _carried.rotation;
++                    _layer.localScale = Vector3.one * _slots[_i].scale;
++                    continue;
++                }
++#endif
+                 _layer.DOLocalMove(_slots[_i].position, _duration).SetEase(Ease.OutQuint);
+                 _layer.DOLocalRotate(new Vector3(0f, _slots[_i].yaw, 0f), _duration).SetEase(Ease.OutQuint);
+                 _layer.DOScale(_slots[_i].scale, _duration).SetEase(Ease.OutQuint);
+diff --git a/Assets/Scripts/UI/BoardUI/NightTiltTrial.cs b/Assets/Scripts/UI/BoardUI/NightTiltTrial.cs
+new file mode 100644
+index 000000000..438ef703c
+--- /dev/null
++++ b/Assets/Scripts/UI/BoardUI/NightTiltTrial.cs
+@@ -0,0 +1,76 @@
++#if UNITY_EDITOR || DEVELOPMENT_BUILD
++using UnityEngine;
++
++namespace UI.BoardUI
++{
++    /// <summary>
++    /// Mockup only (maquettes camera-nuit): the night camera leaned from the straight-down view. Keeps the table framed as
++    /// today (the cork board's top and the table's near edge stay at the same height on screen) and carries with the camera
++    /// what must look exactly as today (the role fan, the pinned card, the counters).
++    /// </summary>
++    public static class NightTiltTrial
++    {
++        public static readonly Pose Today = new Pose(Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
++        public static Pose View = Today;
++        public static bool FanFollows = true;
++        public static bool Active;
++
++        /// <summary>The same place seen from the leaned camera as <paramref name="_world"/> is from today's.</summary>
++        public static Pose Carry(Pose _world)
++        {
++            Quaternion _turn = View.rotation * Quaternion.Inverse(Today.rotation);
++            return new Pose(View.position + _turn * (_world.position - Today.position), _turn * _world.rotation);
++        }
++
++        /// <summary>A pose in <paramref name="_space"/>'s own coordinates, carried, back in the same coordinates.</summary>
++        public static Pose CarryLocal(Transform _space, Vector3 _position, Quaternion _rotation)
++        {
++            if (!Active || !FanFollows || _space == null)
++            {
++                return new Pose(_position, _rotation);
++            }
++            Pose _carried = Carry(new Pose(_space.TransformPoint(_position), _space.rotation * _rotation));
++            return new Pose(_space.InverseTransformPoint(_carried.position), Quaternion.Inverse(_space.rotation) * _carried.rotation);
++        }
++
++        /// <summary>The view leaned to <paramref name="_pitch"/> degrees (90 = today), the two marks kept at their height.</summary>
++        public static Pose Frame(float _pitch, float _yaw, Vector3 _far, Vector3 _near, float _tableY, out Vector3 _pivot)
++        {
++            float _farGoal = Height(Today, _far), _nearGoal = Height(Today, _near);
++            float _low = 6f, _high = 45f;
++            Pose _pose = Today;
++            _pivot = new Vector3(0f, _tableY, 0f);
++            for (int _i = 0; _i < 40; _i++)
++            {
++                float _distance = (_low + _high) / 2f;
++                float _back = -20f, _front = 20f;
++                for (int _k = 0; _k < 40; _k++)
++                {
++                    float _z = (_back + _front) / 2f;
++                    _pivot = new Vector3(0f, _tableY, _z);
++                    _pose = Orbit(_pivot, _pitch, 0f, _distance);
++                    // The further the camera looks, the lower the near edge.
++                    if (Height(_pose, _near) < _nearGoal) _front = _z; else _back = _z;
++                }
++                if (Height(_pose, _far) > _farGoal) _low = _distance; else _high = _distance;
++            }
++            float _found = (_low + _high) / 2f;
++            return Orbit(_pivot, _pitch, _yaw, _found);
++        }
++
++        public static Pose Orbit(Vector3 _pivot, float _pitch, float _yaw, float _distance)
++        {
++            // Yaw around the table's own vertical, then the lean: a small turn stays a small turn even looking straight down.
++            Quaternion _turn = Quaternion.AngleAxis(_yaw, Vector3.forward) * Quaternion.Euler(_pitch, 0f, 0f);
++            return new Pose(_pivot - _turn * Vector3.forward * _distance, _turn);
++        }
++
++        // Height on screen over depth (the field is the same for every view).
++        private static float Height(Pose _view, Vector3 _point)
++        {
++            Vector3 _local = Quaternion.Inverse(_view.rotation) * (_point - _view.position);
++            return _local.y / Mathf.Max(0.01f, _local.z);
++        }
++    }
++}
++#endif

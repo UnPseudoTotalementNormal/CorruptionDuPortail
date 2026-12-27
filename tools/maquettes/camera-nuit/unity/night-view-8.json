@@ -1,0 +1,38 @@
+{
+  "name": "night-view-8",
+  "goal": "Mockups camera-nuit: the same instants of the host's first night (its turn, its player choice, its role choice), saved from the night camera at every lean from 90 to 60 degrees and from small turns around the table.",
+  "mode": "build",
+  "seed": 4242,
+  "seedRetries": 0,
+  "timescale": 1,
+  "timeout": 600,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-night-view",
+    "full",
+    "-autoplay-players",
+    "8",
+    "-autoplay-force-roles",
+    "Mage",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-chat-words"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "nightview.done",
+      "detail": "turn",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "nightview.error",
+      "min": 0,
+      "max": 0
+    }
+  ]
+}

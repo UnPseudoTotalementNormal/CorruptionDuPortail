@@ -231,6 +231,9 @@ A text written the old way compiles, reads fine in French and stays French for a
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
 - **The cards of a choice have their own light** (`PickerStage`, maquettes ecrans-choix v3): while `AboveBlurCamera` draws, every
   lamp of the room is off and one directional light is on. A lamp added near them does nothing; tune `PickerStage` instead.
+- **The FrostCanvas veil is shared**: a choice darkens the game (`Background`), the anonymous letter blurs it (`LetterBackground`), and the
+  chat and the night sheet read its alpha. The blurred picture (`_BackgroundBlurSource`) is only made while a `BackgroundBlurUser` is
+  active: an image that shows it without one shows an old picture, or black.
 - **A panel that asks what is drawn over it** (`NightRoleSheetBackdrop`) must skip itself: while a button is held Unity's `PanelRaycaster`
   answers with the panel that took the press, wherever the pointer is. The sheet hid itself from the release: hover fine, every click
   dropped, for ten days (2026-12-26). What the scene camera draws with the world is under it too. A click is proven by a virtual mouse

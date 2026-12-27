@@ -80,6 +80,7 @@ namespace UI.BoardUI
         [SerializeField] private RectTransform instructionPlayerSelectionPosition;
 
         [Header("Character picker settings")]
+        [Tooltip("De combien les cartes sélectionnables se soulèvent ; elles se redressent en même temps face au joueur, comme l'éventail.")]
         [SerializeField] private float characterPickerLiftHeight = 0.15f;
 
         [Header("Pinned Card Settings")]
@@ -112,6 +113,7 @@ namespace UI.BoardUI
         private readonly Dictionary<Card, Action<Card>> cardClickHandlers = new();
         private readonly List<Card> liftedCharacterCards = new();
         private readonly Dictionary<Card, int> liftedCharacterOriginalLayers = new();
+        private readonly List<Card> raisedTableCards = new();
         private readonly List<Action<Role>> subscribedRoleCallbacks = new();
         private readonly List<Action<Character>> subscribedCharacterCallbacks = new();
         private bool isPickerActive;
@@ -731,10 +733,7 @@ namespace UI.BoardUI
                     continue;
                 }
 
-                TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
-                _layer.DOKill();
-
-                _layer.DOLocalMove(new Vector3(0, characterPickerLiftHeight, 0), TWEEN_DURATION).SetEase(Ease.OutQuint);
+                RaiseTowardsPlayer(_compositor);
 
                 Character _capturedChar = _card.characterInfo;
                 Action<Card> _clickHandler = _ => OnCharacterSelectedInternal(_capturedChar);
@@ -750,6 +749,55 @@ namespace UI.BoardUI
                 return;
             }
             Diagnostics.Logs.GameLog.Info("picker", "picker.open", "type", "character", "candidates", cardClickHandlers.Count);
+        }
+
+        // A card that can be chosen comes up a little and tips up to face the player: around the x axis alone, never sideways
+        // (Poyo, 2026-12-27). The night camera leans the same way for every card, so this is the turn of the fan.
+        private void RaiseTowardsPlayer(TransformCompositorComponent _compositor)
+        {
+            TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
+            _layer.DOKill();
+            _layer.DOLocalMove(new Vector3(0f, characterPickerLiftHeight, 0f), TWEEN_DURATION).SetEase(Ease.OutQuint);
+            _layer.DOLocalRotate(FanFrame.Turn(0f).eulerAngles, TWEEN_DURATION).SetEase(Ease.OutQuint);
+        }
+
+        private static void LayOnTable(TransformCompositorComponent _compositor, bool _instant)
+        {
+            TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
+            _layer.DOKill();
+            if (_instant)
+            {
+                _layer.localPosition = Vector3.zero;
+                _layer.localRotation = Quaternion.identity;
+                return;
+            }
+            _layer.DOLocalMove(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+            _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+        }
+
+        /// <summary>The portal's player choice is a click on the table, without this picker: the cards it offers rise the
+        /// same way, for the one who chooses. <see cref="LayTableCards"/> puts them back.</summary>
+        public void RaiseTableCards(Func<Card, bool> _offered)
+        {
+            LayTableCards();
+            foreach (Card _card in boardManager.visibleCards.Where(_c => _c && _c.characterInfo && _offered(_c)))
+            {
+                TransformCompositorComponent _compositor = _card.GetTransformCompositor();
+                if (_compositor == null) continue;
+                RaiseTowardsPlayer(_compositor);
+                raisedTableCards.Add(_card);
+            }
+            Diagnostics.Logs.GameLog.Info("picker", "table.cards.raised", "count", raisedTableCards.Count);
+        }
+
+        public void LayTableCards()
+        {
+            foreach (Card _card in raisedTableCards)
+            {
+                TransformCompositorComponent _compositor = _card ? _card.GetTransformCompositor() : null;
+                if (_compositor != null) LayOnTable(_compositor, false);
+            }
+            raisedTableCards.Clear();
         }
 
         private void OnPlayerCardHovered(Card _card)
@@ -957,18 +1005,7 @@ namespace UI.BoardUI
                 TransformCompositorComponent _compositor = _card.GetTransformCompositor();
                 if (_compositor == null) continue;
 
-                TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
-                _layer.DOKill();
-
-                if (_instantCharacterReset)
-                {
-                    _layer.localPosition = Vector3.zero;
-                    _layer.localEulerAngles = Vector3.zero;
-                    continue;
-                }
-
-                _layer.DOLocalMove(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
-                _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+                LayOnTable(_compositor, _instantCharacterReset);
             }
             liftedCharacterCards.Clear();
             liftedCharacterOriginalLayers.Clear();

@@ -33,8 +33,12 @@ namespace FX.Letter
         [SerializeField] private GameManager _gameManager;
         [SerializeField] private AvatarCameraArbiter _arbiter;
         [SerializeField] private LetterSendOff _sendOff;
-        [Tooltip("The blur of the player and role choices.")]
+        [Tooltip("The veil over the game, shared with the player and role choices.")]
         [SerializeField] private CanvasGroup _frost;
+        [Tooltip("What that veil shows while the letter is up: the game blurred (maquettes message-anonyme v1, F1).")]
+        [SerializeField] private GameObject _blurredVeil;
+        [Tooltip("What it shows for a choice: the game darkened.")]
+        [SerializeField] private GameObject _choiceVeil;
 
         [Header("On the screen's canvas")]
         [Tooltip("1600 x 900, in the middle of the screen: scaled to its height, like the letter behind it.")]
@@ -110,6 +114,8 @@ namespace FX.Letter
             Assert.IsNotNull(_arbiter, "LetterWriting._arbiter is not wired — wire the AvatarCameraArbiter in GameScene.");
             Assert.IsNotNull(_sendOff, "LetterWriting._sendOff is not wired — wire the LetterSendOff in GameScene.");
             Assert.IsNotNull(_frost, "LetterWriting._frost is not wired — wire the FrostCanvas in GameScene.");
+            Assert.IsNotNull(_blurredVeil, "LetterWriting._blurredVeil is not wired — wire the FrostCanvas's LetterBackground in GameScene.");
+            Assert.IsNotNull(_choiceVeil, "LetterWriting._choiceVeil is not wired — wire the FrostCanvas's Background in GameScene.");
             Assert.IsNotNull(_field, "LetterWriting._field is not wired — wire the sheet's field in GameScene.");
             Assert.IsNotNull(_burningLetter, "LetterWriting._burningLetter is not wired — wire LetterBurn.asset.");
             _canvas = _stage.GetComponentInParent<Canvas>(true).rootCanvas;
@@ -165,6 +171,7 @@ namespace FX.Letter
             _screen.blocksRaycasts = true;
             _arbiter.SetOverlayOpen(this, true);
             _frost.DOKill();
+            Blur(true);
             if (TooltipManager.instance) TooltipManager.instance.SetPickerVeil(true);
             // The keyboard is the letter's at once: what is typed while the sheet comes out is written on it, never a game key.
             _field.interactable = true;
@@ -315,7 +322,7 @@ namespace FX.Letter
             }
             if (CardPickerManager.instance != null && CardPickerManager.instance.IsPickerActive)
             {
-                Cut("picker-open"); // a choice asked by the server: the blur is its own now
+                Cut("picker-open"); // a choice asked by the server: the veil is its own now
                 return;
             }
             if (Query.GetGameState(Query.currentGameStateIndex.Value) is not AwakeningState)
@@ -405,8 +412,15 @@ namespace FX.Letter
                 return;
             }
             _frost.alpha = 0f;
+            Blur(false);
             _arbiter.SetOverlayOpen(this, false);
             if (TooltipManager.instance) TooltipManager.instance.SetPickerVeil(false);
+        }
+
+        private void Blur(bool _on)
+        {
+            _blurredVeil.SetActive(_on);
+            _choiceVeil.SetActive(!_on);
         }
 
         /// <summary>What this instant looks like.</summary>

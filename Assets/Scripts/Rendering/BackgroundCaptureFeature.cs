@@ -13,7 +13,8 @@ using UnityEngine.Rendering.Universal;
 /// Le downsample + l'upscale bilinéaire + le gaussien donnent un vrai flou doux, pas
 /// une simple copie. Régler avec downsample / iterations / spread.
 ///
-/// Ne tourne qu'en Game / Scene View. Purement additive : n'altère pas l'image affichée.
+/// Ne tourne qu'en Game / Scene View, et seulement tant qu'un BackgroundBlurUser est actif (la lettre qu'on écrit).
+/// Purement additive : n'altère pas l'image affichée.
 /// Le voile (InstructionCanvas) est en Screen Space - Overlay → composité APRÈS cette
 /// capture → jamais dans _BackgroundBlurSource → aucun feedback.
 /// </summary>
@@ -68,7 +69,7 @@ public class BackgroundCaptureFeature : ScriptableRendererFeature
         var camType = renderingData.cameraData.cameraType;
         if (camType != CameraType.Game && camType != CameraType.SceneView)
             return;
-        if (blurMaterial == null)
+        if (blurMaterial == null || !BackgroundBlurUser.Any)
             return;
 
         pass.Setup(blurMaterial, Mathf.Max(1, downsample), Mathf.Max(1, iterations), Mathf.Max(0.5f, spread));

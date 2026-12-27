@@ -35,7 +35,7 @@ namespace Board.UI.PowerBar.Acts
     /// (PropsAssetBuilder), brought to life by <see cref="PowerBarObject3D"/>. Local presentation only: each pose is a
     /// function of the time, nothing here decides anything.
     ///
-    /// Heights are world units over the table, at the object's own foot. The night's camera looks straight down, so a thing
+    /// Heights are world units over the table, at the object's own foot. The night's camera looks almost straight down (78 degrees), so a thing
     /// that rises must follow the line of sight to stay over its card: <see cref="Over"/>.
     /// </summary>
     public abstract class PowerObjectActor : MonoBehaviour, IPowerActPlayer
@@ -300,7 +300,7 @@ namespace Board.UI.PowerBar.Acts
         }
 
         // Lying on its back, its face to the camera and the top of its head up the screen: how a model that looks along -Z and
-        // stands along +Y shows its face to a camera that looks straight down.
+        // stands along +Y shows its face to a camera that looks (almost) straight down.
         private static readonly Quaternion FaceUp = Quaternion.LookRotation(Vector3.down, Vector3.forward);
 
         /// <summary>

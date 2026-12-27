@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Board;
 using CorruptionDuPortail.Domain;
+using TMPro;
+using UI.CardUI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,24 +10,29 @@ namespace Presentation
 {
     /// <summary>
     /// The shadows the day rows cast on the room behind them (mockups ui-jour-ombre v2 O6, Poyo 2026-12-16: the day UI
-    /// seemed to float): under every card of the row and the framed cork, a tight dark halo all around plus a soft shadow
-    /// falling down, as if lit from above. The counters have no body of their own, only an icon and a number: theirs
-    /// follows that shape (<see cref="ShapeShadow"/>), a rectangle there was an opaque black box on the lit floor. Drawn
-    /// on a world canvas a few centimetres behind the rows, under them (sorting order), each shadow the screen rectangle
-    /// of its element as the camera sees it, every frame: it follows the slides (keys 1 / 2), the raised card and the
-    /// flights to and from the table by itself. An element far from the camera (a card on the table, flying, or gone to
-    /// its cat's front, T19) casts none: the shadow belongs to the screen plane. Local presentation only.
+    /// seemed to float). One and the same shadow for the cards, the framed cork and the counters (Poyo, 2026-12-26: "sinon
+    /// c'est différent pour rien"): a soft dark edge, the same on every side (mockups ombre-cartes-jour v1 A3), drawn from
+    /// <see cref="Layers"/> and <see cref="Grow"/> only. It follows what is really there: a card's body, not the words
+    /// around it ("Moi", "N'a pas voté" have a light veil of their own to be read), the cork's frame, a counter's icon and
+    /// number (<see cref="ShapeShadow"/>). Anything wider is a black block on the floor the day's lamp lights. Drawn on a
+    /// world canvas a few centimetres behind the rows, under them (sorting order), each shadow the screen rectangle of its
+    /// element as the camera sees it, every frame: it follows the slides (keys 1 / 2), the raised card and the flights to
+    /// and from the table by itself. An element far from the camera (a card on the table, flying, or gone to its cat's
+    /// front, T19) casts none: the shadow belongs to the screen plane. Local presentation only.
     /// </summary>
     [DefaultExecutionOrder(330)] // after the rows and their tweens have placed everything for this frame
     public class DayRowShadows : MonoBehaviour
     {
-        // The three layers, in screen pixels of a 900-pixel-high screen (the mockup's numbers): offset down, blur, strength.
-        private static readonly (float down, float blur, float alpha)[] Layers =
+        // In screen pixels of a 900-pixel-high screen (the mockups' numbers): how far the shadow spreads past what casts it
+        // ("un poil plus d'ombre", Poyo 2026-12-26: 0 in the mockup), then each layer's blur and strength.
+        public const float Grow = 4f;
+        public static readonly (float blur, float alpha)[] Layers =
         {
-            (0f, 5f, 1f),      // the halo, tight, all around
-            (16f, 12f, 0.95f), // the shadow falling under it
-            (34f, 30f, 0.85f), // and its wide soft end
+            (9f, 0.95f), // the edge, against it
+            (22f, 0.9f), // fading into the room
         };
+        private const float WordsBlur = 11f;
+        private const float WordsStrength = 0.85f;
         private const float ScreenPixels = 900f;
         // Under everything the rows draw on the ScreenUI layer: the cork's backdrop (-2), the roles' row (-1), the cards, and the card's vote line
         // ("N'a pas voté", Card.prefab VoteCanvas at -100), which a shadow drawn after it would cover.
@@ -44,9 +51,9 @@ namespace Presentation
         private sealed class Target
         {
             public Transform Root;
-            public Transform Model;      // a card's 3D body (its corners count with the graphics')
+            public Transform Model;      // a card's 3D body
+            public Graphic[] Words;      // what a card shows outside its body, on the bare room
             public RectTransform Box;    // a box drawn whole (the framed cork)
-            public Graphic[] Graphics;   // what is drawn of it; the shadow covers what shows
         }
 
         private sealed class CounterShadow
@@ -95,23 +102,25 @@ namespace Presentation
         public void SetTargets(IReadOnlyList<Card> _cards, RectTransform _roles, IReadOnlyList<RectTransform> _counters)
         {
             _targets.Clear();
-            int _cardCount = 0;
+            int _cardCount = 0, _wordsCount = 0;
             foreach (Card _card in _cards)
             {
                 if (_card == null) continue;
                 Transform _model = FindDeep(_card.transform, "3DModel");
-                _targets.Add(new Target { Root = _card.transform, Model = _model, Graphics = CardGraphics(_card) });
+                Graphic[] _words = CardWords(_card);
+                _targets.Add(new Target { Root = _card.transform, Model = _model, Words = _words });
                 _cardCount++;
+                _wordsCount += _words.Length;
             }
             if (_roles != null)
             {
-                _targets.Add(new Target { Root = _roles, Box = _roles, Graphics = new Graphic[0] });
+                _targets.Add(new Target { Root = _roles, Box = _roles });
             }
             foreach (RectTransform _counter in _counters)
             {
                 if (_counter != null) AddCounter(_counter);
             }
-            Diagnostics.Logs.GameLog.Info("ui", "day.rows.shadows", "cards", _cardCount, "roles", _roles != null, "counters", _counterShadows.Count);
+            Diagnostics.Logs.GameLog.Info("ui", "day.rows.shadows", "cards", _cardCount, "words", _wordsCount, "roles", _roles != null, "counters", _counterShadows.Count);
         }
 
         // Made once per counter: its baked shadow is kept from one day to the next.
@@ -142,15 +151,13 @@ namespace Presentation
             });
         }
 
-        // Everything a card shows (faces, the vote panel under it, the "me" mark): not its effects' particles.
-        private static Graphic[] CardGraphics(Card _card)
+        // The "me" mark over the card and the vote line under it: the card's own faces are on its body.
+        private static Graphic[] CardWords(Card _card)
         {
             var _list = new List<Graphic>();
-            foreach (Graphic _g in _card.GetComponentsInChildren<Graphic>(true))
-            {
-                if (_g is SoftShadowGraphic) continue;
-                _list.Add(_g);
-            }
+            MeIconCard _me = _card.GetComponentInChildren<MeIconCard>(true);
+            if (_me != null) _list.AddRange(_me.GetComponentsInChildren<Graphic>(true));
+            if (_card.voteCanvas != null && _card.voteCanvas.votesText != null) _list.Add(_card.voteCanvas.votesText);
             return _list.ToArray();
         }
 
@@ -177,14 +184,12 @@ namespace Presentation
                     // Full on the screen plane, none once the element is far into the room.
                     float _alpha = _fade * Nearness(_depth);
                     if (_alpha <= 0.001f) continue;
-                    foreach (var _layer in Layers)
+                    foreach (var _layer in Layers) Draw(_rect, Grow * _unit, _layer.blur * _unit, _layer.alpha * _alpha);
+                    if (_target.Words == null) continue;
+                    foreach (Graphic _word in _target.Words)
                     {
-                        SoftShadowGraphic _shadow = Next();
-                        RectTransform _r = _shadow.rectTransform;
-                        _r.anchoredPosition = new Vector2(_rect.center.x, _rect.center.y - _layer.down * _unit);
-                        _r.sizeDelta = _rect.size;
-                        _shadow.Blur = _layer.blur * _unit;
-                        _shadow.color = new Color(0f, 0f, 0f, _layer.alpha * _alpha);
+                        if (!TryWordRect(_word, out Rect _wordRect)) continue;
+                        Draw(_wordRect, 0f, WordsBlur * _unit, WordsStrength * _alpha * _word.canvasRenderer.GetInheritedAlpha());
                     }
                 }
             }
@@ -193,6 +198,15 @@ namespace Presentation
             {
                 if (_pool[_i].enabled) _pool[_i].enabled = false;
             }
+        }
+
+        private void Draw(Rect _rect, float _grow, float _blur, float _alpha)
+        {
+            SoftShadowGraphic _shadow = Next();
+            _shadow.rectTransform.anchoredPosition = _rect.center;
+            _shadow.rectTransform.sizeDelta = _rect.size + Vector2.one * (2f * _grow);
+            _shadow.Blur = _blur;
+            _shadow.color = new Color(0f, 0f, 0f, _alpha);
         }
 
         private float Nearness(float _depth) => Mathf.InverseLerp(_distance * 2.5f, _distance * 1.3f, _depth);
@@ -282,20 +296,33 @@ namespace Presentation
                     Add(_corner, ref _min, ref _max, ref _depthSum, ref _count);
                 }
             }
-            foreach (Graphic _g in _target.Graphics)
-            {
-                if (_g == null || !_g.enabled || !_g.gameObject.activeInHierarchy) continue;
-                if (_g.color.a < 0.05f || _g.canvasRenderer.GetInheritedAlpha() < 0.05f) continue;
-                _g.rectTransform.GetWorldCorners(_corners);
-                foreach (Vector3 _corner in _corners)
-                {
-                    Add(_corner, ref _min, ref _max, ref _depthSum, ref _count);
-                }
-            }
             if (_count == 0) return false;
             _rect = Rect.MinMaxRect(_min.x, _min.y, _max.x, _max.y);
             _depth = _depthSum / _count;
             return _depth > 0.01f;
+        }
+
+        // Where a word or a mark is seen on the shadow plane: what is written, not the wider box it is written in.
+        private bool TryWordRect(Graphic _word, out Rect _rect)
+        {
+            _rect = default;
+            if (_word == null || !_word.isActiveAndEnabled) return false;
+            if (_word.color.a < 0.05f || _word.canvasRenderer.GetInheritedAlpha() < 0.05f) return false;
+            Bounds _bounds = _word is TMP_Text _text
+                ? _text.textBounds
+                : new Bounds(_word.rectTransform.rect.center, _word.rectTransform.rect.size);
+            if (_bounds.size.x <= 0f || _bounds.size.y <= 0f) return false; // nothing written
+            Vector2 _min = new Vector2(float.MaxValue, float.MaxValue), _max = new Vector2(float.MinValue, float.MinValue);
+            float _depthSum = 0f;
+            int _count = 0;
+            for (int _i = 0; _i < 4; _i++)
+            {
+                Vector3 _local = new Vector3((_i & 1) == 0 ? _bounds.min.x : _bounds.max.x, (_i & 2) == 0 ? _bounds.min.y : _bounds.max.y, 0f);
+                Add(_word.transform.TransformPoint(_local), ref _min, ref _max, ref _depthSum, ref _count);
+            }
+            if (_count < 4) return false;
+            _rect = Rect.MinMaxRect(_min.x, _min.y, _max.x, _max.y);
+            return true;
         }
 
         // A world point projected on the shadow plane, in its canvas units.

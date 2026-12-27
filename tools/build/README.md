@@ -26,6 +26,7 @@ The build runs in its own process, so notifications keep flowing during a build.
 | Changelog | `claude -p` (Opus), then `codex exec`, then `gemini -p`, with `.github/changelog-prompt.md`, commits since the last successful build |
 | « ✅ Builds réussies » / « ⚠️ n builds sur 3 » | webhook **Builder** (#builds), download links = Drive |
 | « ❌ Builds échouées » | webhook **Dev**, link = the build's Drive folder (logs) |
+| Sounds waiting for Wouh | `tools/sound/drive.py push` each time the FMOD project changes on Dev, tried again after 30 min if it fails (`sounds drive` in `local_ci.log`) |
 | Cleanup | the 3 newest builds stay on Drive, older ones deleted (not trashed) |
 | Anti-crack | once all 3 builds are out, Firestore `config/version` (`minVersion`) is raised to this build's version: every older build stops at its next launch (`MinimumVersionCheck.cs`, blocked too when the minimum cannot be read). A failed flavor keeps the old minimum. Admin write with `gcloud auth print-access-token` |
 
@@ -37,9 +38,11 @@ State and logs: `%LOCALAPPDATA%\CdpLocalCI\` (`state.json`: last build number, l
 Setup (done once on Poyo's PC, 2026-11-09):
 - `.env` (gitignored): `DISCORD_DEV_WEBHOOK`, `DISCORD_BUILD_WEBHOOK` (the webhooks « Dev » and « Builder » of the
   workflow, read through the bot: `GET /guilds/{id}/webhooks`).
-- rclone remote `gdrive` (`rclone config create gdrive drive scope=drive.file`, account azertizeryt@gmail.com):
-  sees only the files it created. rclone warns its shared Google client id retires during 2026: when uploads stop,
-  create an own client id (https://rclone.org/drive/#making-your-own-client-id) and `rclone config update gdrive`.
+- rclone remote `gdrive-sons` (account azertizeryt@gmail.com, scope `drive.file`), the game's own Google client since
+  2026-12-26, shared with the sounds: how to set it up again is in `tools/sound/README.md`. It writes in the same
+  « Corruption du Portail - Builds » folder as before, reached by its id. The old remote `gdrive` (rclone's shared
+  client, overloaded and retired during 2026) only prunes b40 and older, which no other client can see; if it dies
+  before, delete them by hand on the Drive (`NOT pruned` / `not listed` in `local_ci.log`).
 - `python tools/build/local_ci.py install`: starts the watcher with the PC's own Python (`pythonw`, not a venv)
   and puts `CdP Local CI.cmd` in the Startup folder (an ONLOGON scheduled task needs admin rights).
 

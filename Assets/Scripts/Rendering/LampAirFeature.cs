@@ -18,6 +18,9 @@ public class LampAirFeature : ScriptableRendererFeature
     private static readonly int ColourId = Shader.PropertyToID("_LampAirColour");
     private static readonly int StepsId = Shader.PropertyToID("_LampAirSteps");
 
+    // 1 while Game's DayTableTransition takes the day's last picture into a texture: the glow belongs to it.
+    private static readonly int PictureId = Shader.PropertyToID("_LampAirInPicture");
+
     /// <summary>Also for a camera filming into a texture (editor stills). Never in the game.</summary>
     public static bool IntoTextures { get; set; }
 
@@ -54,7 +57,8 @@ public class LampAirFeature : ScriptableRendererFeature
         if (_material == null || Shader.GetGlobalVector(LampId).w <= 0.001f || _camera.renderType != CameraRenderType.Base
             || _camera.camera.cullingMask == 0
             || _camera.cameraType != CameraType.Game && _camera.cameraType != CameraType.SceneView
-            || _camera.camera.targetTexture != null && !IntoTextures && _camera.cameraType == CameraType.Game)
+            || _camera.camera.targetTexture != null && !IntoTextures && Shader.GetGlobalFloat(PictureId) < 0.5f
+            && _camera.cameraType == CameraType.Game)
         {
             return;
         }

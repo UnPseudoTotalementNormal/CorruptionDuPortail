@@ -42,6 +42,7 @@ namespace UI.BoardUI
         [SerializeField] private float rolePickerCardSpacing = 1f;
         [SerializeField] private float rolePickerCardHeightOffset = -0.1f;
         [SerializeField] private Vector3 rolePickerSpawnOffset;
+        [Tooltip("Centre de l'éventail ; sa rotation le tourne face à la caméra de nuit (78 degrés, maquettes camera-nuit v1).")]
         [SerializeField] private Transform rolePickerCenter;
         // Fan that fits every role on screen (maquettes eventail-roles v1, A1); the hovered card rises along its slant, the
         // others never move, and the cards' places at rest decide which one the pointer is on (v2, H2 + Z1).
@@ -79,16 +80,17 @@ namespace UI.BoardUI
         [SerializeField] private RectTransform instructionPlayerSelectionPosition;
 
         [Header("Character picker settings")]
+        [Tooltip("De combien les cartes sélectionnables se soulèvent ; elles se redressent en même temps face au joueur, comme l'éventail.")]
         [SerializeField] private float characterPickerLiftHeight = 0.15f;
 
         [Header("Pinned Card Settings")]
         [Tooltip("Transform définissant la position, rotation et échelle de la carte épinglée à droite.")]
         [SerializeField] private Transform pinnedCardRightAnchor;
-        [Tooltip("La lampe de la carte épinglée : elle est au bord du cône de la lampe de la table, donc dans l'ombre sans elle. Sa portée s'arrête avant les cartes de la table levées dessous.")]
-        [SerializeField] private Light pinnedCardLight;
 
-        [Header("Blur veil")]
-        [Tooltip("CanvasGroup du FrostCanvas (voile flou rendu par FrostCamera).")]
+        [Header("Around the cards")]
+        [Tooltip("The light of the cards of a choice, and what sets off the one aimed at (maquettes ecrans-choix v3).")]
+        [SerializeField] private PickerStage stage;
+        [Tooltip("CanvasGroup du FrostCanvas (voile qui assombrit la pièce, rendu par FrostCamera).")]
         [SerializeField] private CanvasGroup frostCanvasGroup;
 
         // Layers de composition (TransformCompositor), pas des layers Unity.
@@ -99,6 +101,11 @@ namespace UI.BoardUI
         private const float TWEEN_DURATION = 0.5f;
         private const float INSTRUCTION_FADE_DURATION = 0.25f;
         private const float FAN_HOVER_TWEEN_DURATION = 0.3f;
+        // How long the chosen role stays on the card of the player it was guessed for.
+        private const float CHOSEN_HOLD = 0.55f;
+        // Where it lies on that card: a little askew and above, so the player's card still shows under it.
+        private static readonly Vector3 ChosenOnPinned = new(0.12f, 0.8f, -0.7f);
+        private static readonly Quaternion ChosenOnPinnedTurn = Quaternion.Euler(0f, -4f, 0f);
         // A card turned over, as its Flip layer leaves it on the table.
         private static readonly Quaternion BackSideUp = Quaternion.Euler(0f, 0f, -180f);
 
@@ -106,12 +113,16 @@ namespace UI.BoardUI
         private readonly Dictionary<Card, Action<Card>> cardClickHandlers = new();
         private readonly List<Card> liftedCharacterCards = new();
         private readonly Dictionary<Card, int> liftedCharacterOriginalLayers = new();
+        private readonly List<Card> raisedTableCards = new();
         private readonly List<Action<Role>> subscribedRoleCallbacks = new();
         private readonly List<Action<Character>> subscribedCharacterCallbacks = new();
         private bool isPickerActive;
         private bool backAvailable;
         private Card currentPinnedCardInstance;
-        private float pinnedCardLightIntensity;
+        // Set while a chosen role closes the picker: that card goes onto the player's one.
+        private Card chosenRoleCard;
+        // The chosen role and the player's card, still on screen after the choice: the next picker removes them at once.
+        private readonly List<GameObject> leavingCards = new();
         private Card hoveredRoleCard;
         private Vector3 rolePickerFanCenter;
         // Z1: the fan at rest (where each card is looked for under the pointer), the last pointer position read, the
@@ -133,6 +144,8 @@ namespace UI.BoardUI
 
         /// <summary>Whether the open picker offers this card (the cat paw shows the cross on the others).</summary>
         public bool IsCardPickable(Card _card) => isPickerActive && _card != null && cardClickHandlers.ContainsKey(_card);
+        /// <summary>The sentence of the open choice, as shown (autoplay: which choice to film).</summary>
+        public string Sentence => isPickerActive && instructionDescription ? instructionDescription.text : null;
         public bool IsRolePicker => isPickerActive && spawnedRoleCards.Count > 0;
         public IReadOnlyCollection<Card> PickableCards => cardClickHandlers.Keys;
         /// <summary>The role picker's cards, left to right in the fan (autoplay's hover tour).</summary>
@@ -197,11 +210,6 @@ namespace UI.BoardUI
                 return;
             }
             instance = this;
-            if (pinnedCardLight)
-            {
-                pinnedCardLightIntensity = pinnedCardLight.intensity;
-                pinnedCardLight.enabled = false;
-            }
         }
 
         private void OnDisable()
@@ -277,6 +285,7 @@ namespace UI.BoardUI
                 _card.SetAnimationHandler(new CardRoleAnimation());
                 _card.SetVisualUpdater(new CardRoleVisualUpdater());
                 HidePlayerIdentity(_card);
+                stage.Add(_card);
 
                 TransformCompositorComponent _compositor = _card.GetTransformCompositor();
                 if (_compositor == null)
@@ -286,7 +295,8 @@ namespace UI.BoardUI
 
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.localPosition = _centerLocal + rolePickerSpawnOffset;
+                _layer.localPosition = FanFrame.Place(_centerLocal + rolePickerSpawnOffset);
+                _layer.localRotation = FanFrame.Turn(0f);
 
                 Role _capturedRole = _card.roleInfo;
                 Action<Card> _clickHandler = _ => OnRoleSelectedInternal(_capturedRole);
@@ -312,6 +322,11 @@ namespace UI.BoardUI
             Diagnostics.Logs.GameLog.Info("picker", "picker.open", "type", "role", "candidates", cardClickHandlers.Count,
                 "step", RoleFanLayout.Step(spawnedRoleCards.Count, FanSettings()), "pinned", currentPinnedCardInstance != null);
         }
+
+        // The fan turned to the night camera: everything of RoleFanLayout goes through it, both ways.
+        private RoleFanFrame FanFrame => rolePickerCenter
+            ? new RoleFanFrame(rolePickerCenter.localPosition, rolePickerCenter.localRotation)
+            : new RoleFanFrame(Vector3.zero, Quaternion.identity);
 
         private RoleFanLayout.Settings FanSettings()
         {
@@ -356,7 +371,7 @@ namespace UI.BoardUI
             if (_first && _camera)
             {
                 Vector3 _eye = _camera.transform.position;
-                _eyeHeight = _first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye).y : _eye.y;
+                _eyeHeight = FanFrame.Flat(_first.transform.parent ? _first.transform.parent.InverseTransformPoint(_eye) : _eye).y;
             }
             float _height = rolePickerFanCenter.y + Mathf.Max(0, spawnedRoleCards.Count - 1) * Mathf.Abs(rolePickerCardHeightOffset) + rolePickerHoverRaise;
             if (TryFanRay(new Vector2(_margin, Screen.height / 2f), out Func<float, Vector2> _leftAt)
@@ -372,6 +387,7 @@ namespace UI.BoardUI
         {
             int _hovered = hoveredRoleCard ? spawnedRoleCards.IndexOf(hoveredRoleCard) : -1;
             RoleFanLayout.Slot[] _slots = RoleFanLayout.Compute(spawnedRoleCards.Count, _hovered, rolePickerFanCenter, FanSettings());
+            RoleFanFrame _frame = FanFrame;
             for (int _i = 0; _i < spawnedRoleCards.Count; _i++)
             {
                 Card _card = spawnedRoleCards[_i];
@@ -383,8 +399,8 @@ namespace UI.BoardUI
 
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.DOLocalMove(_slots[_i].position, _duration).SetEase(Ease.OutQuint);
-                _layer.DOLocalRotate(new Vector3(0f, _slots[_i].yaw, 0f), _duration).SetEase(Ease.OutQuint);
+                _layer.DOLocalMove(_frame.Place(_slots[_i].position), _duration).SetEase(Ease.OutQuint);
+                _layer.DOLocalRotate(_frame.Turn(_slots[_i].yaw).eulerAngles, _duration).SetEase(Ease.OutQuint);
                 _layer.DOScale(_slots[_i].scale, _duration).SetEase(Ease.OutQuint);
             }
         }
@@ -477,7 +493,7 @@ namespace UI.BoardUI
             return _cardCanvas && _cardCanvas.worldCamera ? _cardCanvas.worldCamera : Camera.main;
         }
 
-        // The pointer's ray in the fan's plane (the cards' parent space: x right, z up on screen, y to the camera), as the
+        // The pointer's ray in the flat fan (RoleFanFrame: x right, z up on screen, y to the camera), as the
         // point where it crosses a given height.
         private bool TryFanRay(Vector2 _screen, out Func<float, Vector2> _pointAt)
         {
@@ -490,8 +506,8 @@ namespace UI.BoardUI
             }
             Transform _space = _first.transform.parent;
             Ray _ray = _camera.ScreenPointToRay(_screen);
-            Vector3 _origin = _space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin;
-            Vector3 _direction = _space ? _space.InverseTransformVector(_ray.direction) : _ray.direction;
+            Vector3 _origin = FanFrame.Flat(_space ? _space.InverseTransformPoint(_ray.origin) : _ray.origin);
+            Vector3 _direction = FanFrame.FlatDirection(_space ? _space.InverseTransformVector(_ray.direction) : _ray.direction);
             if (Mathf.Abs(_direction.y) < 1e-6f)
             {
                 return false;
@@ -578,14 +594,14 @@ namespace UI.BoardUI
             {
                 return false;
             }
-            Vector3 _local = DrawnFanSlot(_hovered).position;
+            Vector3 _local = FanFrame.Place(DrawnFanSlot(_hovered).position);
             Transform _space = hoveredRoleCard.transform.parent;
             _screen = _camera.WorldToScreenPoint(_space ? _space.TransformPoint(_local) : _local);
             return true;
         }
 
         /// <summary>Diagnostics (autoplay): where the picker maps a screen point in the fan's plane, and the place at rest
-        /// of a fan card, in the cards' parent space.</summary>
+        /// of a fan card, in the flat fan.</summary>
         public string DescribeFanCalibration(Card _card, Vector2 _renderedCentre)
         {
             int _i = spawnedRoleCards.IndexOf(_card);
@@ -595,10 +611,10 @@ namespace UI.BoardUI
             Transform _space = _card.transform.parent;
             if (_camera == null || _space == null) return "no-camera";
             Ray _ray = _camera.ScreenPointToRay(_renderedCentre);
-            Vector3 _o = _space.InverseTransformPoint(_ray.origin), _d = _space.InverseTransformVector(_ray.direction);
+            Vector3 _o = FanFrame.Flat(_space.InverseTransformPoint(_ray.origin)), _d = FanFrame.FlatDirection(_space.InverseTransformVector(_ray.direction));
             Vector3 _p = _o + _d * ((rolePickerFanCenter.y - _o.y) / _d.y);
             Vector3 _pivot = _camera.WorldToScreenPoint(_card.transform.position);
-            Vector3 _local = _space.InverseTransformPoint(_card.transform.position);
+            Vector3 _local = FanFrame.Flat(_space.InverseTransformPoint(_card.transform.position));
             RoleFanLayout.Slot _s = fanRestSlots[_i];
             return $"idx={_i} rendered={_renderedCentre.x:0},{_renderedCentre.y:0} pivotScreen={_pivot.x:0},{_pivot.y:0} " +
                 $"plane={_p.x:0.00},{_p.z:0.00} slot={_s.position.x:0.00},{_s.position.y:0.00},{_s.position.z:0.00} yaw={_s.yaw:0.0} " +
@@ -657,6 +673,7 @@ namespace UI.BoardUI
                 return;
             }
             hoveredRoleCard = _card;
+            stage.Aim(_card);
             LayoutRoleFan(FAN_HOVER_TWEEN_DURATION);
         }
 
@@ -669,6 +686,7 @@ namespace UI.BoardUI
             hoveredRoleCard = null;
             if (isPickerActive)
             {
+                stage.Aim(null);
                 LayoutRoleFan(FAN_HOVER_TWEEN_DURATION);
             }
         }
@@ -705,7 +723,9 @@ namespace UI.BoardUI
                 liftedCharacterCards.Add(_card);
                 liftedCharacterOriginalLayers[_card] = _card.gameObject.layer;
                 _card.gameObject.SetLayerRecursively(ABOVE_BLUR_LAYER);
-                MoveFocusParticlesToLayer(_card.gameObject, LayerMask.NameToLayer(ABOVE_BLUR_LAYER));
+                stage.Add(_card);
+                _card.onCardHovered += OnPlayerCardHovered;
+                _card.onCardUnhovered += OnPlayerCardUnhovered;
 
                 TransformCompositorComponent _compositor = _card.GetTransformCompositor();
                 if (_compositor == null)
@@ -713,10 +733,7 @@ namespace UI.BoardUI
                     continue;
                 }
 
-                TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
-                _layer.DOKill();
-
-                _layer.DOLocalMove(new Vector3(0, characterPickerLiftHeight, 0), TWEEN_DURATION).SetEase(Ease.OutQuint);
+                RaiseTowardsPlayer(_compositor);
 
                 Character _capturedChar = _card.characterInfo;
                 Action<Card> _clickHandler = _ => OnCharacterSelectedInternal(_capturedChar);
@@ -732,6 +749,65 @@ namespace UI.BoardUI
                 return;
             }
             Diagnostics.Logs.GameLog.Info("picker", "picker.open", "type", "character", "candidates", cardClickHandlers.Count);
+        }
+
+        // A card that can be chosen comes up a little and tips up to face the player: around the x axis alone, never sideways
+        // (Poyo, 2026-12-27). The night camera leans the same way for every card, so this is the turn of the fan.
+        private void RaiseTowardsPlayer(TransformCompositorComponent _compositor)
+        {
+            TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
+            _layer.DOKill();
+            _layer.DOLocalMove(new Vector3(0f, characterPickerLiftHeight, 0f), TWEEN_DURATION).SetEase(Ease.OutQuint);
+            _layer.DOLocalRotate(FanFrame.Turn(0f).eulerAngles, TWEEN_DURATION).SetEase(Ease.OutQuint);
+        }
+
+        private static void LayOnTable(TransformCompositorComponent _compositor, bool _instant)
+        {
+            TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
+            _layer.DOKill();
+            if (_instant)
+            {
+                _layer.localPosition = Vector3.zero;
+                _layer.localRotation = Quaternion.identity;
+                return;
+            }
+            _layer.DOLocalMove(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+            _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+        }
+
+        /// <summary>The portal's player choice is a click on the table, without this picker: the cards it offers rise the
+        /// same way, for the one who chooses. <see cref="LayTableCards"/> puts them back.</summary>
+        public void RaiseTableCards(Func<Card, bool> _offered)
+        {
+            LayTableCards();
+            foreach (Card _card in boardManager.visibleCards.Where(_c => _c && _c.characterInfo && _offered(_c)))
+            {
+                TransformCompositorComponent _compositor = _card.GetTransformCompositor();
+                if (_compositor == null) continue;
+                RaiseTowardsPlayer(_compositor);
+                raisedTableCards.Add(_card);
+            }
+            Diagnostics.Logs.GameLog.Info("picker", "table.cards.raised", "count", raisedTableCards.Count);
+        }
+
+        public void LayTableCards()
+        {
+            foreach (Card _card in raisedTableCards)
+            {
+                TransformCompositorComponent _compositor = _card ? _card.GetTransformCompositor() : null;
+                if (_compositor != null) LayOnTable(_compositor, false);
+            }
+            raisedTableCards.Clear();
+        }
+
+        private void OnPlayerCardHovered(Card _card)
+        {
+            if (isPickerActive) stage.Aim(_card);
+        }
+
+        private void OnPlayerCardUnhovered(Card _card)
+        {
+            if (isPickerActive) stage.Aim(null);
         }
 
         private void SetupPinnedCard(SelectionFlowOptions _options)
@@ -780,32 +856,11 @@ namespace UI.BoardUI
                 {
                     _compositor.enabled = false;
                 }
-                LightPinnedCard(true);
+                stage.Pin(currentPinnedCardInstance);
                 Character _shown = currentPinnedCardInstance.characterInfo;
                 Diagnostics.Logs.GameLog.Info("picker", "picker.pinned", "seat", _shown ? (object)_shown.ownerClientId.Value : null,
                     "what", _options.pinnedRole != null ? "role" : "player", "side", PinnedCardIsBackUp ? "back" : "face");
             }
-        }
-
-        // The table's lamp leaves the pinned card out of its cone: a small lamp of the same colour, on it alone.
-        private void LightPinnedCard(bool _lit, bool _instant = false)
-        {
-            if (!pinnedCardLight || (!_lit && !pinnedCardLight.enabled)) return;
-
-            pinnedCardLight.DOKill();
-            if (!_lit && _instant)
-            {
-                pinnedCardLight.enabled = false;
-                return;
-            }
-            if (_lit)
-            {
-                if (!pinnedCardLight.enabled) pinnedCardLight.intensity = 0f;
-                pinnedCardLight.enabled = true;
-            }
-            pinnedCardLight.DOIntensity(_lit ? pinnedCardLightIntensity : 0f, TWEEN_DURATION).SetEase(Ease.OutQuint)
-                .SetLink(pinnedCardLight.gameObject)
-                .OnComplete(() => { if (!_lit) pinnedCardLight.enabled = false; });
         }
 
         private void OnRoleSelectedInternal(Role _role)
@@ -820,7 +875,9 @@ namespace UI.BoardUI
             // Tear down BEFORE invoking so a callback that starts a new picker (chained
             // selection) is not destroyed by the trailing cancel.
             Action<Role> _handler = onRoleSelected;
+            chosenRoleCard = spawnedRoleCards.FirstOrDefault(_c => _c && _c.roleInfo == _role);
             CancelPicker(_invokeCanceled: false);
+            chosenRoleCard = null;
             _handler?.Invoke(_role);
         }
 
@@ -849,6 +906,13 @@ namespace UI.BoardUI
             isPickerActive = false;
             backAvailable = false;
             HideInstructionPanel(_instantCharacterReset);
+            float _hold = chosenRoleCard ? CHOSEN_HOLD : 0f;
+            if (_instantCharacterReset)
+            {
+                foreach (GameObject _leaving in leavingCards) if (_leaving) Destroy(_leaving);
+                leavingCards.Clear();
+            }
+            stage.Close(_instantCharacterReset ? 0f : _hold + TWEEN_DURATION);
 
             foreach (KeyValuePair<Card, Action<Card>> _kvp in cardClickHandlers)
             {
@@ -859,7 +923,8 @@ namespace UI.BoardUI
             }
             cardClickHandlers.Clear();
 
-            if (currentPinnedCardInstance != null)
+            bool _onPinned = currentPinnedCardInstance != null;
+            if (_onPinned)
             {
                 if (_instantCharacterReset)
                 {
@@ -868,7 +933,10 @@ namespace UI.BoardUI
                 else
                 {
                     Card _capturedPinned = currentPinnedCardInstance;
+                    leavingCards.Add(_capturedPinned.gameObject);
                     _capturedPinned.transform.DOScale(Vector3.zero, TWEEN_DURATION)
+                        .SetDelay(_hold)
+                        .SetLink(_capturedPinned.gameObject)
                         .SetEase(Ease.InBack)
                         .OnComplete(() => {
                             if (_capturedPinned) Destroy(_capturedPinned.gameObject);
@@ -876,7 +944,6 @@ namespace UI.BoardUI
                 }
                 currentPinnedCardInstance = null;
                 PinnedCardIsBackUp = false;
-                LightPinnedCard(false, _instantCharacterReset);
             }
 
             Vector3 _roleCenterLocal = rolePickerCenter ? rolePickerCenter.localPosition : Vector3.zero;
@@ -912,9 +979,14 @@ namespace UI.BoardUI
                 Card _captured = _card;
                 TransformLayer _layer = _compositor.GetLayer(ROLE_PICKER_LAYER);
                 _layer.DOKill();
-                _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+                if (_card == chosenRoleCard)
+                {
+                    LeaveAsChosen(_card, _layer, _onPinned);
+                    continue;
+                }
+                _layer.DOLocalRotate(FanFrame.Turn(0f).eulerAngles, TWEEN_DURATION).SetEase(Ease.OutQuint);
                 _layer.DOScale(1f, TWEEN_DURATION).SetEase(Ease.OutQuint);
-                _layer.DOLocalMove(_roleCenterLocal + rolePickerSpawnOffset, TWEEN_DURATION).SetEase(Ease.OutQuint)
+                _layer.DOLocalMove(FanFrame.Place(_roleCenterLocal + rolePickerSpawnOffset), TWEEN_DURATION).SetEase(Ease.OutQuint)
                     .OnComplete(() => { if (_captured) Destroy(_captured.gameObject); });
             }
             spawnedRoleCards.Clear();
@@ -922,28 +994,18 @@ namespace UI.BoardUI
             foreach (Card _card in liftedCharacterCards)
             {
                 if (!_card) continue;
+                _card.onCardHovered -= OnPlayerCardHovered;
+                _card.onCardUnhovered -= OnPlayerCardUnhovered;
 
                 if (liftedCharacterOriginalLayers.TryGetValue(_card, out int _origLayer))
                 {
                     _card.gameObject.SetLayerRecursively(_origLayer);
-                    MoveFocusParticlesToLayer(_card.gameObject, _origLayer);
                 }
 
                 TransformCompositorComponent _compositor = _card.GetTransformCompositor();
                 if (_compositor == null) continue;
 
-                TransformLayer _layer = _compositor.GetLayer(CHARACTER_PICKER_LAYER);
-                _layer.DOKill();
-
-                if (_instantCharacterReset)
-                {
-                    _layer.localPosition = Vector3.zero;
-                    _layer.localEulerAngles = Vector3.zero;
-                    continue;
-                }
-
-                _layer.DOLocalMove(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
-                _layer.DOLocalRotate(Vector3.zero, TWEEN_DURATION).SetEase(Ease.OutQuint);
+                LayOnTable(_compositor, _instantCharacterReset);
             }
             liftedCharacterCards.Clear();
             liftedCharacterOriginalLayers.Clear();
@@ -967,10 +1029,46 @@ namespace UI.BoardUI
             }
         }
 
+        // The chosen role goes onto the card of the player it was guessed for (or stays up where it is), then leaves with it.
+        private void LeaveAsChosen(Card _card, TransformLayer _layer, bool _onPinned)
+        {
+            leavingCards.Add(_card.gameObject);
+            Transform _space = _card.transform.parent;
+            bool _laid = _onPinned && pinnedCardRightAnchor && _space;
+            if (_laid)
+            {
+                // The card pinned on the right faces the night camera as the fan does: beside it, on it, in its own axes.
+                Quaternion _turn = FanFrame.Turn(0f);
+                _layer.DOLocalMove(_space.InverseTransformPoint(pinnedCardRightAnchor.position) + _turn * ChosenOnPinned, TWEEN_DURATION).SetEase(Ease.OutCubic);
+                _layer.DOLocalRotate((_turn * ChosenOnPinnedTurn).eulerAngles, TWEEN_DURATION).SetEase(Ease.OutCubic);
+                _layer.DOScale(1f, TWEEN_DURATION).SetEase(Ease.OutCubic);
+            }
+            Diagnostics.Logs.GameLog.Info("picker", "picker.chosen", "role", RoleNameOf(_card), "laid", _laid ? "on-player" : "in-fan");
+            DOVirtual.DelayedCall(CHOSEN_HOLD, () =>
+            {
+                if (!_card) return;
+                _layer.DOKill();
+                _layer.DOScale(0f, TWEEN_DURATION).SetEase(Ease.InBack).OnComplete(() => { if (_card) Destroy(_card.gameObject); });
+            }, false).SetLink(_card.gameObject); // in game time, like the tweens around it
+        }
+
+        // The violet sparks of the focus show what can be picked on the table: here the light says it, and those of the card of
+        // the player aimed at stuck out from behind the fan. Every step of a choice focuses anew, so nothing has to bring them back.
+        private void HideFocusParticles()
+        {
+            if (focusManager == null) return;
+            foreach (FocusObject _fo in focusManager.currentFocusObjects)
+            {
+                if (_fo.focusParticles) _fo.focusParticles.gameObject.SetActive(false);
+            }
+        }
+
         private enum PickerType { Role, Character }
 
         private void ShowInstructionPanel(PickerType _type, string _description, object[] _descriptionArgs)
         {
+            stage.Open();
+            HideFocusParticles();
             if (!instructionCanvasGroup) return;
 
             if (instructionParent)
@@ -996,6 +1094,9 @@ namespace UI.BoardUI
                     instructionDescription.text = string.Empty; // loc-ok: clears the line
             }
 
+            // One sentence, the power's own; the general one said the same thing twice.
+            if (instructionTitle)
+                instructionTitle.gameObject.SetActive(string.IsNullOrEmpty(_description));
             instructionCanvasGroup.DOKill();
             instructionCanvasGroup.DoShowGroup(INSTRUCTION_FADE_DURATION, false, false);
 
@@ -1034,16 +1135,6 @@ namespace UI.BoardUI
             ulong _targetId, TargetType _targetType)
         {
             return _validator == null || _validator.Evaluate((_targetId, _targetType));
-        }
-
-        private void MoveFocusParticlesToLayer(GameObject _target, int _layer)
-        {
-            if (focusManager == null) return;
-            foreach (FocusObject _fo in focusManager.currentFocusObjects)
-            {
-                if (_fo.gameObject == _target && _fo.focusParticles != null)
-                    _fo.focusParticles.gameObject.SetLayerRecursively(_layer);
-            }
         }
 
         private static void HidePlayerIdentity(Card _card)

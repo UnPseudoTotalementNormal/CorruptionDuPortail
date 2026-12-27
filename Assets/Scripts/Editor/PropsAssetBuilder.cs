@@ -605,7 +605,7 @@ namespace Board.UI.PowerBar.EditorTools
             Object.DestroyImmediate(_root);
         }
 
-        private const float CreatureSpread = 0.74f; // the circle of the two corruptors (CorruptorPairActor)
+        private const float CreatureSpread = Board.UI.PowerBar.Acts.CorruptorPairActor.WideCircle;
         private const float CreatureHeight = 0.9f;
         private const string ActMaterialsDir = "Assets/Art/Materials/PowerActs";
 
@@ -638,6 +638,11 @@ namespace Board.UI.PowerBar.EditorTools
             {
                 _bodies[0].localPosition = Vector3.down * _bounds.min.y; // resting on the table
                 _bounds = BoundsOf(_root);
+            }
+            if (_count > 1)
+            {
+                // Side by side here, one over the other a second later: the box is where they pass, not where they are saved.
+                _bounds.Expand(new Vector3(0f, 0f, 2f * CreatureSpread * Board.UI.PowerBar.Acts.CorruptorPairActor.CircleDepth));
             }
             var _collider = _root.AddComponent<BoxCollider>();
             _collider.center = _bounds.center;

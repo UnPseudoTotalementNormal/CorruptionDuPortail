@@ -24,6 +24,9 @@ namespace Board.UI.CharacterBar
         private AwakeningState awakeningState;
         private int awakeningLayerIndex;
 
+        /// <summary>The remaining time is on screen: this role is the one awake, as every player sees it.</summary>
+        public bool IsShowing => timerImage != null && timerImage.gameObject.activeSelf;
+
         private void Start()
         {
             role = GetComponentInParent<CharactersBarObject>().playerCharacter.role;

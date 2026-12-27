@@ -32,6 +32,18 @@ namespace Extensions
             return _bounds;
         }
 
+        /// <summary>The axis-aligned box that encloses this one once moved by the matrix (a local box to world space).</summary>
+        public static Bounds TransformedBy(this Bounds _bounds, Matrix4x4 _matrix)
+        {
+            Vector3 _extents = _bounds.extents, _reach = Vector3.zero;
+            for (int _axis = 0; _axis < 3; _axis++)
+            {
+                Vector3 _side = _matrix.GetColumn(_axis) * _extents[_axis];
+                _reach += new Vector3(Mathf.Abs(_side.x), Mathf.Abs(_side.y), Mathf.Abs(_side.z));
+            }
+            return new Bounds(_matrix.MultiplyPoint3x4(_bounds.center), _reach * 2f);
+        }
+
         /// <summary>
         /// Projects the 8 corners of a world-space AABB to screen space and returns the axis-aligned
         /// screen-space bounding box (size + center) that encloses the object's on-screen silhouette.

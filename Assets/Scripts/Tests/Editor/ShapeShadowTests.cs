@@ -10,7 +10,8 @@ namespace Tests.Editor
 {
     /// <summary>
     /// The day counters' shadow (Poyo, 2026-12-23: two opaque black boxes on the lit floor): it follows the icon and the
-    /// number, the room stays visible between and around them, and it is baked again when the number changes.
+    /// number, the room stays visible between and around them, and it is baked again when the number changes. It is the
+    /// cards' own shadow (Poyo, 2026-12-26: « faut que ce soit les mêmes ombres que les cartes »).
     /// </summary>
     [Category("Rendering")]
     public class ShapeShadowTests
@@ -81,16 +82,38 @@ namespace Tests.Editor
         {
             Color32[] pixels = Bake(out int width, out int height);
 
-            Assert.That(At(pixels, width, height, _icon.rectTransform.localPosition), Is.GreaterThan(0.95f), "behind the icon");
+            Assert.That(At(pixels, width, height, _icon.rectTransform.localPosition), Is.GreaterThan(0.85f), "behind the icon, as behind a card");
             float number = At(pixels, width, height, new Vector2(4f, -14f));
             Assert.That(number, Is.GreaterThan(0.6f), "around the number: dark enough to read it");
             // The box used to be opaque black up to its corners.
             foreach (Vector2 corner in new[] { new Vector2(98f, 50f), new Vector2(98f, -50f) })
             {
-                Assert.That(At(pixels, width, height, corner), Is.LessThan(0.6f), $"the empty corner of the box {corner}");
+                Assert.That(At(pixels, width, height, corner), Is.LessThan(0.35f), $"the empty corner of the box {corner}");
             }
             float above = At(pixels, width, height, new Vector2(-52f, 62f)), below = At(pixels, width, height, new Vector2(-52f, -62f));
-            Assert.That(below, Is.GreaterThan(above), "the shadow falls down, as lit from above");
+            Assert.That(below, Is.EqualTo(above).Within(0.05f), "no direction, like the cards'");
+        }
+
+        [Test]
+        public void Shadow_OfABox_IsAsStrongAsACards([Values(1f, 5f, 12f)] float pixelsAway)
+        {
+            _number.enabled = false;
+            _icon.sprite = null; // a plain box, as a card
+            _icon.rectTransform.anchoredPosition = Vector2.zero;
+            _icon.rectTransform.sizeDelta = new Vector2(200f, 104.5f);
+            Color32[] pixels = Bake(out int width, out int height);
+
+            float clear = 1f;
+            foreach (var layer in DayRowShadows.Layers)
+            {
+                // SoftShadowGraphic's steps: the distance from the grown edge, in blur radii.
+                float steps = Mathf.Clamp((pixelsAway - DayRowShadows.Grow) / layer.blur, -1f, 1f) * 2f + 2f;
+                float[] strength = { 0.977f, 0.841f, 0.5f, 0.159f, 0f };
+                int step = Mathf.Min((int)steps, 3);
+                clear *= 1f - layer.alpha * Mathf.Lerp(strength[step], strength[step + 1], steps - step);
+            }
+            Color32 seen = pixels[Index(width, height, new Vector2(100f + pixelsAway * UnitsPerPixel, 0f))];
+            Assert.That(seen.a / 255f, Is.EqualTo(1f - clear).Within(0.06f));
         }
 
         [Test]
@@ -113,8 +136,10 @@ namespace Tests.Editor
             Color32[] after = Bake(out _, out _);
             var end = new Vector2(80f, -10f); // where only "4/6" reaches
             Assert.That(At(after, width, height, end), Is.GreaterThan(At(before, width, height, end) + 0.1f));
-            // Thin digits get a dark ground too, not only the icon.
-            Assert.That(At(after, width, height, new Vector2(94f, -6f)), Is.InRange(0.4f, 0.85f), "beside the number: darkened, not opaque");
+            // Thin digits get a dark ground too, not only the icon, and it goes away as fast as around a card.
+            float right = _number.rectTransform.localPosition.x + _number.textBounds.max.x;
+            Assert.That(At(after, width, height, new Vector2(right, -6f)), Is.GreaterThan(0.3f), "against the last digit");
+            Assert.That(At(after, width, height, new Vector2(right + 20f * UnitsPerPixel, -6f)), Is.LessThan(0.1f), "20 pixels away");
         }
 
         private Color32[] Bake(out int width, out int height)
@@ -140,11 +165,16 @@ namespace Tests.Editor
         // The shadow's strength at a point of the counter, as the eye sees it (the alpha is made for linear light).
         private float At(Color32[] pixels, int width, int height, Vector2 point)
         {
+            float alpha = pixels[Index(width, height, point)].a / 255f;
+            return QualitySettings.activeColorSpace == ColorSpace.Linear ? 1f - Mathf.Pow(1f - alpha, 1f / 2.2f) : alpha;
+        }
+
+        private int Index(int width, int height, Vector2 point)
+        {
             Rect region = _shadow.Region;
             int x = Mathf.Clamp((int)((point.x - region.xMin) / region.width * width), 0, width - 1);
             int y = Mathf.Clamp((int)((point.y - region.yMin) / region.height * height), 0, height - 1);
-            float alpha = pixels[y * width + x].a / 255f;
-            return QualitySettings.activeColorSpace == ColorSpace.Linear ? 1f - Mathf.Pow(1f - alpha, 1f / 2.2f) : alpha;
+            return y * width + x;
         }
 
         private static RectTransform Child(string name, Transform parent, Vector2 position, Vector2 size)

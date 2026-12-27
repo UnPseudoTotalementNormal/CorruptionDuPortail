@@ -24,7 +24,8 @@ namespace Autoplay
     /// <c>folder/ask.txt</c> dropped there is played line by line in the real game and answered by <c>folder/done.txt</c>.
     /// <c>set target.member=value</c> (targets: asset, ssao, cam, camera, rs, vol.Bloom, light:Name, ldata:Name, mat:Name),
     /// <c>reset</c> (everything back as built), <c>turn 1|0</c> (the player's own turn), <c>day</c> (on to the vote, held),
-    /// <c>look yaw pitch</c>, <c>rows 0|1</c>, <c>lift card|all metres</c>, <c>hover card 0|1</c>, <c>feature Name=0|1</c>,
+    /// <c>look yaw pitch</c>, <c>rows 0|1</c> (both off the screen, as at a chaining), <c>key 1|2</c> (the player's keys),
+    /// <c>vote card</c> (the player's real vote; by day a card's number is its place, 0 = the player's own), <c>lift card|all metres</c>, <c>hover card 0|1</c>, <c>feature Name=0|1</c>,
     /// <c>level High|Normal|Light</c>, <c>tree</c>, <c>wait s</c>, <c>shot path</c>, <c>cost label seconds</c>,
     /// <c>size w h</c>, <c>get target.member</c>, <c>lights</c>, <c>quit</c>.
     /// </summary>
@@ -103,8 +104,12 @@ namespace Autoplay
                 case "day": return GfxDay();
                 case "look": SetEmbodiedLook(GfxNumber(_words[0]), GfxNumber(_words[1])); return WaitStillCamera();
                 case "rows": FindFirstObjectByType<DayScreenRows>()?.SetAway(_words[0] == "0"); return null;
+                case "key": { var _rows = FindFirstObjectByType<DayScreenRows>(); if (_words[0] == "1") _rows.ToggleCards(); else _rows.ToggleRoles(); return null; }
+                case "vote": ((VoteState)CurrentState).OnPlayerVoted(GfxCards()[int.Parse(_words[0])].characterInfo.ownerClientId.Value); return GfxWait(0.6f);
                 case "lift": GfxLift(_words); return null;
                 case "hover": GfxCards()[int.Parse(_words[0])].DriveHover(_words[1] == "1"); return null;
+                case "role": GfxRole(int.Parse(_words[0]), _words[1] == "1"); return null;
+                case "board": FindFirstObjectByType<Board.UI.CharacterBar.CharactersBar>().ResetCharactersBar(characterManager.GetCharacters(false)); return GfxWait(0.2f);
                 case "level": ImageQuality.UseForThisSession(Enum.Parse<ImageQualityChoice>(_words[0])); return null;
                 case "feature": GfxFeature(_rest); return null;
                 case "wait": return GfxWait(GfxNumber(_words[0]));
@@ -156,7 +161,17 @@ namespace Autoplay
             _pivot.position = _pivot.parent.position + Vector3.up * GfxNumber(_words[1]);
         }
 
-        private static Board.Card[] GfxCards() => FindObjectsByType<Board.Card>(FindObjectsInactive.Exclude).OrderBy(_c => -Mathf.Round(_c.transform.position.z)).ThenBy(_c => _c.transform.position.x).ToArray();
+        // The pointer on a print of the roles' board, as the UI sends it: "role 3 1" (the bar's own order), then "role 3 0".
+        private static void GfxRole(int _index, bool _on)
+        {
+            var _print = FindFirstObjectByType<Board.UI.CharacterBar.CharactersBar>().charactersBarObjects[_index];
+            var _data = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            if (_on) UnityEngine.EventSystems.ExecuteEvents.Execute(_print.gameObject, _data, UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+            else UnityEngine.EventSystems.ExecuteEvents.Execute(_print.gameObject, _data, UnityEngine.EventSystems.ExecuteEvents.pointerExitHandler);
+        }
+
+        private static Board.Card[] GfxCards() => FindFirstObjectByType<DayScreenRows>() is { IsActive: true } ? BoardManager.instance.visibleCards.ToArray()
+            : FindObjectsByType<Board.Card>(FindObjectsInactive.Exclude).OrderBy(_c => -Mathf.Round(_c.transform.position.z)).ThenBy(_c => _c.transform.position.x).ToArray();
 
         // "feature Late Antialiasing=1"
         private void GfxFeature(string _rest)
@@ -263,6 +278,7 @@ namespace Autoplay
                 "cam" => new object[] { Camera.main.GetUniversalAdditionalCameraData() },
                 "camera" => new object[] { Camera.main },
                 "rs" => new object[] { null },
+                "art" => Resources.FindObjectsOfTypeAll<Board.UI.CharacterBar.RoleBoardArt>(), // then "board" to draw it again
                 "ssao" => _asset.rendererDataList[0].rendererFeatures.Where(_f => _f.GetType().Name == "ScreenSpaceAmbientOcclusion").Select(_f => _f.GetType().GetField("m_Settings", GfxAny)!.GetValue(_f)),
                 _ when _target.StartsWith("light:") => FindObjectsByType<Light>(FindObjectsInactive.Include).Where(_l => _l.name.StartsWith(_target[6..])),
                 _ when _target.StartsWith("place:") => FindObjectsByType<Transform>(FindObjectsInactive.Include).Where(_l => _l.name == _target[6..]),

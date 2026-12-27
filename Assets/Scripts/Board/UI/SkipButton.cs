@@ -34,6 +34,8 @@ namespace Board.UI
 
         // D2: the plank slides out under the screen's bottom edge when it has nothing to do, and back up when it does.
         [SerializeField] private float slideDuration = 0.35f;
+        [Tooltip("How far down it slides to be wholly out of the night view, in its canvas's units.")]
+        [SerializeField] private float slideDistance = 210f;
         [SerializeField] private Color labelOutlineColor = new(0.23f, 0.05f, 0.03f, 1f);
         [SerializeField, Range(0f, 1f)] private float labelOutlineWidth = 0.22f;
 
@@ -92,7 +94,7 @@ namespace Board.UI
         private void Slide(bool _shown)
         {
             if (rect == null) return;
-            float _targetY = _shown ? shownY : shownY - rect.rect.height - 24f;
+            float _targetY = _shown ? shownY : shownY - slideDistance;
             // Own id: CustomButton's click punch tweens the same transform and must not be cut half-way.
             DOTween.Kill(this);
             rect.DOAnchorPosY(_targetY, slideDuration).SetEase(_shown ? Ease.OutBack : Ease.InQuad).SetId(this).SetLink(gameObject);

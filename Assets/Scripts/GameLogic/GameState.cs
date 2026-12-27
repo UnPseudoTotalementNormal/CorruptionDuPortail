@@ -54,6 +54,8 @@ namespace GameLogic
         // globals. Only that state uses them; the others get them set and never read (like statesCanvas).
         public UI.BoardUI.Selection.SelectionFlowService selectionFlowService { get; set; }
         public FocusSystem.FocusManager focusManager { get; set; }
+        // Lane B, same way: the written chat, where ChainingState leaves its line. Null-tolerant (test harnesses have none).
+        public ChatSystem.ChatManager chatManager { get; set; }
 
         public GameObject stateUIPrefab;
         public StateUI stateUI { get; protected set; }

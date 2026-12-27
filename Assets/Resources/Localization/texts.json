@@ -145,6 +145,34 @@
       "en": "You fall back asleep"
     },
     {
+      "fr": "Vos pouvoirs sont perdus, pas votre voix",
+      "en": "Your powers are gone, not your voice"
+    },
+    {
+      "fr": "Égalité, personne n'est enchaîné",
+      "en": "It's a tie, nobody is chained"
+    },
+    {
+      "fr": "Personne n'est enchaîné",
+      "en": "Nobody is chained"
+    },
+    {
+      "fr": "{0} est enchaîné.",
+      "en": "{0} is chained."
+    },
+    {
+      "fr": "{0} est enchaîné.\nC'était {1}, une Anomalie.",
+      "en": "{0} is chained.\nIt was {1}, an Anomaly."
+    },
+    {
+      "fr": "{0} est enchaîné.\nC'était {1}, un Innocent.",
+      "en": "{0} is chained.\nIt was {1}, an Innocent."
+    },
+    {
+      "fr": "{0} est enchaîné.\nC'était {1}, un Solitaire.",
+      "en": "{0} is chained.\nIt was {1}, a Loner."
+    },
+    {
       "fr": "Fin de tour",
       "en": "End turn"
     },
@@ -703,22 +731,6 @@
     {
       "fr": "<color=red>{0} sur {1}</color> non-anomalies ont été corrompues.",
       "en": "<color=red>{0} out of {1}</color> non-anomalies have been corrupted."
-    },
-    {
-      "fr": "ANOMALY",
-      "en": "ANOMALY"
-    },
-    {
-      "fr": "INNOCENT",
-      "en": "INNOCENT"
-    },
-    {
-      "fr": "SOLITAIRE",
-      "en": "LONER"
-    },
-    {
-      "fr": "UNKNOWN",
-      "en": "UNKNOWN"
     },
     {
       "fr": "General",

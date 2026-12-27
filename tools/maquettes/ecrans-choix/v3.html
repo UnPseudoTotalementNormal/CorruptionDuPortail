@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="94659f02-c99c-41ea-b58f-4c2a78d0e009">
+<meta name="choix" content="v3 : P0 + N0, 2026-12-27">
+<title>Écrans de choix, v3 : en vrai dans Unity</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  .ev-film { width: 100%; display: block; background: #000; aspect-ratio: 16 / 9; }
+  .ev-inst { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .ev-inst button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font-size: 14px; cursor: pointer; }
+  .ev-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .ev-deux img, .ev-img { width: 100%; display: block; }
+  .ev-liste { color: var(--soft); margin: 4px 0 10px; padding-left: 20px; }
+  .ev-liste li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Écrans de choix, v3 : en vrai dans Unity</h1>
+  <p><b>Tes votes sur la v2 :</b> non à la lampe, aux cartes dorées, au tapis et aux gravures. Les joueurs restent sur la table (J1), le nom reste
+    en haut de la carte (N0), avec une hésitation sur la tranche (N2). « Pour tout ce que j'ai pas mis non, montre moi ce que ça donnerait
+    en vrai sur Unity. Sinon on gardera comme maintenant mais en essayant d'améliorer/polish. »</p>
+  <p><b>Ce que tu vois :</b> le vrai jeu, filmé pendant une vraie partie à 9 joueurs avec des bots. Rien n'est dessiné par-dessus. Le code
+    existe déjà pour les trois ; il n'est pas dans Dev, il attend ton choix.</p>
+  <p><b>La scène :</b> tu es Abyss, tu enchaînes un joueur, puis tu devines son rôle dans ton éventail.</p>
+  <p><b>À savoir :</b> c'est filmé avec la caméra d'avant ton vote de cette nuit (78°). Je vérifierai l'éventail avec la nouvelle avant de
+    livrer. Les noms « Simulated » sont ceux des bots.</p>
+  <p><b>Pareil dans les trois :</b> ton éventail et ses réglages, un seul clic, le retour au clic droit.</p>
+</header>
+
+<section data-a-voir>
+  <h2>Aujourd'hui</h2>
+  <div class="ev-deux">
+    <img src="img/avant_joueur.webp" alt="Choisir un joueur aujourd'hui">
+    <img src="img/avant_eventail.webp" alt="Ton éventail aujourd'hui">
+  </div>
+</section>
+
+<section>
+  <h2>A. Lequel on garde ?</h2>
+  <div class="stack">
+    <div class="variant" data-id="P0">
+      <div class="vhead"><span class="vid">P0</span><span class="vname">Comme maintenant, soigné (par défaut)</span></div>
+      <ul class="ev-liste">
+        <li>La police du jeu partout, une seule phrase au lieu de deux.</li>
+        <li>La pièce reste nette derrière, simplement assombrie, à la place du gros flou noir.</li>
+        <li>Les cartes ont leur propre lumière : plus aucune n'est noire au bord de l'éventail ni brûlée au milieu.</li>
+        <li>La carte visée a un liseré chaud et les autres reculent un peu dans l'ombre. Les points violets sont partis.</li>
+        <li>Le rôle choisi se pose sur la carte du joueur avant de partir.</li>
+      </ul>
+      <video class="ev-film" src="video/P0.mp4" poster="img/v3_P0.jpg" autoplay loop muted playsinline controls></video>
+    </div>
+    <div class="variant" data-id="E2">
+      <div class="vhead"><span class="vid">E2</span><span class="vname">À la bougie</span></div>
+      <p class="vdesc">Tout ce qu'il y a dans P0, plus la lueur derrière les cartes, quelques braises, et les rôles écartés qui brûlent au choix.</p>
+      <video class="ev-film" src="video/E2.mp4" poster="img/v3_E2.jpg" autoplay loop muted playsinline controls></video>
+    </div>
+    <div class="variant" data-id="E3">
+      <div class="vhead"><span class="vid">E3</span><span class="vname">Ce que tu vises remplit la pièce</span></div>
+      <p class="vdesc">Tout ce qu'il y a dans P0, plus le dessin du rôle visé en grand derrière l'éventail, et le chat du joueur visé à droite. Ici les
+        joueurs sont des bots, leurs chats sont inventés ; en vraie partie, c'est le chat de chacun.</p>
+      <video class="ev-film" src="video/E3.mp4" poster="img/v3_E3.jpg" autoplay loop muted playsinline controls></video>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>B. Le nom : ta réponse, vue en vrai</h2>
+  <p>Tu as gardé N0, mais N2 te faisait hésiter. Les voilà dans le jeu, avec onze rôles : l'éventail au repos, puis une carte visée.</p>
+  <div class="stack">
+    <div class="variant" data-id="N0">
+      <div class="vhead"><span class="vid">N0</span><span class="vname">Le nom en haut (ton choix, par défaut)</span></div>
+      <img class="ev-img" src="img/v3_N0.jpg" alt="Le nom en haut">
+    </div>
+    <div class="variant" data-id="N2">
+      <div class="vhead"><span class="vid">N2</span><span class="vname">Le nom et la faction sur la tranche</span></div>
+      <p class="vdesc">La carte visée retrouve son nom en haut et son dessin entier.</p>
+      <img class="ev-img" src="img/v3_N2.jpg" alt="Le nom et la faction sur la tranche">
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+<script>
+(() => {
+  // Only the films on screen play.
+  const vus = new IntersectionObserver(l => l.forEach(x => { x.isIntersecting ? x.target.play().catch(() => {}) : x.target.pause(); }), { threshold: .25 });
+  document.querySelectorAll("video").forEach(v => vus.observe(v));
+})();
+</script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

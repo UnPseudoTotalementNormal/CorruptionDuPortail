@@ -25,6 +25,7 @@ Board task T23 (Wouh, Haute Priorité). Reference: the team's Canva board "Proto
   come back, only the players are left, in a circle.
 - **The view rises (K2):** once the table is gone, the seated rest pitch goes from 35° to 20° over 1.2 s (the mouse
   keeps control). Back to 35° at night.
+- **Since 2026-12-27 (maquettes infos-jour v1, P3 + C0): the cards stand in columns on the right of the screen, the roles stay alone at the bottom.** What follows is the first version:
 - **Two rows on screen, both open when the day starts, stacked (R3, big cards):**
   - key **1**: the players' cards (the real board cards, everything they show: known roles, marks, "A voté");
   - key **2**: the roles of the game (the cork's characters bar, grouped by side) with the two counters (corruption,
@@ -59,6 +60,7 @@ Board task T23 (Wouh, Haute Priorité). Reference: the team's Canva board "Proto
 | Keys / hints | `TabletToggleInput` (T), `EmoteWheelInput` (E), `KeyHints` + `KeyHintsHud` |
 | Smaller hooks | `AvatarEmbodiedCamera.SetRestPitch`, `VoteCandle.SetOnFloor`, `CatSpotlights.Boosted`, `VoteCanvas.ActivateVoteCanvas(bool)`, `CardVisualComponents.inScreenRow`, `AvatarCameraArbiter` (no board nav by day) |
 | Chaining moment (T19) | `Domain/ChainRevealTimeline.cs` (+ tests), `Presentation/ChainRevealDirector.cs` (via `ChainingManager.RevealDirector`, played by `ChainingState`; samples the artist's chained clips itself), `AvatarHopMotion.SetWorldPose`, `AvatarVisibilityController.SetFeatured`, `CatSpotlights.Darken/Lifted`, `DayScreenRows` spotlight (`BeginSpotlight`, `TryGetSlot`, `SetSpotlightPose`, `EndSpotlight`), `DayTableTransition.DaySettled/BlackOutAsync`, `AvatarManager.RingCenter`; `AvatarCameraModePolicy` (chainings seated, a victory check keeps the view); temporary sounds ChainLift / ChainSplat in the FMOD bank `ChainReveal` (`tools/fmod/t19-chain-reveal.js`) |
+| Chaining, finished (2026-12-27, maquettes enchainement v5: Q2 A2 M1 M2 M3) | `Presentation/Chains/CardChains.cs` + `CardChainGeometry.cs` (3D chains on the card, shader `Corruption/Card Chain`), `Domain/VoteVerdict.cs`, `VoteRecapState.onVerdict` → `VoteCanvas.ShowVerdict` (its votes in big) and `NightTurnBanner` (tie, nobody), `NightTurnBanner.PlayChained` (the chained player), `ChainingState.WriteInChat`, `CatChains.Prepare` |
 | Autoplay real-input vote | `AutoplayDriverRealInput.VoteByInput` aims at the cat |
 
 Scene: `---GameVisuals---/DayPresentation` holds the three presenters, `---GameVisuals---/ChainRevealDirector` the

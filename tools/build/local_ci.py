@@ -13,11 +13,12 @@ Same embeds as the workflows, field for field.
     python tools/build/local_ci.py min-version [v]  show, or set by hand, the oldest version allowed to run
     python tools/build/local_ci.py install          start the watcher now and at every logon (Startup folder)
 
-Needs: Unity (version of ProjectSettings/ProjectVersion.txt, licensed on this PC), git, rclone remote `gdrive`
+Needs: Unity (version of ProjectSettings/ProjectVersion.txt, licensed on this PC), git, rclone remote `gdrive-sons`
 (Drive scope drive.file), the `claude` CLI (codex / gemini as fallbacks), DISCORD_DEV_WEBHOOK and
 DISCORD_BUILD_WEBHOOK in the repo's .env (gitignored). State and logs: %LOCALAPPDATA%\\CdpLocalCI.
 Details: tools/build/README.md.
 """
+import contextlib
 import datetime
 import json
 import os
@@ -51,9 +52,15 @@ CHECKOUT = os.path.join(os.path.dirname(MAIN_REPO), os.path.basename(MAIN_REPO) 
 STATE_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "CdpLocalCI")
 STATE_FILE = os.path.join(STATE_DIR, "state.json")
 LOCK_FILE = os.path.join(STATE_DIR, "build.lock")
-DRIVE_ROOT = "gdrive:Corruption du Portail - Builds"
+# « Corruption du Portail - Builds », through the game's own Google client (scope drive.file: a client only sees, and can
+# only delete, what it sent itself, hence the folder by its id).
+DRIVE = "gdrive-sons,root_folder_id=1--CIoLm3rJBdWnpnMfMwIy_ljWKVLmmq:"
+# b40 and older were sent through rclone's shared client: only used to prune them, to remove once they are gone.
+OLD_DRIVE = "gdrive:Corruption du Portail - Builds/"
 KEEP_BUILDS = 3
 POLL_SECONDS = 120
+SOUNDS_RETRY_SECONDS = 1800
+PYTHON = sys.executable.replace("pythonw.exe", "python.exe")
 TITLE_SUFFIX = " — Corruption du Portail"
 CHANGELOG_ASK = ("Lis changelog_prompt.md : ce sont tes consignes de rédaction. Les commits sont dans commits.txt. "
                  "Rédige le changelog en suivant ces consignes et écris-le, et rien d'autre, dans le fichier changelog.txt.")
@@ -263,7 +270,7 @@ def build_flavor(sha, number, flavor, out_root, version):
                 info.compress_type = zipfile.ZIP_DEFLATED
                 with open(full, "rb") as src:
                     z.writestr(info, src.read())
-    remote = f"{DRIVE_ROOT}/b{number}/{name}.zip"
+    remote = f"{DRIVE}b{number}/{name}.zip"
     log(f"b{number} {flavor['flavor']}: uploading {os.path.getsize(zip_path) // (1 << 20)} MB")
     run(["rclone", "copyto", zip_path, remote])
     return drive_link(remote)
@@ -308,12 +315,18 @@ def changelog(prev_sha, sha):
 
 
 def prune_drive():
-    names = run(["rclone", "lsf", "--dirs-only", DRIVE_ROOT], check=False).stdout.split()
-    builds = sorted((int(m.group(1)), n) for n in names if (m := re.match(r"b(\d+)/$", n)))
-    for _, name in builds[:-KEEP_BUILDS]:
+    """Keeps the KEEP_BUILDS newest builds, whichever client sent them. A listing that fails hides builds, so it can only
+    make this keep more."""
+    where = {}
+    for drive in (OLD_DRIVE, DRIVE):
+        listed = run(["rclone", "lsf", "--dirs-only", drive], check=False)
+        if listed.returncode:
+            log(f"prune: {drive} not listed: {listed.stderr.strip()[-200:]}")
+        where.update({int(m.group(1)): drive for n in listed.stdout.split() if (m := re.fullmatch(r"b(\d+)/", n))})
+    for number in sorted(where)[:-KEEP_BUILDS]:
         # Straight delete, not the Drive trash: the trash still counts against the quota.
-        run(["rclone", "purge", "--drive-use-trash=false", f"{DRIVE_ROOT}/{name.rstrip('/')}"], check=False)
-        log(f"pruned {name}")
+        done = run(["rclone", "purge", "--drive-use-trash=false", f"{where[number]}b{number}"], check=False)
+        log(f"pruned b{number}" if done.returncode == 0 else f"b{number} NOT pruned: {done.stderr.strip()[-200:]}")
 
 
 def build(sha=None):
@@ -336,8 +349,8 @@ def build(sha=None):
         # The build's Drive folder plays the part of the workflow run page (the embeds' title link).
         folder_url = ""
         try:
-            run(["rclone", "mkdir", f"{DRIVE_ROOT}/b{number}"])
-            folder_url = drive_link(f"{DRIVE_ROOT}/b{number}")
+            run(["rclone", "mkdir", f"{DRIVE}b{number}"])
+            folder_url = drive_link(f"{DRIVE}b{number}")
         except Exception as e:
             log(f"folder link failed: {e}")
         started = {"title": "🔨 Builds démarrées (Relay, Steam, Steam Mac)" + TITLE_SUFFIX, "color": 15105570,
@@ -362,7 +375,7 @@ def build(sha=None):
         for flavor in FLAVORS:
             p = os.path.join(STATE_DIR, "logs", f"b{number}-{flavor['flavor']}.log")
             if os.path.exists(p):
-                run(["rclone", "copyto", p, f"{DRIVE_ROOT}/b{number}/logs/{os.path.basename(p)}"], check=False)
+                run(["rclone", "copyto", p, f"{DRIVE}b{number}/logs/{os.path.basename(p)}"], check=False)
         # Drive flags a zip within a minute of its upload; by now every zip has been scanned.
         for name, url in list(links.items()):
             if not drive_public_ok(url):
@@ -535,39 +548,64 @@ def pull_requests(state):
     save_state(state)
 
 
+@contextlib.contextmanager
+def fmod_tree(sha, *more):
+    """A temporary folder with what the FMOD tools need from that commit (and `more` paths)."""
+    work = tempfile.mkdtemp(prefix="cdp-fmod-")
+    try:
+        archive = os.path.join(work, "src.tar")
+        run(["git", "archive", "-o", archive, sha, "FMODProject", "Assets/FMODBanks",
+             "Assets/Plugins/FMOD/platforms/win/lib/x86_64", "tools/fmod", *more], cwd=CHECKOUT)
+        run(["tar", "-xf", archive, "-C", work])
+        yield work
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def fmod_check(sha, base):
     """fmod-sync.yml: when a push / PR touches the FMOD project or the banks, tools/fmod/banks.py diff on that commit,
     reported as a commit status (the check the workflow put on the commit / PR)."""
     changed = git("diff", "--name-only", f"{base}...{sha}", check=False).splitlines()
     if not any(f.startswith(FMOD_PATHS) for f in changed):
         return
-    work = tempfile.mkdtemp(prefix="cdp-fmod-")
-    try:
-        archive = os.path.join(work, "src.tar")
-        run(["git", "archive", "-o", archive, sha, "FMODProject", "Assets/FMODBanks",
-             "Assets/Plugins/FMOD/platforms/win/lib/x86_64", "tools/fmod"], cwd=CHECKOUT)
-        run(["tar", "-xf", archive, "-C", work])
-        python = sys.executable.replace("pythonw.exe", "python.exe")
-        done = run([python, "tools/fmod/banks.py", "diff"], cwd=work, check=False)
+    with fmod_tree(sha) as work:
+        done = run([PYTHON, "tools/fmod/banks.py", "diff"], cwd=work, check=False)
         ok = done.returncode == 0
         tail = (done.stdout or done.stderr).strip().splitlines()[-1:] or [""]
         run(["gh", "api", f"repos/{REPO_SLUG}/statuses/{sha}", "-f", f"state={'success' if ok else 'failure'}",
              "-f", f"context={FMOD_CONTEXT}", "-f", f"description={('ok' if ok else tail[0])[:140]}"],
             cwd=MAIN_REPO, check=False)
         log(f"fmod check {sha[:8]}: {'ok' if ok else 'FAILED'}")
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+
+
+def sounds_drive(state):
+    """tools/sound/drive.py push each time the FMOD project (or drive.json) changes on Dev: every sound Wouh has not
+    approved is in the team's sounds Drive, whoever made it. A failed push (network, Drive) is tried again later."""
+    key = git("rev-parse", "origin/Dev:FMODProject", "origin/Dev:tools/sound/drive.json", check=False)
+    if not re.fullmatch(r"[0-9a-f]{40}\n[0-9a-f]{40}", key) or key == state.get("sounds_key"):
+        return
+    if time.time() < state.get("sounds_retry_at", 0):
+        return
+    with fmod_tree("origin/Dev", "tools/sound") as work:
+        done = run([PYTHON, "tools/sound/drive.py", "push"], cwd=work, check=False)
+    ok = done.returncode == 0
+    new = {"sounds_key": key} if ok else {"sounds_retry_at": time.time() + SOUNDS_RETRY_SECONDS}
+    state.update(new)
+    save_state({**load_state(), **new})  # fresh read: a build may have written its own keys during the push
+    said = (done.stdout if ok else done.stderr or done.stdout).strip().splitlines()
+    log(f"sounds drive {'ok' if ok else 'FAILED'}: {(said or ['?'])[-1][:300]}")
 
 
 def watch():
-    """Every 2 min: Dev pushes, PRs into Dev, FMOD checks, and a build (its own process) for each new Main head."""
+    """Every 2 min: Dev pushes, PRs into Dev, FMOD checks, new sounds sent to the Drive, and a build (its own process)
+    for each new Main head."""
     log("watching origin/Main, origin/Dev and the PRs into Dev")
     while True:
         try:
             ensure_checkout()
             run(["git", "fetch", "-q", "origin", "Main", "Dev"], cwd=CHECKOUT)
             state = load_state()
-            for job in (dev_push, pull_requests):
+            for job in (dev_push, pull_requests, sounds_drive):
                 try:
                     job(state)
                 except Exception as e:

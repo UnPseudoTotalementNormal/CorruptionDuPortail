@@ -26,6 +26,10 @@ namespace Avatars
         public bool SeatedFirstPersonLive { get; private set; }
         public event Action<bool> OnSeatedFirstPersonLiveChanged;
 
+        /// <summary>The seated view is about to be left and nothing on screen has changed for it yet: the last moment its
+        /// picture can be taken (the night falling, <see cref="Presentation.DayTableTransition"/>).</summary>
+        public event Action OnSeatedFirstPersonEnding;
+
         // Domain reload is disabled in this project, so a SO's runtime state survives Play sessions — reset to
         // the neutral Board mode (and no live first-person) on (re)load so a stale value can't leak into the
         // next run.
@@ -55,6 +59,7 @@ namespace Avatars
             {
                 return;
             }
+            if (!_live) OnSeatedFirstPersonEnding?.Invoke();
             Diagnostics.Logs.GameLog.Info("camera", "camera.firstperson", "live", _live);
             SeatedFirstPersonLive = _live;
             OnSeatedFirstPersonLiveChanged?.Invoke(_live);

@@ -222,13 +222,22 @@ A text written the old way compiles, reads fine in French and stays French for a
   it looks from. It raises `PauseMenuInput.GamePaused` like the menu (a key reader that checks it is covered) and sends every overlay
   canvas to a display nobody has: a fade the world changes under (`DayTransitionBlack`) is let through in `ScreenInterfaceHider`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
-  UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
+  UI the scene camera draws after the world: night role sheet, day rows) → dark veil (FrostCamera) → `AboveBlur` (cards to
   pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the
   gameplay (blur, cards to pick, tablet) but under the pause menu (Poyo, 2026-12-16: « Devant tout le gameplay… Pas le
   menu pause »). A screen-space UITK
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
+- **The cards of a choice have their own light** (`PickerStage`, maquettes ecrans-choix v3): while `AboveBlurCamera` draws, every
+  lamp of the room is off and one directional light is on. A lamp added near them does nothing; tune `PickerStage` instead.
+- **The FrostCanvas veil is shared**: a choice darkens the game (`Background`), the anonymous letter blurs it (`LetterBackground`), and the
+  chat and the night sheet read its alpha. The blurred picture (`_BackgroundBlurSource`) is only made while a `BackgroundBlurUser` is
+  active: an image that shows it without one shows an old picture, or black.
+- **A panel that asks what is drawn over it** (`NightRoleSheetBackdrop`) must skip itself: while a button is held Unity's `PanelRaycaster`
+  answers with the panel that took the press, wherever the pointer is. The sheet hid itself from the release: hover fine, every click
+  dropped, for ten days (2026-12-26). What the scene camera draws with the world is under it too. A click is proven by a virtual mouse
+  held for several frames (`NightRoleSheetClickTests`), never by a call to the handler.
 - **The written chat is always on screen, bottom left** (`ChatHud`, maquettes chat-ecrit v1 + v2, 2026-12-24): x 14 to 348,
   y 768 to 892 at 1600 × 900 is its corner, the only one no cat crosses by day (head up aside) and free at night and in the
   lobby. Nothing else goes there; `ChatHudWiringTests` holds its size. It is on ScreenUI like the night role sheet.
@@ -264,13 +273,41 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A letter or digit key read from `Keyboard.current` fires while the player types** (chat, bug report): gate it on
   `DayScreenRows.IsTyping()` (an `InputAction` too: the lobby walk), and on `AvatarCameraArbiter.IsOverlayOpenBesides` when a window holding the cursor must
   stop it. Missed twice: push-to-talk V opened the mic, E played an emote per letter typed (report 2026-11-13).
+- **By day the right side of the screen belongs to the cards** (`ScreenRowLayout`, maquettes infos-jour v1 P3 + C0, 2026-12-27): columns 366 px wide
+  at most at 1600 x 900, on the whole height, the roles alone at the bottom between them and the chat. Nothing else goes there. The player's own
+  card is always the first (top left): « Moi » has room above that one only. A card is brought out sideways, never upward: the line under
+  the card above (« A voté ») would be covered.
+- **What the day shows on the screen is lit where it was meant to stand** (`CardUiLitByDistance`, the same function in `UI_LitImageShader`,
+  `UI_LitImageFogShader` and `TMP_SDF-CardLit`): two pools, the roles low in the middle and the cards on the right. Moved anywhere else, a card
+  or a word loses up to half its light, with no error (2026-12-27): change the pools in the three graphs, and compare the brightness before / after.
+- **The end of the day changes everything in one frame** (`AvatarCameraArbiter`: the cats, the black surroundings, the view): the live view can not
+  fade to black, it showed the grey empty room (2026-12-27). `DayTableTransition.TakePicture` renders the day once into a texture, on
+  `CameraModeChannel.OnSeatedFirstPersonEnding` (before anything changes), and that picture fades. A rendering effect that skips the cameras
+  filming into a texture goes out at the first picture of the fade (`_LampAirInPicture`). Scenario `night-falls`.
+- **A card at the edge of the screen is seen from the side**: what stands out of it (`CardEffectTechnoBeacon`) leans over the next card; turn it
+  toward the camera while `inScreenRow`. Its bubble opens on its left (`CardMarksTooltip`): there is no room above the first line.
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around
   the camera hits them wherever it moves: skip colliders under `Camera.main` (the emote orbit walked into the cat's
-  head, 2026-11-13).
+  head, 2026-11-13). Turning the head moves those cards through the room while they stay put on screen, and a card
+  lifts where it lies under the pointer: « has this card left its place? » is `CardOwnMotion`, never a speed read in the
+  world (« Moi » faded at each look around and each hover, 2026-12-26).
 - **Cat materials are on `Corruption/Cat Toon`**, set by `CatToonLook` (`Tools > Cat Cosmetics > Apply toon look`). A new
   cat material made by hand or by an import stays on another shader: old look, no glow, and no emote dither fade. Add
   it to `CatToonLook`'s table (`CatToonLookTests` fails otherwise). Its flat half is lit by the game only: an unlit cat
   shows only its glowing parts.
+- **A mesh asset made by a tool is written as a file, then imported (`CatSkinCloser.Save`), never copied into the existing one
+  (`EditorUtility.CopySerialized`)**: a player built by that same editor lost the bone weights (invisible arms, fur left in the air), and
+  the editor showed nothing wrong. A new part of the cat is judged in a build: scenario `cat-necks` (2026-12-26).
+- **A card's 3D chains** (`CardChains`, 2026-12-27) wait for the moment the cat holds the card (`HoldChains` → `WindChains` →
+  `FinishChains`): `Character.isChained` comes seconds before it. A new way of showing a chaining calls the three. They light
+  themselves a little (`Corruption/Card Chain`, `_CardUiLit`): the game has no reflections, a metal on a card is black at night
+  and in the day's row under URP's Lit. Their shape is an asset (`Tools > Chains > Rebuild the card's chains`).
+- **What the chained cat holds must have room to turn over**: half a card's width swings back into its head
+  (`ChainRevealTimeline.CardForward`). Nearer to the eye, it is made smaller by as much, or it grows on screen.
+- **Something long to build for a moment everyone watches is built before it** (`CatChains.Prepare`, on the replicated chaining
+  list): done as the cat rose, it froze the picture and cut the voices. Logs: `chain.prepared`, `chain.built-at-once` (too late).
+- **A new renderer on the cat needs the day lamp's layer** on `PlayerAvatar` (`DayLampTests` fails otherwise) and its name in
+  `CatCosmeticsAssetBuilder.FurRenderers` when it wears the fur.
 - **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor
   carries that layer only, the cats and their chairs both. A new light that must reach the floor by day (a candle, a
   flash) needs « Light Layer 1 » in its Rendering Layers, or it lights everything but the floor, with no error.
@@ -299,6 +336,9 @@ A text written the old way compiles, reads fine in French and stays French for a
   turn » (lamp, candle, parchment, fog, plank) reads `Character.LooksAwake`; a rule reads `isAwakened`, never the other.
   Its sounds are `PowerActTimeline.Cues`, one FMOD event per moment. An object that only waits on the table makes **no** noise
   (Poyo, 2026-12-25: a sound in the background while nobody does anything is a nuisance): idle sounds need `State.InUse`.
+- **A bubble beside a 3D object that moves by itself goes up and down with it** (the corruptors, Poyo, 2026-12-26): give its
+  `HoverTooltipComponent` a `StillBox`. A power object takes the box of its click copy (`PowerBarObject3D.KeepTooltipStill`), so the
+  prefab's `BoxCollider` must cover everywhere the object goes while it waits (`PowerObjectActorTests`).
 - **A power object is not always a child of the bar**: the Messager's stands on the shelf of the small table (`InkCallPhone.Dock`).
   Look one up with `PowersBar.GetPowerBarObject`, never through the bar's children: the phone is missed with no error.
 - **The anonymous letter is written on a sheet, not in a panel** (`FX/Letter/LetterWriting`, maquettes message-anonyme v1, 2026-12-26): the
@@ -313,12 +353,23 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A card's vote line ("N'a pas voté", `Card.prefab` VoteCanvas) draws at sorting order −100**, before the card faces (−1 / 0), so it slides out from behind them. Anything drawn *under* the day rows (`DayRowShadows` at −110) must sort below −100, or it blacks the vote lines out with no error (2026-12-16).
 - **A shadow or a backdrop under see-through UI follows its shape, never its box**: under an icon and a number on nothing
   (the day's counters), a dark rectangle passes unseen on black, then reads as an opaque black box once the room is lit
-  (2026-12-23). `ShapeShadow` bakes the shape's own shadow and a soft veil; `SoftShadowGraphic` is for opaque boxes (cards, cork).
+  (2026-12-23). `ShapeShadow` bakes the shape's own shadow; `SoftShadowGraphic` is for opaque boxes (a card's body, the cork).
+  Both draw the one shadow of the day rows, `DayRowShadows.Layers` + `Grow` (Poyo: never a different one per element).
+  Same trap on the cards (2026-12-26): their box took in "Moi" and the vote line, so the shadow follows the body alone and those words have
+  their own veil. A strength chosen on the black room is checked again looking down at the lit floor.
 - **`CanvasRenderer.GetMesh()` gives a mesh with no vertex buffer**: `DrawMesh` with it draws nothing and says nothing.
   Copy its vertices, colours, UVs and triangles into a mesh of your own first (`ShapeShadow.Drawable`).
 - **The characters bar's portraits are nested canvases** (`CharacterBarObject`: `overrideSorting`, order −1). A graphic
   added to the bar's own canvas ties with them and may draw OVER them (the day cork backdrop hid every portrait,
   2026-10-28): give anything drawn behind the portraits its own nested canvas at a lower order (`DayScreenRows`: −2).
+- **The roles' board is drawn by `RoleBoard`** (`Board/UI/CharacterBar`, maquettes barre-roles v1, F1 + P2 + T0): prints placed by `RoleBoardLayout` (no
+  layout group: `RoleBoardTests` checks the bar lies exactly on the cork), badges and threads on their own canvas at order 0, the light of the awake
+  role at −2. A hovered print goes to order 1, or its own thread crosses it. Its pictures come from `tools/maquettes/barre-roles/pieces.py`.
+- **A hover that moves something toward the camera is a share of the way, never metres**: the board is 14 m away at night and 2 m by day, a lift of
+  9 m sent the portrait behind the camera all day long, with no error (`CharactersBarObject.LiftedPose`, 2026-12-27). What is drawn on the board but
+  must stay on a lifted print is placed where the eye sees it (`RoleBoard.SeenOnBoard`).
+- **A portrait put in a box of another shape is squashed, with no error** (`Image` without `preserveAspect`): a square comes from
+  `PortraitTable.GetSquare`, cut around the face (`faces`: one line per new portrait, else it is cut at its top).
 - **A card's root is driven by its `TransformCompositorComponent`**: every frame it composes the layers (Transform, Hover,
   Flip, Punch) into the root's local transform, and folds any outside change of the root back into the Transform layer.
   A tween on the root fights it (the T23 screen row stacked every card at the centre, back side out). Move a card through
@@ -327,7 +378,11 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A dealt card's Transform layer is at its place before the card is**: they wait stacked in the middle of the table
   until the deal, and the first night starts as they leave. To measure the table, wait for `BoardManager.CardsAtRest()`
   (reads the card itself): the vote candle measured a free table and stood on a card at 14 seats, T33.
-- **Board card layout values are measured, never guessed** (`CardLayout.GridFor`). Free band of the top view at 1600 × 900: z ≈ +9.8 (characters bar) to −13.6 (bottom HUD / skip button); a hovered card grows ~1.1× and its vote count text slides to 6.89 × scale under the card's centre. Each guess so far hid something (V3 spacing 10.3: near-line panels under the bottom HUD at 12 seats). Any change: `CardLayoutTests` constraints, then `tools/autoplay/sweep_card_visibility.py` (every size, PASS with `--effects-see-through`).
+- **Board card layout values are measured, never guessed** (`CardLayout.GridFor`). Free band of the top view at 1600 × 900: z ≈ +9.8 (characters bar) to −13.6 (bottom HUD / skip button); a hovered card grows ~1.1× and its vote count text slides to 6.89 × scale under the card's centre. Each guess so far hid something (V3 spacing 10.3: near-line panels under the bottom HUD at 12 seats). Measured straight down: the camera leans since 2026-12-27 (next rule). Any change: `CardLayoutTests` constraints, then `tools/autoplay/sweep_card_visibility.py` (every size, PASS with `--effects-see-through`); it measures the first vote, the day's rows: for the night, look at each size's `verdict` captures of the same runs.
+- **The night camera (`TopBoardCamera`) is leaned to 78° and still; its angle never changes alone.** Placed with it in GameScene:
+  `CorruptionInfo` / `RobotInfo` / `SkipButton` (face the camera, over the table or its near edge hides them), `RolePickerCenter`
+  and `PinnedPicker` (the fan is laid out flat by `RoleFanLayout`, turned by `RoleFanFrame`), `PinnedCardLight`, `CharactersBar`
+  + `DetectiveWall` (same move, same factor), `AnonymousMessageStation` (`_nightSize`). `NightCameraTests` breaks if one is left behind.
 
 ## Code organization
 

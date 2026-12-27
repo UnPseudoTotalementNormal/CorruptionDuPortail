@@ -28,6 +28,13 @@ namespace Board
             tooltip.SetBoundsOverride(_card.FaceRect);
         }
 
+        // Above the player's own card stands « Moi »: the bubble opens above it, not on it (it hid it at each hover, 2026-12-26).
+        private RectTransform BubbleAnchor()
+        {
+            global::UI.CardUI.MeIconCard _me = card.visualComponents != null ? card.visualComponents.meIconCard : null;
+            return _me != null && _me.StandsOver ? (RectTransform)_me.transform : card.FaceRect;
+        }
+
         private List<MarksTooltipText.Mark> CurrentMarks()
         {
             marks.Clear();
@@ -60,12 +67,21 @@ namespace Board
 
         private string BuildText() => MarksTooltipText.Rows(CurrentMarks());
 
+        // Called before the bubble's own trigger, added after this component: it reads the anchor when it opens.
         public void OnPointerEnter(PointerEventData _eventData)
         {
+            // By day the cards stand in columns up to the top of the screen: no room above, the bubble covered the card it was
+            // about. It opens beside it, toward the room (2026-12-27).
+            bool _column = card != null && card.visualComponents.inScreenRow;
+            if (card != null && tooltip != null)
+            {
+                tooltip.tooltipOffsetDirection = _column ? Vector2.left : Vector2.up;
+                tooltip.SetBoundsOverride(_column ? card.FaceRect : BubbleAnchor());
+            }
             List<MarksTooltipText.Mark> _marks = CurrentMarks();
             if (_marks.Count == 0 || card == null || card.characterInfo == null) return;
             Diagnostics.Logs.GameLog.Info("ui", "ui.marks.hover", "where", "card", "player", card.characterInfo.ownerClientId.Value,
-                "marks", MarksTooltipText.Names(_marks));
+                "marks", MarksTooltipText.Names(_marks), "side", _column ? "left" : "above");
         }
     }
 }

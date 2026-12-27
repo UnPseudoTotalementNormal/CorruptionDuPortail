@@ -52,6 +52,16 @@ namespace UI
 
         [SerializeField] private string wakeText = "Vous vous éveillez"; // loc
         [SerializeField] private string sleepText = "Vous vous rendormez"; // loc
+        // The day's parchments (maquettes enchainement v5: M2, M3, Poyo 2026-12-27).
+        private const string ChainedText = "Vos pouvoirs sont perdus, pas votre voix"; // loc
+        private const string TieText = "Égalité, personne n'est enchaîné"; // loc
+        private const string NobodyText = "Personne n'est enchaîné"; // loc
+        private const float ChainedWholeSeconds = 3.4f;
+        private const float NobodyWholeSeconds = 2.5f;
+
+        // They are read across the dark that ends the day (DayTransitionBlack, order 40), under the pause menu (950).
+        private const int DaySortingOrder = 45;
+
         [Tooltip("Seconds the wake parchment stays whole (unrolling included) before it burns.")]
         [SerializeField] private float wakeWholeSeconds = 2.5f;
         [Tooltip("Seconds the sleep parchment stays whole (unrolling included) before it burns.")]
@@ -77,6 +87,7 @@ namespace UI
         private float wholeSeconds;
         private string pendingText;
         private float pendingWholeSeconds;
+        private int pendingOrder;
 
         private Character subscribedCharacter;
 
@@ -93,7 +104,44 @@ namespace UI
             Assert.IsNotNull(characterManager, "NightTurnBanner.characterManager is not wired — wire it in GameScene (the composition root).");
             Assert.IsNotNull(gameManager, "NightTurnBanner.gameManager is not wired — wire it in GameScene (the composition root).");
             Loop.onGameStarted += OnGameStarted;
+            gameManager.WhenGameStatesCreated(BindRecaps);
         }
+
+        private readonly System.Collections.Generic.List<GameLogic.GameStates.VoteRecapState> recaps = new();
+
+        private void BindRecaps()
+        {
+            UnbindRecaps();
+            foreach (GameState _state in gameManager.GetGameStates(typeof(GameLogic.GameStates.VoteRecapState)))
+            {
+                if (_state is GameLogic.GameStates.VoteRecapState _recap)
+                {
+                    _recap.onVerdict += OnVoteVerdict;
+                    recaps.Add(_recap);
+                }
+            }
+        }
+
+        private void UnbindRecaps()
+        {
+            foreach (GameLogic.GameStates.VoteRecapState _recap in recaps)
+            {
+                if (_recap != null) _recap.onVerdict -= OnVoteVerdict;
+            }
+            recaps.Clear();
+        }
+
+        // The night fell on a tie without a word: in a first game, it looked like a bug.
+        private void OnVoteVerdict(VoteVerdict _verdict)
+        {
+            if (_verdict != VoteVerdict.Chained)
+            {
+                Play(_verdict == VoteVerdict.Tie ? TieText : NobodyText, NobodyWholeSeconds, DaySortingOrder);
+            }
+        }
+
+        /// <summary>This player's cat is back on its seat, chained: what is lost, and what is not.</summary>
+        public void PlayChained() => Play(ChainedText, ChainedWholeSeconds, DaySortingOrder);
 
         private void OnGameStarted()
         {
@@ -113,8 +161,10 @@ namespace UI
 
         private void OnDestroy()
         {
+            UnbindRecaps();
             if (gameManager != null)
             {
+                gameManager.onGameStatesCreated -= BindRecaps;
                 Loop.onGameStarted -= OnGameStarted;
             }
             if (subscribedCharacter != null)
@@ -144,31 +194,37 @@ namespace UI
         /// showing (a player who acts at once falls asleep while "Vous vous éveillez" burns), that one catches fire now
         /// if it is still whole, and the new one unrolls once it has burnt out: never one cut off by the next.
         /// </summary>
-        public void Play(string _text, float _wholeSeconds)
+        public void Play(string _text, float _wholeSeconds) => Play(_text, _wholeSeconds, sortingOrder);
+
+        private void Play(string _text, float _wholeSeconds, int _order)
         {
             if (playing)
             {
                 Diagnostics.Logs.GameLog.Info("ui", "ui.banner.queued", "kind", BannerKind(_text), "replacing", pendingText != null ? BannerKind(pendingText) : null);
                 pendingText = _text;
                 pendingWholeSeconds = _wholeSeconds;
+                pendingOrder = _order;
                 wholeSeconds = Mathf.Min(wholeSeconds, elapsed);
                 return;
             }
-            Show(_text, _wholeSeconds);
+            Show(_text, _wholeSeconds, _order);
         }
 
         // The French source of the banner on screen (the label holds it translated).
         private string shownText;
 
         // Playtest log only: which banner (never the whole text).
-        private string BannerKind(string _text) => _text == wakeText ? "wake" : _text == sleepText ? "sleep" : "other";
+        private string BannerKind(string _text) => _text == wakeText ? "wake" : _text == sleepText ? "sleep"
+            : _text == ChainedText ? "chained" : _text == TieText ? "tie" : _text == NobodyText ? "nobody" : "other";
 
-        private void Show(string _text, float _wholeSeconds)
+        private void Show(string _text, float _wholeSeconds, int _order)
         {
+            canvas.sortingOrder = _order;
             Diagnostics.Logs.GameLog.Info("ui", "ui.banner.start", "kind", BannerKind(_text), "seconds", _wholeSeconds);
             // T36: wakeText / sleepText are French game texts (authored on the scene object).
             shownText = _text;
             label.SetLoc(_text);
+            FitLabel();
             wholeSeconds = _wholeSeconds;
             elapsed = 0f;
             burning = false;
@@ -176,6 +232,20 @@ namespace UI
             canvas.enabled = true;
             unrollSound.TryPlayOneShot();
             Apply(ParchmentBannerTimeline.Evaluate(0, wholeSeconds));
+        }
+
+        // The parchment cuts what sticks out of it: a sentence longer than « Vous vous rendormez » is written smaller.
+        private const float LabelMargin = 48f;
+
+        private void FitLabel()
+        {
+            label.fontSize = fontSize;
+            float _room = BannerSize.x - 2f * LabelMargin;
+            float _width = label.preferredWidth;
+            if (_width > _room)
+            {
+                label.fontSize = Mathf.FloorToInt(fontSize * _room / _width);
+            }
         }
 
         private void Update()
@@ -202,7 +272,7 @@ namespace UI
                 {
                     string _next = pendingText;
                     pendingText = null;
-                    Show(_next, pendingWholeSeconds);
+                    Show(_next, pendingWholeSeconds, pendingOrder);
                 }
             }
         }

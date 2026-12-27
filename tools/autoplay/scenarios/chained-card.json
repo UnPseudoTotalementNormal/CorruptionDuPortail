@@ -1,0 +1,39 @@
+{
+ "name": "chained-card",
+ "goal": "Poyo 2026-12-27 (maquettes enchainement v5: Q2 A2 M1 M2 M3): a real client holds Abyss and every bot votes Abyss. On the host's film: its votes grow under its card while the others step back; the card turns over in front of the cat without cutting into it, then the 3D chains wind round it and stay on it, in the day's row and on the table at night; back on its seat, the chat says who it was. On client1's film (the chained player): its own cat leaves, then the parchment « Vos pouvoirs sont perdus, pas votre voix ». Read in the logs: vote.verdict, chain.prepared (never chain.built-at-once for Abyss), chain.reveal.card-chained, chain.chat.line, ui.banner.start kind=chained (client1).",
+ "mode": "net",
+ "clients": 2,
+ "seed": 777,
+ "timescale": 1,
+ "timeout": 900,
+ "video": true,
+ "args": [
+  "-autoplay-cat-look",
+  "varied",
+  "-autoplay-max-days",
+  "1",
+  "-autoplay-fast-fakes",
+  "-autoplay-force-roles",
+  "Abyss",
+  "-autoplay-role-holder",
+  "client",
+  "-autoplay-vote-focus",
+  "Abyss",
+  "-autoplay-vote-probability",
+  "1"
+ ],
+ "expect": [
+  {
+   "type": "outcome",
+   "value": "Completed",
+   "process": "all"
+  },
+  {
+   "type": "noErrors",
+   "process": "all",
+   "ignore": [
+    "ClientLoadedSynchronization"
+   ]
+  }
+ ]
+}

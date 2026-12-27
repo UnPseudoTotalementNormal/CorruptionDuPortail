@@ -65,6 +65,16 @@ namespace Tests.Editor
         }
 
         [Test]
+        public void KeywordCards_OfABubbleOnTheLeftOfItsTrigger_GoLeft_WhenTheyFit([Values(1000f, 500f)] float _bubbleX)
+        {
+            // The day's cards, on the right of the screen: on the right of the bubble is the card it is about.
+            Vector2[] _centres = TooltipManager.KeywordCardCentres(new Vector2(_bubbleX, 500f), new Vector2(456f, 360f),
+                new[] { new Vector2(360f, 220f) }, 1, 12f, Screen, true);
+
+            Assert.AreEqual(_bubbleX > 600f ? _bubbleX - 228f - 12f - 180f : _bubbleX + 228f + 12f + 180f, _centres[0].x, 0.001f);
+        }
+
+        [Test]
         public void KeywordCard_BelowTheScreen_IsKeptInside()
         {
             Vector2[] _centres = TooltipManager.KeywordCardCentres(new Vector2(800f, 150f), new Vector2(456f, 200f),

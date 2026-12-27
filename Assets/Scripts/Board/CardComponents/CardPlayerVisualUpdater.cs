@@ -20,7 +20,6 @@ namespace Board.CardComponents
     {
         private const float FADE_DURATION = 0.25f;
         
-        private float chainFadeTime = 0.5f;
         private CardVisualComponents _visualComponents;
         private bool lastIsChainedStatus = false;
 
@@ -103,15 +102,14 @@ namespace Board.CardComponents
             _visualComponents.factionLogoBackgroundImage.gameObject.SetActive(_show);
         }
 
-        public void SetChainedOverlay(bool _isChained, bool _instant = false)
+        public void SetChained(bool _isChained, bool _instant = false)
         {
             if (lastIsChainedStatus == _isChained)
             {
                 return;
             }
             
-            _visualComponents.chainedOverlay.DOFade(_isChained ? 1 : 0, _instant ? 0 : chainFadeTime)
-                .SetLink(_visualComponents.chainedOverlay.gameObject); // cards are destroyed / re-created (chaining)
+            _visualComponents.cardChains.SetChained(_isChained, _instant);
             lastIsChainedStatus = _isChained;
         }
 

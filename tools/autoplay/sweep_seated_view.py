@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--lanes", type=int, default=2)
     ap.add_argument("--clients", type=int, default=0, help="real network clients (play-net): their cats sit at the table")
     a = ap.parse_args()
-    # The launchers let one run at a time on the machine by default: allow one per lane so the lanes really play together.
+    # The launchers never play two runs of one checkout together by default: allow one per lane so the lanes really play together.
     os.environ.setdefault("AUTOPLAY_MAX_PARALLEL", str(a.lanes))
     variants = [tuple(item.split("=", 1)) for item in a.variants.split(";") if item.strip()]
     jobs = [(name, spec, int(size)) for name, spec in variants for size in a.sizes.split(",")]

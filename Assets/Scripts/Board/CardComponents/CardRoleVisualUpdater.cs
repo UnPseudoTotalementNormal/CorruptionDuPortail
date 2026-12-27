@@ -28,7 +28,7 @@ namespace Board.CardComponents
             visualComponents.meIconCard.gameObject.SetActive(false);
             visualComponents.cardPlayerPseudo.gameObject.SetActive(false);
             visualComponents.unknownFogOverlay.gameObject.SetActive(false);
-            visualComponents.chainedOverlay.gameObject.SetActive(false);
+            visualComponents.cardChains.gameObject.SetActive(false);
             visualComponents.cardPlayerPseudoHolder.gameObject.SetActive(false);
 
             RectTransform roleTextRectTransform = visualComponents.cardRoleTextHolder.GetComponent<RectTransform>();
@@ -97,10 +97,10 @@ namespace Board.CardComponents
             Debug.LogWarning("SetUnknown should not be called as this is a role card");
         }
 
-        // A role card has no chains to draw. Card refreshes the overlay of every display it holds whenever a player's
+        // A role card has no chains to draw. Card refreshes the chains of every display it holds whenever a player's
         // chained state changes, so this is called on every chaining: the warning it used to log filled the playtest
         // logs (95 lines over 28/11 to 05/12) without pointing at anything wrong.
-        public void SetChainedOverlay(bool _isChained, bool _instant = false)
+        public void SetChained(bool _isChained, bool _instant = false)
         {
         }
 

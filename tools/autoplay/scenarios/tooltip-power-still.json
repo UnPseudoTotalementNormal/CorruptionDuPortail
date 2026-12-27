@@ -1,0 +1,55 @@
+{
+  "name": "tooltip-power-still",
+  "goal": "The bubble of a power object stays where it opened while the object moves (2026-12-26: it went up and down with the Occult Mage's two corruptors, which circle each other while they wait). During the host's own turn, before it plays, the real mouse (virtual device) rests 7 s on each of its power objects, two turns of the circle for Embrace of Shadows: journal tour.tooltip-still says how far the bubble moved (under a pixel) and how far the object did (object=0px would mean that nothing was checked). With --video, the film shows it.",
+  "mode": "build",
+  "seed": 4242,
+  "timescale": 1,
+  "timeout": 600,
+  "args": [
+    "-autoplay-real-input",
+    "-autoplay-real-input-tour",
+    "-autoplay-tour-tooltip-targets",
+    "PowerBarObject3D(Clone)*",
+    "-autoplay-tour-tooltip-on-turn",
+    "-autoplay-tour-dwell",
+    "7",
+    "-autoplay-force-roles",
+    "Mage",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-fast-fakes",
+    "-autoplay-vote-duration",
+    "5",
+    "-autoplay-video-fps",
+    "30"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "tour.tooltip-still",
+      "detail": "^ok target=PEmbraceOfShadows .*object=[1-9][0-9]+px",
+      "min": 1
+    },
+    {
+      "type": "event",
+      "kind": "tour.tooltip-still",
+      "detail": "^miss",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "event",
+      "kind": "tour.error",
+      "min": 0,
+      "max": 0
+    },
+    {
+      "type": "noErrors",
+      "ignore": [
+        "ClientLoadedSynchronization"
+      ]
+    }
+  ]
+}

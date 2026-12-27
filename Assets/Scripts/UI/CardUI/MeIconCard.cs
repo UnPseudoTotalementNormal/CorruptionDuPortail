@@ -9,11 +9,10 @@ using UnityEngine.Assertions;
 namespace UI.CardUI
 {
     /// <summary>
-    /// The mark over the local player's own card (T9: Wouh-style paw print, maquettes placeholders v1 U2). Hidden
-    /// while the card really moves (deal, shuffle, re-layout, hover lift) or is hovered, shown once it has been still
-    /// for <see cref="notMovingDurationNeeded"/>. It used to flicker: the card's own "moving" events fire on any
-    /// sub-pixel drift (0.01 u/s) and on the 359°→0° wrap of an Euler angle, so the mark hid and re-showed all the
-    /// time. Movement is now measured here, with real thresholds and a still-time that a jitter cannot reset.
+    /// The mark over the local player's own card (T9: Wouh-style paw print, maquettes placeholders v1 U2). Always there
+    /// but while the card itself goes elsewhere (deal, shuffle, flight, row put away), shown again once it has been still
+    /// for <see cref="notMovingDurationNeeded"/>. The head turning by day and a card stirring under the pointer are not
+    /// that (Poyo, 2026-12-26): see <see cref="CardOwnMotion"/>.
     /// </summary>
     public class MeIconCard : MonoBehaviour
     {
@@ -23,23 +22,26 @@ namespace UI.CardUI
         [SerializeField] private float shownAlpha = 0.95f;
         [SerializeField] private float fadeDuration = 0.5f;
         [SerializeField] private float notMovingDurationNeeded = 0.5f;
-        // A card moving slower than this (world units / s, degrees / s) is still: idle drift, float noise.
+        // A card moving slower than this (card units / s, degrees / s) is still: idle drift, float noise.
         [SerializeField] private float moveSpeedThreshold = 0.4f;
         [SerializeField] private float turnSpeedThreshold = 20f;
-        [SerializeField] private float unhoverDelay = 0.25f;
+        // Nearer its place than this (card units, a card is 8.8 high; degrees), the card only stirs: the mark stays.
+        [SerializeField] private float leaveDistance = 1.5f;
+        [SerializeField] private float leaveAngle = 25f;
 
         private bool isShown;
         private bool isMe;
-        private Vector3 lastPosition;
-        private Quaternion lastRotation;
-        private float lastMoveTime = float.NegativeInfinity;
-        private float lastHoverTime = float.NegativeInfinity;
+        private CardOwnMotion motion;
+
+        /// <summary>Whether « Moi » stands over this card: what opens above the card goes above it (the marks' bubble).</summary>
+        public bool StandsOver => isMe && isActiveAndEnabled;
 
         private void Awake()
         {
             if (canvasGroup != null) canvasGroup.alpha = 0;
             isShown = false;
             isMe = false;
+            motion = new CardOwnMotion(moveSpeedThreshold, turnSpeedThreshold, notMovingDurationNeeded, leaveDistance, leaveAngle);
             card.onCardSetInfo += OnCardSetInfo;
         }
 
@@ -67,14 +69,13 @@ namespace UI.CardUI
 
             if (!isMe)
             {
-                TryHide();
+                TryHide("not-mine");
                 return;
             }
 
-            // A fresh identity waits for the card to settle before showing, like after a move.
-            lastPosition = transform.position;
-            lastRotation = transform.rotation;
-            lastMoveTime = Time.time;
+            // A card just made mine waits to be still before showing, like after a move. The same card told again who it is
+            // (a role learnt, a pseudo) keeps its mark.
+            if (!_wasMe) motion.Restart(card.transform);
         }
 
         private void OnCardSetInfo(Character _character)
@@ -86,19 +87,8 @@ namespace UI.CardUI
         {
             if (!isMe) return;
 
-            Transform _t = transform; // the mark itself: it moves with whatever moves the card (root or visual)
-            float _dt = Mathf.Max(Time.deltaTime, 1e-4f);
-            float _speed = (_t.position - lastPosition).magnitude / _dt;
-            float _turn = Quaternion.Angle(_t.rotation, lastRotation) / _dt;
-            lastPosition = _t.position;
-            lastRotation = _t.rotation;
-            if (_speed > moveSpeedThreshold || _turn > turnSpeedThreshold) lastMoveTime = Time.time;
-            if (card.isPointerOver) lastHoverTime = Time.time;
-
-            bool _settled = Time.time - lastMoveTime >= notMovingDurationNeeded;
-            bool _hovered = Time.time - lastHoverTime < unhoverDelay;
-            if (_settled && !_hovered) TryShow();
-            else TryHide();
+            if (motion.Step(card.transform, Time.deltaTime)) TryHide("card-leaves");
+            else TryShow();
         }
 
         private void OnDestroy()
@@ -113,13 +103,14 @@ namespace UI.CardUI
             }
         }
 
-        private void TryHide()
+        private void TryHide(string _reason)
         {
             if (!isShown || canvasGroup == null)
             {
                 return;
             }
             isShown = false;
+            Diagnostics.Logs.GameLog.Info("ui", "ui.me-mark.hide", "reason", _reason);
             canvasGroup.DoHideGroup(fadeDuration);
         }
 
@@ -130,6 +121,7 @@ namespace UI.CardUI
                 return;
             }
             isShown = true;
+            Diagnostics.Logs.GameLog.Info("ui", "ui.me-mark.show");
             canvasGroup.DoShowGroup(fadeDuration, false, false, shownAlpha);
         }
     }

@@ -56,6 +56,8 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour: before its pick, a role picker's first, middle and last card are " +
                  "hovered in turn, each captured (the fan's hover layout: grown card, neighbours aside, all on screen).")]
         public bool pickerHoverTour;
+        [Tooltip("Scenario lever picker-film <words>: a choice whose sentence holds these words journals picker.film when it opens, for -autoplay-record.")]
+        public string pickerFilm;
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
@@ -114,6 +116,8 @@ namespace Autoplay
         [Tooltip("With the real-input tour, at night: only a role's page from the tablet's table, then the book over the tablet " +
                  "(-autoplay-tour-role-page). The whole tour outlasts the first night, its tablet part then runs by day.")]
         public bool tourRolePage;
+        [Tooltip("With the real-input tour, at night: only a red word of the role sheet on the right, hovered then clicked (-autoplay-tour-sheet-word).")]
+        public bool tourSheetWord;
 
         [Tooltip("Real-input tour (-autoplay-real-input-tour): tooltip, pause menu, tablet, chat app, emote wheel, once per game.")]
         public bool realInputTour;
@@ -125,6 +129,8 @@ namespace Autoplay
         public int tourFromDay;
         [Tooltip("Real-input tour (-autoplay-tour-after-turn): the night tour waits until this process's own seat has had its turn that night (then for a moment where no seat it plays is awake: a fake-role layer) (what its power did is then on the board, e.g. the Robot's hack).")]
         public bool tourAfterTurn;
+        [Tooltip("Real-input tour (-autoplay-tour-tooltip-on-turn): only the tooltips, while this process's own seat plays its turn (its power objects have their uses and move), before it acts.")]
+        public bool tourTooltipOnTurn;
         [Tooltip("Day stand (-autoplay-tour-day-stand, real input): at the first vote, from the chair, the reticle takes what lies on the small table beside it: the letter's bubble, the rule book and the tablet opened then closed (journal tour.day-*).")]
         public bool tourDayStand;
         [Tooltip("Pause over the recap (-autoplay-tour-pause-recap, real input): Escape opens the pause menu just before the night recap's journal, the journal arrives under it, Escape must close the menu and leave the journal (journal tour.pause-recap-*).")]
@@ -133,6 +139,8 @@ namespace Autoplay
         public bool tourFreeCamera;
         [Tooltip("Mouse sensitivity (-autoplay-tour-mouse-sensitivity, real input): at the first vote, the view turned by a known move of the mouse, the paw of Options > Affichage dragged, the same move again (journal tour.mouse-sensitivity-*). PlayerPrefs put back.")]
         public bool tourMouseSensitivity;
+        [Tooltip("« Moi » over the player's own card (-autoplay-tour-me-mark, real input): on the first night the pointer on the card and off (the mark stays), at the first vote the head turned from side to side (it stays), then the row of cards put away and back (it goes with the card, then returns) (journal tour.me-mark-*).")]
+        public bool tourMeMark;
         [Tooltip("Image quality tour (-autoplay-tour-image-quality): AutoplayDriverImageQuality.")]
         public bool tourImageQuality;
         [Tooltip("This peer starts in the middle of a phase (a rejoin): no state hash for that first phase, the host sampled it before the peer was back.")]
@@ -185,6 +193,9 @@ namespace Autoplay
         [Tooltip("POV tour (-autoplay-pov-gaze-host): every client holds its head turned toward the host's cat instead of touring, " +
                  "so the host's captures show who looks at it (Wouh 2026-11-15: a cat looking at us seemed to look beside us).")]
         public bool povGazeHost;
+        [Tooltip("POV tour (-autoplay-pov-necks): the clients hold their head up, down, turned; the host films their necks close " +
+                 "(AutoplayDriverNecks).")]
+        public bool povNecks;
         [Tooltip("POV tour (-autoplay-pov-fovs 54.5,80,85): after the tour, the rest / left / right looks (black) again at each " +
                  "of these vertical fields, captures pov-fov<value>-<look> (Poyo 2026-11-26: « augmenter le fov en pov »).")]
         public string povFovs;
@@ -1015,6 +1026,11 @@ namespace Autoplay
         private IEnumerator HandlePickerOpening(CardPickerManager _picker, int _opening)
         {
             Journal.Record("picker.open", $"#{_opening} {DescribePicker(_picker)}");
+            if (!string.IsNullOrEmpty(options.pickerFilm) && _picker.Sentence != null && _picker.Sentence.Contains(options.pickerFilm))
+            {
+                Debug.developerConsoleEnabled = false; // an editor's connection error would cover the picture
+                Journal.Record("picker.film", $"#{_opening}"); // record "picker.film:24" films this choice from its first step
+            }
             capture.RequestBurst($"picker{_opening:000}-open", options.pickerCaptureDelays);
             float _maxDelay = options.pickerCaptureDelays.DefaultIfEmpty(0f).Max();
             yield return new WaitForSeconds(_maxDelay + 0.05f);
@@ -1032,6 +1048,10 @@ namespace Autoplay
             if (options.pickerHoverTour && _picker.IsRolePicker)
             {
                 yield return HoverTourRolePicker(_picker, _opening);
+            }
+            if (options.pickerHoverTour && !_picker.IsRolePicker && options.realInput != null && options.pickerHoverTourDwell > 0f)
+            {
+                yield return HoverTourPlayers(_picker, _cards, _opening);
             }
             if (options.pickerFanClimb && _picker.IsRolePicker)
             {
@@ -1118,6 +1138,18 @@ namespace Autoplay
             pickerHandling = false;
         }
 
+        // picker-hover-tour among players (with a dwell): the mouse rests on up to three of the cards offered, for a film of the screen.
+        private IEnumerator HoverTourPlayers(CardPickerManager _picker, List<Card> _cards, int _opening)
+        {
+            foreach (Card _card in _cards.Where((_c, _i) => _i % Mathf.Max(1, _cards.Count / 3) == 0).Take(3).ToList())
+            {
+                if (!_picker.IsPickerActive || !_card || !AutoplayUiLocator.TryScreenRect(_card.gameObject, out Rect _rect)) yield break;
+                yield return options.realInput.MoveTo(_rect.center, 0.35f);
+                Journal.Record("picker.hover.tour", $"#{_opening} player {DescribeCard(_card)}");
+                yield return new WaitForSeconds(options.pickerHoverTourDwell * 1.4f);
+            }
+        }
+
         // picker-hover-tour: the fan's cards hovered in turn, left to right (fan order). With real input the virtual mouse
         // slides along the fan through each card's strip at rest: maquettes eventail-roles v2 (Z1) wants every card to
         // come under the pointer in order, even under the risen card, else journal picker.hover.lost. Without, the
@@ -1129,6 +1161,11 @@ namespace Autoplay
             int[] _captured = { 0, _fan.Count / 2, _fan.Count - 1 };
             bool _sweep = options.pickerHoverTourDwell > 0f;
             IEnumerable<int> _indexes = _sweep ? Enumerable.Range(0, _fan.Count) : _captured.Distinct();
+            if (_sweep && !string.IsNullOrEmpty(options.pickerFilm))
+            {
+                // A film: five cards of the fan, long enough on each to see what it does to the screen.
+                _indexes = Enumerable.Range(0, 5).Select(_n => Mathf.RoundToInt((_n + 0.4f) * (_fan.Count - 1) / 4.6f)).Distinct();
+            }
             if (options.realInput != null)
             {
                 yield return options.realInput.MoveTo(OffTheFan, 0.05f); // a card already under the pointer is risen

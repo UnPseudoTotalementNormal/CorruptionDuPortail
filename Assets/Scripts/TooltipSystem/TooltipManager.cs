@@ -100,6 +100,9 @@ namespace TooltipSystem
             return _shown != null && _shown.gameObject == _linkedGameObject;
         }
 
+        /// <summary>Where the open bubble is on the screen, null when none (autoplay: it must not move by itself).</summary>
+        public Vector2? BubblePlace => _shown != null && _bubble != null ? (Vector2)_bubble.Rect.position : (Vector2?)null;
+
         /// <summary>
         /// A card picker's blur veil is up (or down). Under it, the board behind the veil keeps its pointer events: a
         /// pointer crossing a blurred card opened its bubble over the role fan and its instruction (autoplay
@@ -176,9 +179,10 @@ namespace TooltipSystem
             }
             _shown = _trigger;
             _anchorOverride = UsableOverride(_trigger);
-            _anchorRects = _anchorOverride == null && _trigger.GetComponent<RectTransform>() != null
+            bool _still = _anchorOverride == null && _trigger.StillBox != null;
+            _anchorRects = _anchorOverride == null && !_still && _trigger.GetComponent<RectTransform>() != null
                 ? _trigger.GetComponentsInChildren<RectTransform>() : null;
-            _anchorRenderers = _anchorOverride == null && _anchorRects == null
+            _anchorRenderers = _anchorOverride == null && !_still && _anchorRects == null
                 ? ModelRenderers(_trigger) : null;
             _keptOnScreenLogged = false;
 
@@ -187,7 +191,8 @@ namespace TooltipSystem
             _bubble.FadeIn(FADE_IN, SLIDE);
             for (int _i = 0; _i < _keywordCount; _i++) _keywordCards[_i].FadeIn(FADE_IN, SLIDE);
 
-            GameLog.Info("ui", "ui.tooltip.open", "target", _trigger.name, "title", _trigger.SourceTitle, "keywords", _keywordCount);
+            GameLog.Info("ui", "ui.tooltip.open", "target", _trigger.name, "title", _trigger.SourceTitle, "keywords", _keywordCount,
+                "anchor", _anchorOverride != null ? "rect" : _still ? "still" : _anchorRects != null ? "rects" : "model");
         }
 
         private void Fill(HoverTooltipComponent _trigger)
@@ -335,7 +340,7 @@ namespace TooltipSystem
             }
             if (_cardSizes.Length < _keywordCount) _cardSizes = new Vector2[_keywordCount];
             for (int _i = 0; _i < _keywordCount; _i++) _cardSizes[_i] = _keywordCards[_i].Rect.rect.size * _scale;
-            Vector2[] _centres = KeywordCardCentres(_placed, _bubbleSize, _cardSizes, _keywordCount, KEYWORD_GAP * _scale, _screen);
+            Vector2[] _centres = KeywordCardCentres(_placed, _bubbleSize, _cardSizes, _keywordCount, KEYWORD_GAP * _scale, _screen, _direction.x < 0f);
             for (int _i = 0; _i < _keywordCount; _i++)
             {
                 _keywordCards[_i].Rect.position = _centres[_i] + Vector2.down * (_keywordCards[_i].Slide * _scale);
@@ -376,15 +381,17 @@ namespace TooltipSystem
         /// <summary>
         /// Centres (screen pixels, y up) of the keyword cards beside a bubble: right of it, tops aligned with the
         /// bubble's top and stacked down; on its left when the right side of the screen has no room; each kept inside
-        /// the screen vertically.
+        /// the screen vertically. <paramref name="_leftFirst"/>: the bubble opened on the left of its trigger, its keywords go
+        /// on that side too when they fit, or they would cover the trigger.
         /// </summary>
         public static Vector2[] KeywordCardCentres(Vector2 _bubbleCentre, Vector2 _bubbleSize, Vector2[] _cardSizes,
-            int _count, float _gap, Vector2 _screen)
+            int _count, float _gap, Vector2 _screen, bool _leftFirst = false)
         {
             var _centres = new Vector2[_count];
             float _widest = 0f;
             for (int _i = 0; _i < _count; _i++) _widest = Mathf.Max(_widest, _cardSizes[_i].x);
-            bool _right = _bubbleCentre.x + _bubbleSize.x / 2f + _gap + _widest <= _screen.x;
+            bool _right = _bubbleCentre.x + _bubbleSize.x / 2f + _gap + _widest <= _screen.x
+                && !(_leftFirst && _bubbleCentre.x - _bubbleSize.x / 2f - _gap - _widest >= 0f);
 
             float _top = _bubbleCentre.y + _bubbleSize.y / 2f;
             for (int _i = 0; _i < _count; _i++)
@@ -449,20 +456,28 @@ namespace TooltipSystem
             }
 
             // 3D object: project all 8 world-AABB corners so the screen box matches the on-screen silhouette.
-            Bounds _worldBounds = new Bounds(_shown.transform.position, Vector3.zero);
-            bool _first = true;
-            foreach (Renderer _renderer in _anchorRenderers)
-            {
-                if (_renderer == null) continue;
-                if (_first) { _worldBounds = _renderer.bounds; _first = false; }
-                else _worldBounds.Encapsulate(_renderer.bounds);
-            }
+            Bounds _worldBounds = _anchorRenderers == null && _shown.StillBox is Bounds _box
+                ? _box.TransformedBy(_shown.transform.localToWorldMatrix)
+                : RenderersBounds();
             if (!_worldBounds.TryGetScreenBounds(_camera, out Vector2 _size, out Vector2 _centre))
             {
                 // Fully behind the camera (or no camera) - fall back to the bounds-centre projection.
                 return (Vector2.zero, RectTransformUtility.WorldToScreenPoint(_camera, _worldBounds.center));
             }
             return (_size, _centre);
+        }
+
+        private Bounds RenderersBounds()
+        {
+            var _bounds = new Bounds(_shown.transform.position, Vector3.zero);
+            bool _first = true;
+            foreach (Renderer _renderer in _anchorRenderers)
+            {
+                if (_renderer == null) continue;
+                if (_first) { _bounds = _renderer.bounds; _first = false; }
+                else _bounds.Encapsulate(_renderer.bounds);
+            }
+            return _bounds;
         }
 
         private (Vector2 size, Vector2 centre) RectsScreenBox(RectTransform _single, RectTransform[] _rects, Camera _camera)

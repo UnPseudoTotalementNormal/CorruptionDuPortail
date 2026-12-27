@@ -5,6 +5,7 @@ using System.Linq;
 using Avatars;
 using ChatSystem;
 using Cysharp.Threading.Tasks;
+using Extensions;
 using GameLogic;
 using GameLogic.GameStates;
 using Smartphone;
@@ -58,7 +59,7 @@ namespace Autoplay
                 RunPauseRecapTour().Forget();
                 return;
             }
-            if (UpdateFreeCameraTour(_state) || UpdateMouseSensitivityTour(_state) || UpdateImageQualityTour(_state))
+            if (UpdateFreeCameraTour(_state) || UpdateMouseSensitivityTour(_state) || UpdateMeMarkTour(_state) || UpdateImageQualityTour(_state))
             {
                 return;
             }
@@ -70,12 +71,12 @@ namespace Autoplay
             // Night, while none of this process's seats is awake (a fake-role layer on the host, a sleeping seat on a
             // client): free cursor, board view, no full-screen overlay (the recap's journal covers the HUD by design).
             // The process's own seat (the host's 0, not a possessed bot): its power is what the tour must see on the board.
-            if (options.tourAfterTurn && _state is AwakeningState && characterManager.GetCharacters(false)
-                    .Any(_c => _c && _c.ownerClientId.Value == networkManager.LocalClientId && _c.isAwakened.Value))
+            if (options.tourAfterTurn && _state is AwakeningState && OwnSeatAwake())
             {
                 controlledWokeThisState = true;
             }
-            if (!tourDone && _state is AwakeningState && Time.time - stateEnterGameTime > options.thinkDelay && !AnyControlledAwake()
+            if (!tourDone && _state is AwakeningState && Time.time - stateEnterGameTime > options.thinkDelay
+                && (options.tourTooltipOnTurn ? OwnSeatAwake() : !AnyControlledAwake())
                 && (!options.tourAfterTurn || controlledWokeThisState)
                 && (options.tourFromDay <= 0 || CompositionRoot.For(networkManager).GameManager is not { } _gm || _gm.currentDay >= options.tourFromDay))
             {
@@ -109,6 +110,9 @@ namespace Autoplay
             return true;
         }
 
+        private bool OwnSeatAwake() => characterManager.GetCharacters(false)
+            .Any(_c => _c && _c.ownerClientId.Value == networkManager.LocalClientId && _c.isAwakened.Value);
+
         private bool AnyControlledAwake() => characterManager.GetCharacters(false)
             .Any(_c => _c && !_c.isFake && controlledIds.Contains(_c.ownerClientId.Value) && _c.isAwakened.Value);
 
@@ -119,8 +123,20 @@ namespace Autoplay
         {
             try
             {
-                // The host shows its own seat (no possessed bot) for the tour.
-                await PrepareSeat(LocalSeat);
+                // The host shows its own seat (no possessed bot) for the tour: LocalSeat is the possessed one.
+                await PrepareSeat(networkManager.LocalClientId);
+                if (options.tourSheetWord)
+                {
+                    await TourSheetWord();
+                    return;
+                }
+                if (options.tourTooltipOnTurn)
+                {
+                    // « Vous vous éveillez » passes over the table first.
+                    await UniTask.Delay(TimeSpan.FromSeconds(4), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                    await TourTooltip();
+                    return;
+                }
                 if (options.tourRolePage)
                 {
                     await TourBarRole();
@@ -387,11 +403,62 @@ namespace Autoplay
             {
                 // The bubble fades in (0.12 s): shoot once it is fully there.
                 capture.Request("tour-tooltip", 0.2f);
-                await TourDwell();
+                await TourTooltipStill(_trigger);
                 await TourTooltipBook();
             }
             // Leave it: back to a corner, so the tooltip closes before the next step.
             await VirtualInput.MoveTo(new Vector2(4f, Screen.height - 4f), options.pointerMoveSeconds).WithCancellation(Cancel);
+        }
+
+        // The dwell on an open bubble, the pointer still: the bubble must not move by itself, whatever its object does
+        // (2026-12-26: it went up and down with the corruptors). "object" is how far the top of the object itself went
+        // meanwhile: 0 says that nothing moved, so that nothing was checked. Nothing without -autoplay-tour-dwell.
+        private async UniTask TourTooltipStill(HoverTooltipComponent _trigger)
+        {
+            if (options.tourDwellSeconds <= 0f)
+            {
+                return;
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(0.3f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel); // it slides in
+            if (_trigger == null)
+            {
+                return; // the bar was built again under the pointer
+            }
+            _trigger.TryGetComponent(out Board.UI.PowerBar.PowerBarObject3D _object);
+            string _what = _object != null && _object.power != null ? _object.power.GetType().Name : _trigger.name;
+            Rect? _covered = null;
+            float _low = float.PositiveInfinity, _high = float.NegativeInfinity;
+            int _frames = 0;
+            for (float _until = Time.realtimeSinceStartup + options.tourDwellSeconds; Time.realtimeSinceStartup < _until;)
+            {
+                await UniTask.NextFrame(PlayerLoopTiming.PostLateUpdate, Cancel);
+                if (_trigger == null || TooltipManager.instance.BubblePlace is not Vector2 _place) break;
+                _covered = _covered is Rect _r ? Rect.MinMaxRect(Mathf.Min(_r.xMin, _place.x), Mathf.Min(_r.yMin, _place.y),
+                    Mathf.Max(_r.xMax, _place.x), Mathf.Max(_r.yMax, _place.y)) : new Rect(_place, Vector2.zero);
+                _frames++;
+                if (_object != null && TopOnScreen(_object.Visual) is float _top)
+                {
+                    _low = Mathf.Min(_low, _top);
+                    _high = Mathf.Max(_high, _top);
+                }
+            }
+            Vector2 _moved = _covered?.size ?? Vector2.zero;
+            TourStep("tooltip-still", _frames > 0 && _moved.magnitude < 1f, FormattableString.Invariant(
+                $"target={_what} moved={_moved.x:F1}x{_moved.y:F1}px object={Mathf.Max(0f, _high - _low):F0}px at={_covered?.center.x:F0},{_covered?.center.y:F0} frames={_frames}"));
+        }
+
+        private static float? TopOnScreen(Transform _model)
+        {
+            Bounds? _all = null;
+            foreach (Renderer _renderer in _model != null ? _model.GetComponentsInChildren<Renderer>() : Array.Empty<Renderer>())
+            {
+                if (!_renderer.enabled || _renderer is ParticleSystemRenderer) continue;
+                Bounds _bounds = _all ?? _renderer.bounds;
+                _bounds.Encapsulate(_renderer.bounds);
+                _all = _bounds;
+            }
+            return _all is Bounds _box && _box.TryGetScreenBounds(Camera.main, out Vector2 _size, out Vector2 _centre)
+                ? _centre.y + _size.y / 2f : (float?)null;
         }
 
         // Maquettes livre-personnages v1, A2: a keyword card of the open bubble whose word the book defines takes a click
@@ -460,7 +527,7 @@ namespace Autoplay
                 if (_open)
                 {
                     capture.Request($"tour-tooltip-{_name}", 0.2f);
-                    await TourDwell();
+                    await TourTooltipStill(_trigger);
                 }
             }
             await VirtualInput.MoveTo(new Vector2(4f, Screen.height - 4f), options.pointerMoveSeconds).WithCancellation(Cancel);
@@ -760,6 +827,87 @@ namespace Autoplay
             if (BookOpen()) Book().Close(); // never leave it over the game
             TourStep("bar-role-escape", _closed);
             await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+        }
+
+        // The role on the right at night (Poyo, 2026-12-26: « le texte fait rien quand on clique dessus »): one of its red words
+        // shows its card under the pointer, and a click as long as a hand's opens the book on it. Twice: the second click comes
+        // after the book was opened and closed. Then, on a client, what still covers the sheet at several window sizes.
+        private async UniTask TourSheetWord()
+        {
+            var _sheet = FindAnyObjectByType<UI.RoleCard.NightRoleSheetController>();
+            UnityEngine.UIElements.VisualElement _root = _sheet != null ? _sheet.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement : null;
+            var _word = _root != null ? UnityEngine.UIElements.UQueryExtensions.Q<UnityEngine.UIElements.Label>(_root, null, UI.RoleBook.RoleBookTextFlow.KeywordClass) : null;
+            if (_word == null || CursorLocked || !_sheet.IsAvailable)
+            {
+                TourStep("sheet-word", false, $"reason={(_word == null ? "no-word" : CursorLocked ? "cursor-locked" : "no-sheet")} role={_sheet?.BoundRole?.roleName}");
+                return;
+            }
+            bool _wasAway = _sheet.IsSlidAway; // the player's own choice (PlayerPrefs): given back below
+            if (_wasAway)
+            {
+                _sheet.Toggle("autoplay");
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            for (int _try = 1; _try <= 2; _try++)
+            {
+                float _scale = Screen.width / _word.panel.visualTree.layout.width;
+                Vector2 _centre = _word.worldBound.center * _scale;
+                await VirtualInput.MoveTo(new Vector2(_centre.x, Screen.height - _centre.y), 0.5f).WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                var _card = UnityEngine.UIElements.UQueryExtensions.Q(_root, "night-sheet-keyword-card");
+                bool _hover = _card != null && _card.resolvedStyle.display == UnityEngine.UIElements.DisplayStyle.Flex;
+                capture.Request($"tour-sheet-word-hover-{_try}", 0f);
+                await TourDwell();
+
+                await VirtualInput.LeftDown().WithCancellation(Cancel);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.1f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await VirtualInput.LeftUp().WithCancellation(Cancel);
+                float _deadline = Time.realtimeSinceStartup + options.clickEffectTimeout;
+                while (!BookOpen() && Time.realtimeSinceStartup < _deadline) await UniTask.Yield(PlayerLoopTiming.Update, Cancel);
+
+                bool _opened = BookOpen();
+                await UniTask.Delay(TimeSpan.FromSeconds(1.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                capture.Request($"tour-sheet-word-click-{_try}", 0f);
+                TourStep("sheet-word", _opened && _hover, $"try={_try} word={_word.text} card={_hover} book={_opened} page={(_opened ? Book().CurrentPage : "-")} phase={PhaseName()}");
+                await TourDwell();
+                if (_opened && !await PressKeyFor(Key.Escape, "sheet-word-escape", () => !BookOpen())) Book().Close();
+                await UniTask.Delay(TimeSpan.FromSeconds(0.6f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                await VirtualInput.MoveTo(ScreenCentre, options.pointerMoveSeconds).WithCancellation(Cancel); // off the word, as a hand is
+            }
+            if (!networkManager.IsHost) await ProbeSheetCover(_sheet, _root);
+            if (_wasAway) _sheet.Toggle("autoplay");
+        }
+
+        // Every 5 % of the sheet, at the window sizes players use: nothing of the night's table may take the pointer from it.
+        private async UniTask ProbeSheetCover(UI.RoleCard.NightRoleSheetController _sheet, UnityEngine.UIElements.VisualElement _root)
+        {
+            int _width = Screen.width, _height = Screen.height;
+            foreach (Vector2Int _size in new[] { new Vector2Int(1280, 720), new Vector2Int(1280, 800), new Vector2Int(896, 554), new Vector2Int(1024, 768), new Vector2Int(1290, 540) })
+            {
+                Screen.SetResolution(_size.x, _size.y, FullScreenMode.Windowed);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.8f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+                Rect _box = UnityEngine.UIElements.UQueryExtensions.Q(_root, "night-role-sheet").worldBound;
+                float _scale = Screen.width / _root.panel.visualTree.layout.width;
+                var _covers = new SortedDictionary<string, int>();
+                int _points = 0, _table = 0;
+                for (float _u = 0.025f; _u < 1f; _u += 0.05f)
+                {
+                    for (float _v = 0.025f; _v < 1f; _v += 0.05f)
+                    {
+                        Vector2 _at = new Vector2(_box.x + _box.width * _u, _box.y + _box.height * _v) * _scale;
+                        _points++;
+                        if (_sheet.Backdrop.BlockedReason(_at) != null) _covers[_sheet.Backdrop.LastCover] = _covers.TryGetValue(_sheet.Backdrop.LastCover, out int _n) ? _n + 1 : 1;
+                        var _hits = new List<UnityEngine.EventSystems.RaycastResult>();
+                        UnityEngine.EventSystems.EventSystem.current.RaycastAll(new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current)
+                            { position = new Vector2(_at.x, Screen.height - _at.y) }, _hits);
+                        if (_hits.Any(_h => _h.module is GraphicRaycaster && _h.module.eventCamera != null)) _table++;
+                    }
+                }
+                TourStep("sheet-cover", _covers.Count == 0, $"window={Screen.width}x{Screen.height} points={_points} covered=[{string.Join(",", _covers.Select(_c => _c.Key + ":" + _c.Value))}] overTheTable={_table}");
+                capture.Request($"tour-sheet-cover-{_size.x}x{_size.y}", 0f);
+                await UniTask.Delay(TimeSpan.FromSeconds(0.2f), DelayType.Realtime, PlayerLoopTiming.Update, Cancel);
+            }
+            Screen.SetResolution(_width, _height, FullScreenMode.Windowed);
         }
 
         // The book just asked for: one capture on the way, one on the page, once nothing moves any more.

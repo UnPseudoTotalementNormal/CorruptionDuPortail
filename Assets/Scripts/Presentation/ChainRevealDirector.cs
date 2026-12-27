@@ -15,7 +15,7 @@ namespace Presentation
     /// <summary>
     /// The chained cat's moment, seen seated by everyone, its own player too (board task T19, maquettes enchainement
     /// v4: D2 + Y1, Poyo 2026-10-21). A force lifts the cat slowly while carrying it to the middle of the circle; on each
-    /// screen it turns to face that player. Its real card leaves the row at the bottom of the screen, comes in front of
+    /// screen it turns to face that player. Its real card leaves its column at the right of the screen, comes in front of
     /// it and turns over on its role; the card goes back, the cat falls to the floor, its flattest pose held half a
     /// second, it gets up, and under the day's black (<see cref="DayTableTransition"/>) it is back on its seat. The room
     /// goes dark around it, a light follows it. Timings: <see cref="ChainRevealTimeline"/>.
@@ -73,6 +73,15 @@ namespace Presentation
                  "the card and reaches 0.38 of a cat's height forward in the chained pose, measured), so it never clips.")]
         [SerializeField] private float _cardForwardShare = 0.42f;
 
+        [Tooltip("How far forward the cat's head comes in the chained pose (measured): the card, turning over, stays clear of it.")]
+        [SerializeField] private float _headReachShare = 0.38f;
+        [Tooltip("Air left between the turning card and the head.")]
+        [SerializeField] private float _cardAirShare = 0.04f;
+
+        [Header("What is said")]
+        [Tooltip("The parchment that tells the chained player what is lost (maquettes enchainement v5: M2).")]
+        [SerializeField] private UI.NightTurnBanner _banner;
+
         [Header("The dark")]
         [Tooltip("The other cats' lights at the darkest (share of their light).")]
         [SerializeField] private float _darkenTo = 0.2f;
@@ -95,9 +104,22 @@ namespace Presentation
             Assert.IsNotNull(_dayRows, "ChainRevealDirector._dayRows not wired");
             Assert.IsNotNull(_day, "ChainRevealDirector._day not wired");
             Assert.IsNotNull(_spotlights, "ChainRevealDirector._spotlights not wired");
+            Assert.IsNotNull(_banner, "ChainRevealDirector._banner not wired");
             if (_light != null)
             {
                 _light.enabled = false;
+            }
+        }
+
+        /// <summary>A player will be chained: its cat's chains are built now, not as it rises (the picture froze there).</summary>
+        public void Prepare(ulong _seat)
+        {
+            AvatarManager _manager = AvatarManager.For(NetworkManager.Singleton);
+            PlayerAvatar _avatar = _manager != null ? _manager.GetAvatar(_seat) : null;
+            CatChains _cat = _avatar != null ? _avatar.GetComponentInChildren<CatChains>() : null;
+            if (_cat != null)
+            {
+                _cat.Prepare();
             }
         }
 
@@ -159,14 +181,24 @@ namespace Presentation
                 _lift = Mathf.Max(_lift, _middle - _floor - 0.5f * _catHeight);
             }
 
-            // ---- its card, out of its row (the roles' row goes down first: its slot is where the cards' row is going)
+            // ---- its card, out of its column (the roles' row goes down first: the cat rises from the floor behind it)
             _dayRows.SetRolesAway(true);
+            _dayRows.SetPointable(false);
             Card _card = _dayRows.CardOf(_seat);
             bool _hasCard = _card != null && _dayRows.BeginSpotlight(_seat);
             Vector2 _slotCentre = Vector2.zero;
             float _slotHeight = 0f;
             _hasCard = _hasCard && _dayRows.TryGetSlot(_seat, out _slotCentre, out _slotHeight);
             bool _revealed = _self; // its own player knows its role already: the card comes without turning over
+            bool _cardChained = false;
+            if (_card != null)
+            {
+                _card.HoldChains();
+            }
+            // Held near enough to the player to turn over without cutting into the cat, and smaller by as much: on screen it
+            // is where it was, as big as it was.
+            float _forward = ChainRevealTimeline.CardForward(_headReachShare, _cardHeightShare, _dayRows.CardAspect, _cardForwardShare,
+                _distance / _catHeight, _cardAirShare, out float _cardScale);
 
             float _end = _avatar != null ? ChainRevealTimeline.BlackOut : ChainRevealTimeline.CardBack;
             Debug.Log($"[CHAINREVEAL] seat {_seat}: {(_avatar != null ? "cat" : "card only")}{(_self ? " (mine)" : "")}, {_distance:F1} m away");
@@ -196,14 +228,15 @@ namespace Presentation
 
                     if (_hasCard && _t >= ChainRevealTimeline.CardBack)
                     {
-                        // Back in its row: it goes down with the rows while the cat falls.
+                        // Back in its column: it goes off with the others while the cat falls.
                         _hasCard = false;
                         _dayRows.EndSpotlight();
                     }
                     if (_hasCard)
                     {
                         Vector3 _anchor = _hover + Vector3.up * (_cardUpShare * _catHeight + (_feet.y - _floor)) - _ahead * (_cardForwardShare * _catHeight);
-                        PlaceCard(_camera, _anchor, _cardHeightShare * _catHeight, ChainRevealTimeline.CardFlight(_t), _slotCentre, _slotHeight);
+                        _anchor = Vector3.LerpUnclamped(_eye, _anchor, _cardScale);
+                        PlaceCard(_camera, _anchor, _cardHeightShare * _cardScale * _catHeight, ChainRevealTimeline.CardFlight(_t), _slotCentre, _slotHeight);
                     }
                     if (!_revealed && _t >= ChainRevealTimeline.CardArrived)
                     {
@@ -214,7 +247,13 @@ namespace Presentation
                         }
                         Diagnostics.Logs.GameLog.Info("chain", "chain.reveal.role", "seat", _seat, "card", _card != null);
                     }
-                    // The rows go down while it falls: it lands where they would hide it (the head stays free).
+                    if (!_cardChained && _card != null && _t >= ChainRevealTimeline.CardChained)
+                    {
+                        _cardChained = true;
+                        _card.WindChains();
+                        Diagnostics.Logs.GameLog.Info("chain", "chain.reveal.card-chained", "seat", _seat, "t", _t, "forward", _forward);
+                    }
+                    // The cards and the roles go off while it falls: the whole circle is seen (the head stays free).
                     if (_avatar != null && _t >= ChainRevealTimeline.Release)
                     {
                         _dayRows.SetAway(true);
@@ -230,7 +269,14 @@ namespace Presentation
                 }
                 if (_avatar != null)
                 {
-                    await _day.BlackOutAsync(() => EndCat(_hop, _seat), _ct);
+                    await _day.BlackOutAsync(() =>
+                    {
+                        EndCat(_hop, _seat);
+                        if (_self)
+                        {
+                            _banner.PlayChained(); // read as the light comes back
+                        }
+                    }, _ct);
                 }
                 _completed = true;
             }
@@ -309,6 +355,7 @@ namespace Presentation
             _visibility.SetFeatured(null);
             _dayRows.SetAway(false);
             _dayRows.SetRolesAway(false);
+            _dayRows.SetPointable(true);
             _spotlights.Lifted = null;
             _spotlights.Darken = 1f;
             if (_light != null)

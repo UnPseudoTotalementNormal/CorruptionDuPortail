@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="clawd-session" content="94659f02-c99c-41ea-b58f-4c2a78d0e009">
+<meta name="choix" content="v2 : N0 + J1, E1 E4 E5 E6 refusés, E2 et E3 à voir dans Unity (v3), 2026-12-26">
+<title>Écrans de choix, v2 : ton éventail</title>
+<link rel="stylesheet" href="../common/mock.css">
+<link rel="stylesheet" href="v1.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body>
+<header class="page">
+  <h1>Choisir un joueur, choisir un rôle, v2 : ton éventail</h1>
+  <p><b>Ton retour sur la v1 :</b> « Je préférerais qu'on reste sur mon idée d'éventail ». Les huit directions sont abandonnées.</p>
+  <p><b>Ce qui ne bouge plus :</b> ton éventail, relevé dans le jeu. Même place, même taille de cartes, même façon de se resserrer
+    (eventail-roles v1, A1), même montée le long de la pente (v2, H2), un seul clic, retour au clic droit, carte du joueur visé à droite.
+    Seul ce qu'il y a autour et sur les cartes change.</p>
+  <p><b>La scène :</b> nuit 1, tu es Abyss, neuf joueurs. Tu utilises Enchaîné par les Ombres : tu choisis Machi, puis le Dr Gloubi. Passe
+    la souris sur une image pour jouer toi-même.</p>
+  <p><b>Sans question :</b> la police du jeu à la place de celle de Unity, une seule phrase au lieu de deux, toutes les cartes éclairées
+    jusqu'aux bords de l'éventail, plus de flou noir ni de points violets, la fiche de rôle s'efface pendant le choix.</p>
+  <p><b>À savoir :</b> la caméra de nuit à 80° se décide dans ses propres maquettes. L'éventail restera face à toi, quel que
+    soit l'angle choisi.</p>
+</header>
+
+<section data-a-voir>
+  <h2>Aujourd'hui</h2>
+  <div class="ec-deux">
+    <div><img src="img/avant_joueur.webp" alt="Choisir un joueur aujourd'hui"><p>Choisir un joueur</p></div>
+    <div><img src="img/avant_eventail.webp" alt="Ton éventail aujourd'hui"><p>Ton éventail, neuf rôles et plus</p></div>
+  </div>
+</section>
+
+<div class="ec-bar"><div id="ec-bar"></div></div>
+
+<section data-forme="E1 E2 E3 E4 E5 E6">
+  <h2>A. L'habillage de l'éventail</h2>
+  <div class="stack">
+    <div class="variant" data-id="E1">
+      <div class="vhead"><span class="vid">E1</span><span class="vname">Sous la lampe</span></div>
+      <p class="vdesc">La pièce s'éteint et la lampe de ton tour suit ta patte le long de l'éventail. La consigne est écrite à la craie sur le
+        bois. Au choix, la lampe claque et tout devient noir.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E1"></div></div>
+    </div>
+    <div class="variant" data-id="E2">
+      <div class="vhead"><span class="vid">E2</span><span class="vname">À la bougie (par défaut)</span></div>
+      <p class="vdesc">La lumière vient de derrière les cartes, leurs bords rougeoient et des braises montent. Au choix, tous les rôles écartés
+        brûlent, comme la lettre du jeu, et il ne reste que le tien.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2"></div></div>
+    </div>
+    <div class="variant" data-id="E3">
+      <div class="vhead"><span class="vid">E3</span><span class="vname">Ce que tu vises remplit la pièce</span></div>
+      <p class="vdesc">Derrière l'éventail, le décor devient le dessin du rôle visé, et sa couleur éclaire les autres cartes. Pour un joueur,
+        c'est son chat qui apparaît dans le noir.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E3"></div></div>
+    </div>
+    <div class="variant" data-id="E4">
+      <div class="vhead"><span class="vid">E4</span><span class="vname">Cartes dorées</span></div>
+      <p class="vdesc">Le travail est sur la carte : un cadre doré à la feuille, et celle que tu vises penche en 3D sous ta patte avec un reflet
+        qui glisse dessus. La pièce reste simplement sombre.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E4"></div></div>
+    </div>
+    <div class="variant" data-id="E5">
+      <div class="vhead"><span class="vid">E5</span><span class="vname">Le tapis en demi-lune</span></div>
+      <p class="vdesc">Un tapis de croupier glisse sous l'éventail et en suit la courbe. La consigne y est brodée en arc, et le joueur visé a sa
+        place cousue à droite.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E5"></div></div>
+    </div>
+    <div class="variant" data-id="E6">
+      <div class="vhead"><span class="vid">E6</span><span class="vname">Gravures</span></div>
+      <p class="vdesc">Les cartes sont en vieux papier et les rôles en gravures à l'encre. Celui que tu vises prend ses couleurs. La consigne est
+        sur une banderole. Le seul éventail clair des six.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E6"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>B. Lire les noms sans survoler</h2>
+  <p>Dès que les cartes se chevauchent, leurs noms sont coupés. Essaie avec « 14 joueurs, 17 rôles ».</p>
+  <div class="stack">
+    <div class="variant" data-id="N0">
+      <div class="vhead"><span class="vid">N0</span><span class="vname">Comme aujourd'hui</span></div>
+      <p class="vdesc">Le nom est en haut de la carte : on ne le lit en entier que sur la carte visée et la dernière.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2" data-noms="N0" data-depart="role"></div></div>
+    </div>
+    <div class="variant" data-id="N1">
+      <div class="vhead"><span class="vid">N1</span><span class="vname">Le nom sur la tranche (par défaut)</span></div>
+      <p class="vdesc">Le nom monte le long du bord gauche, le seul bord toujours visible. Sur la carte visée, il repasse en haut.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2" data-noms="N1" data-depart="role"></div></div>
+    </div>
+    <div class="variant" data-id="N2">
+      <div class="vhead"><span class="vid">N2</span><span class="vname">Le nom et la faction sur la tranche</span></div>
+      <p class="vdesc">Pareil, avec le logo de la faction au-dessus du nom.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2" data-noms="N2" data-depart="role"></div></div>
+    </div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>C. Choisir le joueur : sur la table ou en éventail aussi</h2>
+  <div class="stack">
+    <div class="variant" data-id="J1">
+      <div class="vhead"><span class="vid">J1</span><span class="vname">Sur la table, comme aujourd'hui (par défaut)</span></div>
+      <p class="vdesc">Chacun reste à sa place : tu retrouves un joueur là où il est assis, avec ses marques.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2" data-joueurs="table"></div></div>
+    </div>
+    <div class="variant" data-id="J2">
+      <div class="vhead"><span class="vid">J2</span><span class="vname">En éventail aussi</span></div>
+      <p class="vdesc">Les joueurs viennent dans le même éventail que les rôles : un seul geste pour les deux écrans, cartes plus grandes. En
+        échange, on perd leur place autour de la table et une partie des marques.</p>
+      <div class="screen"><div class="stage" data-v="S" data-forme="E2" data-noms="N1" data-joueurs="eventail"></div></div>
+    </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Une remarque sur l'ensemble</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+<script src="v2-couleurs.js"></script>
+<script src="v2.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

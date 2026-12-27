@@ -1,0 +1,40 @@
+{
+  "name": "picker-look",
+  "goal": "Film of a player then role choice (maquettes ecrans-choix v3, P0): host Abyss, the mouse rests on players, slides along the fan, picks; the chosen role lies on the player's card.",
+  "mode": "build",
+  "seed": 4311,
+  "seedRetries": 3,
+  "timescale": 3,
+  "timeout": 900,
+  "visualPicker": true,
+  "args": [
+    "-autoplay-players",
+    "9",
+    "-autoplay-force-roles",
+    "Abyss",
+    "-autoplay-role-holder",
+    "host",
+    "-autoplay-real-input",
+    "-autoplay-picker-hover-tour",
+    "-autoplay-picker-hover-tour-dwell",
+    "0.6",
+    "-autoplay-fast-fakes",
+    "-autoplay-max-days",
+    "1",
+    "-autoplay-record",
+    "picker.film:15",
+    "-autoplay-record-fps",
+    "24",
+    "-autoplay-record-width",
+    "1280",
+    "-autoplay-picker-film",
+    "à enchaîner"
+  ],
+  "expect": [
+    {
+      "type": "event",
+      "kind": "picker.film",
+      "min": 1
+    }
+  ]
+}

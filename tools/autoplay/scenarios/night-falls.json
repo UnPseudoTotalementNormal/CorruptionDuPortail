@@ -1,6 +1,6 @@
 {
  "name": "night-falls",
- "goal": "The day ends straight into the dark (Poyo, 2026-12-27: a grey empty room showed for a third of a second before the black). Every bot votes Abyss, so the day ends after a chaining; every picture of each phase's first 11.5 s is recorded, so the end of the chaining phase (10.4 s) and the dark after it are in the same recording, on the host and on a real client. Judge with tools/autoplay/analyze_night_falls.py: after the last picture of the day the next one is black, until the light comes back on the table. Read in the logs: day.dark, then day.end, then day.table shown=True.",
+ "goal": "The day fades to black (Poyo, 2026-12-27: a grey empty room showed for a third of a second, then « si je veux un vrai fondu »). Every bot votes Abyss, so the day ends after a chaining; every picture of each phase's first 12.5 s is recorded, so the end of the chaining phase (10.4 s) and the dark after it are in the same recording, on the host and on a real client. Judge with tools/autoplay/analyze_night_falls.py: the last picture of the day fades to black, with no break on the way. Read in the logs: day.picture (its cost in ms), day.dark picture=True, day.end.",
  "mode": "net",
  "clients": 1,
  "seed": 777,
@@ -8,7 +8,7 @@
  "timeout": 1200,
  "args": [
   "-autoplay-record",
-  "state.enter:11.5",
+  "state.enter:12.5",
   "-autoplay-record-fps",
   "30",
   "-autoplay-record-width",

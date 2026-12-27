@@ -1,56 +1,69 @@
-"""The night falls into the dark (scenario night-falls): no lit picture between the day's last one and the black.
+"""The night falls (scenario night-falls): the day's picture fades to black, with nothing else in between.
 
     python -X utf8 tools/autoplay/analyze_night_falls.py <run>
 
 On each process, the frame-by-frame recording started at the last phase of the day (state.enter ... ChainingState) holds the
-moment the night starts. Around the frame where the driver sees the night (journal), the first picture that is not a
-follow-up of the one before (the cats gone, the view moved) must be black, and stay black for a few pictures: the dark lasts
-0.6 s of real time, and a recording runs slower than that (7 to 9 pictures seen).
-Exit 0 = pass, 1 = fail, 2 = not covered (no such recording, or the night starts outside it).
+moment the night starts. From the frame where the driver sees the night (journal) until the black, no picture may break with
+the one before (the cats gone, the view moved, a cut to black), and the way down takes several pictures. A slow player may
+still be coming back from the dark of the chaining: the fade then starts from there. The fade lasts 0.6 s of real time and a recording runs slower than that: some 8 pictures.
+Exit 0 = pass, 1 = fail, 2 = not covered on one of them (no such recording: the one before still ran, or the night starts outside it).
 """
 import glob
 import json
 import os
+import subprocess
 import sys
 
-from PIL import Image, ImageChops, ImageStat
-
 DARK = 2.0        # mean level (0-255) under which a picture is black
-CUT = 10.0        # mean change that is not a movement (measured: 5 at most by day, 33 when the grey room showed)
-BEFORE, HELD = 6, 5
+CUT = 3.0         # mean change that is a break (measured at 30 pictures / s: under 2 while it fades, 5 when the lamp's glow went out)
+BEFORE = 2
+FEWEST = 4        # pictures on the way from the day to the black
+LONGEST = 40
+WIDTH, HEIGHT = 96, 54
+SIZE = WIDTH * HEIGHT * 3
+# Without what is drawn over the dark: the parchment across the middle, « Development Build » bottom right.
+KEPT = [slice(WIDTH * 3 * a, WIDTH * 3 * b) for a, b in ((0, 21), (34, 50))]
 
 
-def picture(path):
-    im = Image.open(path).convert("L")
-    w, h = im.size
-    # Without what is drawn over the dark: the parchment across the middle, « Development Build » bottom right.
-    kept = Image.new("L", (w, int(h * 0.4) + int(h * 0.3)))
-    kept.paste(im.crop((0, 0, w, int(h * 0.4))), (0, 0))
-    kept.paste(im.crop((0, int(h * 0.62), w, int(h * 0.62) + int(h * 0.3))), (0, int(h * 0.4)))
-    return kept
+def pictures(files):
+    """Each file as small raw colours, the kept bands only (ffmpeg: the runner's Python has no image library)."""
+    seen = []
+    for path in files:
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"scale={WIDTH}:{HEIGHT}:flags=area", "-pix_fmt", "rgb24",
+                              "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+        assert len(raw) == SIZE, path
+        seen.append(b"".join(raw[k] for k in KEPT))
+    return seen
 
 
 def level(im):
-    return ImageStat.Stat(im).mean[0]
+    return sum(im) / len(im)
+
+
+def change(im, last):
+    return sum(abs(a - b) for a, b in zip(im, last)) / len(im)
 
 
 def judge(frames, night):
     """frames: the picture files in order; night: index of the frame where the night was seen. (ok, what was seen)"""
-    first = max(1, night - BEFORE)
-    last = picture(frames[first - 1])
-    for i in range(first, min(len(frames), night + BEFORE)):
-        im = picture(frames[i])
-        if level(ImageChops.difference(im, last)) > CUT:
-            lit = [k for k in range(i, min(len(frames), i + HELD)) if level(picture(frames[k])) > DARK]
-            if lit:
-                return False, f"{len(lit)} lit picture(s) after the day's last one, first {os.path.basename(frames[lit[0]])}"
-            return True, f"black from {os.path.basename(frames[i])}, held"
+    names = [os.path.basename(f) for f in frames[max(0, night - BEFORE):night + LONGEST]]
+    seen = pictures(frames[max(0, night - BEFORE):night + LONGEST])
+    last = seen[0]
+    day, down = level(last), 0  # day: the brightest seen
+    for im, name in zip(seen[1:], names[1:]):
+        now = level(im)
+        if change(im, last) > CUT:
+            return False, f"{name} breaks with the picture before it (level {level(last):.1f} then {now:.1f})"
+        day = max(day, now)
+        if now <= DARK < day:
+            return down >= FEWEST, f"from {day:.1f} to black at {name}, {down} pictures on the way"
+        down += now < day * 0.97
         last = im
-    return False, "the picture never changed around the start of the night"
+    return False, "never black"
 
 
 def main(run):
-    covered = failed = 0
+    covered = missed = failed = 0
     for journal in sorted(glob.glob(os.path.join(run, "*", "events.ndjson"))):
         folder = os.path.dirname(journal)
         name, start, rec, night = os.path.basename(folder), None, None, None
@@ -63,13 +76,14 @@ def main(run):
                 break
         frames = sorted(glob.glob(os.path.join(folder, rec or "-", "f*.png")))
         if night is None or night - start >= len(frames) - 1:
+            missed += 1
             print(f"{name}: not covered (recording {rec}, night at {night}, {len(frames)} pictures)")
             continue
         covered += 1
         ok, seen = judge(frames, night - start)
         failed += not ok
         print(f"{name}: {'ok' if ok else 'FAIL'}: {seen} (night seen at picture {night - start})")
-    return 1 if failed else 0 if covered else 2
+    return 1 if failed else 0 if covered and not missed else 2
 
 
 if __name__ == "__main__":

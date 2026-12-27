@@ -125,7 +125,8 @@ Levers that keep the test's value: `role-holder` SEATS the forced role (no re-ro
 30 fps (`-ClientFps`); `-autoplay-fast-phases "Intro|Chaining"` on network / desync runs (nobody acts there; keep recaps
 at normal speed when the goal samples them); 2 days for a power / role sweep. **Several sessions share
 the PC: launch and let the launcher wait** (`BUSY`). It plays two games at once when they come from two worktrees and
-the memory covers both plus 3 GB, else one, first come first served. Never write your own loop that waits for "no game
+the memory covers both plus 3 GB, else one, first come first served; never two recorded games (`-autoplay-record`,
+`-autoplay-video`) together, each would film half as fast: record only when the goal needs a film. Never write your own loop that waits for "no game
 running" before launching: it only loses your place (2026-12-26: 14 min lost by one session). No parallel lanes of your
 own while another session works; `AUTOPLAY_MAX_PARALLEL=1` when the goal is a timing or a frame rate. Waiting to open an
 editor: test the free memory only, never a count of `Unity.exe` (one editor shows as 2 to 4). Stop your headless editor

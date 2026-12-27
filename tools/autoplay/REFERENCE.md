@@ -218,8 +218,9 @@ capture. The runner runs every step as its own coroutine, so a failed run stops 
   (with the folder to write the control file into). `launch-net.ps1`: a client that dies on its own (non-zero exit, not a
   `crash-at`) → `DIED`, run aborted 5 s later (exit 125). First come first served on the machine
   (`Tools~/launcher-queue.ps1`): the second launcher in line plays beside the first when it comes from another worktree
-  and the free memory covers both runs plus 3 GB (1.4 GB per game process); otherwise it waits (`BUSY (<reason>…)`, 60 min
-  max), never for a younger waiter. Each start is a line of `%LOCALAPPDATA%/com.unpseudo.autoplay/queue.jsonl` (wait,
+  and the free memory covers both runs plus 3 GB (1.4 GB per game process); two recorded runs never play together (each
+  films half as fast), a run without a recording may pass the recorded ones that wait; otherwise it waits (`BUSY
+  (<reason>…)`, 60 min max). Each start is a line of `%LOCALAPPDATA%/com.unpseudo.autoplay/queue.jsonl` (wait,
   reasons, free memory, runs beside): read it before changing the rule. When nothing has played for 15 s, waiters go one by one anyway (`queue: nothing played…`):
   covers launchers of another checkout still on the old rule.
 - During any long run or campaign, watch `AutoplayRuns/alerts.log` (Monitor) and decide on each alert: extend or abort.

@@ -29,12 +29,21 @@ namespace Board.UI.VoteCanvas
 
         private bool isEliminatedOnVoteStart;
         private bool isChainedOnVoteStart;
+
+        // The verdict (maquettes enchainement v5: A2, Poyo 2026-12-27): the votes that chain a player grow where they are,
+        // the others step back.
+        private const float VerdictScale = 2.1f;
+        private const float VerdictSeconds = 0.65f;
+        private const float VerdictOthersAlpha = 0.28f;
+        private static readonly Color VerdictColour = new Color(0.965f, 0.839f, 0.588f);
+        private Color restColour;
         
         public event Action<Card> onVoteButtonClicked;
         
         private void Awake()
         {
             card = GetComponentInParent<Card>();
+            restColour = votesText.color;
             DeactivateVoteCanvas();
         }
 
@@ -49,6 +58,7 @@ namespace Board.UI.VoteCanvas
         /// </summary>
         public void ActivateVoteCanvas(bool _withVoteButton = true)
         {
+            ResetVerdict();
             isChainedOnVoteStart = card.characterInfo.isChained.Value;
             isEliminatedOnVoteStart = card.characterInfo.isEliminated.Value;
             voteButton.gameObject.SetActive(_withVoteButton);
@@ -81,6 +91,7 @@ namespace Board.UI.VoteCanvas
         public void DeactivateVoteCanvas()
         {
             HideCanvas();
+            ResetVerdict();
             voteButton.gameObject.SetActive(true);
             SetPanelShown(false);
             card.onCardHovered -= OnCardHovered;
@@ -126,6 +137,31 @@ namespace Board.UI.VoteCanvas
             }
         }
         
+        /// <summary>The vote is decided: this card's count is the one that chains its player, or steps back for it.</summary>
+        public void ShowVerdict(bool _chains)
+        {
+            Color _to = _chains ? VerdictColour : restColour;
+            _to.a = _chains ? restColour.a : restColour.a * VerdictOthersAlpha;
+            DOTween.Kill(votesText);
+            DOTween.To(() => votesText.color, _colour => votesText.color = _colour, _to, VerdictSeconds)
+                .SetEase(Ease.InOutSine).SetTarget(votesText).SetLink(gameObject);
+            if (_chains)
+            {
+                votesText.transform.DOScale(VerdictScale, VerdictSeconds).SetEase(Ease.InOutSine).SetTarget(votesText).SetLink(gameObject);
+            }
+        }
+
+        private void ResetVerdict()
+        {
+            if (votesText == null)
+            {
+                return;
+            }
+            DOTween.Kill(votesText);
+            votesText.color = restColour;
+            votesText.transform.localScale = Vector3.one;
+        }
+
         private void OnVoteRefresh(Dictionary<ulong, List<ulong>> _votes)
         {
             if (_votes.TryGetValue(card.characterInfo.ownerClientId.Value, out var voters))

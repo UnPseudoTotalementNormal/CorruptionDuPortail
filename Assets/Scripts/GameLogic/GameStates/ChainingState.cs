@@ -2,6 +2,9 @@ using System;
 using AudioSystem;
 using Board;
 using Characters;
+using ChatSystem;
+using CorruptionDuPortail.Domain;
+using CorruptionDuPortail.Domain.Localization;
 using Cysharp.Threading.Tasks;
 using Extensions;
 using FMODUnity;
@@ -61,6 +64,8 @@ namespace GameLogic.GameStates
             {
                 _chainingCharactersId.Add(_id);
             }
+            // Their cards get their chains while the cat holds them, not as soon as the server says so.
+            ForEachCardOf(_chainingCharactersId, _card => _card.HoldChains());
             foreach (var _chainingCharacterId in _chainingCharactersId)
             {
                 var _chainingCharacter = CharacterQuery.GetCharacter(_chainingCharacterId);
@@ -77,7 +82,15 @@ namespace GameLogic.GameStates
                 // the board's and the card's lifetime and simply stops, instead of touching destroyed cards.
                 try
                 {
-                    await DoChainingReveal(_chainingCharacterId, _chainingCharacter);
+                    try
+                    {
+                        await DoChainingReveal(_chainingCharacterId, _chainingCharacter);
+                    }
+                    finally
+                    {
+                        ForEachCardOf(new[] { _chainingCharacterId }, _card => _card.FinishChains());
+                    }
+                    WriteInChat(_chainingCharacter);
                     await UniTask.Delay(TimeSpan.FromSeconds(1f), cancellationToken: boardManager.GetCancellationTokenOnDestroy());
                 }
                 catch (OperationCanceledException)
@@ -115,6 +128,48 @@ namespace GameLogic.GameStates
                 Diagnostics.Logs.GameLog.Info("chain", "chain.server.done", "seats", _chainingCharactersId);
                 Loop.NextGameState();
             }
+        }
+
+        private void ForEachCardOf(System.Collections.Generic.ICollection<ulong> _seats, Action<Card> _do)
+        {
+            if (!boardManager)
+            {
+                return; // the scene went away
+            }
+            foreach (Card _card in boardManager.visibleCards)
+            {
+                if (_card && _card.characterInfo && _seats.Contains(_card.characterInfo.ownerClientId.Value))
+                {
+                    _do(_card);
+                }
+            }
+        }
+
+        // The role a chaining reveals was written nowhere (maquettes enchainement v5: M1). Each screen writes its own line, in
+        // its language, once its own moment is over: never before the player has seen it.
+        private void WriteInChat(Character _chained)
+        {
+            if (chatManager == null)
+            {
+                Diagnostics.Logs.GameLog.Warn("chain", "chain.chat.skipped", "reason", "no-chat");
+                return;
+            }
+            if (!_chained)
+            {
+                return; // gone while its moment played
+            }
+            string _pseudo = _chained.GetOwnerPseudo();
+            string _role = _chained.role != null ? RoleNames.WithoutTitle(Loc.Tr(_chained.role.roleName.ToString())) : null;
+            string _line = string.IsNullOrEmpty(_role) ? Loc.Tr("{0} est enchaîné.", _pseudo) : _chained.role.factionType switch
+            {
+                FactionType.anomaly => Loc.Tr("{0} est enchaîné.\nC'était {1}, une Anomalie.", _pseudo, _role),
+                FactionType.chosen => Loc.Tr("{0} est enchaîné.\nC'était {1}, un Innocent.", _pseudo, _role),
+                FactionType.marginal => Loc.Tr("{0} est enchaîné.\nC'était {1}, un Solitaire.", _pseudo, _role),
+                _ => Loc.Tr("{0} est enchaîné.", _pseudo),
+            };
+            chatManager.AddMessageLocal(_line, ChatManager.SERVER_CLIENT_ID, (int)ChatWindowIDs.Server);
+            Diagnostics.Logs.GameLog.Info("chain", "chain.chat.line", "seat", _chained.ownerClientId.Value,
+                "role", _chained.role != null ? _chained.role.roleName.ToString() : null);
         }
 
         // T19: the chained cat itself, filmed from the front (lifted, dropped, splatch, frozen). The card that used to

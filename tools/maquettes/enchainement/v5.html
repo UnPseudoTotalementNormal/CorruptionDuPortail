@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="choix" content="v5 : Q2 (avec les chaînes d'Alex), K0 (au centre du cercle), A2, B0 (la carte ne rentre plus dans le chat), M1 + M2 + M3 ensemble, 2026-12-27">
+<meta name="clawd-session" content="5710a98c-32e5-44b2-a401-7cebcf5e7e64">
+<title>L'enchaînement, en mieux fini (tour 5)</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "GaramondJeu"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  @font-face { font-family: "FellIt"; src: url("../fonts/IMFellEnglish-Italic.ttf"); }
+  @font-face { font-family: "LiberationJeu"; src: url("../fonts/LiberationSans.ttf"); }
+  .ec-stage { background: #000; }
+  .ec-stage > * { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; pointer-events: none; }
+  .ec-teinte { mix-blend-mode: multiply; }
+  .ec-lueur { mix-blend-mode: screen; }
+  .ec-barre { position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 0; margin-bottom: 12px; }
+  .ec-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font: inherit; font-size: 14px; cursor: pointer; }
+  .ec-barre button.on { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body data-subject="enchainement">
+
+<header class="page">
+  <h1>L'enchaînement, en mieux fini</h1>
+  <p><b>Ta demande (26/12).</b> « L'enchaînement me paraît déjà bien, juste si t'as des propositions d'amélioration d'UX je veux bien. »
+     Puis : « Il faut améliorer l'enchaînement sur la carte, actuellement c'est juste un overlay, j'aimerais que ce soit en 3D avec les
+     chaînes et que ce soit bien fait. » Et : améliorer le tien, pas partir sur un autre concept.</p>
+  <p>Donc rien de ce que tu as choisi ne bouge : l'envol lent, la pièce dans le noir, sa vraie carte contre lui, la chute, la pose figée,
+     le noir, la tête libre. Chaque section se vote seule ; celles que tu passes restent comme aujourd'hui.</p>
+  <p><b>Aujourd'hui.</b> Le chat a de vraies chaînes, sa carte a une image plate. Et si tu ne lèves pas la souris, il sort de l'écran.</p>
+  <p><b>Références.</b> <a href="https://among-us.fandom.com/wiki/Ejection" target="_blank">Among Us</a> : une phrase après l'éjection dit
+     s'il était l'Imposteur, une autre dit « personne, égalité ».
+     <a href="https://townofsalem.wiki.gg/wiki/Game_Phases_(ToS2)" target="_blank">Town of Salem 2</a> : l'accusé passe seul devant tout le
+     monde avant le verdict, puis chacun apprend son rôle.</p>
+  <p><b>La scène.</b> De vraies parties, filmées dans le jeu avec un build d'essai. Personne n'y touche la souris.</p>
+  <p><b>Sans question.</b> L'image se fige environ 0,2 s quand les chaînes du chat se construisent, et une bulle d'aide peut s'ouvrir par-dessus
+     lui quand les cartes glissent : à corriger de toute façon. Les sons attendent ton sujet des bruitages.</p>
+</header>
+
+<section>
+  <h2>1. Les chaînes sur sa carte</h2>
+  <p>De vraies chaînes, avec les maillons et le fer de celles du chat. Elles font le tour de la carte et s'enroulent pendant qu'elle est contre lui, puis elles y restent. À gauche de près, à droite dans le jeu, le jour et la nuit.</p>
+  <nav class="ec-barre"></nav>
+  <div class="stack">
+  <div class="variant" data-id="X0">
+    <div class="vhead"><span class="vid">X0</span><span class="vname">Aujourd'hui</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="X0"></div></div>
+  </div>
+  <div class="variant" data-id="Q1">
+    <div class="vhead"><span class="vid">Q1</span><span class="vname">La même croix, en 3D</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="Q1"></div></div>
+  </div>
+  <div class="variant" data-id="Q2">
+    <div class="vhead"><span class="vid">Q2</span><span class="vname">La croix plus bas (par défaut)</span></div>
+    <p class="vdesc">Le visage du rôle reste libre.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="Q2"></div></div>
+  </div>
+  <div class="variant" data-id="Q3">
+    <div class="vhead"><span class="vid">Q3</span><span class="vname">La croix plus bas, et un cadenas qui claque</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="Q3"></div></div>
+  </div>
+  </div>
+</section>
+
+<section>
+  <h2>2. Le voir en entier</h2>
+  <p>Aujourd'hui, c'est ton choix E2 du 26 novembre (le cercle du jour) : sa vraie taille, au milieu. Tu l'avais voté en disant « je pense
+     qu'avec l'éloignement ce sera mieux ». Le cercle a grandi depuis, mais il prend encore presque tout l'écran : sa tête sort par le haut avec
+     la moitié de sa carte, et il s'écrase sous le bord du bas. On ne le voit qu'en levant puis en baissant la souris au bon moment.</p>
+  <nav class="ec-barre"></nav>
+  <div class="stack">
+  <div class="variant" data-id="K0">
+    <div class="vhead"><span class="vid">K0</span><span class="vname">Aujourd'hui</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="K0"></div></div>
+  </div>
+  <div class="variant" data-id="K1">
+    <div class="vhead"><span class="vid">K1</span><span class="vname">Sa vraie taille, plus loin (par défaut)</span></div>
+    <p class="vdesc">Il flotte et retombe à 37 m de toi au lieu de 24, comme tu l'avais réglé le 22 octobre. Lui, sa carte et la pose figée tiennent dans l'écran, et ta vue ne bouge pas.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="K1"></div></div>
+  </div>
+  </div>
+</section>
+
+<section>
+  <h2>3. Juste avant qu'il s'envole</h2>
+  <p>Les votes s'affichent en petit cinq secondes, puis il décolle d'un coup. Les sections suivantes sont filmées avec Q2 et K1.</p>
+  <nav class="ec-barre"></nav>
+  <div class="stack">
+  <div class="variant" data-id="A0">
+    <div class="vhead"><span class="vid">A0</span><span class="vname">Aujourd'hui</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="A0"></div></div>
+  </div>
+  <div class="variant" data-id="A1">
+    <div class="vhead"><span class="vid">A1</span><span class="vname">Le noir se fait avant (par défaut)</span></div>
+    <p class="vdesc">La lampe s'éteint, la lumière revient sur lui seul, une seconde de silence, puis il décolle. 1,7 s de plus.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="A1"></div></div>
+  </div>
+  <div class="variant" data-id="A2">
+    <div class="vhead"><span class="vid">A2</span><span class="vname">Ses votes passent en grand</span></div>
+    <p class="vdesc">Au même endroit, sous sa carte. Même durée qu'aujourd'hui.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="A2"></div></div>
+  </div>
+  </div>
+</section>
+
+<section>
+  <h2>4. Quand sa carte se retourne</h2>
+  <p>On voit son rôle une seconde et demie. Sans connaître ce rôle par cœur, on ne sait pas si la table a eu raison.</p>
+  <nav class="ec-barre"></nav>
+  <div class="stack">
+  <div class="variant" data-id="B0">
+    <div class="vhead"><span class="vid">B0</span><span class="vname">Aujourd'hui</span></div>
+    <div class="screen"><div class="stage ec-stage" data-v="B0"></div></div>
+  </div>
+  <div class="variant" data-id="B1">
+    <div class="vhead"><span class="vid">B1</span><span class="vname">Sa lumière prend la couleur de son camp (par défaut)</span></div>
+    <p class="vdesc">Rouge pour une Anomalie, vert pour un Innocent, orange pour un Solitaire. Les deux premiers cas à la suite.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="B1"></div></div>
+  </div>
+  <div class="variant" data-id="B2">
+    <div class="vhead"><span class="vid">B2</span><span class="vname">Sa carte est plus grande</span></div>
+    <p class="vdesc">Plus facile à lire, mais elle cache un peu son visage.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="B2"></div></div>
+  </div>
+  </div>
+</section>
+
+<section>
+  <h2>5. Là où le jeu ne dit rien</h2>
+  <p>Trois moments muets aujourd'hui. Vote ceux que tu veux, ils vont ensemble.</p>
+  <nav class="ec-barre"></nav>
+  <div class="stack">
+  <div class="variant" data-id="M1">
+    <div class="vhead"><span class="vid">M1</span><span class="vname">Une ligne dans le chat</span></div>
+    <p class="vdesc">Le rôle révélé n'est écrit nulle part. Ici on peut le relire plus tard.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="M1"></div></div>
+  </div>
+  <div class="variant" data-id="M2">
+    <div class="vhead"><span class="vid">M2</span><span class="vname">Ton parchemin, pour l'enchaîné</span></div>
+    <p class="vdesc">Rien ne lui dit ce qu'il a perdu. Le même que « Vous vous éveillez », il brûle pareil.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="M2"></div></div>
+  </div>
+  <div class="variant" data-id="M3">
+    <div class="vhead"><span class="vid">M3</span><span class="vname">Ton parchemin, quand personne n'est enchaîné</span></div>
+    <p class="vdesc">En cas d'égalité, la nuit tombe sans un mot.</p>
+    <div class="screen"><div class="stage ec-stage" data-v="M3"></div></div>
+  </div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose à changer dans ce moment ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v5-moteur.js"></script>
+<script src="v5.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

@@ -168,7 +168,7 @@ namespace Board
             UnsubscribeFromCharacterEvents();
             characterInfo = _character;
             roleInfo = characterInfo.GetRole();
-            visualUpdater.SetChainedOverlay(characterInfo.isChained.Value, true);
+            visualUpdater.SetChained(characterInfo.isChained.Value, true);
             SubscribeToCharacterEvents();
             onCardSetInfo?.Invoke(_character);
         }
@@ -193,7 +193,7 @@ namespace Board
             
             if (characterInfo != null)
             {
-                visualUpdater.SetChainedOverlay(characterInfo.isChained.Value, true);
+                visualUpdater.SetChained(characterInfo.isChained.Value, true);
                 SetPlaceSide(placeCardSide);
             }
         }
@@ -357,16 +357,24 @@ namespace Board
 
         #endregion
 
-        #region Chain Overlay
+        #region Chains
 
-        public void UpdateChainOverlay(bool _instant = false)
+        /// <summary>Its player's chaining is about to be shown: the 3D chains wait for <see cref="WindChains"/>.</summary>
+        public void HoldChains()
         {
-            visualUpdater.SetChainedOverlay(characterInfo.isChained.Value, _instant);
+            if (visualComponents != null) visualComponents.cardChains.Hold();
         }
 
-        public void SetChainedOverlay(bool _isChained, bool _instant = false)
+        /// <summary>The chains wind round the card, from now.</summary>
+        public void WindChains()
         {
-            visualUpdater.SetChainedOverlay(_isChained, _instant);
+            if (visualComponents != null) visualComponents.cardChains.Wind();
+        }
+
+        /// <summary>The moment is over, even cut short: the card has its chains.</summary>
+        public void FinishChains()
+        {
+            if (visualComponents != null) visualComponents.cardChains.Finish();
         }
 
         #endregion
@@ -507,7 +515,7 @@ namespace Board
 
         private void OnChainedChanged(bool _previous, bool _current)
         {
-            visualUpdater.SetChainedOverlay(_current, false);
+            visualUpdater.SetChained(_current, false);
         }
 
         private void OnKnownChosenChanged(bool _previous, bool _current)

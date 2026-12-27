@@ -337,6 +337,7 @@ namespace GameLogic
                 // TakeDownThePortalState), so it stops reading those globals.
                 clonedGameState.selectionFlowService = CompositionRoot.For(NetworkManager).SelectionFlowService;
                 clonedGameState.focusManager = CompositionRoot.For(NetworkManager).FocusManager;
+                clonedGameState.chatManager = CompositionRoot.For(NetworkManager).ChatManager;
                 clonedGameState.OnStateCreated();
             }
             GameStatesCreated = true;

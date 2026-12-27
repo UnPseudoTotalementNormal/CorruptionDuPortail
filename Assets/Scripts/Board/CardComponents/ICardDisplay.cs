@@ -19,7 +19,7 @@ namespace Board.CardComponents
         void SetUnknownWithPseudo(string _pseudo);
         /// <summary>On a card whose role stays hidden: show (or hide) a faction everyone knows, without revealing the role.</summary>
         void SetKnownFaction(FactionType _factionType);
-        void SetChainedOverlay(bool _isChained, bool _instant = false);
+        void SetChained(bool _isChained, bool _instant = false);
         UniTask SetRolePortrait(Role _role);
         void ShowFrontSideInfo(Transform _voteCanvasTransform, Transform _cardEffectsParent);
         void ShowBackSideInfo(Transform _voteCanvasTransform, Transform _cardEffectsParent);

@@ -5,6 +5,7 @@ using System.Linq;
 using AudioSystem;
 using Board.UI.VoteCanvas;
 using Characters;
+using CorruptionDuPortail.Domain;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using Extensions;
@@ -29,6 +30,16 @@ namespace GameLogic.GameStates
         
         public event Action onShowVoteRecap;
         public event Action onHideVoteRecap;
+
+        /// <summary>
+        /// What the vote ends on, told to the players (maquettes enchainement v5). <see cref="VoteVerdict.Chained"/>: while the
+        /// counts show, when the chained player's grow (A2). Otherwise: as the counts go, nobody is chained (M3).
+        /// </summary>
+        public event Action<VoteVerdict> onVerdict;
+
+        // The counts stand alone first, then the one that decides comes forward.
+        private const float VerdictAfterSeconds = 1.3f;
+        private const float CountsSeconds = 5f;
         
         public override void OnStateCreated()
         { 
@@ -140,10 +151,46 @@ namespace GameLogic.GameStates
 
             SetVoteCanvasVisibility(true);
             onShowVoteRecap?.Invoke();
-            await UniTask.Delay(TimeSpan.FromSeconds(5), cancellationToken: _boardAlive);
+            VoteVerdict _verdict = ReadVerdict();
+            Diagnostics.Logs.GameLog.Info("vote", "vote.verdict", "verdict", _verdict.ToString(), "winner", VoteState.mostVotedPlayer);
+            await UniTask.Delay(TimeSpan.FromSeconds(VerdictAfterSeconds), cancellationToken: _boardAlive);
+            if (_verdict == VoteVerdict.Chained)
+            {
+                foreach (var _card in boardManager.visibleCards)
+                {
+                    if (_card && _card.voteCanvas && _card.characterInfo)
+                    {
+                        _card.voteCanvas.ShowVerdict(_card.characterInfo.ownerClientId.Value == VoteState.mostVotedPlayer);
+                    }
+                }
+                onVerdict?.Invoke(_verdict);
+            }
+            await UniTask.Delay(TimeSpan.FromSeconds(CountsSeconds - VerdictAfterSeconds), cancellationToken: _boardAlive);
             SetVoteCanvasVisibility(false);
             onHideVoteRecap?.Invoke();
+            if (_verdict != VoteVerdict.Chained)
+            {
+                onVerdict?.Invoke(_verdict);
+            }
             await UniTask.Delay(TimeSpan.FromSeconds(1), cancellationToken: _boardAlive);
+        }
+
+        // The server's decision says whether a player is chained; the counts every client has say why nobody is.
+        private VoteVerdict ReadVerdict()
+        {
+            if (VoteState.mostVotedPlayer != VoteState.SKIP_VOTE_ID)
+            {
+                return VoteVerdict.Chained;
+            }
+            var _votes = new System.Collections.Generic.List<VoteCount>();
+            if (gameManager.GetGameStates(typeof(VoteState)).FirstOrDefault() is VoteState _vote)
+            {
+                foreach (var _bucket in _vote.votesForPlayer)
+                {
+                    _votes.Add(new VoteCount(_bucket.Key, _bucket.Value.Count));
+                }
+            }
+            return VoteVerdictReader.Read(_votes, VoteState.SKIP_VOTE_ID) == VoteVerdict.Tie ? VoteVerdict.Tie : VoteVerdict.Nobody;
         }
 
         public override void OnEndStateClient()

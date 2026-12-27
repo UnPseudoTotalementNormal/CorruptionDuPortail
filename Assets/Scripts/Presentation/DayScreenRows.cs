@@ -380,6 +380,59 @@ namespace Presentation
             _spotlitColliders.Clear();
         }
 
+        // The rows slide under the pointer when a cat is chained: a card's bubble opened over it (seen 2026-12-26).
+        private readonly List<Behaviour> _mutedRaycasters = new();
+        private readonly List<Collider> _mutedColliders = new();
+
+        /// <summary>A card's width over its height.</summary>
+        public float CardAspect => _cardModelSize.x / _cardModelSize.y;
+
+        /// <summary>Off: nothing of the rows answers the pointer, no zoom and no bubble. Asked twice, it changes nothing.</summary>
+        public void SetPointable(bool _on)
+        {
+            if (_on)
+            {
+                foreach (Behaviour _raycaster in _mutedRaycasters)
+                {
+                    if (_raycaster != null) _raycaster.enabled = true;
+                }
+                foreach (Collider _collider in _mutedColliders)
+                {
+                    if (_collider != null) _collider.enabled = true;
+                }
+                _mutedRaycasters.Clear();
+                _mutedColliders.Clear();
+                return;
+            }
+            foreach (Card _card in _cards)
+            {
+                if (_card != null) Mute(_card);
+            }
+            if (_rolesCanvas != null) Mute(_rolesCanvas);
+        }
+
+        private void Mute(Component _root)
+        {
+            _root.GetComponentsInChildren(false, _raycasterBuffer);
+            foreach (GraphicRaycaster _raycaster in _raycasterBuffer)
+            {
+                if (_raycaster.enabled)
+                {
+                    _raycaster.enabled = false;
+                    _mutedRaycasters.Add(_raycaster);
+                }
+            }
+            _root.GetComponentsInChildren(false, _colliderBuffer);
+            foreach (Collider _collider in _colliderBuffer)
+            {
+                if (_collider.enabled)
+                {
+                    _collider.enabled = false;
+                    _mutedColliders.Add(_collider);
+                }
+            }
+        }
+
         private readonly List<GraphicRaycaster> _raycasterBuffer = new();
         private readonly List<Collider> _colliderBuffer = new();
 

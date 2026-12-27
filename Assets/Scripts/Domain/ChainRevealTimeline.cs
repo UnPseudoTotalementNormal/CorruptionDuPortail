@@ -21,6 +21,9 @@ namespace CorruptionDuPortail.Domain
         public const float CardIn = 2.1f;
         public const float CardArrived = 2.7f;
 
+        /// <summary>Its role read, chains wind round the card while the cat holds it (maquettes enchainement v5: Q2).</summary>
+        public const float CardChained = CardArrived + 0.75f;
+
         /// <summary>The card leaves the cat, then is back in its row.</summary>
         public const float CardOut = 4.35f;
         public const float CardBack = 4.8f;
@@ -155,6 +158,34 @@ namespace CorruptionDuPortail.Domain
             float span = 2f * (float)Math.Tan(fovDegrees * 0.5f * Math.PI / 180.0) * Math.Max(0.05f, screenShare);
             float fit = span > 1e-4f ? catHeight / span : ringDistance;
             return Math.Max(ringDistance, fit);
+        }
+
+        /// <summary>
+        /// How far in front of the cat its card is held (shares of the cat's height) so that it never cuts into it, even
+        /// edge on while it turns over: half its width swings back toward the cat then (Poyo 2026-12-27: « la carte clip
+        /// dans le chat »). Held nearer the eye, the card is made smaller to look the same size on screen, which narrows it
+        /// in turn: solved for both at once.
+        /// </summary>
+        /// <param name="headReach">How far forward the cat's head comes.</param>
+        /// <param name="cardHeight">The card's height where it was held before, at <paramref name="baseForward"/>.</param>
+        /// <param name="cardAspect">Its width over its height.</param>
+        /// <param name="eyeDistance">From the player's eye to the cat.</param>
+        /// <param name="margin">Air left between them.</param>
+        /// <param name="scale">What the card's height is multiplied by to look the same.</param>
+        public static float CardForward(float headReach, float cardHeight, float cardAspect, float baseForward, float eyeDistance, float margin, out float scale)
+        {
+            scale = 1f;
+            float room = eyeDistance - baseForward;
+            if (room <= 0.05f)
+            {
+                return baseForward;
+            }
+            float half = 0.5f * cardAspect * cardHeight;
+            float forward = (headReach + margin + half * eyeDistance / room) / (1f + half / room);
+            // Never behind where it was, never past half way to the eye.
+            forward = Math.Max(baseForward, Math.Min(forward, 0.5f * eyeDistance));
+            scale = (eyeDistance - forward) / room;
+            return forward;
         }
 
         private static float EaseOut(float x)

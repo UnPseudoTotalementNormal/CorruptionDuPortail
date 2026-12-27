@@ -52,6 +52,9 @@ namespace Board.CardComponents
         [Header("Both Side References")] 
         [field: SerializeField] public MeIconCard meIconCard { get; private set; }
 
+        [Tooltip("The 3D chains round the card of a chained player.")]
+        [field: SerializeField] public Presentation.Chains.CardChains cardChains { get; private set; }
+
         [Header("Front Side References")]
         [field: SerializeField] public TMP_Text cardPlayerPseudo { get; private set; }
         [field: SerializeField] public Image cardPlayerPseudoHolder { get; private set; }
@@ -63,7 +66,6 @@ namespace Board.CardComponents
         [field: SerializeField] public Image factionLogoImage { get; private set; }
         [field: SerializeField] public Image factionLogoBackgroundImage { get; private set; }
         [field: SerializeField] public Image unknownFogOverlay { get; private set; }
-        [field: SerializeField] public CanvasGroup chainedOverlay { get; private set; }
         [field: SerializeField] public List<CanvasGroup> objectsToShowOnFrontSidePlacementOnly { get; private set; } = new();
 
         [Header("Back Side References")]

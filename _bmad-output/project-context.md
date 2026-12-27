@@ -280,6 +280,14 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **A mesh asset made by a tool is written as a file, then imported (`CatSkinCloser.Save`), never copied into the existing one
   (`EditorUtility.CopySerialized`)**: a player built by that same editor lost the bone weights (invisible arms, fur left in the air), and
   the editor showed nothing wrong. A new part of the cat is judged in a build: scenario `cat-necks` (2026-12-26).
+- **A card's 3D chains** (`CardChains`, 2026-12-27) wait for the moment the cat holds the card (`HoldChains` → `WindChains` →
+  `FinishChains`): `Character.isChained` comes seconds before it. A new way of showing a chaining calls the three. They light
+  themselves a little (`Corruption/Card Chain`, `_CardUiLit`): the game has no reflections, a metal on a card is black at night
+  and in the day's row under URP's Lit. Their shape is an asset (`Tools > Chains > Rebuild the card's chains`).
+- **What the chained cat holds must have room to turn over**: half a card's width swings back into its head
+  (`ChainRevealTimeline.CardForward`). Nearer to the eye, it is made smaller by as much, or it grows on screen.
+- **Something long to build for a moment everyone watches is built before it** (`CatChains.Prepare`, on the replicated chaining
+  list): done as the cat rose, it froze the picture and cut the voices. Logs: `chain.prepared`, `chain.built-at-once` (too late).
 - **A new renderer on the cat needs the day lamp's layer** on `PlayerAvatar` (`DayLampTests` fails otherwise) and its name in
   `CatCosmeticsAssetBuilder.FurRenderers` when it wears the fur.
 - **The day's floor and the lamp have their own rendering layer** (`DayLamp.CircleLayer`, « Light Layer 1 »): the seated floor

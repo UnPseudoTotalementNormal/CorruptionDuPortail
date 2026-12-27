@@ -484,13 +484,13 @@
       "url": "https://packages.unity.com"
     },
     "com.unpseudo.autoplay": {
-      "version": "https://github.com/UnPseudoTotalementNormal/com.unpseudo.autoplay.git#v0.3.0",
+      "version": "https://github.com/UnPseudoTotalementNormal/com.unpseudo.autoplay.git#v0.3.1",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.inputsystem": "1.7.0"
       },
-      "hash": "ee2164f5092954accb11debb13b0b674a47d7b26"
+      "hash": "034a5dc0a6d3500680fd1c135acfc2c795152b45"
     },
     "net.tnrd.nsubstitute": {
       "version": "https://github.com/Thundernerd/Unity3D-NSubstitute.git",

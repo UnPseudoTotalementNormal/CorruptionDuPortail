@@ -56,6 +56,8 @@ namespace Autoplay
         [Tooltip("Scenario lever picker-hover-tour: before its pick, a role picker's first, middle and last card are " +
                  "hovered in turn, each captured (the fan's hover layout: grown card, neighbours aside, all on screen).")]
         public bool pickerHoverTour;
+        [Tooltip("Scenario lever picker-film <words>: a choice whose sentence holds these words journals picker.film when it opens, for -autoplay-record.")]
+        public string pickerFilm;
         [Tooltip("Scenario lever picker-hover-tour-dwell: with picker-hover-tour, every card is hovered left to right, " +
                  "each this many game seconds (0.35 checks them all within the power's time, 0.9 at timescale 1 reads on a video). 0 = first, middle and last card, 0.7 s each.")]
         public float pickerHoverTourDwell;
@@ -1024,6 +1026,11 @@ namespace Autoplay
         private IEnumerator HandlePickerOpening(CardPickerManager _picker, int _opening)
         {
             Journal.Record("picker.open", $"#{_opening} {DescribePicker(_picker)}");
+            if (!string.IsNullOrEmpty(options.pickerFilm) && _picker.Sentence != null && _picker.Sentence.Contains(options.pickerFilm))
+            {
+                Debug.developerConsoleEnabled = false; // an editor's connection error would cover the picture
+                Journal.Record("picker.film", $"#{_opening}"); // record "picker.film:24" films this choice from its first step
+            }
             capture.RequestBurst($"picker{_opening:000}-open", options.pickerCaptureDelays);
             float _maxDelay = options.pickerCaptureDelays.DefaultIfEmpty(0f).Max();
             yield return new WaitForSeconds(_maxDelay + 0.05f);
@@ -1041,6 +1048,10 @@ namespace Autoplay
             if (options.pickerHoverTour && _picker.IsRolePicker)
             {
                 yield return HoverTourRolePicker(_picker, _opening);
+            }
+            if (options.pickerHoverTour && !_picker.IsRolePicker && options.realInput != null && options.pickerHoverTourDwell > 0f)
+            {
+                yield return HoverTourPlayers(_picker, _cards, _opening);
             }
             if (options.pickerFanClimb && _picker.IsRolePicker)
             {
@@ -1127,6 +1138,18 @@ namespace Autoplay
             pickerHandling = false;
         }
 
+        // picker-hover-tour among players (with a dwell): the mouse rests on up to three of the cards offered, for a film of the screen.
+        private IEnumerator HoverTourPlayers(CardPickerManager _picker, List<Card> _cards, int _opening)
+        {
+            foreach (Card _card in _cards.Where((_c, _i) => _i % Mathf.Max(1, _cards.Count / 3) == 0).Take(3).ToList())
+            {
+                if (!_picker.IsPickerActive || !_card || !AutoplayUiLocator.TryScreenRect(_card.gameObject, out Rect _rect)) yield break;
+                yield return options.realInput.MoveTo(_rect.center, 0.35f);
+                Journal.Record("picker.hover.tour", $"#{_opening} player {DescribeCard(_card)}");
+                yield return new WaitForSeconds(options.pickerHoverTourDwell * 1.4f);
+            }
+        }
+
         // picker-hover-tour: the fan's cards hovered in turn, left to right (fan order). With real input the virtual mouse
         // slides along the fan through each card's strip at rest: maquettes eventail-roles v2 (Z1) wants every card to
         // come under the pointer in order, even under the risen card, else journal picker.hover.lost. Without, the
@@ -1138,6 +1161,11 @@ namespace Autoplay
             int[] _captured = { 0, _fan.Count / 2, _fan.Count - 1 };
             bool _sweep = options.pickerHoverTourDwell > 0f;
             IEnumerable<int> _indexes = _sweep ? Enumerable.Range(0, _fan.Count) : _captured.Distinct();
+            if (_sweep && !string.IsNullOrEmpty(options.pickerFilm))
+            {
+                // A film: five cards of the fan, long enough on each to see what it does to the screen.
+                _indexes = Enumerable.Range(0, 5).Select(_n => Mathf.RoundToInt((_n + 0.4f) * (_fan.Count - 1) / 4.6f)).Distinct();
+            }
             if (options.realInput != null)
             {
                 yield return options.realInput.MoveTo(OffTheFan, 0.05f); // a card already under the pointer is risen

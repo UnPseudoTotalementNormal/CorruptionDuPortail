@@ -222,13 +222,15 @@ A text written the old way compiles, reads fine in French and stays French for a
   it looks from. It raises `PauseMenuInput.GamePaused` like the menu (a key reader that checks it is covered) and sends every overlay
   canvas to a display nobody has: a fade the world changes under (`DayTransitionBlack`) is let through in `ScreenInterfaceHider`.
 - **Layering, back to front** (Poyo, 2026-12-16: a passive sheet « est devant rien »): 3D world → `ScreenUI` layer (screen-glued
-  UI the scene camera draws after the world: night role sheet, day rows) → blur veil (FrostCamera) → `AboveBlur` (cards to
+  UI the scene camera draws after the world: night role sheet, day rows) → dark veil (FrostCamera) → `AboveBlur` (cards to
   pick) → tablet (PhoneCamera) → overlay canvases / screen UITK panels → pause (950) → tooltips (1000). The night parchment (« Vous vous éveillez / rendormez ») passes in front of all the
   gameplay (blur, cards to pick, tablet) but under the pause menu (Poyo, 2026-12-16: « Devant tout le gameplay… Pas le
   menu pause »). A screen-space UITK
   panel draws over every camera (blur, cards to pick, tablet): a passive panel goes to ScreenUI through a RenderTexture
   (`NightRoleSheetBackdrop`). A camera-glued world-space canvas at a low order is painted over by any transparent behind it
   (the vote candle's flame over the day cork): `ScreenUiLayer.Apply` it. `ScreenUiLayerTests` checks the passes.
+- **The cards of a choice have their own light** (`PickerStage`, maquettes ecrans-choix v3): while `AboveBlurCamera` draws, every
+  lamp of the room is off and one directional light is on. A lamp added near them does nothing; tune `PickerStage` instead.
 - **A panel that asks what is drawn over it** (`NightRoleSheetBackdrop`) must skip itself: while a button is held Unity's `PanelRaycaster`
   answers with the panel that took the press, wherever the pointer is. The sheet hid itself from the release: hover fine, every click
   dropped, for ten days (2026-12-26). What the scene camera draws with the world is under it too. A click is proven by a virtual mouse

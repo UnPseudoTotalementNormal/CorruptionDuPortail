@@ -495,6 +495,7 @@ namespace Autoplay
                 roleCardDwell = ParseSeconds(_context.Config.Option("role-card-dwell")) is float _dwell && _dwell > 0f ? _dwell : 0.5f,
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
+                pickerFilm = _context.Config.Option("picker-film"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
                 pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _backs) ? _backs : 0,
@@ -1811,6 +1812,7 @@ namespace Autoplay
             {
                 visualPicker = _context.Config.Flag("visual-picker") || _context.Config.Flag("real-input"),
                 pickerHoverTour = _context.Config.Flag("picker-hover-tour"),
+                pickerFilm = _context.Config.Option("picker-film"),
                 pickerHoverTourDwell = ParseSeconds(_context.Config.Option("picker-hover-tour-dwell")),
                 pickerFanClimb = _context.Config.Flag("picker-fan-climb"),
                 pickerBack = int.TryParse(_context.Config.Option("picker-back"), out int _clientBacks) ? _clientBacks : 0,

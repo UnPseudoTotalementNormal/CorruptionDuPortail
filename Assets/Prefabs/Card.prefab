@@ -2406,15 +2406,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: New Text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ccafaf4905087174eb9e3fa03b07bcae, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4280715685
-  m_fontColor: {r: 0.64705884, g: 0.5372549, b: 0.14901961, a: 1}
+  m_fontColor: {r: 0.86, g: 0.77, b: 0.6, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2436,7 +2436,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 50
+  m_fontSizeMax: 62
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -2646,15 +2646,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: Poyoboi
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 8f0644f8666d1cb40a297cf78668697e, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: ccafaf4905087174eb9e3fa03b07bcae, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4280715685
-  m_fontColor: {r: 0.64705884, g: 0.5372549, b: 0.14901961, a: 1}
+  m_fontColor: {r: 0.86, g: 0.77, b: 0.6, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2676,7 +2676,7 @@ MonoBehaviour:
   m_fontWeight: 400
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
-  m_fontSizeMax: 50
+  m_fontSizeMax: 62
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -3146,15 +3146,15 @@ MonoBehaviour:
       m_Calls: []
   m_text: "V\xE4\u2019h\xE4l, Le Mage Occulte"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 468c5b51d9322794bbd0c558c46f46b7, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: fef2948399c2e66408d4c72f40672c35, type: 2}
+  m_sharedMaterial: {fileID: 2100000, guid: a3ab4953e7ded994db8d467a1e4e565b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
     rgba: 4280715685
-  m_fontColor: {r: 0.64705884, g: 0.5372549, b: 0.14901961, a: 1}
+  m_fontColor: {r: 0.86, g: 0.74, b: 0.5, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -3175,8 +3175,8 @@ MonoBehaviour:
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_fontSizeMin: 30
+  m_fontSizeMax: 62
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -3188,7 +3188,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

@@ -277,6 +277,8 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **What the day shows on the screen is lit where it was meant to stand** (`CardUiLitByDistance`, the same function in `UI_LitImageShader`,
   `UI_LitImageFogShader` and `TMP_SDF-CardLit`): two pools, the roles low in the middle and the cards on the right. Moved anywhere else, a card
   or a word loses up to half its light, with no error (2026-12-27): change the pools in the three graphs, and compare the brightness before / after.
+- **The end of the day changes everything in one frame** (`AvatarCameraArbiter`: the cats, the black surroundings, the view), so its dark is
+  there in that frame (`DayTableTransition.OnModeChanged`), never faded in: a fade showed the grey empty room (2026-12-27). Scenario `night-falls`.
 - **A card at the edge of the screen is seen from the side**: what stands out of it (`CardEffectTechnoBeacon`) leans over the next card; turn it
   toward the camera while `inScreenRow`. Its bubble opens on its left (`CardMarksTooltip`): there is no room above the first line.
 - **The day's rows of cards hang under the rendering camera** (`DayScreenRows`, Default layer). A cast or a check around

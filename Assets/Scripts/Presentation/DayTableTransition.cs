@@ -18,7 +18,7 @@ namespace Presentation
     /// day's bigger circle (<see cref="AvatarManager.SetDayRing"/>), the vote candle goes down to the floor; when the cats'
     /// lights come back only the players are left, in a circle. The view is put on them under that same black, and never
     /// moves in sight: the mouse is the player's (Poyo 2026-11-04, replaces K2's rise).
-    /// When the day ends the dark brings the table back, then the cards fly back onto it.
+    /// When the day ends the dark falls at once, like the lamp switched off, and brings the table back; the cards fly back onto it.
     /// Local presentation only; reacts to the camera mode the arbiter broadcasts.
     /// </summary>
     public class DayTableTransition : MonoBehaviour
@@ -33,6 +33,7 @@ namespace Presentation
         [SerializeField] private List<GameObject> _tableUi = new();
         [Tooltip("Seconds the cards fly before the dark comes.")]
         [SerializeField] private float _cardsFlightSeconds = 1.1f;
+        [Tooltip("The fade to black when the day starts and inside it. When the day ends the black is there at once, and holds this long more.")]
         [SerializeField] private float _toBlackSeconds = 0.35f;
         [SerializeField] private float _blackHoldSeconds = 0.25f;
         [SerializeField] private float _fromBlackSeconds = 0.6f;
@@ -47,6 +48,7 @@ namespace Presentation
         private Image _black;
         private bool _day;
         private bool _tableHidden;
+        private bool _darkAhead;
         private float _nightRestPitch;
         private int _epoch;
 
@@ -70,6 +72,34 @@ namespace Presentation
         private void Update()
         {
             OnDayChanged(_cameraMode != null && _cameraMode.Current == CameraMode.Embodied);
+            if (_darkAhead)
+            {
+                _darkAhead = false;
+                if (_day) SetBlack(0f); // the day went on within the same frame: nothing will bring the light back
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (_cameraMode != null) _cameraMode.OnChanged += OnModeChanged;
+        }
+
+        private void OnDisable()
+        {
+            if (_cameraMode != null) _cameraMode.OnChanged -= OnModeChanged;
+        }
+
+        // The day ends: the cats go, the room's walls come back and the view leaves the chair in this very frame (the arbiter). A
+        // fade came too late: the grey empty room showed for a third of a second (2026-12-27).
+        private void OnModeChanged(CameraMode _mode)
+        {
+            if (!_tableHidden || _mode == CameraMode.Embodied)
+            {
+                return;
+            }
+            _darkAhead = true;
+            SetBlack(1f);
+            Diagnostics.Logs.GameLog.Info("ui", "day.dark", "mode", _mode);
         }
 
         /// <summary>
@@ -152,7 +182,8 @@ namespace Presentation
             _rows.Exit();
             if (_tableHidden)
             {
-                if (!await Fade(1f, _toBlackSeconds, _run, _alive)) return;
+                SetBlack(1f);
+                if (!await Wait(_toBlackSeconds, _run, _alive)) return; // the view goes back over the table meanwhile
                 ShowTable(true);
                 _embodiedCamera.SetRestPitch(_nightRestPitch);
                 if (!await Wait(_blackHoldSeconds, _run, _alive)) return;

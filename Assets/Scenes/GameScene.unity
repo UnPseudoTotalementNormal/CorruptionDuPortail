@@ -23369,6 +23369,7 @@ MonoBehaviour:
   _cardHeightShare: 0.46
   _cardUpShare: 0.22
   _cardForwardShare: 0.42
+  _banner: {fileID: 928808391}
   _darkenTo: 0.2
   _lightIntensity: 2600
   _maxWaitSeconds: 5

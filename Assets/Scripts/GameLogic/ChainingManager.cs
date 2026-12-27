@@ -53,8 +53,24 @@ namespace GameLogic
             instance = this;
         }
 
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+            chainingPlayers.OnListChanged += OnChainingPlayersChanged;
+        }
+
+        // Every screen: seconds before the moment plays (the recap of the vote, the end of the night).
+        private void OnChainingPlayersChanged(NetworkListEvent<ulong> _change)
+        {
+            if (_change.Type == NetworkListEvent<ulong>.EventType.Add && revealDirector != null)
+            {
+                revealDirector.Prepare(_change.Value);
+            }
+        }
+
         public override void OnNetworkDespawn()
         {
+            chainingPlayers.OnListChanged -= OnChainingPlayersChanged;
             if (instance == this)
             {
                 instance = null;

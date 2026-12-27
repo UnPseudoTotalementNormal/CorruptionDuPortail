@@ -122,5 +122,35 @@ namespace Tests.Editor
             Assert.AreEqual(-Seat, ChainRevealTimeline.FeetHeight(ChainRevealTimeline.Impact, Lift, Seat), 1e-4f, "on the floor");
             Assert.AreEqual(-Seat, ChainRevealTimeline.FeetHeight(ChainRevealTimeline.BlackOut, Lift, Seat), 1e-4f, "stays there");
         }
+
+        // The game's numbers: a head reaching 0.38 of the cat's height, a card 0.46 high held at 0.42, the eye 24 m from a
+        // 19.8 m cat. Held there, its edge swung into the head as it turned over (Poyo 2026-12-27).
+        [TestCase(24f / 19.8f)]
+        [TestCase(32f / 19.8f)]
+        public void CardForward_LeavesTheCardRoomToTurnOver_AndKeepsItsSizeOnScreen(float eyeDistance)
+        {
+            const float reach = 0.38f, height = 0.46f, aspect = 6.3f / 8.8f, before = 0.42f, margin = 0.04f;
+            float forward = ChainRevealTimeline.CardForward(reach, height, aspect, before, eyeDistance, margin, out float scale);
+
+            float halfWidth = 0.5f * aspect * height * scale;
+            Assert.That(forward - halfWidth, Is.EqualTo(reach + margin).Within(1e-3f), "edge on, it stays clear of the head");
+            Assert.That(before - 0.5f * aspect * height, Is.LessThan(reach), "where it was, it did not");
+            Assert.That(height * scale / (eyeDistance - forward), Is.EqualTo(height / (eyeDistance - before)).Within(1e-4f), "same size on screen");
+        }
+
+        [Test]
+        public void CardForward_NeverPutsTheCardPastTheEye()
+        {
+            float forward = ChainRevealTimeline.CardForward(0.38f, 0.46f, 0.7f, 0.42f, 0.5f, 0.04f, out float scale);
+            Assert.That(forward, Is.LessThan(0.5f));
+            Assert.That(scale, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void TheCardIsChained_OnceItsRoleHasBeenRead_AndBeforeItLeavesTheCat()
+        {
+            Assert.That(ChainRevealTimeline.CardChained, Is.GreaterThan(ChainRevealTimeline.CardArrived + 0.5f));
+            Assert.That(ChainRevealTimeline.CardChained + 0.75f, Is.LessThan(ChainRevealTimeline.CardBack));
+        }
     }
 }

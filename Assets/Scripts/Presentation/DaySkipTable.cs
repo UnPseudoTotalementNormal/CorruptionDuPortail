@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Avatars;
 using CorruptionDuPortail.Domain;
+using DG.Tweening;
 using FX;
 using GameLogic;
 using GameLogic.GameStates;
@@ -256,12 +257,14 @@ namespace Presentation
             {
                 _watchedRecap.onShowVoteRecap -= OnRecapShown;
                 _watchedRecap.onHideVoteRecap -= OnRecapHidden;
+                _watchedRecap.onVerdict -= OnVerdict;
             }
             _watchedRecap = _recap;
             if (_watchedRecap != null)
             {
                 _watchedRecap.onShowVoteRecap += OnRecapShown;
                 _watchedRecap.onHideVoteRecap += OnRecapHidden;
+                _watchedRecap.onVerdict += OnVerdict;
             }
         }
 
@@ -279,6 +282,16 @@ namespace Presentation
             SetRecapLabel(-1);
         }
 
+        // A player is chained: this number steps back like the other counts (VoteCanvas.ShowVerdict).
+        private void OnVerdict(VoteVerdict _verdict)
+        {
+            if (_verdict == VoteVerdict.Chained && _recapLabel != null)
+            {
+                DOTween.To(() => _recapLabel.alpha, _alpha => _recapLabel.alpha = _alpha, 0.28f, 0.65f)
+                    .SetEase(Ease.InOutSine).SetTarget(_recapLabel).SetLink(_recapLabel.gameObject);
+            }
+        }
+
         // _skips < 0 hides the label.
         private void SetRecapLabel(int _skips)
         {
@@ -286,6 +299,8 @@ namespace Presentation
             {
                 return;
             }
+            DOTween.Kill(_recapLabel);
+            _recapLabel.alpha = 1f;
             _recapLabel.gameObject.SetActive(_skips >= 0);
             if (_skips >= 0)
             {

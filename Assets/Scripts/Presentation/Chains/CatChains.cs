@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -12,6 +14,9 @@ namespace Presentation.Chains
     /// <para>Built once, from the cat's own shape in its idle pose (its baked meshes), then skinned on its skeleton: every
     /// link follows the bone of the body point it lies on, so the chains take every pose the cat takes, at no cost per
     /// frame. The renderer exists from the start (empty), so <c>AvatarVisibilityController</c> hides it with the body.</para>
+    /// <para>The build takes a tenth of a second: done as the cat rose, it froze the picture there (and the voices with it).
+    /// <see cref="Prepare"/> does it as soon as the player is known to be chained, its long part on a worker thread;
+    /// a cat nobody announced still builds at once.</para>
     /// <para>Client-side visual only. <c>ChainRevealDirector</c> plays the appearing; otherwise the Animator's synced
     /// <c>Chained</c> bool decides (a player joining a game sees the chained cats chained at once).</para>
     /// </summary>
@@ -167,7 +172,7 @@ namespace Presentation.Chains
             if (_chained && _state == State.None && Time.unscaledTime - _chainedSince > _fallbackSeconds)
             {
                 // Once per chaining (ShowFull leaves State.None): the reveal moment never came for this cat.
-                Diagnostics.Logs.GameLog.Warn("chain", "chain.show.fallback", "name", transform.root.name, "seconds", _fallbackSeconds);
+                Diagnostics.Logs.GameLog.Warn("chain", "chain.show.fallback", "seat", Seat, "seconds", _fallbackSeconds);
                 ShowFull();
             }
         }
@@ -214,8 +219,99 @@ namespace Presentation.Chains
             public BoneWeight Weight;
         }
 
-        // ---- the build: the cat's shape in its idle pose, the chains laid on it, skinned on its skeleton
+        // ---- the build, in three steps: what the skeleton looks like now (main thread), the chains laid on it (any thread,
+        // the long part), the mesh (main thread)
+
+        // The cat's shape in its idle pose, and where its skeleton stood: all the laying needs, no engine object.
+        private sealed class Shape
+        {
+            public readonly List<Point> Body = new();  // torso and clothes: the wrap's shape, its links' bones
+            public readonly List<Point> Arms = new();  // the arms: the cuffs' shape and bones
+            public float Bottom = float.MaxValue;
+            public float BodyMax = float.MinValue;
+            public float HeadBottom = float.MaxValue;
+            public float CatHeight;
+            public float FacingAngle;
+            public Vector3[] RightArm;
+            public Vector3[] LeftArm;
+            public Matrix4x4 ToSpace;
+            public Matrix4x4[] Bindposes;
+            public Transform[] Bones;
+            public ChainGeometry.LinkTemplate Template;
+        }
+
+        // The chains laid: ready to become the mesh.
+        private sealed class Laid
+        {
+            public List<Vector3> Vertices;
+            public List<Vector3> Normals;
+            public readonly List<Vector2> Uvs = new();
+            public int[] Indices;
+            public BoneWeight[] Weights;
+            public readonly List<Piece> Pieces = new();
+            public int Links;
+        }
+
+        private bool _preparing;
+
+        // Playtest logs only: whose cat it is.
+        private ulong Seat => GetComponentInParent<Avatars.PlayerAvatar>() is Avatars.PlayerAvatar _avatar ? _avatar.ownerClientId.Value : ulong.MaxValue;
+
+        /// <summary>This cat is about to be chained: its chains are built now, away from the picture.</summary>
+        public void Prepare()
+        {
+            if (_built || _preparing || !isActiveAndEnabled)
+            {
+                return;
+            }
+            PrepareAsync(this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
+        private async UniTaskVoid PrepareAsync(CancellationToken _ct)
+        {
+            _preparing = true;
+            try
+            {
+                float _start = Time.realtimeSinceStartup;
+                Shape _shape = ReadShape();
+                if (_shape == null)
+                {
+                    return;
+                }
+                float _read = Time.realtimeSinceStartup;
+                Laid _laid = await UniTask.RunOnThreadPool(() => Lay(_shape), true, _ct);
+                if (_built)
+                {
+                    return; // the moment came first and built them itself
+                }
+                float _ready = Time.realtimeSinceStartup;
+                Apply(_shape, _laid);
+                float _end = Time.realtimeSinceStartup;
+                Diagnostics.Logs.GameLog.Info("chain", "chain.prepared", "seat", Seat, "links", _laid.Links,
+                    "mainMs", (_read - _start + _end - _ready) * 1000f, "workerMs", (_ready - _read) * 1000f);
+            }
+            finally
+            {
+                _preparing = false;
+            }
+        }
+
         private bool Build()
+        {
+            float _start = Time.realtimeSinceStartup;
+            Shape _shape = ReadShape();
+            if (_shape == null)
+            {
+                return false;
+            }
+            Laid _laid = Lay(_shape);
+            Apply(_shape, _laid);
+            Diagnostics.Logs.GameLog.Info("chain", "chain.built-at-once", "seat", Seat, "links", _laid.Links,
+                "mainMs", (Time.realtimeSinceStartup - _start) * 1000f);
+            return true;
+        }
+
+        private Shape ReadShape()
         {
             SkinnedMeshRenderer _body = FindBody();
             if (_body == null || _renderer == null || _animator == null)
@@ -223,10 +319,10 @@ namespace Presentation.Chains
                 if (!_buildFailWarned)
                 {
                     _buildFailWarned = true;
-                    Diagnostics.Logs.GameLog.Warn("chain", "chain.build.failed", "name", transform.root.name,
+                    Diagnostics.Logs.GameLog.Warn("chain", "chain.build.failed", "seat", Seat,
                         "reason", _body == null ? "no-body" : _renderer == null ? "no-renderer" : "no-animator");
                 }
-                return false;
+                return null;
             }
             Transform[] _bones = _body.bones;
             var _boneIndex = new Dictionary<Transform, int>();
@@ -248,9 +344,7 @@ namespace Presentation.Chains
                 }
             }
 
-            var _bodyPoints = new List<Point>();   // torso and clothes: the wrap's shape, its links' bones
-            var _armPoints = new List<Point>();    // the arms: the cuffs' shape and bones
-            float _bottom = float.MaxValue, _bodyMax = float.MinValue, _headBottom = float.MaxValue;
+            var _shape = new Shape { Bones = _bones };
             if (_baked == null) _baked = new Mesh { name = "CatChainsBake" };
             foreach (SkinnedMeshRenderer _r in GetComponentsInChildren<SkinnedMeshRenderer>(false))
             {
@@ -276,30 +370,25 @@ namespace Presentation.Chains
                     Vector3 _p = _t.position + _t.rotation * _vs[_i];
                     if (_head)
                     {
-                        if (_name.StartsWith("Ears")) _headBottom = Mathf.Min(_headBottom, _p.y);
+                        if (_name.StartsWith("Ears")) _shape.HeadBottom = Mathf.Min(_shape.HeadBottom, _p.y);
                         continue;
                     }
                     var _point = new Point { Position = _p, Weight = _skin && _i < _ws.Length ? Remap(_ws[_i], _rb, _boneIndex) : default };
                     if (!_skin) _point.Weight.weight0 = -1f; // shape only
-                    if (_arm) _armPoints.Add(_point);
+                    if (_arm) _shape.Arms.Add(_point);
                     else
                     {
-                        _bodyPoints.Add(_point);
-                        _bottom = Mathf.Min(_bottom, _p.y);
-                        _bodyMax = Mathf.Max(_bodyMax, _p.y);
+                        _shape.Body.Add(_point);
+                        _shape.Bottom = Mathf.Min(_shape.Bottom, _p.y);
+                        _shape.BodyMax = Mathf.Max(_shape.BodyMax, _p.y);
                     }
                 }
             }
-            if (_bodyPoints.Count == 0)
+            if (_shape.Body.Count == 0)
             {
-                return false;
+                return null;
             }
-
-            float _catHeight = _catHeightAtScale1 * transform.lossyScale.y;
-            ChainGeometry.LinkSize _size = ChainGeometry.LinkSize.ForCatHeight(_catHeight);
-            // the body ends where the head begins (its big head comes down over the neck)
-            float _bodyTop = Mathf.Max(Mathf.Min(_bodyMax, _headBottom + 0.04f * _catHeight), _bottom + 0.1f * _catHeight);
-            var _shape = new BodyShape(_bodyPoints, _bottom, _bodyTop, _size.WireRadius * 1.6f);
+            _shape.CatHeight = _catHeightAtScale1 * transform.lossyScale.y;
 
             // The cat faces the way its eyes look.
             Vector3 _facing = transform.forward;
@@ -310,79 +399,112 @@ namespace Presentation.Chains
                 _look.y = 0f;
                 if (_look.sqrMagnitude > 1e-6f) _facing = _look.normalized;
             }
-            float _facingAngle = Mathf.Atan2(_facing.z, _facing.x);
+            _shape.FacingAngle = Mathf.Atan2(_facing.z, _facing.x);
+            _shape.RightArm = ArmAxis("Arm1.R", "Arm2.R", "Hand.R");
+            _shape.LeftArm = ArmAxis("Arm1.L", "Arm2.L", "Hand.L");
 
-            var _links = new List<ChainGeometry.LinkFrame>();
-            var _linkWeights = new List<BoneWeight>();
-            _pieces.Clear();
-
-            // Its right paw, then its left one: a few turns at the end of each arm, like cuffs (v2 A1).
-            AddCuff(new[] { Find("Arm1.R"), Find("Arm2.R"), Find("Hand.R") }, new[] { Find("Arm1.L"), Find("Arm2.L"), Find("Hand.L") },
-                _armPoints, _size, _catHeight, RightArmFrom, RightArmTo, _links, _linkWeights);
-            AddCuff(new[] { Find("Arm1.L"), Find("Arm2.L"), Find("Hand.L") }, new[] { Find("Arm1.R"), Find("Arm2.R"), Find("Hand.R") },
-                _armPoints, _size, _catHeight, LeftArmFrom, LeftArmTo, _links, _linkWeights);
-
-            // Then its body: a spiral from its belly to under its head, and one turn round its legs.
-            int _bodyFirst = _links.Count;
-            ChainGeometry.LayAlong(_shape.Helix(0.22f, 0.86f, 2.4f, _facingAngle + Mathf.PI + 2.2f), _shape.Outward, _size, _links);
-            ChainGeometry.LayAlong(_shape.Helix(0.06f, 0.18f, 1f, _facingAngle + Mathf.PI - 0.6f), _shape.Outward, _size, _links);
-            for (int _l = _bodyFirst; _l < _links.Count; _l++)
-            {
-                _linkWeights.Add(Nearest(_bodyPoints, _links[_l].Centre));
-            }
-            _pieces.Add(new Piece { FirstLink = _bodyFirst, LinkCount = _links.Count - _bodyFirst, From = BodyFrom, To = BodyTo });
-
-            // The mesh, in the chains' own space, bound to the skeleton as it stands now.
-            _template ??= new ChainGeometry.LinkTemplate(_linkMesh);
-            var _vertices = new List<Vector3>(_links.Count * _template.VertexCount);
-            var _normals = new List<Vector3>(_vertices.Capacity);
-            var _uvs = new List<Vector2>(_vertices.Capacity);
-            var _indices = new List<int>(_links.Count * _template.IndexCount);
-            var _weights = new List<BoneWeight>(_vertices.Capacity);
+            // The mesh lives in the chains' own space, bound to the skeleton as it stands now.
+            _shape.Template = _template ??= new ChainGeometry.LinkTemplate(_linkMesh);
             Transform _space = _renderer.transform;
-            for (int _l = 0; _l < _links.Count; _l++)
-            {
-                int _from = _vertices.Count;
-                _template.Add(_links[_l], _size, _vertices, _normals, _uvs, _indices);
-                for (int _v = _from; _v < _vertices.Count; _v++)
-                {
-                    _vertices[_v] = _space.InverseTransformPoint(_vertices[_v]);
-                    _normals[_v] = _space.InverseTransformDirection(_normals[_v]);
-                    _weights.Add(_linkWeights[_l]);
-                }
-            }
-            var _bindposes = new Matrix4x4[_bones.Length];
+            _shape.ToSpace = _space.worldToLocalMatrix;
+            _shape.Bindposes = new Matrix4x4[_bones.Length];
             for (int _i = 0; _i < _bones.Length; _i++)
             {
-                _bindposes[_i] = _bones[_i] != null ? _bones[_i].worldToLocalMatrix * _space.localToWorldMatrix : Matrix4x4.identity;
+                _shape.Bindposes[_i] = _bones[_i] != null ? _bones[_i].worldToLocalMatrix * _space.localToWorldMatrix : Matrix4x4.identity;
             }
-            _mesh.Clear();
-            _mesh.SetVertices(_vertices);
-            _mesh.SetNormals(_normals);
-            _mesh.SetUVs(0, _uvs);
-            _mesh.boneWeights = _weights.ToArray();
-            _mesh.bindposes = _bindposes;
-            _allIndices = _indices.ToArray();
-            _mesh.SetTriangles(System.Array.Empty<int>(), 0, false);
-            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e4f);
-            _renderer.bones = _bones;
-            _built = true;
             if (_state != State.Revealing)
             {
                 _animator.Update(0f); // back to the Animator's own pose this frame (the idle one was only for the shape)
             }
-            Debug.Log($"[CHAINS] {name}: {_links.Count} links built");
-            return true;
+            return _shape;
         }
 
-        private void AddCuff(Transform[] _arm, Transform[] _otherArm, List<Point> _armPoints, ChainGeometry.LinkSize _size, float _catHeight,
-            float _from, float _to, List<ChainGeometry.LinkFrame> _links, List<BoneWeight> _linkWeights)
+        // Its bones' line: shoulder, elbow, paw, the paw's end. Null when a bone is missing.
+        private Vector3[] ArmAxis(string _shoulder, string _elbow, string _hand)
         {
-            if (System.Array.IndexOf(_arm, null) >= 0 || System.Array.IndexOf(_otherArm, null) >= 0 || _armPoints.Count == 0)
+            Transform _s = Find(_shoulder), _e = Find(_elbow), _h = Find(_hand);
+            if (_s == null || _e == null || _h == null)
+            {
+                return null;
+            }
+            Vector3 _paw = _h.position;
+            return new[] { _s.position, _e.position, _paw, _paw + (_paw - _e.position) * 0.45f };
+        }
+
+        // Any thread: nothing here touches an engine object.
+        private static Laid Lay(Shape _shape)
+        {
+            float _catHeight = _shape.CatHeight;
+            ChainGeometry.LinkSize _size = ChainGeometry.LinkSize.ForCatHeight(_catHeight);
+            // the body ends where the head begins (its big head comes down over the neck)
+            float _bodyTop = Mathf.Max(Mathf.Min(_shape.BodyMax, _shape.HeadBottom + 0.04f * _catHeight), _shape.Bottom + 0.1f * _catHeight);
+            var _wrap = new BodyShape(_shape.Body, _shape.Bottom, _bodyTop, _size.WireRadius * 1.6f);
+
+            var _laid = new Laid();
+            var _links = new List<ChainGeometry.LinkFrame>();
+            var _linkWeights = new List<BoneWeight>();
+
+            // Its right paw, then its left one: a few turns at the end of each arm, like cuffs (v2 A1).
+            AddCuff(_shape, _shape.RightArm, _shape.LeftArm, _size, RightArmFrom, RightArmTo, _links, _linkWeights, _laid.Pieces);
+            AddCuff(_shape, _shape.LeftArm, _shape.RightArm, _size, LeftArmFrom, LeftArmTo, _links, _linkWeights, _laid.Pieces);
+
+            // Then its body: a spiral from its belly to under its head, and one turn round its legs.
+            int _bodyFirst = _links.Count;
+            ChainGeometry.LayAlong(_wrap.Helix(0.22f, 0.86f, 2.4f, _shape.FacingAngle + Mathf.PI + 2.2f), _wrap.Outward, _size, _links);
+            ChainGeometry.LayAlong(_wrap.Helix(0.06f, 0.18f, 1f, _shape.FacingAngle + Mathf.PI - 0.6f), _wrap.Outward, _size, _links);
+            for (int _l = _bodyFirst; _l < _links.Count; _l++)
+            {
+                _linkWeights.Add(Nearest(_shape.Body, _links[_l].Centre));
+            }
+            _laid.Pieces.Add(new Piece { FirstLink = _bodyFirst, LinkCount = _links.Count - _bodyFirst, From = BodyFrom, To = BodyTo });
+
+            _laid.Links = _links.Count;
+            _laid.Vertices = new List<Vector3>(_links.Count * _shape.Template.VertexCount);
+            _laid.Normals = new List<Vector3>(_laid.Vertices.Capacity);
+            var _indices = new List<int>(_links.Count * _shape.Template.IndexCount);
+            var _weights = new List<BoneWeight>(_laid.Vertices.Capacity);
+            for (int _l = 0; _l < _links.Count; _l++)
+            {
+                int _from = _laid.Vertices.Count;
+                _shape.Template.Add(_links[_l], _size, _laid.Vertices, _laid.Normals, _laid.Uvs, _indices);
+                for (int _v = _from; _v < _laid.Vertices.Count; _v++)
+                {
+                    _laid.Vertices[_v] = _shape.ToSpace.MultiplyPoint3x4(_laid.Vertices[_v]);
+                    _laid.Normals[_v] = _shape.ToSpace.MultiplyVector(_laid.Normals[_v]).normalized;
+                    _weights.Add(_linkWeights[_l]);
+                }
+            }
+            _laid.Indices = _indices.ToArray();
+            _laid.Weights = _weights.ToArray();
+            return _laid;
+        }
+
+        private void Apply(Shape _shape, Laid _laid)
+        {
+            _mesh.Clear();
+            _mesh.SetVertices(_laid.Vertices);
+            _mesh.SetNormals(_laid.Normals);
+            _mesh.SetUVs(0, _laid.Uvs);
+            _mesh.boneWeights = _laid.Weights;
+            _mesh.bindposes = _shape.Bindposes;
+            _allIndices = _laid.Indices;
+            _mesh.SetTriangles(System.Array.Empty<int>(), 0, false);
+            _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e4f);
+            _renderer.bones = _shape.Bones;
+            _pieces.Clear();
+            _pieces.AddRange(_laid.Pieces);
+            _built = true;
+            Debug.Log($"[CHAINS] {name}: {_laid.Links} links built");
+        }
+
+        private static void AddCuff(Shape _shape, Vector3[] _arm, Vector3[] _otherArm, ChainGeometry.LinkSize _size, float _from, float _to,
+            List<ChainGeometry.LinkFrame> _links, List<BoneWeight> _linkWeights, List<Piece> _pieces)
+        {
+            if (_arm == null || _otherArm == null || _shape.Arms.Count == 0)
             {
                 return;
             }
-            var _limb = new Limb(_arm, _otherArm, _armPoints, _catHeight, _size.WireRadius * 1.6f);
+            var _limb = new Limb(_arm, _otherArm, _shape.Arms, _shape.CatHeight, _size.WireRadius * 1.6f);
             int _first = _links.Count;
             ChainGeometry.LayAlong(_limb.Helix(0.62f, 0.86f, 2.6f), _limb.Outward, _size, _links);
             var _ownPoints = _limb.OwnPoints;
@@ -542,10 +664,9 @@ namespace Presentation.Chains
             private readonly float _clearance;
             public readonly List<Point> OwnPoints = new();
 
-            public Limb(Transform[] _bones, Transform[] _otherBones, List<Point> _armPoints, float _catHeight, float _clearance)
+            public Limb(Vector3[] _axis, Vector3[] _other, List<Point> _armPoints, float _catHeight, float _clearance)
             {
-                _axis = AxisOf(_bones);
-                Vector3[] _other = AxisOf(_otherBones);
+                this._axis = _axis;
                 this._clearance = _clearance;
                 for (int _i = 1; _i < _axis.Length; _i++) _length += Vector3.Distance(_axis[_i - 1], _axis[_i]);
                 var _bins = new List<float>[Bins];
@@ -565,12 +686,6 @@ namespace Presentation.Chains
                     _l.Sort();
                     _radius[_b] = _l.Count > 4 ? _l[(int)(_l.Count * 0.85f)] : 0.05f * _catHeight;
                 }
-            }
-
-            private static Vector3[] AxisOf(Transform[] _b)
-            {
-                Vector3 _paw = _b[2].position;
-                return new[] { _b[0].position, _b[1].position, _paw, _paw + (_paw - _b[1].position) * 0.45f };
             }
 
             private static void Closest(Vector3[] _axis, Vector3 _p, out Vector3 _point, out float _u)

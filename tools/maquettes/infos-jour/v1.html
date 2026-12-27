@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="choix" content="v1 : P3 + C0, 2026-12-27">
+<meta name="clawd-session" content="37167d94-cec2-428d-ae1b-ec4bf2163a2a">
+<title>Le jour : moins de choses en bas</title>
+<link rel="stylesheet" href="../common/mock.css">
+<style>
+  @font-face { font-family: "Garamond"; src: url("../fonts/EBGaramond-Regular.ttf"); }
+  @font-face { font-family: "Liberation"; src: url("../fonts/LiberationSans.ttf"); }
+  .variant, section { scroll-margin-top: 104px; }
+  .ij-barre { position: sticky; top: 0; z-index: 9; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .ij-barre > div { max-width: 1100px; margin: 0 auto; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ij-barre button { background: #2c221b; color: var(--fg); border: 1px solid var(--line); padding: 7px 11px; font: 14px/1.2 system-ui, sans-serif; cursor: pointer; }
+  .ij-barre button.on { border-color: var(--accent); color: var(--accent); }
+  .ij-barre i { width: 12px; flex: none; }
+  @media (max-width: 700px) { .ij-barre > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ij-barre button { flex: none; } }
+  .ij-refs { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 8px; margin: 8px 0; }
+  .ij-refs a { display: block; } .ij-refs img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border: 1px solid var(--line); }
+  header.page .ij-refs span { display: block; color: var(--soft); font-size: 13px; margin-top: 3px; }
+
+  [data-cadre] .stage { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+  [data-cadre].tourne .stage { cursor: grabbing; }
+  [data-cadre] img { -webkit-user-drag: none; pointer-events: none; }
+  .ij-piece { position: absolute; inset: 0; width: 1600px; height: 900px; }
+  .ij-touches, .ij-compteurs, .ij-tableau { position: absolute; }
+  .ij-compteurs, .ij-tableau { left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+  .ij-compteurs { width: 208.3px; z-index: 3; }
+  .ij-tableau { z-index: 5; filter: brightness(.86); }
+  .ij-temps { position: absolute; left: 700px; width: 200px; top: 14px; text-align: center; font: 49px/1.15 "Liberation", sans-serif; color: #fff; }
+  .ij-point { position: absolute; left: 796.5px; top: 446.5px; width: 7px; height: 7px; border-radius: 50%; background: #e9e4dc; }
+  .ij-chat { position: absolute; left: 16px; top: 770px; width: 345px; font: 19.5px/23px "Garamond", serif; color: #c9b892; text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; }
+  .ij-chat p { margin: 0; white-space: nowrap; } .ij-chat .ij-onglets { font-size: 18px; margin-bottom: 5px; color: #7d725f; word-spacing: -1px; } .ij-chat .ij-onglets span { margin-left: 9px; }
+  .ij-chat .ij-onglets b { font-weight: 400; color: #d9cba9; border-bottom: 1.5px solid #b5a582; } .ij-chat .s { font-style: italic; color: #a99b62; } .ij-chat .e { font-size: 17px; color: #82775f; }
+  .ij-cartes { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  [data-derriere="1"] .ij-cartes { z-index: 4; }
+  .ij-carte { position: absolute; left: 0; top: 0; width: 132px; height: 184px; transform-origin: 0 0; transition: transform var(--s, .35s) cubic-bezier(.33, .9, .4, 1); will-change: transform; }
+  .ij-carte > i { position: absolute; inset: 0; border-radius: 6px; box-shadow: 0 0 5px 3px rgba(0, 0, 0, .55), 0 0 14px 5px rgba(0, 0, 0, .34); }
+  .ij-mot { position: absolute; left: -20px; right: -20px; top: var(--mot, 188px); text-align: center; font: var(--f, 16px)/1.25 "Liberation", sans-serif; color: #b9bab6; text-shadow: 0 1px 3px #000, 0 0 5px #000; transition: top .18s; }
+  .ij-carte.dedans .ij-mot { left: 0; right: 0; background: linear-gradient(transparent, rgba(0, 0, 0, .8) 35%, rgba(0, 0, 0, .86)); padding: 5px 0 4px; }
+  .ij-carte.ij-avote .ij-mot { color: #e6e6e0; }
+  .ij-moi { position: absolute; left: 20px; bottom: 100%; margin-bottom: 7px; display: flex; align-items: center; gap: 7px; font: calc(var(--f, 16px) * 1.35)/1 "Liberation", sans-serif; color: #8d8475; text-shadow: 0 0 5px #000; }
+  .ij-moi img { width: 1.75em; height: 1.75em; opacity: .8; }
+  .ij-noir { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 2; }
+  .leve .ij-noir { animation: ijnoir 1.5s ease-out; }
+  @keyframes ijnoir { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }
+</style>
+</head>
+<body data-subject="infos-jour">
+
+<header class="page">
+  <h1>Le jour : moins de choses en bas</h1>
+  <p><b>Ta demande.</b> « Disperser les infos en jour (y'a beaucoup trop de truc en bas, on pourrait surement en mettre à droite) », puis « les deux compteurs prennent pas de place, c'est la barre de rôle et les cartes ».</p>
+  <p><b>Aujourd'hui.</b> Les grandes cartes au-dessus de la barre de rôle, c'est ton choix R3 (jour-pov v1, 21 octobre). À elles deux, elles prennent 40 % de la hauteur de l'écran, alors que le haut reste noir et vide.</p>
+  <p><b>Ce qui ne bouge pas.</b> Ta barre de rôle comme tu l'as votée hier (F1, P2), l'image des cartes, le chat écrit en bas à gauche et rien devant lui. La nuit, rien ne change.</p>
+  <p><b>Référence.</b> Dans Feign, les rôles sont en bande tout en haut et le cercle des joueurs reste libre. Dans Town of Salem 2, la liste des rôles est debout à droite.</p>
+  <div class="ij-refs">
+    <a href="https://store.steampowered.com/app/1436990" target="_blank"><img src="img/ref_feign.webp" alt=""><span>Feign</span></a>
+    <a href="https://store.steampowered.com/app/2140510" target="_blank"><img src="img/ref_tos2.webp" alt=""><span>Town of Salem 2</span></a>
+  </div>
+  <p><b>La scène.</b> Un vote, pris dans le jeu cette nuit, à 8 et à 14 joueurs. Fais glisser l'écran pour tourner la tête, passe sur une carte ou sur une photo pour la voir de près.</p>
+  <p><b>Sans question.</b> Les compteurs suivent la barre de rôle. Les touches 1 et 2 ouvrent et ferment toujours les cartes et les rôles, et chacun sort par le bord le plus proche, comme pendant un enchaînement.</p>
+</header>
+
+<nav class="ij-barre"><div>
+  <button data-vue="devant" class="on">Devant</button><button data-vue="gauche">À gauche</button><button data-vue="droite">À droite</button><button data-vue="bas">Vers le sol</button><i></i>
+  <button data-n="8" class="on">8 joueurs</button><button data-n="14">14 joueurs</button><i></i>
+  <button data-rangee="cartes" class="on">1 Cartes</button><button data-rangee="roles" class="on">2 Rôles</button><i></i>
+  <button data-scene="jour">Le jour se lève</button><button data-scene="part">Un chat est enchaîné</button>
+</div></nav>
+
+<section data-forme="P1 P2 P3 P4 P0">
+  <h2>Où vont la barre de rôle et les cartes</h2>
+  <div class="stack">
+    <div class="variant" data-id="P0" id="P0"><div class="vhead"><span class="vid">P0</span><span class="vname">Comme aujourd'hui</span></div>
+      <p class="vdesc">Les cartes cachent le bas des chats et leurs pattes.</p><div class="screen" data-cadre="P0"></div></div>
+    <div class="variant" data-id="P1" id="P1"><div class="vhead"><span class="vid">P1</span><span class="vname">La barre en haut à droite, les cartes à côté du chat (par défaut)</span></div>
+      <p class="vdesc">La barre garde sa forme et sa taille, et se pose dans le noir, au-dessus des oreilles. Les cartes descendent à sa place : on voit les chats en entier. À 14, les cartes perdent un cinquième de leur taille, pour laisser le chat écrit libre. Quand tu baisses la tête, la barre passe devant un chat.</p><div class="screen" data-cadre="P1"></div></div>
+    <div class="variant" data-id="P2" id="P2"><div class="vhead"><span class="vid">P2</span><span class="vname">La barre debout à droite, les cartes à côté du chat</span></div>
+      <p class="vdesc">Le même liège, dressé, un camp sous l'autre. Il cache le chat le plus à droite tant que tu ne tournes pas la tête.</p><div class="screen" data-cadre="P2"></div></div>
+    <div class="variant" data-id="P3" id="P3"><div class="vhead"><span class="vid">P3</span><span class="vname">Les cartes à droite, la barre reste en bas</span></div>
+      <p class="vdesc">Le milieu se dégage jusqu'à la barre, mais les cartes cachent tout le côté droit. Elles ne sont plus sur une seule ligne : ça défait ton A0 (rangees-jour v1).</p><div class="screen" data-cadre="P3"></div></div>
+    <div class="variant" data-id="P4" id="P4"><div class="vhead"><span class="vid">P4</span><span class="vname">Tout à droite, rien en bas</span></div>
+      <p class="vdesc">La barre en haut à droite et les cartes dessous. Le sol, la bougie et la petite table restent libres, le côté droit est plein. Les cartes ne sont plus sur une seule ligne : ça défait ton A0 (rangees-jour v1).</p><div class="screen" data-cadre="P4"></div></div>
+  </div>
+</section>
+
+<section data-suit>
+  <h2>La place que prennent les cartes</h2>
+  <div class="stack">
+    <div class="variant" data-id="C0" id="C0"><div class="vhead"><span class="vid">C0</span><span class="vname">Leur taille d'aujourd'hui (par défaut)</span></div>
+      <p class="vdesc">Tout se lit sans rien toucher : le rôle, les marques, qui a voté.</p><div class="screen" data-cadre="C0"></div></div>
+    <div class="variant" data-id="C1" id="C1"><div class="vhead"><span class="vid">C1</span><span class="vname">Plus petites</span></div>
+      <p class="vdesc">Un quart plus petites. Celle que tu survoles revient à sa grande taille.</p><div class="screen" data-cadre="C1"></div></div>
+    <div class="variant" data-id="C2" id="C2"><div class="vhead"><span class="vid">C2</span><span class="vname">À moitié rentrées</span></div>
+      <p class="vdesc">On ne voit que le haut de chaque carte, avec son nom et son vote. Elle sort en entier quand tu passes dessus. Les marques posées en bas des cartes sont cachées le reste du temps.</p><div class="screen" data-cadre="C2"></div></div>
+  </div>
+</section>
+
+<footer class="send">
+  <label for="global">Autre chose ?</label>
+  <textarea id="global"></textarea>
+  <button id="send">Envoyer mes retours à Claude</button>
+</footer>
+
+<script src="v1.js"></script>
+<script src="../common/mock.js"></script>
+</body>
+</html>

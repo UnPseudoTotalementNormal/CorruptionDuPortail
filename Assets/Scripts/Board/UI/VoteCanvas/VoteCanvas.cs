@@ -37,6 +37,11 @@ namespace Board.UI.VoteCanvas
         private const float VerdictOthersAlpha = 0.28f;
         private static readonly Color VerdictColour = new Color(0.965f, 0.839f, 0.588f);
         private Color restColour;
+        // Grown (the verdict, a card under the pointer), the line reaches the card below it in the day's columns: it passes in
+        // front instead of behind.
+        private const int FrontOrder = 5;
+        private Canvas canvas;
+        private int restOrder;
         
         public event Action<Card> onVoteButtonClicked;
         
@@ -44,6 +49,8 @@ namespace Board.UI.VoteCanvas
         {
             card = GetComponentInParent<Card>();
             restColour = votesText.color;
+            canvas = GetComponent<Canvas>();
+            restOrder = canvas != null ? canvas.sortingOrder : 0;
             DeactivateVoteCanvas();
         }
 
@@ -147,6 +154,8 @@ namespace Board.UI.VoteCanvas
                 .SetEase(Ease.InOutSine).SetTarget(votesText).SetLink(gameObject);
             if (_chains)
             {
+                SetInFront(true);
+                voteButton.gameObject.SetActive(false); // it waits behind the card, which is no longer in front of it
                 votesText.transform.DOScale(VerdictScale, VerdictSeconds).SetEase(Ease.InOutSine).SetTarget(votesText).SetLink(gameObject);
             }
         }
@@ -160,6 +169,12 @@ namespace Board.UI.VoteCanvas
             DOTween.Kill(votesText);
             votesText.color = restColour;
             votesText.transform.localScale = Vector3.one;
+            SetInFront(false);
+        }
+
+        private void SetInFront(bool _front)
+        {
+            if (canvas != null) canvas.sortingOrder = _front ? FrontOrder : restOrder;
         }
 
         private void OnVoteRefresh(Dictionary<ulong, List<ulong>> _votes)
@@ -185,6 +200,7 @@ namespace Board.UI.VoteCanvas
             // further pushed "A voté" behind the roles' cork under the cards' row (T38).
             if (!voteButton.gameObject.activeSelf)
             {
+                SetInFront(true);
                 return;
             }
             rectTransform.DOAnchorPos(Vector2.zero, 0.5f).SetEase(Ease.OutQuint).SetLink(gameObject);
@@ -192,6 +208,7 @@ namespace Board.UI.VoteCanvas
 
         private void OnCardUnhovered(Card _card)
         {
+            SetInFront(false);
             rectTransform.DOAnchorPos(moveDirection * rectTransform.sizeDelta.y / 2f, 0.5f).SetEase(Ease.OutQuint).SetLink(gameObject);
         }
         
@@ -202,6 +219,7 @@ namespace Board.UI.VoteCanvas
 
         public void HideCanvas()
         {
+            SetInFront(false); // it goes back behind its card
             rectTransform.DOAnchorPos(moveDirection * rectTransform.sizeDelta.y, 0.5f).SetEase(Ease.OutQuint).SetLink(gameObject);
         }
     }

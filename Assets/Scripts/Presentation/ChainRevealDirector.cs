@@ -15,7 +15,7 @@ namespace Presentation
     /// <summary>
     /// The chained cat's moment, seen seated by everyone, its own player too (board task T19, maquettes enchainement
     /// v4: D2 + Y1, Poyo 2026-10-21). A force lifts the cat slowly while carrying it to the middle of the circle; on each
-    /// screen it turns to face that player. Its real card leaves the row at the bottom of the screen, comes in front of
+    /// screen it turns to face that player. Its real card leaves its column at the right of the screen, comes in front of
     /// it and turns over on its role; the card goes back, the cat falls to the floor, its flattest pose held half a
     /// second, it gets up, and under the day's black (<see cref="DayTableTransition"/>) it is back on its seat. The room
     /// goes dark around it, a light follows it. Timings: <see cref="ChainRevealTimeline"/>.
@@ -181,7 +181,7 @@ namespace Presentation
                 _lift = Mathf.Max(_lift, _middle - _floor - 0.5f * _catHeight);
             }
 
-            // ---- its card, out of its row (the roles' row goes down first: its slot is where the cards' row is going)
+            // ---- its card, out of its column (the roles' row goes down first: the cat rises from the floor behind it)
             _dayRows.SetRolesAway(true);
             _dayRows.SetPointable(false);
             Card _card = _dayRows.CardOf(_seat);
@@ -228,7 +228,7 @@ namespace Presentation
 
                     if (_hasCard && _t >= ChainRevealTimeline.CardBack)
                     {
-                        // Back in its row: it goes down with the rows while the cat falls.
+                        // Back in its column: it goes off with the others while the cat falls.
                         _hasCard = false;
                         _dayRows.EndSpotlight();
                     }
@@ -253,7 +253,7 @@ namespace Presentation
                         _card.WindChains();
                         Diagnostics.Logs.GameLog.Info("chain", "chain.reveal.card-chained", "seat", _seat, "t", _t, "forward", _forward);
                     }
-                    // The rows go down while it falls: it lands where they would hide it (the head stays free).
+                    // The cards and the roles go off while it falls: the whole circle is seen (the head stays free).
                     if (_avatar != null && _t >= ChainRevealTimeline.Release)
                     {
                         _dayRows.SetAway(true);

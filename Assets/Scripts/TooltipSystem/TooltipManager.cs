@@ -340,7 +340,7 @@ namespace TooltipSystem
             }
             if (_cardSizes.Length < _keywordCount) _cardSizes = new Vector2[_keywordCount];
             for (int _i = 0; _i < _keywordCount; _i++) _cardSizes[_i] = _keywordCards[_i].Rect.rect.size * _scale;
-            Vector2[] _centres = KeywordCardCentres(_placed, _bubbleSize, _cardSizes, _keywordCount, KEYWORD_GAP * _scale, _screen);
+            Vector2[] _centres = KeywordCardCentres(_placed, _bubbleSize, _cardSizes, _keywordCount, KEYWORD_GAP * _scale, _screen, _direction.x < 0f);
             for (int _i = 0; _i < _keywordCount; _i++)
             {
                 _keywordCards[_i].Rect.position = _centres[_i] + Vector2.down * (_keywordCards[_i].Slide * _scale);
@@ -381,15 +381,17 @@ namespace TooltipSystem
         /// <summary>
         /// Centres (screen pixels, y up) of the keyword cards beside a bubble: right of it, tops aligned with the
         /// bubble's top and stacked down; on its left when the right side of the screen has no room; each kept inside
-        /// the screen vertically.
+        /// the screen vertically. <paramref name="_leftFirst"/>: the bubble opened on the left of its trigger, its keywords go
+        /// on that side too when they fit, or they would cover the trigger.
         /// </summary>
         public static Vector2[] KeywordCardCentres(Vector2 _bubbleCentre, Vector2 _bubbleSize, Vector2[] _cardSizes,
-            int _count, float _gap, Vector2 _screen)
+            int _count, float _gap, Vector2 _screen, bool _leftFirst = false)
         {
             var _centres = new Vector2[_count];
             float _widest = 0f;
             for (int _i = 0; _i < _count; _i++) _widest = Mathf.Max(_widest, _cardSizes[_i].x);
-            bool _right = _bubbleCentre.x + _bubbleSize.x / 2f + _gap + _widest <= _screen.x;
+            bool _right = _bubbleCentre.x + _bubbleSize.x / 2f + _gap + _widest <= _screen.x
+                && !(_leftFirst && _bubbleCentre.x - _bubbleSize.x / 2f - _gap - _widest >= 0f);
 
             float _top = _bubbleCentre.y + _bubbleSize.y / 2f;
             for (int _i = 0; _i < _count; _i++)

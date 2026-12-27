@@ -14,8 +14,8 @@ namespace Tests.Editor
     {
         private const float Frame = 1f / 60f;
         private const float HoverLift = 0.35f;            // CardPlayerAnimation
-        private const float VoteRaise = 0.14f * 8.8f;     // ScreenRowLayout.RaisedShare of a card
-        private const float RowAway = 10f;                // about what a card slides when key 1 puts the row away
+        private const float VoteRaise = 24f / 132f * 6.3f; // ScreenRowLayout.RaisedOut of a card
+        private const float RowAway = 10f;                // less than a card slides when key 1 puts the cards away
 
         private GameObject _camera;
         private Transform _row;
@@ -121,16 +121,16 @@ namespace Tests.Editor
         public void RaisedByAVote_StaysAtItsPlace()
         {
             SettleOn(_row);
-            Assert.That(Slide(new Vector3(0f, 0f, VoteRaise), 0.35f), Is.False);
+            Assert.That(Slide(new Vector3(-VoteRaise, 0f, 0f), 0.35f), Is.False);
             StayStill(0.6f);
-            Assert.That(Slide(new Vector3(0f, 0f, -VoteRaise), 0.35f), Is.False);
+            Assert.That(Slide(new Vector3(VoteRaise, 0f, 0f), 0.35f), Is.False);
         }
 
         [Test]
         public void TheRowPutAway_Leaves_ThenIsBackOnceStill([Values(0f, 3f)] float _headTurn)
         {
             SettleOn(_row);
-            Assert.That(Slide(new Vector3(0f, 0f, -RowAway), 0.35f, _headTurn), Is.True);
+            Assert.That(Slide(new Vector3(RowAway, 0f, 0f), 0.35f, _headTurn), Is.True);
             Assert.That(_motion.Away, Is.True, "not still for long enough yet");
             StayStill(0.6f);
             Assert.That(_motion.Away, Is.False);

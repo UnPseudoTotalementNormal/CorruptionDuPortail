@@ -70,11 +70,18 @@ namespace Board
         // Called before the bubble's own trigger, added after this component: it reads the anchor when it opens.
         public void OnPointerEnter(PointerEventData _eventData)
         {
-            if (card != null && tooltip != null) tooltip.SetBoundsOverride(BubbleAnchor());
+            // By day the cards stand in columns up to the top of the screen: no room above, the bubble covered the card it was
+            // about. It opens beside it, toward the room (2026-12-27).
+            bool _column = card != null && card.visualComponents.inScreenRow;
+            if (card != null && tooltip != null)
+            {
+                tooltip.tooltipOffsetDirection = _column ? Vector2.left : Vector2.up;
+                tooltip.SetBoundsOverride(_column ? card.FaceRect : BubbleAnchor());
+            }
             List<MarksTooltipText.Mark> _marks = CurrentMarks();
             if (_marks.Count == 0 || card == null || card.characterInfo == null) return;
             Diagnostics.Logs.GameLog.Info("ui", "ui.marks.hover", "where", "card", "player", card.characterInfo.ownerClientId.Value,
-                "marks", MarksTooltipText.Names(_marks));
+                "marks", MarksTooltipText.Names(_marks), "side", _column ? "left" : "above");
         }
     }
 }

@@ -147,7 +147,7 @@ namespace Autoplay
         }
 
         // The pointer on the card and off it, twice: the least the mark was seen meanwhile, how often the card was hovered, and
-        // where the bubble of the card's own marks went (none, clear of « Moi », or hides it).
+        // where the bubble of the card's own marks went (none, clear of the card and of « Moi », or hides one).
         private async UniTask<(float least, int overs, string bubble)> MeMarkUnderPointer(Card _card, CanvasGroup _mark, string _capture, Vector2 _off)
         {
             Vector2 _centre = Camera.main.WorldToScreenPoint(_card.transform.position);
@@ -159,7 +159,7 @@ namespace Autoplay
                 await VirtualInput.MoveTo(_centre, options.pointerMoveSeconds).WithCancellation(Cancel);
                 _least = Mathf.Min(_least, await MeMarkLeast(_mark, 0.8f));
                 if (_card.isPointerOver) _overs++;
-                if (_bubble != "hides") _bubble = MeMarkBubble(_mark) ?? _bubble;
+                if (_bubble != "hides") _bubble = MeMarkBubble(_card, _mark) ?? _bubble;
                 capture.Request($"{_capture}-{_i}", 0f);
                 _least = Mathf.Min(_least, await MeMarkLeast(_mark, 0.4f));
                 await VirtualInput.MoveTo(new Vector2(Screen.width * _off.x, Screen.height * _off.y), options.pointerMoveSeconds).WithCancellation(Cancel);
@@ -168,11 +168,15 @@ namespace Autoplay
             return (_least, _overs, _bubble);
         }
 
-        private static string MeMarkBubble(CanvasGroup _mark)
+        private static string MeMarkBubble(Card _card, CanvasGroup _mark)
         {
             TooltipWindow _window = FindObjectsByType<TooltipWindow>(FindObjectsSortMode.None).FirstOrDefault(_w => _w.name == "TooltipBubble");
             if (_window == null) return null;
             Rect _bubble = ScreenBox((RectTransform)_window.transform, null);
+            // Nor the card it is about (by day it covered the first card of the columns, 2026-12-27).
+            Rect _face = ScreenBox(_card.FaceRect, Camera.main);
+            _face = new Rect(_face.x + 0.1f * _face.width, _face.y + 0.1f * _face.height, 0.8f * _face.width, 0.8f * _face.height);
+            if (_bubble.Overlaps(_face)) return "hides";
             foreach (Graphic _part in _mark.GetComponentsInChildren<Graphic>())
             {
                 // What is drawn, not its box: the word and the paw have a margin above and under, which the bubble may touch.

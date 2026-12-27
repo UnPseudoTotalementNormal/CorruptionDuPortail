@@ -27,6 +27,9 @@ namespace Characters
         /// <summary>The local client id (honours the debug-possessed identity).</summary>
         ulong GetLocalClientId();
 
+        /// <summary>The seat this peer really plays, debug possession ignored.</summary>
+        ulong LocalSeatId { get; }
+
         /// <summary>Raised when the resolved character list changes.</summary>
         event Action<List<Character>> onCharactersListUpdated;
 

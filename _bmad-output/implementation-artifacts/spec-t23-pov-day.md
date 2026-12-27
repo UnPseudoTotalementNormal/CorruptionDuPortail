@@ -25,6 +25,7 @@ Board task T23 (Wouh, Haute Priorité). Reference: the team's Canva board "Proto
   come back, only the players are left, in a circle.
 - **The view rises (K2):** once the table is gone, the seated rest pitch goes from 35° to 20° over 1.2 s (the mouse
   keeps control). Back to 35° at night.
+- **Since 2026-12-27 (maquettes infos-jour v1, P3 + C0): the cards stand in columns on the right of the screen, the roles stay alone at the bottom.** What follows is the first version:
 - **Two rows on screen, both open when the day starts, stacked (R3, big cards):**
   - key **1**: the players' cards (the real board cards, everything they show: known roles, marks, "A voté");
   - key **2**: the roles of the game (the cork's characters bar, grouped by side) with the two counters (corruption,

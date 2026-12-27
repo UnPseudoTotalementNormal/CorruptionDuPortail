@@ -172,6 +172,30 @@ namespace Tests.Editor
                 "PickerStage.cardsCamera does not draw the layer the picker moves its cards to, and only that one.");
         }
 
+        // The letter being written is over a blurred game (maquettes message-anonyme v1, F1), a choice over a darkened one, on
+        // the same canvas: finishing the choices took the letter's blur away unseen (2026-12-27). And the blurred picture is
+        // only made while a BackgroundBlurUser is active: an image that shows it without one shows an old picture.
+        [Test]
+        public void TheLetterKeepsItsBlur_AndWhoeverShowsTheBlurAsksForIt()
+        {
+            var letter = Object.FindAnyObjectByType<global::FX.Letter.LetterWriting>(FindObjectsInactive.Include);
+            Assert.IsNotNull(letter, "No LetterWriting in GameScene.");
+            using var fields = new SerializedObject(letter);
+            var blurred = fields.FindProperty("_blurredVeil").objectReferenceValue as GameObject;
+            var choice = fields.FindProperty("_choiceVeil").objectReferenceValue as GameObject;
+            Assert.IsNotNull(blurred, "LetterWriting._blurredVeil is not wired.");
+            Assert.IsNotNull(choice, "LetterWriting._choiceVeil is not wired.");
+            Assert.IsFalse(blurred.activeSelf, "The blur is on in the scene: it would be made all game long.");
+            Assert.AreEqual("Custom/UI_Blur", blurred.GetComponent<UnityEngine.UI.Image>().material.shader.name);
+            Assert.AreEqual("Corruption/Picker Backdrop", choice.GetComponent<UnityEngine.UI.Image>().material.shader.name);
+
+            foreach (var image in Object.FindObjectsByType<UnityEngine.UI.Image>(FindObjectsInactive.Include)
+                         .Where(i => i.material != null && i.material.shader.name == "Custom/UI_Blur"))
+            {
+                Assert.IsNotNull(image.GetComponent("BackgroundBlurUser"), $"{GetHierarchyPath(image)} shows the blur without a BackgroundBlurUser.");
+            }
+        }
+
         [Test]
         public void Guard_Bites_OnSyntheticUnwiredField()
         {

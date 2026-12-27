@@ -202,7 +202,14 @@ namespace GameLogic.GameStates
             WaitForCharacterClickServer();
         }
 
-        private void SubscribeToCharacterClick() => boardManager.onCardClicked += OnCharacterClickClient;
+        private void SubscribeToCharacterClick()
+        {
+            boardManager.onCardClicked += OnCharacterClickClient;
+            if (CardPickerManager.instance)
+            {
+                CardPickerManager.instance.RaiseTableCards(_card => !ignoreCharacters.Contains(_card.characterInfo.ownerClientId.Value));
+            }
+        }
         
         private void SubscribeToRoleClick(ulong _targetOwnerId)
         {
@@ -272,7 +279,14 @@ namespace GameLogic.GameStates
         private static bool StartsWithVowel(string _text) =>
             !string.IsNullOrEmpty(_text) && "aeiouyhàâäéèêëîïôöùûüAEIOUYHÀÂÄÉÈÊËÎÏÔÖÙÛÜ".IndexOf(_text[0]) >= 0; // loc-ok: letters tested, never shown
         
-        private void UnsubscribeToCharacterClick() => boardManager.onCardClicked -= OnCharacterClickClient;
+        private void UnsubscribeToCharacterClick()
+        {
+            boardManager.onCardClicked -= OnCharacterClickClient;
+            if (CardPickerManager.instance)
+            {
+                CardPickerManager.instance.LayTableCards();
+            }
+        }
         
         private void UnsubscribeToRoleClick() => selectionFlowService.CancelSelection();
         

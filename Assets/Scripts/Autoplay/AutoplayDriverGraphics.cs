@@ -105,6 +105,8 @@ namespace Autoplay
                 case "rows": FindFirstObjectByType<DayScreenRows>()?.SetAway(_words[0] == "0"); return null;
                 case "lift": GfxLift(_words); return null;
                 case "hover": GfxCards()[int.Parse(_words[0])].DriveHover(_words[1] == "1"); return null;
+                case "role": GfxRole(int.Parse(_words[0]), _words[1] == "1"); return null;
+                case "board": FindFirstObjectByType<Board.UI.CharacterBar.CharactersBar>().ResetCharactersBar(characterManager.GetCharacters(false)); return GfxWait(0.2f);
                 case "level": ImageQuality.UseForThisSession(Enum.Parse<ImageQualityChoice>(_words[0])); return null;
                 case "feature": GfxFeature(_rest); return null;
                 case "wait": return GfxWait(GfxNumber(_words[0]));
@@ -154,6 +156,15 @@ namespace Autoplay
             Transform _pivot = _card.GetComponentsInChildren<Transform>().First(_t => _t.name == "Displacer");
             gfxUndo.TryAdd("lift" + _card.GetEntityId(), () => _pivot.localPosition = Vector3.zero);
             _pivot.position = _pivot.parent.position + Vector3.up * GfxNumber(_words[1]);
+        }
+
+        // The pointer on a print of the roles' board, as the UI sends it: "role 3 1" (the bar's own order), then "role 3 0".
+        private static void GfxRole(int _index, bool _on)
+        {
+            var _print = FindFirstObjectByType<Board.UI.CharacterBar.CharactersBar>().charactersBarObjects[_index];
+            var _data = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            if (_on) UnityEngine.EventSystems.ExecuteEvents.Execute(_print.gameObject, _data, UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+            else UnityEngine.EventSystems.ExecuteEvents.Execute(_print.gameObject, _data, UnityEngine.EventSystems.ExecuteEvents.pointerExitHandler);
         }
 
         private static Board.Card[] GfxCards() => FindObjectsByType<Board.Card>(FindObjectsInactive.Exclude).OrderBy(_c => -Mathf.Round(_c.transform.position.z)).ThenBy(_c => _c.transform.position.x).ToArray();
@@ -263,6 +274,7 @@ namespace Autoplay
                 "cam" => new object[] { Camera.main.GetUniversalAdditionalCameraData() },
                 "camera" => new object[] { Camera.main },
                 "rs" => new object[] { null },
+                "art" => Resources.FindObjectsOfTypeAll<Board.UI.CharacterBar.RoleBoardArt>(), // then "board" to draw it again
                 "ssao" => _asset.rendererDataList[0].rendererFeatures.Where(_f => _f.GetType().Name == "ScreenSpaceAmbientOcclusion").Select(_f => _f.GetType().GetField("m_Settings", GfxAny)!.GetValue(_f)),
                 _ when _target.StartsWith("light:") => FindObjectsByType<Light>(FindObjectsInactive.Include).Where(_l => _l.name.StartsWith(_target[6..])),
                 _ when _target.StartsWith("place:") => FindObjectsByType<Transform>(FindObjectsInactive.Include).Where(_l => _l.name == _target[6..]),

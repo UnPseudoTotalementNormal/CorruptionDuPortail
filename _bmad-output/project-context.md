@@ -336,6 +336,14 @@ A text written the old way compiles, reads fine in French and stays French for a
 - **The characters bar's portraits are nested canvases** (`CharacterBarObject`: `overrideSorting`, order −1). A graphic
   added to the bar's own canvas ties with them and may draw OVER them (the day cork backdrop hid every portrait,
   2026-10-28): give anything drawn behind the portraits its own nested canvas at a lower order (`DayScreenRows`: −2).
+- **The roles' board is drawn by `RoleBoard`** (`Board/UI/CharacterBar`, maquettes barre-roles v1, F1 + P2 + T0): prints placed by `RoleBoardLayout` (no
+  layout group: `RoleBoardTests` checks the bar lies exactly on the cork), badges and threads on their own canvas at order 0, the light of the awake
+  role at −2. A hovered print goes to order 1, or its own thread crosses it. Its pictures come from `tools/maquettes/barre-roles/pieces.py`.
+- **A hover that moves something toward the camera is a share of the way, never metres**: the board is 14 m away at night and 2 m by day, a lift of
+  9 m sent the portrait behind the camera all day long, with no error (`CharactersBarObject.LiftedPose`, 2026-12-27). What is drawn on the board but
+  must stay on a lifted print is placed where the eye sees it (`RoleBoard.SeenOnBoard`).
+- **A portrait put in a box of another shape is squashed, with no error** (`Image` without `preserveAspect`): a square comes from
+  `PortraitTable.GetSquare`, cut around the face (`faces`: one line per new portrait, else it is cut at its top).
 - **A card's root is driven by its `TransformCompositorComponent`**: every frame it composes the layers (Transform, Hover,
   Flip, Punch) into the root's local transform, and folds any outside change of the root back into the Transform layer.
   A tween on the root fights it (the T23 screen row stacked every card at the centre, back side out). Move a card through

@@ -705,22 +705,6 @@
       "en": "<color=red>{0} out of {1}</color> non-anomalies have been corrupted."
     },
     {
-      "fr": "ANOMALY",
-      "en": "ANOMALY"
-    },
-    {
-      "fr": "INNOCENT",
-      "en": "INNOCENT"
-    },
-    {
-      "fr": "SOLITAIRE",
-      "en": "LONER"
-    },
-    {
-      "fr": "UNKNOWN",
-      "en": "UNKNOWN"
-    },
-    {
       "fr": "General",
       "en": "General"
     },

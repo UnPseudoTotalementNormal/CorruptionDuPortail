@@ -154,6 +154,7 @@ namespace UI.KeyHints
             UpdateVoteAim();
             UpdateHoldRing();
             if (_pauseMenu.IsMenuOpen) _wanted.Clear();
+            else if (Presentation.DayTableTransition.FadingTheDay) return; // the day's keys go with its picture
             else CorruptionDuPortail.Domain.KeyHints.For(ReadContext(), _wanted);
             if (SameAsShown())
             {

@@ -140,8 +140,10 @@ public static class CdpBuild
         }
 
         Debug.Log($"[BUILD] {(steam ? "Steam" : "Relay")} build{(playtestLogs ? " + playtest logs" : "")}, {target}, version {PlayerSettings.bundleVersion} -> {locationPath}");
+        BuildShaderGuard.CheckBeforeBuild();
         BuildReport _report = BuildPipeline.BuildPlayer(_options);
         Debug.Log($"[BUILD] {_report.summary.result}: {_report.summary.totalErrors} error(s), {_report.summary.totalSize / (1024 * 1024)} MB.");
+        BuildShaderGuard.CheckAfterBuild(_report);
 
         if (steam && _report.summary.result == BuildResult.Succeeded)
         {

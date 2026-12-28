@@ -146,6 +146,9 @@ Every subscribe has a mirrored unsubscribe on the **cached** target: spawned rep
   must filter on the `cdp_game` tag (`SteamLobbyBackend`), or the browser lists strangers' lobbies.
 - A Steam client start path passes the typed lobby password to `ClientConnectionPayload.Apply` (Steam lobbies have no
   password; the host checks it at approval).
+- **Magenta in a build, fine in the Editor = a shader import cut short in that checkout's `Library/`** (compiler crashed, PC out of
+  memory; b41's chains). Unity still says « Succeeded » and never imports it again by itself. `BuildShaderGuard` (in `CdpBuild.Build`)
+  repairs it or stops the build: any player build goes through `CdpBuild`.
 - **In-game voice (T22) = Steam Voice**, idle without a Steam client (Relay build). The server routes every packet
   (`VoiceChatManager` → `VoiceRouting`): by day to everyone, at night only to the co-members of the speaker's
   **private chat channels** (server `ChatMembership`). A new private chat channel therefore also opens a night voice
